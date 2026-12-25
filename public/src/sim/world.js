@@ -19,7 +19,8 @@ import { Wonders } from './wonders.js';
 import { Trails } from './trails.js';
 import { Tunnels } from './tunnels.js';
 import { dice as roll01 } from './lore.js';
-import { GRID, TRAIL, QUOTA, WONDERS, EXTRA, BEES, USES, LORD, LORE, ENGINE, PUSH } from './data.js';
+import { Routes } from './routes.js';
+import { ROUTE, GRID, TRAIL, QUOTA, WONDERS, EXTRA, BEES, USES, LORD, LORE, ENGINE, PUSH } from './data.js';
 import { Lore } from './lore.js';
 import { Hall } from './hall.js';
 import { Merchant } from './merchant.js';
@@ -37,18 +38,21 @@ import { Powers } from './powers.js';
 import { Politics } from './politics.js';
 import { Machines } from './machines.js';
 import { Materials, matOf, recipeOf, costOf } from './build.js';
-import { findPath, flowField, rectDist, DIRS } from './path.js';
+import { findPath, flowField, flood, rectDist, DIRS } from './path.js';
 
 export const SAVE_VERSION = 1;
 export const DT = 0.05;
 const DAY_LEN = TIME.day + TIME.dusk + TIME.night;
 const ARRAYS = ['terrain', 'amount', 'corrupt', 'road', 'hill', 'reed', 'fog', 'bloom', 'favor', 'tread'];
-const PLAIN = ['lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
+const PLAIN = ['lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
   'nextId', 'morale', 'spawnQueue', 'forecast', 'stats', 'report', 'lastLosses', 'timers', 'over', 'tech', 'difficulty', 'event', 'lastEvent', 'ruins', 'seen', 'plans', 'map', 'market', 'tax', 'hired', 'table', 'ration', 'grng', 'tree', 'wish', 'graves', 'journey', 'haul', 'bedless', 'cold', 'wild', 'dogs', 'horses', 'lifts', 'rebuild', 'river', 'surges', 'places', 'sights', 'boons', 'boonDue', 'offer', 'nrng', 'prng', 'fair', 'irng', 'inv', 'lrng', 'lord', 'asks', 'relics', 'nomads', 'lastNomad', 'mrng', 'wards', 'golems', 'portals', 'strain', 'faith', 'karma', 'drng', 'pol', 'age', 'paths', 'told', 'orders', 'lastOrder', 'granted', 'allies', 'chron'];
 
 const at = (x, y) => y * N + x;
 const tileOf = (u) => at(Math.floor(u.x), Math.floor(u.y));
 const inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+/** Kare dizilerini kısaltır: art arda aynı değerler [değer, sayı] çifti olur. Büyük harita tarayıcı kaydına ancak böyle sığar. */
+const pack = (a) => { const o = []; for (let i = 0; i < a.length;) { let j = i + 1; while (j < a.length && a[j] === a[i]) j++; o.push(j - i > 1 ? `${a[i]}*${j - i}` : `${a[i]}`); i = j; } return o.join(' '); };
+const unpack = (s) => { if (typeof s !== 'string') return s; const o = []; for (const q of s.split(' ')) { const [v, n = 1] = q.split('*'); for (let k = 0; k < +n; k++) o.push(+v); } return o; };
 const newStats = () => ({ killed: 0, lost: [], destroyed: [], ruined: [], corruptAtDusk: 0 });
 
 export class World {
@@ -79,6 +83,7 @@ export class World {
     this.over = null;
     this.tech = freshTech(); this.age = 0; this.paths = []; this.told = 0; this.orders = []; this.lastOrder = -1; this.granted = 0; this.chron = []; this.meetAllies(); // told: hazır olduğu haber verilen çağ
     this.event = null; this.lastEvent = 0; this.ruins = [];
+    this.lines = []; this.far = size >= ROUTE.from; this.toldFar = false;
     this.plans = []; this.planTiles = new Set();
     this.seen = ['crawler']; // tanıtılmış düşman türleri
 
@@ -88,7 +93,7 @@ export class World {
       const m = generate(() => this.rand(), map);
       Object.assign(this, m);
       this.corrupt = new Uint8Array(N * N); this.road = new Uint8Array(N * N); this.bloom = new Uint8Array(N * N); this.favor = new Uint8Array(N * N); this.tread = new Uint8Array(N * N); this.favs = []; this.vigil = 1;
-      const f = flowField([at(c, c)], (i) => (this.terrain[i] >= STONE ? Infinity : 1));
+      const f = flood(at(c, c), (i) => this.terrain[i] < STONE);
       if (this.cores.every((k) => f[at(k.x, k.y)] < Infinity)) break;
       if (tries > 200) throw new Error('Uygun harita üretilemedi');
     }
@@ -500,7 +505,7 @@ export class World {
       this.byId.set(b.id, b);
       for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) this.bmap[at(x, y)] = b.id;
     }
-    this.mapTubes(); this.netCache = null;
+    this.mapTubes(); this.netCache = null; this.mapLines();
     this.refreshLight();
     this.markLairs();
     this.field = null;
@@ -658,6 +663,7 @@ export class World {
       if (!d.shore && !d.deck && this.terrain[i] === STONE) return { ok: false, reason: 'Kayalık' };
       if ((type === 'road' || d.bloom) && this.terrain[i] === FOREST) return { ok: false, reason: 'Önce ağaçlar kesilmeli' };
       if (this.corrupt[i]) return { ok: false, reason: 'Toprak bozulmuş, önce arındır' };
+      if (this.rails[i] && type !== 'gate') return { ok: false, reason: 'Buradan ray geçiyor' };
       if (this.taken(type, i, mat)) return { ok: false, reason: 'Dolu' };
     }
     const odd = type === 'device' && this.deviceIssue(mat, !!this.planAt(x, y)); if (odd) return { ok: false, reason: odd };
@@ -717,6 +723,7 @@ export class World {
       const i = at(tx, ty);
       if (this.taken(type, i, mat)) return no('Dolu');
       if (this.planAt(tx, ty)) return no('Burada zaten plan var');
+      if (this.rails[i] && type !== 'gate') return no('Buradan ray geçiyor');
     }
     const odd = type === 'device' && this.deviceIssue(mat); if (odd) return no(odd);
     const wet = this.waterIssue(d, x, y);
@@ -867,7 +874,7 @@ export class World {
     return false;
   }
   removeBuilding(b) {
-    this.wonderMap = null;
+    this.wonderMap = null; if (b.type === 'stop') this.cutLines(b);
     this.buildings.splice(this.buildings.indexOf(b), 1);
     if (b.flood) this.drainBank(b);
     this.reindex();
@@ -1230,6 +1237,7 @@ export class World {
 
   /** Hedefe bir adım. 'there' | 'going' | 'blocked' */
   goTo(v, rect, dt, tubes = this.tubes) {
+    if (this.lines.length && tubes) { const r = this.toStop(v, rect, dt); if (r) return r; }
     const way = this.portals.length > 1 && this.portalWay(v, rect), r = way && this.walk(v, way.a, VILLAGER.speed * this.paceOf(v), dt, tubes);
     if (r === 'there') { this.stepPortal(v, way); return 'going'; } if (r === 'going') return r;
     return this.walk(v, rect, VILLAGER.speed * this.paceOf(v), dt, tubes);
@@ -1381,7 +1389,7 @@ export class World {
     const r = this.goTo(v, home, dt);
     if (r === 'there') {
       v.inside = home.id; v.path = null; if (home.type === 'tavern') this.sitDown(v, home);
-      if (v.carry && BUILDINGS[home.type].depot) { this.gain(v.carry.res, v.carry.n); this.deed(v.carry.res, v.carry.n, v); v.carry = null; }
+      if (v.carry && BUILDINGS[home.type].depot) { this.deliver(home, v.carry.res, v.carry.n); this.deed(v.carry.res, v.carry.n, v); v.carry = null; }
     } else if (r === 'blocked') { v.wait = 2; this.freeTrapped(v); }
   }
   /** Akşam çalışan köylü ne zaman eve döner? Yolu yetişecek kadar süre kalınca; o gün bir daha çıkmaz. */
@@ -1396,6 +1404,7 @@ export class World {
   }
   updateVillager(v, dt) {
     if (v.tun) return this.crawl(v, dt);
+    if (v.ride || v.board) return this.travel(v, dt);
     if (v.away) { if (this.day >= v.away) this.comeBack(v); return; } // komşuya yardıma giden bekçi
     const day = this.phase !== 'night' && (v.guard ? this.phase === 'day' : !this.clocksOff(v)) || this.onVigil(v), scout = v.job?.kind === 'scout';
     if (v.inside) {
@@ -1431,7 +1440,7 @@ export class World {
       const depot = this.headed(v, this.depots.filter((b) => !((this.unreachable.get('b' + b.id) ?? -1) > this.now))) ?? this.center;
       const r = this.goTo(v, depot, dt);
       if (r === 'there') {
-        this.gain(v.carry.res, v.carry.n); this.deed(v.carry.res, v.carry.n, v);
+        this.deliver(depot, v.carry.res, v.carry.n); this.deed(v.carry.res, v.carry.n, v);
         this.haul += (Math.hypot(v.x - (v.px ?? v.x), v.y - (v.py ?? v.y)) - this.haul) * 0.05; // ortalama taşıma yolu
         v.carry = null; v.path = null;
       } else if (r === 'blocked') {
@@ -2143,6 +2152,7 @@ export class World {
     this.timers.muster = (this.timers.muster ?? 0) + dt;
     if (this.timers.muster >= 1) { this.timers.muster = 0; this.musterGuards(); if (this.horses.length) this.assignHorses(); this.kinTick(); this.watchAge(); this.lookAround(); this.runQueue(); this.checkOrders(); this.expireAsks(); this.mageTick(); this.loreTick(); this.hallTick(); this.merchantTick(); }
     for (const v of this.villagers) this.updateVillager(v, dt);
+    if (this.lines.length) this.updateLines(dt);
     for (const a of this.wild) this.updateWild(a, dt);
     this.updateTribes(dt);
     for (const o of this.dogs) this.updateDog(o, dt);
@@ -2175,14 +2185,15 @@ export class World {
 
   // ---------- kayıt ----------
   save() {
-    const o = { saveVersion: SAVE_VERSION, time: [TIME.day, TIME.dusk, TIME.night] };
+    const o = { packed: 1, saveVersion: SAVE_VERSION, time: [TIME.day, TIME.dusk, TIME.night] };
     for (const k of PLAIN) o[k] = this[k];
-    for (const k of ARRAYS) o[k] = Array.from(this[k]);
+    for (const k of ARRAYS) o[k] = pack(this[k]);
     return JSON.stringify(o);
   }
   static load(json) {
     const o = JSON.parse(json);
     if (o.saveVersion !== SAVE_VERSION) throw new Error(`Desteklenmeyen kayıt sürümü: ${o.saveVersion}`);
+    if (o.packed) for (const k of ARRAYS) if (o[k]) o[k] = unpack(o[k]);
     const w = new World(null);
     w.size = Math.round(Math.sqrt(o.terrain.length)); w.focus();
     for (const k of PLAIN) w[k] = o[k];
@@ -2191,6 +2202,7 @@ export class World {
     w.difficulty ??= 'normal';
     { const was = o.time ?? [150, 20, 75], now = [TIME.day, TIME.dusk, TIME.night], move = (t) => { let a = 0, b = 0; for (let k = 0; k < 3; k++) { if (t <= a + was[k] || k === 2) return b + ((t - a) / was[k]) * now[k]; a += was[k]; b += now[k]; } }; // gün uzunluğu değiştiyse saat aynı orana taşınır
       if (was.some((n, k) => n !== now[k])) { w.clock = move(w.clock); for (const q of w.spawnQueue ?? []) q.at = move(q.at); } }
+    w.lines ??= []; w.far ??= false; w.toldFar ??= false; // ulaşım öncesi kayıtlar
     w.priority = { ...DEFAULT_PRIORITY, ...w.priority };
     for (const k of ARRAYS) w[k] = o[k] ? Uint8Array.from(o[k]) : new Uint8Array(N * N);
     w.markFavs(); w.places ??= []; w.sights ??= []; w.fogLeft = w.fog.reduce((s, v) => s + v, 0); // tepe öncesi kayıtlar
@@ -2217,5 +2229,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

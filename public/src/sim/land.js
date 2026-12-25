@@ -1,7 +1,7 @@
 // Tepeler, görülecek yerler (yaşlı ağaç, kaplıca, demir damarı, sazlık), yer adları ve sis. Yöntemler World sınıfına eklenir (world.js sonu).
 // hill: 0 düz, 1 tepe üstü, 2 rampa, 3 yamaç. Yamaç ile görülecek yerlerin karesi BLOCK arazidir: yürünmez, bina kurulmaz.
 import { OPEN, N, GRASS, FOREST, STONE, WATER, BLOCK, HILL, SIGHTS, FOG, PLACE_NAMES, BUILDINGS, SCOUT, SKILL, RIDE, TIME, sizeOf } from './data.js';
-import { flowField, rectDist, DIRS } from './path.js';
+import { flood, rectDist, DIRS } from './path.js';
 
 const at = (x, y) => y * N + x, inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
 const ON_RAMP = new Set(['wall', 'rampart', 'gate', 'trap', 'moat', 'road'].map((t) => BUILDINGS[t]).filter(Boolean));
@@ -16,7 +16,7 @@ export const Land = {
   // ---------- üretim ----------
   /** Yeni haritaya tepeleri ve görülecek yerleri koyar. Kendi rastgele dizisini kullanır. */
   shapeLand(rnd) {
-    const c = N / 2, { ring } = sizeOf(N), walk = () => flowField([at(c, c)], (i) => (this.terrain[i] >= STONE && !this.ford[i] ? Infinity : 1)), count = (f) => f.reduce((s, v) => s + (v < Infinity), 0);
+    const c = N / 2, { ring } = sizeOf(N), walk = () => flood(at(c, c), (i) => this.terrain[i] < STONE || !!this.ford[i]), count = (f) => f.reduce((s, v) => s + (v < Infinity), 0);
     this.hill = new Uint8Array(N * N); this.reed = new Uint8Array(N * N); this.fog = new Uint8Array(N * N); this.places = []; this.sights = []; this.traceRiver();
     const deck = {}, name = (kind) => { const d = (deck[kind] ??= [...PLACE_NAMES[kind]]); return d.length ? d.splice(Math.floor(rnd() * d.length), 1)[0] : null; };
     const grown = this.amount.map((n, i) => (this.terrain[i] === FOREST ? n : 0)); // yamaç ve yerler koymadan önceki ağaçlar

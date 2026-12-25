@@ -87,6 +87,14 @@ export function findPath(sx, sy, rect, cost, minCost = 0.5, links = null) {
   return null;
 }
 
+/** Hedeften açık karelere adım sayısı; ulaşılamayan yer Infinity. flowField ile aynı sonuç, her adım 1 olduğu için çok daha hızlı. */
+export function flood(start, isOpen) {
+  const f = new Float64Array(N * N).fill(Infinity), line = new Int32Array(N * N); let n = 1; f[start] = 0; line[0] = start;
+  const step = (j, k) => { if (f[j] === Infinity && isOpen(j)) { f[j] = k; line[n++] = j; } };
+  for (let q = 0; q < n; q++) { const i = line[q], x = i % N, k = f[i] + 1; if (x + 1 < N) step(i + 1, k); if (x > 0) step(i - 1, k); if (i + N < N * N) step(i + N, k); if (i >= N) step(i - N, k); }
+  return f;
+}
+
 /** Hedef karelerden dışarı Dijkstra: tüm düşmanların paylaştığı akış alanı. */
 export function flowField(targets, cost) {
   const f = new Float64Array(N * N).fill(Infinity), open = new Heap();

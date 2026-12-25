@@ -1,5 +1,5 @@
 // Özel mallar: maden yatakları, Maden, Arılık, Otacı ve bu malların köydeki işleri. Yöntemler World sınıfına eklenir (world.js sonu).
-import { N, GRASS, FOREST, LODES, MINE, HERBS, BEES, USES, CORE, BUILDINGS, sizeOf } from './data.js';
+import { ROUTE, N, GRASS, FOREST, LODES, MINE, HERBS, BEES, USES, CORE, BUILDINGS, sizeOf } from './data.js';
 import { rectDist } from './path.js';
 import { dice } from './lore.js';
 
@@ -13,7 +13,7 @@ export const Goods = {
       for (let t = 0; t < 160; t++) {
         k++; const a = dice(this.seed, k, 71) * Math.PI * 2, r = lo + dice(this.seed, k, 72) * Math.max(1, hi - lo) + (n ? 0 : t / 20), x = Math.round(c + Math.cos(a) * r), y = Math.round(c + Math.sin(a) * r);
         if (x < 2 || y < 2 || x > N - 3 || y > N - 3 || !this.lodeFits(x, y)) continue;
-        this.lodes.push({ type, x, y, left: d.left, name: d.name }); break;
+        const rich = N >= ROUTE.from && Math.hypot(x - c, y - c) > ROUTE.local + 6; this.lodes.push({ type, x, y, left: d.left * (rich ? ROUTE.rich : 1), name: rich ? `Zengin ${d.name.toLocaleLowerCase('tr')}` : d.name }); break;
       }
     }
   },

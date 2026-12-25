@@ -68,7 +68,7 @@ export const Machines = {
 
   // ---------- tüketim ----------
   /** Tam güçte istediği enerji; yoğunlaştırılınca artar. */
-  useOf(b) { return MACHINE[b.type].use * (b.push ? GRID.push.use : 1); },
+  useOf(b) { return b.type === 'stop' ? this.tramNeed(b) : MACHINE[b.type].use * (b.push ? GRID.push.use : 1); },
   /** Makinenin şu an istediği güç; yapacak işi yoksa 0. */
   needOf(b) {
     const m = MACHINE[b.type]; if (!m || !b.built || b.off || this.buildingCorrupted(b)) return 0;
@@ -79,6 +79,7 @@ export const Machines = {
     if (b.type === 'automat') return this.armsOf(b).some((o) => !this.craftBlock(o)) ? use : 0;
     if (b.type === 'floodlight') return this.phase === 'day' ? 0 : use;
     if (b.type === 'heater') return this.season.heat ? use : 0;
+    if (b.type === 'stop') return use;
     if (b.type === 'coil') return this.enemies.some((e) => e.hp > 0 && !e.home && Math.hypot(e.x - b.x, e.y - b.y) < this.reachOf(b) + 4) ? use : 0;
     return 0;
   },
@@ -187,7 +188,7 @@ export const Machines = {
     return o;
   },
   gridLines(b) {
-    if (!b.built || !this.isNode(b)) return [];
+    if (!b.built || !this.isNode(b) || (b.type === 'stop' && !this.tramNeed(b))) return [];
     const g = this.gridOf(b), n = (v) => String(Math.round(v * 10) / 10).replace('.', ','), out = [], res = { wood: 'odun', stone: 'taş', ore: 'cevher', coal: 'kömür', salt: 'tuz', gem: 'mücevher', mana: 'mana' };
     if (b.off && b.type !== 'engine') out.push('Durduruldu.');
     else if (SOURCE[b.type]) {

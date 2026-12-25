@@ -5,7 +5,7 @@ const WORDS = { // [sembol, kutudaki kısa yazı, bilgi kutusundaki açıklama]
   farm: ['food', 'tahıl', 'Tahıl yetiştirir'], garden: ['veg', 'sebze', 'Sebze yetiştirir'], greenhouse: ['veg', 'sebze', 'Her mevsim sebze verir'], dock: ['fish', 'balık', 'Balık tutulur'], shrine: ['mana', 'mana', 'Mana üretir'], claypit: ['clay', 'kil', 'Kil çıkarır'],
   library: ['lore', 'buluş', 'Buluş araştırır'], observatory: ['lore', '+%15', 'Araştırma %15 hızlanır'], school: ['lore', 'eğitim', 'Çocuklar mesleğine usta başlar'], market: ['gold', 'ticaret', 'Alım satım ve vergi'], tavern: ['mood', 'moral', 'Her sabah moral verir'],
   infirmary: ['herb', 'şifa', 'Yaralı ve hastaları iyileştirir'], well: ['herb', 'sağlık', 'Yakındaki evlerde hastalık %40 azalır'], graveyard: ['mood', 'yas yarı', 'Ölüm acısını yarıya indirir'], monument: ['mood', 'moral', 'Her sabah biraz moral verir'],
-  tunnel: ['pop', 'kısa yol', 'Köylülerin yolunu kısaltır'], passage: ['pop', 'kısa yol', 'Köylülerin yolunu kısaltır'], bridge: ['pop', 'kısa yol', 'Nehrin üstünden yol açar'], deck: ['pop', 'kısa yol', 'Su ve kayanın üstünden yol açar'], road: ['pop', 'hız ×2', 'Köylüler iki kat hızlı yürür'], stable: ['pop', 'atlar', 'Atlı köylü işine %60 hızlı gider'],
+  stop: ['haul', 'hat', 'İki durak arasına araç hattı çekilir'], tunnel: ['pop', 'kısa yol', 'Köylülerin yolunu kısaltır'], passage: ['pop', 'kısa yol', 'Köylülerin yolunu kısaltır'], bridge: ['pop', 'kısa yol', 'Nehrin üstünden yol açar'], deck: ['pop', 'kısa yol', 'Su ve kayanın üstünden yol açar'], road: ['pop', 'hız ×2', 'Köylüler iki kat hızlı yürür'], stable: ['pop', 'atlar', 'Atlı köylü işine %60 hızlı gider'],
   dam: ['food', 'sulama', 'Çevresindeki toprağı sular'], herbalist: ['herb', 'ot', 'Şifalı ot toplar'], apiary: ['honey', 'bal', 'Her sabah bal verir'], lookout: ['threat', '+%20', 'Yakındaki kuleler %20 hızlı atar'], banner: ['threat', '+%25', 'Yakındaki bekçiler %25 sert vurur'], moat: ['defence', 'yavaşlatır', 'Düşmanı yavaşlatır'],
   workshop: ['gear', 'icat', 'Mucit yeni icatlar yapar'], sunspire: ['light', 'karanlık −', 'Karanlığı her sabah geri iter'], citadel: ['defence', 'güç', 'Kuleleri ve bekçileri güçlendirir'], forum: ['mood', 'moral', 'Morali yükseltir, göçmen çeker'], lifetree: ['herb', 'şifa', 'Yaralıları iyileştirir'], greatwheel: ['gear', 'iş hızı', 'Bütün işleri hızlandırır'],
   pole: ['power', 'taşır', 'Enerjiyi makinelere taşır'], flywheel: ['power', 'saklar', `${GRID.store} birim enerji saklar`],
@@ -15,7 +15,7 @@ const WORDS = { // [sembol, kutudaki kısa yazı, bilgi kutusundaki açıklama]
 export function gainsOf(id, world, name = (k) => k) {
   const d = BUILDINGS[id], c = CRAFT[id], out = [], add = (sym, text, tip) => out.push({ sym, text, tip }), n = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
   if (SOURCE[id]) add('power', `+${SOURCE[id].make}`, `En çok ${SOURCE[id].make} enerji üretir`);
-  if (MACHINE[id]) add('power', `−${MACHINE[id].use}`, `Çalışırken ${MACHINE[id].use} enerji ister`);
+  if (MACHINE[id]?.use) add('power', `−${MACHINE[id].use}`, `Çalışırken ${MACHINE[id].use} enerji ister`);
   if (d.housing) add('pop', `+${d.housing}`, `${d.housing} kişilik yer açar`);
   if (d.cap) add('haul', `+${d.cap}`, `Depo sınırı ${d.cap} artar`);
   if (c) { for (const u of [c.use, c.also]) if (u) add(u[0], String(u[1]), `${u[1]} ${name(u[0])} harcar`); add(c.make[0], `→${c.make[1]}`, `${c.make[1]} ${name(c.make[0])} yapar`); }

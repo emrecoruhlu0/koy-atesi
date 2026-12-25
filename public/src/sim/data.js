@@ -11,7 +11,8 @@ export const SIZES = {
   large: { name: 'Orta', n: 96, ring: 35, cores: 4, ruins: 2, wild: 1.5, desc: '4 çekirdek, 2 kat fazla alan ve kalıntı.' },
   huge: { name: 'Büyük', n: 128, ring: 45, cores: 5, ruins: 3, wild: 2, desc: '5 çekirdek, 4 kat alan. Uzun oyun.' },
   vast: { name: 'Dev', n: 192, ring: 62, cores: 6, ruins: 5, wild: 4, desc: '6 çekirdek, 9 kat alan. Komşu köyler haritada, keşfedilecek çok yer var.' },
-  epic: { name: 'Uçsuz bucaksız', n: 256, ring: 80, cores: 7, ruins: 7, wild: 6, desc: '7 çekirdek, 16 kat alan. En uzun ve en geniş oyun.' },
+  epic: { name: 'Uçsuz bucaksız', n: 256, ring: 80, cores: 7, ruins: 7, wild: 6, desc: '7 çekirdek, 16 kat alan. Çok geniş, ulaşım hattı ister.' },
+  realm: { name: 'Kıta', n: 384, ring: 118, cores: 9, ruins: 12, wild: 10, desc: '9 çekirdek, 36 kat alan. Uzak madenler zengin, köyler arası araç hatları için.' },
 };
 export const sizeOf = (n) => Object.values(SIZES).find((s) => s.n === n) ?? SIZES.small;
 export const MARCH = { from: 27, speed: 3 }; // büyük haritada düşman köyden bu kadar uzaktayken hızlı ilerler, yoksa sabaha kalır
@@ -374,6 +375,8 @@ export const BUILDINGS = {
     desc: 'İki ağız kur, en çok 10 kare arayla kendiliğinden bağlanırlar. Köylüler evlerin, kayaların ve yamaçların altından geçer. Suyun altından geçmez.' },
   passage: { name: 'Geçit', w: 1, h: 1, hp: 260, cost: { wood: 10, stone: 10 }, build: 4, up: { tough: 0.6 },
     desc: 'Üstü kapalı geçiş. Köylüler altından hızla geçer, düşman kırmak zorunda kalır. Yolu tıkayan bir karelik binanın yerine de kurulur.' },
+  stop: { name: 'Durak', w: 2, h: 1, hp: 220, cost: { wood: 35, stone: 15 }, build: 8, tech: 'carts', depot: true, grid: true,
+    desc: 'Araçların kalktığı yer, depo gibi yük de bırakılır. İki durak kur, birine tıklayıp ötekine hat çek. Araçlar uzaktaki malı köye getirir, köylüleri taşır.' },
   road: { name: 'Yol', w: 1, h: 1, hp: 0, cost: { stone: 1 }, build: 0, drag: true,
     desc: 'Köylüler iki kat hızlı yürür. Düşman da yolu sever.' },
 };
@@ -403,7 +406,7 @@ export const BUILD = {
     span: { names: ['Ayaklar çakılıyor', 'Kirişler uzatılıyor', 'Döşeme kaplanıyor'], from: [0, 0.35, 0.65] },
     wall: { names: ['Temel atılıyor', 'Gövde örülüyor'], from: [0, 0.35] },
   },
-  kinds: { farm: 'flat', garden: 'flat', pen: 'flat', graveyard: 'flat', claypit: 'flat', trap: 'flat', moat: 'flat', bridge: 'span', dam: 'span', deck: 'span', dock: 'span', wall: 'wall', rampart: 'wall', gate: 'wall', passage: 'wall', tunnel: 'wall', pole: 'wall', pump: 'wall', floodlight: 'wall', flywheel: 'wall', automat: 'wall', heater: 'wall', coil: 'wall', lantern: 'wall', monument: 'wall', well: 'wall', banner: 'wall' },
+  kinds: { farm: 'flat', garden: 'flat', pen: 'flat', graveyard: 'flat', claypit: 'flat', trap: 'flat', moat: 'flat', bridge: 'span', dam: 'span', deck: 'span', dock: 'span', wall: 'wall', rampart: 'wall', gate: 'wall', passage: 'wall', tunnel: 'wall', pole: 'wall', pump: 'wall', floodlight: 'wall', stop: 'flat', flywheel: 'wall', automat: 'wall', heater: 'wall', coil: 'wall', lantern: 'wall', monument: 'wall', well: 'wall', banner: 'wall' },
 };
 export const REBUILD = { off: 'Kapalı', walls: 'Duvarlar', all: 'Hepsi' }; // gece yıkılanın sabah kendiliğinden plana girmesi
 export const PLAN = { max: 300, every: 0.5, clearFirst: 30 }; // clearFirst: planlı ağaç ve kayanın iş seçimindeki önceliği (kare)
@@ -414,7 +417,7 @@ export const RIVER = { near: 12, flow: { spring: 1.3, summer: 0.7, autumn: 1, wi
 export const DAM = { length: 8, fill: 40, drain: 60, leak: 5, spill: 50, ebb: 35, wave: 50, hit: 90, speed: 12, width: 2.2, slow: 5, below: 12, boost: 0.8 };
 export const MILL = { reach: 8, fx: 0.35, max: 0.5 };
 // Tepe. count: harita boyutuna göre sayı, size: yarıçap, range: tepedeki kulenin menzil kazancı, ramp: rampada yürüme ağırlığı.
-export const HILL = { count: { 64: 2, 96: 4, 128: 7, 192: 13, 256: 20 }, size: [4, 5.4], range: { ballista: 2, lookout: 2, other: 1.5 }, ramp: 2, pace: 1.8 };
+export const HILL = { count: { 64: 2, 96: 4, 128: 7, 192: 13, 256: 20, 384: 40 }, size: [4, 5.4], range: { ballista: 2, lookout: 2, other: 1.5 }, ramp: 2, pace: 1.8 };
 // Görülecek yerler. reach: etkilediği uzaklık, near: kurarken çıkan ipucu, uses: yararlanan binalar, short: bulununca söylenen cümle.
 export const SIGHTS = {
   elder: { w: 1, h: 1, solid: true, reach: 6, uses: ['house'], max: 3, joy: 3, near: 'her sabah moral verir', short: 'Yakınına kurulan evler morali artırır.', text: 'Köyden yaşlı bir ağaç. Kesilmez. 6 kare içindeki evler her sabah moral verir, düğünler altında yapılır.' },
@@ -438,7 +441,16 @@ export const GRID = { span: 9, reach: 5, tick: 0.5, least: 0.12, wind: { spring:
 // make: en çok üretim, per: bir birim yakıtın verdiği enerji (güç × sn); yakıtsız kaynakta yoktur
 export const SOURCE = { windmill: { make: 9 }, mill: { make: 7 }, engine: { make: 18 }, boiler: { make: 13, per: 360 }, reactor: { make: 30, per: 180 } };
 // use: istediği güç, time/yield: bir işin süresi ve ürünü, reach: yetiştiği yer
-export const MACHINE = { pump: { fast: true, use: 3, reach: 7, water: 3, fx: 0.35 }, autosaw: { fast: true, use: 4, reach: 6, time: 5, yield: 2 }, floodlight: { use: 2, reach: 9 }, drill: { fast: true, use: 6, reach: 5, time: 6, yield: 2 }, automat: { fast: true, use: 5, reach: 3, most: 2, pace: 0.9 }, heater: { use: 6, reach: 8 }, coil: { fast: true, use: 7 } };
+export const MACHINE = { pump: { fast: true, use: 3, reach: 7, water: 3, fx: 0.35 }, autosaw: { fast: true, use: 4, reach: 6, time: 5, yield: 2 }, floodlight: { use: 2, reach: 9 }, drill: { fast: true, use: 6, reach: 5, time: 6, yield: 2 }, automat: { fast: true, use: 5, reach: 3, most: 2, pace: 0.9 }, heater: { use: 6, reach: 8 }, coil: { fast: true, use: 7 }, stop: { use: 0 } }; // stop: tramvayın gücü, useOf hesaplar
+// Ulaşım. from: uzak depo kuralının geçerli olduğu en küçük harita, local: köyden bu kadar uzağı "uzak" sayılır, lone: hatsız uzak depodan ulaşan pay, hold: durakta bekleyebilen mal,
+// ride: bundan kısa yolda araca binilmez, load: durakta bekleme, lay: saniyede döşenen ray, bite/fix/hp: düşman hasarı ve onarım, gives/takes/spare/warm: komşuyla günlük takas, rich: uzak yatağın zenginliği.
+export const ROUTE = { from: 128, local: 26, lone: 0.5, hold: 300, ride: 18, load: 4, lay: 2.5, most: 4, patience: 45, hp: 60, bite: 14, fix: 45, trust: 10, gives: 10, spare: 30, takes: { cart: 16, steam: 28, tram: 36 }, warm: 2, rich: 3 };
+// speed: kare/sn (araba yolda iki kat hızlıdır), rail: kare başına ray maliyeti, power: istediği enerji, coal: bir kömürle gittiği saniye, night: gece çalışır
+export const VEHICLES = {
+  cart: { name: 'At Arabası', tech: 'carts', needs: 'El Arabası', cost: { wood: 50 }, speed: 3.2, cargo: 40, seats: 4, text: 'Ray istemez. Taş yolda iki kat hızlı gider, gece durur.' },
+  steam: { name: 'Buharlı Katar', tech: 'rails', needs: 'Raylı Yol', cost: { plank: 15, iron: 6 }, rail: { wood: 0.8, stone: 0.4 }, speed: 7.5, cargo: 110, seats: 10, coal: 40, night: true, text: 'Raydan gider, giderken kömür yakar, kömür yoksa odun. Gece de çalışır.' },
+  tram: { name: 'Elektrikli Tramvay', tech: 'electric', needs: 'Elektrikli Hat', cost: { plank: 15, iron: 10 }, rail: { wood: 0.8, stone: 0.4 }, speed: 11, cargo: 150, seats: 16, power: 4, night: true, text: 'En hızlısı. Raydan gider, duraklarından biri enerji hattına bağlı olmalı.' },
+};
 export const TUNNEL = { reach: 10, pace: 2 }; // reach: ağızlar arası en uzun yol, pace: yer altında yürüme hızı
 export const LAYERS = {
   defence: { name: 'Savunma', good: [70, 150, 255], bad: [0, 0, 0], text: 'Mavi: kule yetişiyor, koyulaştıkça daha çok hasar. Boş: hiçbir kule yetişmiyor.' },
@@ -494,7 +506,7 @@ const BASE_TECHS = {
   armor: { name: 'Bekçi Zırhı', branch: 'war', needs: 'masonry', cost: { wood: 60, stone: 120 }, work: 130, desc: 'Bekçilerin canı %40, hasarı %30 artar.' },
   tools: { name: 'Keskin Aletler', branch: 'land', cost: { wood: 30, stone: 40 }, work: 60, desc: 'Odun ve taş işi %30 hızlanır.' },
   water: { name: 'Sulama', branch: 'land', cost: { wood: 60, stone: 15 }, work: 60, desc: 'Tarla ve bahçeden her seferde 2 fazla ürün çıkar.' },
-  carts: { name: 'El Arabası', branch: 'land', needs: 'tools', cost: { wood: 130, stone: 40 }, work: 130, desc: 'Köylüler her seferde 2 fazla odun ve taş taşır.' },
+  carts: { name: 'El Arabası', branch: 'land', needs: 'tools', cost: { wood: 130, stone: 40 }, work: 130, opens: 'stop', desc: 'Köylüler her seferde 2 fazla odun ve taş taşır. Durak ve At Arabası hattı açılır.' },
   cellar: { name: 'Kiler', branch: 'land', needs: 'water', cost: { wood: 90, stone: 70 }, work: 130, desc: 'Köylü başına akşam yemeği 7 yerine 4 tahıl. Yemek yarı hızda bozulur, depo sınırı 150 artar.' },
   lens: { name: 'Mercek', branch: 'light', cost: { stone: 40, mana: 25 }, work: 60, desc: 'Işık kulesinin menzili 1,5 kare artar.' },
   prayer: { name: 'Eski Dualar', branch: 'light', cost: { wood: 40, mana: 20 }, work: 60, desc: 'Tapınaktan her seferde 2 fazla mana çıkar.' },

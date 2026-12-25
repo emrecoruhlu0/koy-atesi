@@ -2,7 +2,7 @@
 // river: { path: kaynaktan ağza 2×2'lik damgaların sol üst kareleri, fords: geçitlerin path sırası }. Su derinliği benzetimi yok:
 // nehrin tek akış değeri, her barajın tek doluluk değeri (b.level) vardır.
 import { N, GRASS, FOREST, STONE, WATER, RIVER, DAM, MILL, CRAFT, BUILDINGS, TIME } from './data.js';
-import { findPath, flowField, rectDist, DIRS } from './path.js';
+import { findPath, flood, rectDist, DIRS } from './path.js';
 import { makeNoise } from './mapgen.js';
 
 const at = (x, y) => y * N + x, inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -24,7 +24,7 @@ export function carveRiver(rnd, m, map) {
   let sx = 0, sy = 0;
   if (map === 'coast') for (let i = 0; i < N * N; i++) if (base[i] === WATER) { sx += (i % N) - c; sy += ((i / N) | 0) - c; }
   const edge = (a) => { const dx = Math.cos(a), dy = Math.sin(a), k = (c - 3) / Math.max(Math.abs(dx), Math.abs(dy)); return [Math.round(c + dx * k), Math.round(c + dy * k)]; };
-  const reach = (terrain, ford) => flowField([at(c, c)], (i) => (terrain[i] >= STONE && !ford?.[i] ? Infinity : 1));
+  const reach = (terrain, ford) => flood(at(c, c), (i) => terrain[i] < STONE || !!ford?.[i]);
   const count = (f) => f.reduce((s, v) => s + (v < Infinity), 0), before = count(reach(base));
   for (let tries = 0; tries < 40; tries++) {
     const noise = makeNoise(rnd, 6), side = rnd() < 0.5 ? 1 : -1, end = map === 'coast' ? Math.atan2(sy, sx) : rnd() * Math.PI * 2;

@@ -45,7 +45,7 @@ const DRAW = { ...BUILD_ART, ...EXTRA_ART, ...SAGA_ART, ...GOODS_ART, ...FOE_ART
   cow: [18, 12, (p) => { p('#0003', 1, 11, 15, 1); for (const x of [2, 4, 10, 12]) p('#cbbfa8', x, 8, 1, 3); p('#efe7d6', 1, 2, 13, 6); p('#5a3b26', 3, 2, 4, 3); p('#5a3b26', 9, 4, 4, 3); p('#efe7d6', 13, 1, 4, 5); p('#5a3b26', 13, 1, 2, 2); p('#e0a08c', 15, 4, 2, 2); p('#d8c9a6', 13, 0, 1, 1); p('#e0a08c', 8, 8, 2, 1); p('#5a3b26', 0, 3, 1, 4); }],
 };
 const AGED = new Set(['center', 'house']); // çağla değişen çizimler
-const FLAT = new Set(['passfloor', 'daisy', 'tulip', 'lavender', 'rose', 'sunflower', 'farm', 'garden', 'pen', 'trap', 'moat', 'sprung', 'road', 'site', 'dirt', 'deck', 'claypit', 'apiary', 'lode_ore', 'lode_coal', 'lode_salt', 'lode_gem', 'bridge', 'bridgeV', 'dam', 'damV']), JOINED = new Set(['passage', 'passageV', 'wall', 'rampart', 'gate']), GROUND = new Set([...FLAT, 'elder', 'spring', 'center', 'graveyard', 'flag']);
+const FLAT = new Set(['wirepost', 'passfloor', 'daisy', 'tulip', 'lavender', 'rose', 'sunflower', 'farm', 'garden', 'pen', 'trap', 'moat', 'sprung', 'road', 'site', 'dirt', 'deck', 'claypit', 'apiary', 'lode_ore', 'lode_coal', 'lode_salt', 'lode_gem', 'bridge', 'bridgeV', 'dam', 'damV']), JOINED = new Set(['passage', 'passageV', 'wall', 'rampart', 'gate']), GROUND = new Set([...FLAT, 'elder', 'spring', 'center', 'graveyard', 'flag']);
 /** Yükselmiş binanın ham çizimi: ortasına yeni kat girer, üstüne seviyenin süsleri gelir. */
 function grown(name, f, g, p) {
   const [w, h, d] = DRAW[name], { cut, rep = 1, add, band, two, three } = GROW[name], k = add[f.lv], c = document.createElement('canvas');

@@ -14,8 +14,8 @@ export const Wildlife = {
   populate() {
     this.wild = [];
     for (const type of Object.keys(WILD)) {
-      const home = type === 'dog' ? null : this.wildSpot();
-      for (let i = 0; i < Math.round(WILD[type].count * sizeOf(N).wild); i++) this.addWild(type, home);
+      const k = sizeOf(N).wild, herd = k > 6 ? Math.ceil(WILD[type].count * 1.5) : Infinity; let home = type === 'dog' ? null : this.wildSpot(); // çok büyük haritada sürüler ayrı otlaklara dağılır
+      for (let i = 0; i < Math.round(WILD[type].count * k); i++) { if (home && i && i % herd === 0) home = this.wildSpot(); this.addWild(type, home); }
     }
   },
   /** Köyden yürünebilen, karanlıktan ve yuvalardan uzak bir çayır; yoksa null. */
