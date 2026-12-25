@@ -4,6 +4,7 @@ export * from './citydata.js';
 import { WORTH, CARE } from './citydata.js';
 import { MODERN_AGES, DAWN_GOALS, MODERN_PATHS, MODERN_BUILDINGS, MODERN_SOURCE, MODERN_MACHINE, MODERN_WORTH, MODERN_UPKEEP, MODERN_VEHICLES, MODERN_TECHS, MODERN_DEEDS } from './moderndata.js';
 export * from './moderndata.js';
+export * from './warddata.js';
 export * from './techs.js';
 export * from './talk.js';
 // Tüm denge değerleri burada. Oyun hissini değiştirmek için yalnızca bu dosyayı düzenle.

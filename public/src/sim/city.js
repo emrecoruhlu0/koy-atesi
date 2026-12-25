@@ -34,6 +34,7 @@ export const City = {
     for (let y = b.y - 5; y < b.y + b.h + 5; y++) for (let x = b.x - 5; x < b.x + b.w + 5; x++) if (inside(x, y)) { const i = y * N + x; if (this.bloom[i]) bloom++; if (this.terrain[i] === FOREST) trees++; else if (this.terrain[i] === WATER) sea++; if (this.corrupt[i]) dark++; }
     ring(b, (i) => { if (this.road[i]) road = true; });
     add('Çiçekler', Math.min(3, bloom / 6) * (this.knows('parks') ? 1 : 0.5) * (this.law('green') ? LAW_FX.green : 1)); add('Ağaçlar', Math.min(1.5, trees / 16)); add('Su kıyısı', Math.min(1, sea / 20)); add('Bozuk toprak', -Math.min(6, dark / 2)); if (road) add('Yola bakıyor', this.knows('paving') ? 1.5 : 0.5);
+    for (const [t, n] of this.wardWorth(b)) add(t, n);
     list.sort((p, q) => q[1] - p[1]); return { v, list };
   },
   /** Katman için bütün haritanın değeri: -1 kötü, 1 çok değerli. */
@@ -101,7 +102,7 @@ export const City = {
     this.mood(worth >= 10 ? 2 : worth >= 5 ? 1 : worth < -1 ? -2 : 0);
   },
   /** Vergiye esas kişi sayısı: konakta oturan köylü evindekinden çok verir. */
-  taxHeads() { return this.civic ? this.villagers.reduce((s, v) => { const h = this.byId.get(v.home); return s + (h ? CLASSES[this.classOf(h)].tax : 1); }, 0) : this.villagers.length; },
+  taxHeads() { return this.civic ? this.villagers.reduce((s, v) => { const h = this.byId.get(v.home); return s + (h ? CLASSES[this.classOf(h)].tax * this.wardTax(h) : 1); }, 0) : this.villagers.length; },
   /** Oturduğu evin işe katkısı. */
   homeFx(v) { const h = v.home && this.byId.get(v.home); return h?.cls || BUILDINGS[h?.type]?.home ? 1 + CLASSES[this.classOf(h)].work : 1; },
   cityRisk(v) {

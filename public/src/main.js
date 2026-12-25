@@ -390,7 +390,7 @@ const tabOf = (id) => (FRESH.has(id) ? 'modern' : id === 'coldstore' ? 'goods' :
 let tabNow = 'town';
 const inBar = (tab) => toolbar.filter((q) => q.tab === tab), slotKey = (i) => (i < 9 ? String(i + 1) : i === 9 ? '0' : `⇧${i - 9}`);
 function setTab(tab) {
-  tabNow = tab;
+  tabNow = tab; view.wards = tab === 'city';
   $('bar').classList.remove('shut');
   for (const x of toolbar) if (x.tab) x.b.hidden = x.tab !== tab;
   for (const b of $('tabs').children) { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-pressed', b.dataset.tab === tab); }
@@ -872,7 +872,7 @@ function lineBox(b) {
   box.update(); return box;
 }
 function enterRoom(b) { setTool(null); view.follow = null; (b.type === 'tavern' ? room : inner).open(b); if (!speed) setSpeed(1); }
-const city = cityUi({ el, symbol, resName, openWorth: { on: false }, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), goal: (g) => goalGo(g), show: (b) => { closeTechs(); setTool(null); view.selected = { building: b }; look(b.x + b.w / 2, b.y + b.h / 2); refresh(); }, showLayer: (id) => { closeTechs(); setLayer(id); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone${i}`, zone: i }); } });
+const city = cityUi({ el, symbol, resName, openWorth: { on: false }, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), goal: (g) => goalGo(g), look: (x, y) => { closeTechs(); setTool(null); look(x, y); refresh(); }, nameLink: (id, n) => nameLink(id, n), show: (b) => { closeTechs(); setTool(null); view.selected = { building: b }; look(b.x + b.w / 2, b.y + b.h / 2); refresh(); }, showLayer: (id) => { closeTechs(); setLayer(id); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone${i}`, zone: i }); } });
 const saga = sagaUi({ el, symbol, icon, resName, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), refresh: () => refresh(), redraw: () => drawTechs(), look: (x, y) => look(x, y), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, build: (key) => { closeTechs(); setTool({ kind: 'build', id: 'device' }); chooseDevice(key); } });
 const SCREENS = { ages: ['Çağlar', ageBox], city: ['Şehir', () => city.box()], boons: ['Nimetler', boonBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], lord: ['Karanlık', () => saga.lordBox()], allies: ['Komşular', allyBox], chron: ['Köyün tarihi', chronBox] };
 const idleLore = () => world.has('library') && !world.tech.active && Object.keys(TECHS).some((id) => world.canResearch(id).ok);

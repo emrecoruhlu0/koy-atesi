@@ -1,0 +1,32 @@
+// Mahalleler, muhtar seçimi ve şehir olaylarının sayıları ve metinleri.
+// join: ev mahalle merkezine en çok bu kadar uzak, min/max: ev sayısı, near: karakterin baktığı alan, drift: memnuniyetin günlük değişimi, strike/feast: grev ve şenlik eşiği,
+// slow: grevde iş hızı, rest: grev gün sayısı, term: muhtarın görev süresi, camp: oyuncunun desteğinin oy payı, prize: söz tutulunca altın, every: olaylar arası gün
+export const WARD = { join: 9, min: 3, max: 12, near: 9, drift: 14, strike: 30, feast: 78, slow: 0.6, rest: 2, term: 4, camp: 0.22, prize: 40, every: 3, mend: 0.3 };
+export const WARD_NAMES = { water: ['Pınarbaşı', 'Kıyıbaşı', 'Söğütlüdere', 'Gölbaşı'], wood: ['Çamlık', 'Meşelik', 'Fındıklı', 'Ihlamur'], trade: ['Çarşıbaşı', 'Hanönü', 'Bedesten', 'Pazaryeri'], craft: ['Demirciler', 'Marangozlar', 'Bakırcılar', 'Dokumacılar'], any: ['Güneşli', 'Yukarı Mahalle', 'Aşağı Mahalle', 'Taşlık', 'Yenidoğan', 'Kavaklı', 'Çınaraltı', 'Bahçelievler', 'Gültepe', 'Ortaköy', 'Kirazlı', 'Yeşilyurt', 'Hisaraltı', 'Beyazıt', 'Karanfil', 'Değirmenönü'] };
+// Mahallenin karakteri: çevresinde of içindeki binalardan need tane olunca kazanılır.
+export const WARD_KINDS = {
+  craft: { name: 'Zanaat', icon: 'gear', need: 3, of: ['sawmill', 'mason', 'smelter', 'weaver', 'charcoal', 'autosaw', 'dryer', 'factory', 'workshop', 'smokehouse', 'bakery'], text: 'Oturanlar atölyede %10 hızlı çalışır.' },
+  trade: { name: 'Çarşı', icon: 'gold', need: 2, of: ['market', 'bank', 'post', 'dock', 'storage', 'newsroom', 'stop'], text: 'Oturanlardan %25 fazla vergi gelir.' },
+  learn: { name: 'İlim', icon: 'lore', need: 2, of: ['library', 'school', 'university', 'observatory', 'newsroom', 'radio'], text: 'Araştırma %5 hızlanır.' },
+  green: { name: 'Bahçeli', icon: 'veg', need: 2, of: ['park', 'monument', 'well', 'bath', 'lifetree'], text: 'Her sabah köyün morali 1 artar.' },
+  guard: { name: 'Hisar', icon: 'defence', need: 4, of: ['barracks', 'archer', 'ballista', 'catapult', 'cannon', 'frost', 'spark', 'lookout', 'precinct', 'howitzer', 'coil'], text: 'Oturanlar her sabah çevredeki hasarlı binaların %30\'unu onarır.' },
+};
+// Muhtar adaylarının sözleri. likes: hangi mahalle karakteri daha çok oy verir, trait: hangi huydaki aday bunu savunur, goal: dönem sonuna kadar yapılacak iş (inşa edilen bina türleri ve sayısı)
+export const PLATFORMS = {
+  builder: { name: 'İmarcı', icon: 'house', likes: ['craft'], trait: ['diligent', 'sunny'], text: 'Kurulan binalar %25 hızlı biter.', goal: { of: ['house', 'apartment', 'skyscraper'], n: 2, text: 'iki ev kurmak' } },
+  trade: { name: 'Tüccar', icon: 'gold', likes: ['trade'], trait: ['stingy', 'shrewd'], text: 'Vergi %20 artar.', goal: { of: ['market', 'bank', 'post', 'storage', 'stop', 'dock'], n: 1, text: 'bir ticaret binası kurmak' } },
+  mind: { name: 'Aydın', icon: 'lore', likes: ['learn'], trait: ['timid', 'prudent'], text: 'Araştırma %15 hızlanır.', goal: { of: ['library', 'school', 'university', 'observatory', 'theatre', 'newsroom', 'radio'], n: 1, text: 'bir bilgi ya da sanat binası kurmak' } },
+  green: { name: 'Yeşilci', icon: 'veg', likes: ['green'], trait: ['merry', 'generous'], text: 'Her evin mahalle değeri 1,5 artar.', goal: { of: ['park', 'bath', 'well', 'monument'], n: 1, text: 'bir park, çeşme, anıt ya da hamam kurmak' } },
+  guard: { name: 'Savunmacı', icon: 'defence', likes: ['guard'], trait: ['bold', 'heroic'], text: 'Kuleler %10 sert vurur.', goal: { of: ['archer', 'ballista', 'catapult', 'cannon', 'frost', 'spark', 'lookout', 'barracks', 'light', 'howitzer', 'coil'], n: 2, text: 'iki savunma binası kurmak' } },
+  bread: { name: 'Emekçi', icon: 'food', likes: ['craft', 'guard'], trait: ['glutton', 'hearty'], text: 'Herkes %5 hızlı çalışır, mahalleler daha zor küser.', goal: { of: ['farm', 'garden', 'bakery', 'pen', 'infirmary', 'hospital'], n: 1, text: 'bir yemek ya da sağlık binası kurmak' } },
+};
+export const MAYOR = { builder: 1.25, trade: 1.2, mind: 1.15, green: 1.5, guard: 1.1, bread: 1.05, calm: 8 };
+// Şehir olayları. ward: bir mahallede geçer. opts sırası civic.js içindeki TOWN işlerinin sırasıdır.
+export const TOWN_EVENTS = {
+  refugees: { title: 'Yıkılan bir kasabadan kaçanlar kapıda', text: 'Dört kişi, sırtlarında birer bohça. Yatacak yer ve sıcak yemek istiyorlar.', opts: [{ label: 'İçeri al', note: '4 yeni köylü, evler daralabilir' }, { label: 'Yemek verip yolla', cost: { food: 30 }, note: 'Moral 2 artar' }, { label: 'Geri çevir', note: 'Moral 4 düşer' }] },
+  architect: { ward: true, title: 'Gezgin mimar {ward} mahallesine hayran kaldı', text: 'Eski evlerden birini baştan yaratabileceğini söylüyor. Ücreti peşin.', opts: [{ label: 'Tut', cost: { gold: 60 }, note: 'Bir ev hemen sınıf atlar' }, { label: 'Yalnız çizimlerini al', cost: { gold: 20 }, note: 'Köylüler memnun olur' }, { label: 'Teşekkür et', note: 'Yoluna gider' }] },
+  investor: { ward: true, title: 'Zengin bir tüccar {ward} mahallesinde depo istiyor', text: 'Arabalar gece gündüz geçecek. Karşılığında iyi para öneriyor.', opts: [{ label: 'İzin ver', note: '90 altın gelir, mahalle değeri kalıcı olarak 1 düşer' }, { label: 'Yalnız gündüz', note: '40 altın gelir, mahalle biraz söylenir' }, { label: 'Reddet', note: 'Mahalle sevinir' }] },
+  field: { ward: true, title: '{ward} gençleri top sahası istiyor', text: 'Sokakta oynamaktan camlar kırılıyormuş. Boş arsayı düzeltmek yeter diyorlar.', opts: [{ label: 'Saha yap', cost: { wood: 50, stone: 20 }, note: 'Mahalle değeri kalıcı olarak 1,5 artar' }, { label: 'Kendileri yapsın', cost: { wood: 20 }, note: 'Mahalle değeri 0,5 artar' }, { label: 'Şimdi olmaz', note: 'Mahalle küser' }] },
+  fete: { ward: true, title: '{ward} sokak şenliği yapmak istiyor', text: 'Sofraları sokağa kuracaklar, yalnız ambardan pay istiyorlar.', opts: [{ label: 'Sofrayı donat', cost: { food: 50 }, note: 'Mahalle çok sevinir, moral 3 artar' }, { label: 'Küçük olsun', cost: { food: 20 }, note: 'Mahalle sevinir' }, { label: 'İzin verme', note: 'Mahalle küser' }] },
+  gift: { ward: true, title: '{ward} mahallesi imece yapıyor', text: 'Halinden memnun komşular bir gün köy için çalışacak. Ne yapsınlar?', opts: [{ label: 'Malzeme toplasınlar', note: '60 odun, 60 taş' }, { label: 'Sokakları süslesinler', note: 'Mahalle değeri kalıcı olarak 1 artar' }, { label: 'Surlara baksınlar', note: 'Bütün kuleler ve duvarlar onarılır' }] },
+};

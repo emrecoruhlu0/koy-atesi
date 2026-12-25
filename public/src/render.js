@@ -253,6 +253,14 @@ export class Renderer {
     const [x0, x1, y0, y1] = this.seen(), W = x1 - x0 + 1, H = y1 - y0 + 1; // yalnız görünen parça
     g.imageSmoothingEnabled = true; g.drawImage(c, x0 + 1, y0 + 1, W, H, x0 * T, y0 * T, W * T, H * T); g.imageSmoothingEnabled = false;
   }
+  /** Mahalle adları: Şehir sekmesi ya da Yerler katmanı açıkken; grevdeki mahalle her zaman görünür. */
+  wardLabels(z, all) {
+    const w = this.world, g = this.g, size = (15 * this.dpr) / z; if (!w.hoods.length) return;
+    for (const q of w.hoods) {
+      const strike = q.strike >= w.day; if (!all && !strike) continue; const t = strike ? `${q.name}: grev` : q.name;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = `700 ${size}px "Segoe UI", system-ui, sans-serif`; g.lineWidth = size * 0.3; g.strokeStyle = '#17130fd0'; g.strokeText(t, q.x * T, q.y * T); g.fillStyle = strike ? '#ff9a80' : '#ffe9b8'; g.fillText(t, q.x * T, q.y * T);
+    }
+  }
   /** Yer adları. */
   labels(z) {
     const w = this.world, g = this.g, size = (13 * this.dpr) / z, tint = { river: '#bfe6ee', ford: '#bfe6ee', lake: '#bfe6ee', forest: '#cfe6a8', hill: '#f0dcae' };
@@ -525,7 +533,7 @@ export class Renderer {
     this.fireflies(time);
     this.effects(0, true);
     this.overlay(view, time);
-    if (view.layer === 'names') this.labels(z);
+    if (view.layer === 'names') this.labels(z); this.wardLabels(z, view.layer === 'names' || view.wards);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.end?.();
   }

@@ -1,5 +1,5 @@
 // Şehir ekranı: yerleşim rütbesi, ev sınıfları, kararlar, bütçe ve imar alanları. Ayrıca evin panelindeki "sınıf atlamak için" kutusu.
-import { FUNDS, RANKS_CITY, CLASSES, LAWS, ZONES } from './sim/data.js';
+import { WARD_KINDS, PLATFORMS, FUNDS, RANKS_CITY, CLASSES, LAWS, ZONES } from './sim/data.js';
 
 export function cityUi(c) {
   const { el, symbol, bar } = c, W = () => c.world(), n1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -24,6 +24,22 @@ export function cityUi(c) {
     const list = Object.entries(lack).sort((a, b) => b[1].length - a[1].length).slice(0, 6); if (list.length) box.append(el('p', 'dim', 'Evlerin yükselmesini en çok tutan eksikler. Tıklayınca o evlerden birine gider.'));
     const wrap = el('div', 'goals'); for (const [t, bs] of list) { const b = el('button'); b.append(el('span', '', t), el('b', '', `${bs.length} ev`)); b.onclick = () => c.show(bs[0]); wrap.append(b); } box.append(wrap);
   }
+  function mayor(box) {
+    const w = W(), m = w.city.mayor, card = el('div', 'mayor'); box.append(el('h2', '', 'Muhtar'));
+    if (!w.civic || w.city.rank < 2) return void box.append(el('p', 'dim', 'Yerleşim Kasaba olunca halk her mevsim bir muhtar seçer.')); if (!m) return void box.append(el('p', 'dim', w.city.vote ? 'Seçim günü: karar kutusundan bir adayı destekleyebilirsin. Sandık akşam açılır.' : 'Muhtar yok, seçim yakında.'));
+    const d = PLATFORMS[m.plat], p = w.pledge(), t = el('strong'); t.append(symbol(d.icon), c.nameLink(m.id, m.name), `, ${d.name}`); card.append(t, el('span', '', d.text), el('span', 'dim', `${m.all} oydan ${m.votes} tanesini aldı. Görevi ${Math.max(1, m.until - w.day)} gün sonra biter.`)); const line = el('span', m.kept ? 'plus' : ''); line.append(m.kept ? `✓ Sözünü tuttu: ${p.text}.` : `Sözü: ${p.text} (${p.now}/${p.need}). Tutulursa moral ve altın gelir, tutulmazsa mahalleler küser.`); card.append(line); box.append(card);
+  }
+  function wards(box) {
+    const w = W(); if (!w.civic) return; box.append(el('h2', '', 'Mahalleler')); if (!w.hoods.length) return void box.append(el('p', 'dim', 'Birbirine yakın üç ev bir mahalle olur. Mahalleler sabahları kurulur.'));
+    box.append(el('p', 'dim', 'Her mahallenin karakteri çevresindeki binalardan gelir. Küsen mahalle iş bırakabilir, mutlu olan köye imece yapar.')); const row = el('div', 'wards');
+    for (const q of w.hoods) {
+      const d = el('div', q.strike >= w.day || q.joy < 30 ? 'bad' : ''), k = WARD_KINDS[q.kind], h = el('strong'), n = w.wardFolk(q).length, mood = w.wardMood(q).sort((a, b) => a[1] - b[1]), worst = mood[0]?.[1] < 0 ? mood[0] : null, best = mood.at(-1)?.[1] > 0 ? mood.at(-1) : null, count = w.wardCount(q);
+      if (k) h.append(symbol(k.icon)); h.append(q.name); const go = el('button', '', 'Göster'), re = el('button', 'quiet', 'Başka ad'); go.onclick = () => c.look(q.x, q.y); re.onclick = () => { w.renameWard(q); c.redraw(); c.refresh(); };
+      const near = Object.entries(WARD_KINDS).map(([id, o]) => [o, o.need - count[id]]).filter(([, m]) => m > 0).sort((a, b) => a[1] - b[1])[0];
+      d.append(h, el('span', 'dim', `${w.wardHomes(q).length} ev, ${n} kişi`), bar(q.joy / 100), el('span', '', `${w.joyWord(q)} (${Math.round(q.joy)})`), el('span', 'dim', k ? `${k.name} mahallesi: ${k.text}` : near ? `Karakteri yok. ${near[0].name} mahallesi olmasına ${near[1]} bina kaldı.` : ''));
+      if (best) d.append(el('span', 'plus', `Seviyor: ${best[0].toLocaleLowerCase('tr')} (+${best[1]})`)); if (worst) d.append(el('span', 'flaw', `Derdi: ${worst[0].toLocaleLowerCase('tr')} (−${-worst[1]})`)); const r = el('div', 'row'); r.append(go, re); d.append(r); row.append(d);
+    } box.append(row);
+  }
   function laws(box) {
     const w = W(), bill = w.cityBill(), tax = w.has('market') ? w.taxOf() : 0, row = el('div', 'paths laws'); box.append(el('h2', '', 'Kararlar'));
     box.append(el('p', 'dim', w.civic ? `${w.city.laws.length}/${w.lawSlots} hak kullanılıyor. Rütbe yükseldikçe hak artar.` : 'Karar almak için Belediye gerekli.'));
@@ -40,13 +56,14 @@ export function cityUi(c) {
     ZONES.forEach((z, i) => { if (!z) return; const b = el('button', can.ok ? 'ready' : ''), t = el('strong'), s = el('i', 'swatch'); s.style.background = z.color; t.append(s, z.name); b.append(t, el('span', '', z.text), el('span', 'fee', `${w.zoneTiles[i].length} kare boyalı`)); b.disabled = !can.ok; b.onclick = () => c.paint(i); row.append(b); }); box.append(row);
   }
   return {
-    box() { const box = el('div', 'page city'); ranks(box); homes(box); laws(box); funds(box); zones(box); return box; },
+    box() { const box = el('div', 'page city'); ranks(box); wards(box); mayor(box); homes(box); laws(box); funds(box); zones(box); return box; },
     /** Evin paneli: şimdiki sınıf, sıradaki sınıfın istekleri, mahalle değerinin dökümü. */
     home(b) {
       const w = W(), k = w.classOf(b), worth = w.worthOf(b), box = el('div', 'homeclass'), next = CLASSES[k + 1];
       if (!w.civic) return [];
       const head = el('p'); head.append(el('strong', '', CLASSES[k].name)); if (CLASSES[k].tax > 1) head.append(`: vergi ×${n1(CLASSES[k].tax)}, oturanlar %${Math.round(CLASSES[k].work * 100)} hızlı çalışır.`); box.append(head);
       if (next) { const need = w.homeNeeds(b, k + 1, worth.v), all = need.every((q) => q.ok); box.append(el('p', 'dim', all ? `Her şey hazır: ${w.canRefine(k + 1) ? `${b.rise > 0 ? 'yarın' : 'iki'} sabah${b.rise > 0 ? '' : ' sonra'} ${next.name.toLocaleLowerCase('tr')} olur.` : 'malzeme bekliyor.'}` : `${next.name} olması için:`), checks(need), costs(k + 1)); }
+      const q = w.wardOf(b); if (q) box.append(el('p', 'dim', `${q.name} mahallesi: ${w.joyWord(q).toLocaleLowerCase('tr')}.`));
       if (b.rise < 0) box.append(el('p', 'flaw', 'Bir şeyler eksildi. Böyle sürerse ev sınıf düşer.'));
       const d = el('details'), s = el('summary', '', `Mahalle değeri ${n1(worth.v)}`); d.open = c.openWorth.on; d.ontoggle = () => { c.openWorth.on = d.open; }; d.append(s); for (const [name, v] of worth.list) { const p = el('p', v < 0 ? 'flaw' : 'plus'); p.append(el('span', '', name), el('b', '', `${v > 0 ? '+' : '−'}${n1(Math.abs(v))}`)); d.append(p); } if (!worth.list.length) d.append(el('p', 'dim', 'Yakında değer katan bir şey yok.')); box.append(d);
       return [box];
