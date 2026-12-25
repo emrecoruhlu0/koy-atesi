@@ -568,7 +568,7 @@ function hint() {
     else if (use || make) h.append(el('div', spare >= 0 ? 'plan' : 'no', spare >= 0 ? `Hatta yeter: hepsi çalışırken ${num(spare)} enerji artar.` : `Hatta yetmez: hepsi çalışırken ${num(-spare)} enerji eksik kalır.`)); else h.append(el('div', 'plan', `${near.length} yapıya bağlanır. Hat: ${num(p.make)} üretim, ${num(p.full)} ihtiyaç.`));
   }
   if (t.kind === 'build' && t.id === 'mill') { const m = { ...t.at, w: 2, h: 2 }, n = world.buildings.filter((b) => CRAFT[b.type] && world.nearMill(m, b)).length; h.append(el('div', n ? 'plan' : 'dim', n ? `Buradan ${n} atölyeye güç verir.` : 'Yakınında atölye yok.')); }
-  if (t.kind === 'build') { const c = canPut(t.id, t.at); if (!c.ok) h.append(el('div', 'no', c.reason)); else if (view.planning) h.append(el('div', 'plan', 'Plan: malzeme gelince köylüler sırayla kurar.')); else if (t.id !== 'road' && world.treeUnder({ type: t.id, x: t.at.x, y: t.at.y, w: d.w, h: d.h }) >= 0) h.append(el('div', 'plan', 'Buradaki ağaçlar kesilip oduna çevrilir.')); }
+  if (t.kind === 'build') { const c = canPut(t.id, t.at); if (!c.ok) h.append(el('div', 'no', c.reason)); else if (view.planning) h.append(el('div', 'plan', 'Plan: malzeme gelince köylüler sırayla kurar.')); else if (t.id !== 'road' && t.id !== 'avenue' && world.treeUnder({ type: t.id, x: t.at.x, y: t.at.y, w: d.w, h: d.h }) >= 0) h.append(el('div', 'plan', 'Buradaki ağaçlar kesilip oduna çevrilir.')); }
   if (t.kind === 'spell' && world.res.mana < world.spellOf(t.id).mana) h.append(el('div', 'no', 'Mana yetersiz'));
 }
 const squadOf = (t) => t.ids.map((id) => world.byId.get(id)).filter((b) => b?.type === 'barracks' && b.built);

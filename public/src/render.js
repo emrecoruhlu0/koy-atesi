@@ -101,8 +101,8 @@ export class Renderer {
     for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
       const i = y * N + x, t = w.terrain[i], old = this.keys[i];
       if (old < 0) { if ((x < x0 || x > x1 || y < y0 || y > y1) && spare-- <= 0) continue; } else if ((y & 3) !== turn) continue;
-      const edge = (a, v) => is(a, x, y - 1, v) | (is(a, x + 1, y, v) << 1) | (is(a, x, y + 1, v) << 2) | (is(a, x - 1, y, v) << 3);
-      const key = (t & 3) | (w.corrupt[i] << 2) | (w.road[i] << 3) | (edge(w.corrupt, 1) << 4) | ((wet(x, y - 1) | (wet(x + 1, y) << 1) | (wet(x, y + 1) << 2) | (wet(x - 1, y) << 3)) << 8) | ((w.amount[i] > 12 ? 1 : 0) << 12) | (edge(w.terrain, STONE) << 13) | (season << 17) | (w.open[i] << 19) | (edge(w.road, 1) << 20) | (w.ford[i] << 24) | (w.hill[i] << 25) | (w.reed[i] << 27) | (t === BLOCK && !w.hill[i] ? 1 << 28 : 0);
+      const way1 = (a, b) => (a >= 0 && b >= 0 && a < N && b < N && w.road[b * N + a] ? 1 : 0), edge = (a, v) => is(a, x, y - 1, v) | (is(a, x + 1, y, v) << 1) | (is(a, x, y + 1, v) << 2) | (is(a, x - 1, y, v) << 3);
+      const key = (t & 3) | (w.corrupt[i] << 2) | (w.road[i] ? 8 : 0) | (edge(w.corrupt, 1) << 4) | ((wet(x, y - 1) | (wet(x + 1, y) << 1) | (wet(x, y + 1) << 2) | (wet(x - 1, y) << 3)) << 8) | ((w.amount[i] > 12 ? 1 : 0) << 12) | (edge(w.terrain, STONE) << 13) | (season << 17) | (w.open[i] << 19) | ((way1(x, y - 1) | (way1(x + 1, y) << 1) | (way1(x, y + 1) << 2) | (way1(x - 1, y) << 3)) << 20) | (w.road[i] === 2 ? 1 << 29 : 0) | (w.ford[i] << 24) | (w.hill[i] << 25) | (w.reed[i] << 27) | (t === BLOCK && !w.hill[i] ? 1 << 28 : 0);
       const lv = w.trailOf(i), way = (a, b) => a >= 0 && b >= 0 && a < N && b < N && (w.trailOf(b * N + a) || w.road[b * N + a]) ? 1 : 0;
       const top = w.bloom[i] | (lv && ((lv << 3) | (way(x, y - 1) << 5) | (way(x + 1, y) << 6) | (way(x, y + 1) << 7) | (way(x - 1, y) << 8))); // üst örtü: çiçek ya da patika
       if (old !== key || this.bk[i] !== top) {
@@ -187,7 +187,7 @@ export class Renderer {
     if (w.reed[i] && !rot) this.reeds(p, h, winter);
     if (w.bloom[i]) bloomArt(p, w.bloom[i], i, winter);
     if (this.bk[i] >> 3) this.trail(p, h, (this.bk[i] >> 3) & 3, this.bk[i] >> 5, winter);
-    if (w.road[i]) this.road(p, h, (k >> 20) & 15, winter);
+    if (w.road[i] === 2) this.avenue(p, h, (k >> 20) & 15, winter); else if (w.road[i]) this.road(p, h, (k >> 20) & 15, winter);
     if (t === FOREST) {
       if (!rot) p(L.floor, 0, 0, 16, 16);
       if (!rot && !winter) for (let n = 0; n < 5; n++) p(n % 2 ? L.blade[1] : L.flowers === LOOK.autumn.flowers ? L.flowers[n % 3] : '#6d5a35', (h(n + 30) * 14) | 0, (h(n + 35) * 14) | 0, 2, 1);
@@ -304,6 +304,12 @@ export class Renderer {
       p(c[(q * 3) | 0], A, B, W, H); p(winter ? '#f4f8fa' : '#cbbd9e', A, B, Math.max(1, W - 2), 1);
     }
     for (const [a, b, no] of [[0, 0, !(m & 9)], [14, 0, !(m & 3)], [0, 14, !(m & 12)], [14, 14, !(m & 6)]]) if (no) p(this.look.grass[2], a, b, 2, 2);
+  }
+  /** Cadde: asfalt, açık kenarında kaldırım, ortasında kesik çizgi. */
+  avenue(p, h, m, winter) {
+    p(winter ? '#565b62' : '#45474d', 0, 0, 16, 16); for (let n = 0; n < 7; n++) p(n % 2 ? '#51545b' : '#3b3d43', (h(500 + n) * 15) | 0, (h(510 + n) * 15) | 0, 2, 1);
+    const kerb = winter ? '#e4ecf0' : '#b9b2a2', edge = winter ? '#b7c4cb' : '#837c6e'; if (!(m & 1)) { p(kerb, 0, 0, 16, 3); p(edge, 0, 3, 16, 1); } if (!(m & 4)) { p(edge, 0, 12, 16, 1); p(kerb, 0, 13, 16, 3); } if (!(m & 8)) { p(kerb, 0, 0, 3, 16); p(edge, 3, 0, 1, 16); } if (!(m & 2)) { p(edge, 12, 0, 1, 16); p(kerb, 13, 0, 3, 16); }
+    const v = m & 5, z = m & 10, gold = '#e6cf7a'; if (z === 10 && v && v !== 5) return p(gold, 4, m & 4 ? 15 : 0, 8, 1); if (v === 5 && z && z !== 10) return p(gold, m & 2 ? 15 : 0, 4, 1, 8); if (v && z) return; if (v) p('#e6cf7a', 7, 3, 2, 7); else p('#e6cf7a', 4, 7, 7, 2);
   }
   /** Kayalık: komşu kayalarla birleşir, güneyinde dik bir yüz görünür. */
   rock(x, y, p, h, k, rot, winter) {
@@ -475,6 +481,12 @@ export class Renderer {
       const X = v.x * T + ((v.id * 7) % 5) - 2, Y = v.y * T;
       if (shows(v, 'glow')) { g.globalAlpha = 0.28 + 0.1 * Math.sin(time * 3 + v.id); g.fillStyle = '#ffe9a3'; g.beginPath(); g.ellipse(X, Y, 10, 9, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
       const s = w.isChild(v) ? childSprite(look, step) : this.person(v, step, time);
+      const wheel = v.path?.length ? w.wheels(v) : null;
+      if (wheel) {
+        const to = v.path.at(-1), up = Math.abs(((to / N) | 0) + 0.5 - v.y) > Math.abs((to % N) + 0.5 - v.x) + 0.05, Y6 = Y + 6; g.fillStyle = '#0004';
+        if (wheel === 'car') { const c = sprite(`${up ? 'carV' : 'car'}${v.id % 4}`, { lit: w.phase !== 'day' }); g.fillRect(X - c.width / 2 + 1, Y6 - 1, c.width - 2, 2); this.flip(c, X, Y6, v.face); return; }
+        g.fillRect(X - 7, Y6 - 1, 14, 2); this.flip(sprite('bike', { step: step % 2 }), X, Y6, v.face); this.rider(s, X, Y6 + 5, v.face); return;
+      }
       const horse = v.mount && w.horses.find((h) => h.id === v.mount), on = horse && (!v.working || w.onDuty(v)), lift = on ? 9 : 0;
       if (horse) { const hs = beastSprite(`horse${horse.coat}e`, on && v.path?.length ? Math.floor(time * 10 + v.id) % 2 : 0), HX = X - (on ? 0 : 14); g.fillStyle = '#0004'; g.fillRect(HX - 10, Y + 5, 20, 2); this.flip(hs, HX, Y + 6, on ? v.face : 1); }
       if (on) this.rider(s, X, Y + 6 - (v.path?.length && !this.calm ? Math.floor(time * 10 + v.id) % 2 : 0), v.face);

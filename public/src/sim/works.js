@@ -116,11 +116,11 @@ export const Works = {
   // ---------- kapanan yollar ----------
   /** Bu bina köyü ikiye böler mi? Bitince iki yanı arasında başka yol kalmıyor ve kapanan cep ateşe, depoya değiyor ya da genişse evet. Duvar ve kapı oyuncunun bilerek çektiği hattır. */
   seals(type, x, y) {
-    const d = BUILDINGS[type]; if (type === 'road' || type === 'farm' || type === 'garden' || type === 'passage' || type === 'tunnel' || d.bloom || d.span || d.deck || d.shore || this.isBarrier(type) || this.isSoft(type)) return false;
+    const d = BUILDINGS[type]; if (type === 'road' || type === 'avenue' || type === 'farm' || type === 'garden' || type === 'passage' || type === 'tunnel' || d.bloom || d.span || d.deck || d.shore || this.isBarrier(type) || this.isSoft(type)) return false;
     const shut = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= N || ty >= N || (tx >= x && tx < x + d.w && ty >= y && ty < y + d.h)) return true; const i = ty * N + tx, b = this.bmap[i] && this.byId.get(this.bmap[i]); return this.walkCost(i) === Infinity || (!!b && !b.built && !['farm', 'garden', 'gate', 'passage', 'tunnel'].includes(b.type) && !this.isSoft(b.type)); };
     const ring = []; for (let i = x - 1; i <= x + d.w; i++) ring.push([i, y - 1]); for (let i = y; i <= y + d.h; i++) ring.push([x + d.w, i]); for (let i = x + d.w - 1; i >= x - 1; i--) ring.push([i, y + d.h]); for (let i = y + d.h - 1; i >= y; i--) ring.push([x - 1, i]);
     const doors = (b, but) => { for (let ty = b.y - 1; ty <= b.y + b.h; ty++) for (let tx = b.x - 1; tx <= b.x + b.w; tx++) if (!shut(tx, ty) && !but?.has(ty * N + tx)) return true; return false; };
-    const needs = (b) => !!b && b.type !== 'center' && !this.isBarrier(b.type) && !this.isSoft(b.type) && !(b.built && this.isTower(b.type)) && !['road', 'farm', 'garden', 'passage', 'tunnel'].includes(b.type) && !BUILDINGS[b.type].span; // köylünün varması gereken bina
+    const needs = (b) => !!b && b.type !== 'center' && !this.isBarrier(b.type) && !this.isSoft(b.type) && !(b.built && this.isTower(b.type)) && !['road', 'avenue', 'farm', 'garden', 'passage', 'tunnel'].includes(b.type) && !BUILDINGS[b.type].span; // köylünün varması gereken bina
     const near = new Set(ring.concat([[x - 1, y - 1], [x + d.w, y - 1], [x - 1, y + d.h], [x + d.w, y + d.h]]).filter(([a, b]) => a >= 0 && b >= 0 && a < N && b < N).map(([a, b]) => this.byId.get(this.bmap[b * N + a])).filter(needs));
     for (const b of near) if (!doors(b) && this.fromFire(b)) return true; // komşusunun son girişini kapatır
     const free = ring.map(([a, b]) => !shut(a, b)), parts = ring.filter((_, i) => free[i] && !free[(i + ring.length - 1) % ring.length]); if (parts.length < 2) return false; // çevresi tek parça: bölemez

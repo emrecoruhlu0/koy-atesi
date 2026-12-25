@@ -34,7 +34,7 @@ export const City = {
     for (let y = b.y - 5; y < b.y + b.h + 5; y++) for (let x = b.x - 5; x < b.x + b.w + 5; x++) if (inside(x, y)) { const i = y * N + x; if (this.bloom[i]) bloom++; if (this.terrain[i] === FOREST) trees++; else if (this.terrain[i] === WATER) sea++; if (this.corrupt[i]) dark++; }
     ring(b, (i) => { if (this.road[i]) road = true; });
     add('Çiçekler', Math.min(3, bloom / 6) * (this.knows('parks') ? 1 : 0.5) * (this.law('green') ? LAW_FX.green : 1)); add('Ağaçlar', Math.min(1.5, trees / 16)); add('Su kıyısı', Math.min(1, sea / 20)); add('Bozuk toprak', -Math.min(6, dark / 2)); if (road) add('Yola bakıyor', this.knows('paving') ? 1.5 : 0.5);
-    for (const [t, n] of this.wardWorth(b)) add(t, n);
+    for (const [t, n] of [...this.wardWorth(b), ...this.avenueWorth(b)]) add(t, n);
     list.sort((p, q) => q[1] - p[1]); return { v, list };
   },
   /** Katman için bütün haritanın değeri: -1 kötü, 1 çok değerli. */
@@ -164,7 +164,7 @@ export const City = {
     this.mood(Math.min(4, this.count('theatre') * 2) + Math.min(2, this.count('bath')));
     const gain = this.count('bank') ? Math.min(CITY.bankMost * this.count('bank'), Math.floor(this.res.gold * CITY.bank)) : 0; if (gain) { this.res.gold += gain; } c.interest = gain;
     if (this.count('post')) for (const a of this.allies) if (a.bond > 0) a.bond = Math.min(100, a.bond + 1);
-    this.modernDawn(); this.crime();
+    this.modernDawn(); this.crime(); this.streetDawn();
   },
   count(type) { return this.buildings.reduce((s, b) => s + (b.type === type && b.built ? 1 : 0), 0); },
   /** Büyük yerleşimde hırsız: hazineden bir pay çalar. */
@@ -176,7 +176,7 @@ export const City = {
 
   // ---------- yangın ve su, saniyede bir ----------
   cityTick() {
-    const sec = Math.floor(this.now), houses = this.buildings.some((b) => b.type === 'firehouse' && b.built);
+    this.streetTick(); const sec = Math.floor(this.now), houses = this.buildings.some((b) => b.type === 'firehouse' && b.built);
     if (houses) for (const b of this.buildings) if (b.fire > 0 && this.close(b, ['firehouse'], CITY.cover)) { b.fire -= 1.5; if (!(b.fire > 0)) { delete b.fire; delete b.leapt; this.say('Tulumbacılar yangını söndürdü.', 'good', b.x, b.y); } }
     if (this.city.rank >= 2 && this.phase === 'day' && sec % 60 === 30 && !this.fireDay(this.day)) {
       this.city.blaze = this.day; if (dice(this.seed, this.day, 301) < CITY.fire * (this.law('watch') ? LAW_FX.watch : 1)) { const list = this.buildings.filter((b) => this.burns(b) && !this.isBarrier(b.type) && !this.close(b, ['firehouse'], CITY.cover)); if (list.length) this.ignite(list[Math.floor(dice(this.seed, this.day, 302) * list.length)]); }

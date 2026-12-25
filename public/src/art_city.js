@@ -8,7 +8,13 @@ const window = (p, f, x, y, w = 4, h = 6) => { p('#e6ddc8', x - 1, y - 1, w + 2,
 const lampPost = (p, f, x, y, h = 20) => { p(IRON, x + 1, y, 2, h); p('#6a6560', x + 1, y, 1, h); p(IRON, x - 1, y - 6, 6, 6); p(f.lit ? '#fff0b8' : '#d8c890', x, y - 5, 4, 4); p(IRON, x, y - 7, 4, 1); };
 const columns = (p, xs, y, h, c = '#f0e8d4') => { for (const x of xs) { p(c, x, y, 3, h); p('#ffffff', x, y, 1, h); p(tint(c, -0.25), x + 2, y, 1, h); p(tint(c, 0.05), x - 1, y, 5, 1); p(tint(c, -0.1), x - 1, y + h - 1, 5, 1); } };
 
+const car = (c) => [24, 15, (p, g, f) => { p(c, 1, 6, 22, 6); p(tint(c, 0.2), 1, 6, 22, 1); p(tint(c, -0.25), 1, 11, 22, 1); p(c, 6, 1, 11, 5); p(tint(c, 0.25), 6, 1, 11, 1); p(f.lit ? LAMP : GLASS, 7, 2, 4, 4); p(f.lit ? LAMP : GLASS, 12, 2, 4, 4); p(f.lit ? '#fff0b8' : GOLD, 22, 7, 1, 2); p('#b8322a', 1, 7, 1, 2); for (const x of [6, 18]) { disc(p, x, 12, 2, '#1c1a18'); p(STEEL, x, 12, 1, 1); } }];
+const carV = (c) => [14, 21, (p, g, f) => { p('#1c1a18', 0, 4, 14, 4); p('#1c1a18', 0, 14, 14, 4); p(c, 1, 1, 12, 19); p(tint(c, 0.2), 1, 1, 12, 1); p(f.lit ? LAMP : GLASS, 3, 5, 8, 3); p(tint(c, 0.12), 3, 8, 8, 5); p(GLASS, 3, 13, 8, 2); p(f.lit ? '#fff0b8' : GOLD, 2, 19, 2, 1); p(f.lit ? '#fff0b8' : GOLD, 10, 19, 2, 1); }];
+const PAINT = ['#a83a32', '#3a6a92', '#d8c79a', '#3f6b4a'];
 export const CITY_ART = {
+  avenue: [16, 16, (p) => { p('#45474d', 0, 0, 16, 16); p('#b9b2a2', 0, 0, 16, 3); p('#837c6e', 0, 3, 16, 1); p('#837c6e', 0, 12, 16, 1); p('#b9b2a2', 0, 13, 16, 3); p('#e6cf7a', 1, 7, 5, 2); p('#e6cf7a', 10, 7, 5, 2); }],
+  bike: [18, 10, (p, g, f) => { for (const x of [4, 13]) { disc(p, x, 6, 3, '#22201d'); disc(p, x, 6, 1, '#b9b4a6'); p(STEEL, f.step ? x : x - 2, f.step ? 4 : 6, f.step ? 1 : 5, f.step ? 5 : 1); } p('#b8322a', 5, 4, 8, 1); p('#b8322a', 6, 2, 1, 3); p('#b8322a', 12, 1, 1, 4); p(DARK, 5, 1, 3, 1); p(DARK, 12, 0, 3, 1); }],
+  ...Object.fromEntries(PAINT.flatMap((c, i) => [[`car${i}`, car(c)], [`carV${i}`, carV(c)]])),
   townhall: [48, 66, (p, g, f) => {
     base(p, 1, 60, 46); stones(p, 3, 32, 42, 29, '#cdbf9f', 6); for (const x of [6, 13, 32, 39]) { pane(p, f, x, 38, 4, 6); pane(p, f, x, 49, 4, 6); } p('#a89670', 3, 46, 42, 1);
     columns(p, [18, 27], 40, 20); door(p, 21, 48, 6, 12, '#5d3d22'); tiles(p, 1, 22, 46, 11, '#4f6f8a', 0.6); p(GOLD, 1, 32, 46, 1);

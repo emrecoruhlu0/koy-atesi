@@ -20,6 +20,8 @@ export const PLATFORMS = {
   guard: { name: 'Savunmacı', icon: 'defence', likes: ['guard'], trait: ['bold', 'heroic'], text: 'Kuleler %10 sert vurur.', goal: { of: ['archer', 'ballista', 'catapult', 'cannon', 'frost', 'spark', 'lookout', 'barracks', 'light', 'howitzer', 'coil'], n: 2, text: 'iki savunma binası kurmak' } },
   bread: { name: 'Emekçi', icon: 'food', likes: ['craft', 'guard'], trait: ['glutton', 'hearty'], text: 'Herkes %5 hızlı çalışır, mahalleler daha zor küser.', goal: { of: ['farm', 'garden', 'bakery', 'pen', 'infirmary', 'hospital'], n: 1, text: 'bir yemek ya da sağlık binası kurmak' } },
 };
+// Sokak. bike/car: yoldaki hız katı, bikeClass/carClass: gereken ev sınıfı, jam: aynı yerdeki her otomobilin yavaşlatması, fuel: bir kömürün götürdüğü otomobil, transit: durağa bu kadar yakın oturan otomobile binmez
+export const STREET = { bike: 1.25, car: 1.9, bikeClass: 1, carClass: 3, jam: 0.3, fuel: 4, transit: 12, worth: 2, noise: 2, cost: 0.4 };
 export const MAYOR = { builder: 1.25, trade: 1.2, mind: 1.15, green: 1.5, guard: 1.1, bread: 1.05, calm: 8 };
 // Şehir olayları. ward: bir mahallede geçer. opts sırası civic.js içindeki TOWN işlerinin sırasıdır.
 export const TOWN_EVENTS = {

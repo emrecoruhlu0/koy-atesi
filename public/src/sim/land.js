@@ -4,7 +4,7 @@ import { OPEN, N, GRASS, FOREST, STONE, WATER, BLOCK, HILL, SIGHTS, FOG, PLACE_N
 import { flood, rectDist, DIRS } from './path.js';
 
 const at = (x, y) => y * N + x, inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
-const ON_RAMP = new Set(['wall', 'rampart', 'gate', 'trap', 'moat', 'road'].map((t) => BUILDINGS[t]).filter(Boolean));
+const ON_RAMP = new Set(['wall', 'rampart', 'gate', 'trap', 'moat', 'road', 'avenue'].map((t) => BUILDINGS[t]).filter(Boolean));
 /** Tohumdan bağımsız bir rastgele dizi. */
 export function dice(seed) {
   let r = seed >>> 0;

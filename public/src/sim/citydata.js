@@ -58,6 +58,8 @@ export const ZONES = [null,
 export const ZONE = { home: 1, work: 2, green: 3, pace: 1.1, calm: 0.5, plant: 3 };
 
 export const CITY_BUILDINGS = {
+  avenue: { name: 'Cadde', w: 1, h: 1, hp: 0, cost: { block: 1, coal: 1 }, build: 0, drag: true, tech: 'asphalt',
+    desc: 'Asfalt yol. Taş yolun üstüne de çekilir. Köylüler yoldan %25 hızlı gider, otomobiller yalnız burada kullanılır.' },
   townhall: { name: 'Belediye', w: 3, h: 3, hp: 420, cost: { wood: 70, stone: 60 }, build: 16, tech: 'council',
     desc: 'Şehirleşmeyi başlatır: evler çevrelerine göre sınıf atlar, köy kasabaya ve şehre dönüşür. Kararlar buradan alınır.' },
   park: { name: 'Park', w: 3, h: 3, hp: 120, cost: { wood: 25, stone: 20 }, build: 8, tech: 'parks',
@@ -78,6 +80,9 @@ export const CITY_BUILDINGS = {
     desc: 'Komşularla mektuplaşır: her sabah dost köylerle dostluk 1 artar. Uzak yurtlarla ticaret %15 kazançlı olur. Günde 1 altın harcar.' },
 };
 export const CITY_TECHS = {
+  bicycle: { name: 'Bisiklet', branch: 'land', tier: 5, needs: 'crane', also: 'press', cost: { iron: 20, plank: 30 }, work: 700, desc: 'Esnaf evinde ve daha iyisinde oturanlar yollarda bisiklete biner, %25 hızlı gider.' },
+  asphalt: { name: 'Asfalt', branch: 'city', tier: 6, needs: 'paving', also: 'concrete', cost: { block: 80, coal: 80 }, work: 1500, opens: 'avenue', desc: 'Cadde açılır: yoldan %25 hızlıdır, bakan evlerin değerini artırır.' },
+  automobile: { name: 'Otomobil', branch: 'land', tier: 7, needs: 'motor', also: 'asphalt', cost: { iron: 90, plank: 40 }, work: 2600, desc: 'Konakta ve daha iyisinde oturanlar caddede otomobil kullanır, iki kata yakın hızlı gider. Her sabah kömür harcar.' },
   council: { name: 'Köy Meclisi', branch: 'city', cost: { wood: 50, stone: 30 }, work: T1, opens: 'townhall', desc: 'Belediye açılır. Evler çevrelerine göre sınıf atlamaya, köy de şehre dönüşmeye başlar.' },
   parks: { name: 'Bahçe Düzeni', branch: 'city', tier: 2, needs: 'council', cost: { wood: 70, stone: 40 }, work: T2, opens: 'park', desc: 'Park açılır. Çiçeklerin mahalleye kattığı değer iki katına çıkar.' },
   zoning: { name: 'İmar Planı', branch: 'city', tier: 2, needs: 'council', cost: { wood: 80, stone: 50 }, work: T2, desc: 'Haritaya konut, sanayi ve yeşil alan boyarsın. Köylüler evleri kendileri kurar.' },
@@ -91,6 +96,7 @@ export const CITY_TECHS = {
   postal: { name: 'Posta', branch: 'city', tier: 4, needs: 'council', also: 'carts', cost: { wood: 120, stone: 60 }, work: T4, opens: 'post', desc: 'Postane açılır, komşularla dostluk her gün büyür.' },
 };
 export const CITY_DEEDS = {
+  bicycle: ['craft', 380, 'Yokuştan yuvarlanan bir tekerleğin peşinden koşarken', 'atölyeleri çalıştır'], asphalt: ['stone', 6500, 'Güneşte eriyip katılaşan zifti görünce', 'daha çok taş taşı'], automobile: ['craft', 950, 'Atsız giden arabayı düşlerken', 'atölyeleri çalıştır'],
   council: ['craft', 14, 'Köy ateşinin başında tartışırken', 'atölyeleri çalıştır'], parks: ['food', 900, 'Çocuklar tarlanın kenarında oynarken', 'daha çok tahıl topla'], zoning: ['wood', 900, 'Evlerin üst üste bindiğini görünce', 'daha çok odun taşı'],
   firemen: ['wood', 1700, 'Kuru dalların nasıl tutuştuğunu izlerken', 'daha çok odun taşı'], stage: ['master', 5, 'Köy odasında bir masal anlatılırken', 'usta yetiştir'], paving: ['stone', 1500, 'Çamura batan ayakkabısını çıkarırken', 'daha çok taş taşı'], waterworks: ['stone', 1900, 'Çeşmeden eve kova taşırken', 'daha çok taş taşı'],
   bathhouse: ['cure', 10, 'Yıkanan hastanın daha çabuk iyileştiğini görünce', 'daha çok hasta iyileştir'], gaslight: ['craft', 180, 'Kömür ocağından yükselen alevi izlerken', 'atölyeleri çalıştır'], banking: ['craft', 240, 'Bir borcu deftere yazarken', 'atölyeleri çalıştır'], postal: ['herd', 12, 'Uzaktan gelen bir ulağı karşılarken', 'ağılda yavru yetiştir'],

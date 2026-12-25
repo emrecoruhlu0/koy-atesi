@@ -41,7 +41,8 @@ import { City } from './city.js';
 import { Modern } from './modern.js';
 import { After } from './after.js';
 import { Wards } from './wards.js';
-import { MAYOR, MODERN, FUND } from './data.js';
+import { Street, isWay } from './street.js';
+import { STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Materials, matOf, recipeOf, costOf } from './build.js';
 import { findPath, flowField, flood, rectDist, DIRS } from './path.js';
 
@@ -533,7 +534,7 @@ export class World {
     if (this.terrain[i] >= STONE) return b && b.built && this.isSpan(b.type) ? (b.type === 'deck' ? 0.5 : 1) : this.ford[i] ? RIVER.ford : Infinity;
     if (b && b.built && b.type !== 'farm' && b.type !== 'garden' && b.type !== 'gate' && b.type !== 'passage' && b.type !== 'tunnel' && !this.isSoft(b.type)) return Infinity;
     if (this.lair[i]) return 9;
-    if (this.road[i] || (b?.built && b.type === 'passage')) return 0.5;
+    if (this.road[i] === 2) return STREET.cost; if (this.road[i] || (b?.built && b.type === 'passage')) return 0.5;
     if (this.hill[i] === 2) return HILL.ramp;
     return (this.terrain[i] === FOREST ? 1.5 : TRAIL.pace[this.trailOf(i)]) * (this.corrupt[i] ? 1.6 : 1);
   };
@@ -652,7 +653,7 @@ export class World {
     return 'Köyden yürünebilen bir kıyıya bitişik olmalı';
   }
   taken(type, i, mat) {
-    if (type === 'road' && this.road[i]) return true;
+    if (isWay(type) && this.road[i] >= (type === 'avenue' ? 2 : 1)) return true;
     if (BUILDINGS[type].bloom) return !!this.bmap[i] || !!this.road[i] || !!this.reed[i] || this.hill[i] === 2 || this.bloom[i] === BUILDINGS[type].bloom;
     const b = this.bmap[i] && this.byId.get(this.bmap[i]);
     return !!b && !(type === 'passage' && this.yields(b)) && !(b.type === 'wall' && (type === 'rampart' || (type === 'wall' && mat && b.built && matOf(b) !== mat))); // duvarın üstüne sur ya da başka malzeme çizilir
@@ -666,7 +667,7 @@ export class World {
       if (!inside(tx, ty)) return { ok: false, reason: 'Harita dışı' };
       const i = at(tx, ty);
       if (!d.shore && !d.deck && this.terrain[i] === STONE) return { ok: false, reason: 'Kayalık' };
-      if ((type === 'road' || d.bloom) && this.terrain[i] === FOREST) return { ok: false, reason: 'Önce ağaçlar kesilmeli' };
+      if ((isWay(type) || d.bloom) && this.terrain[i] === FOREST) return { ok: false, reason: 'Önce ağaçlar kesilmeli' };
       if (this.corrupt[i]) return { ok: false, reason: 'Toprak bozulmuş, önce arındır' };
       if (this.rails[i] && type !== 'gate') return { ok: false, reason: 'Buradan ray geçiyor' };
       if (this.taken(type, i, mat)) return { ok: false, reason: 'Dolu' };
@@ -698,7 +699,7 @@ export class World {
     for (const [k, n] of Object.entries(costOf(type, mat))) this.res[k] -= n;
     this.dropPlans(type, x, y);
     if (this.buildingAt(x, y)) this.demolish(x, y); // surun yerini aldığı duvar, geçidin yerini aldığı küçük bina
-    if (type === 'road') { this.road[at(x, y)] = 1; this.bloom[at(x, y)] = 0; this.field = null; return r; }
+    if (isWay(type)) { this.road[at(x, y)] = type === 'avenue' ? 2 : 1; if (type === 'avenue') this.city.avenue = true; this.bloom[at(x, y)] = 0; this.field = null; return r; }
     if (BUILDINGS[type].bloom) { this.plant(type, x, y); return r; }
     r.building = this.addBuilding(type, x, y, false, mat);
     return r;
@@ -751,7 +752,7 @@ export class World {
   dropPlans(type, x, y) {
     if (!this.plans.length) return;
     const d = BUILDINGS[type];
-    this.plans = this.plans.filter((p) => ((type === 'road' || BUILDINGS[type].bloom) && p.type !== type) || x >= p.x + p.w || x + d.w <= p.x || y >= p.y + p.h || y + d.h <= p.y);
+    this.plans = this.plans.filter((p) => ((isWay(type) || BUILDINGS[type].bloom) && p.type !== type) || x >= p.x + p.w || x + d.w <= p.x || y >= p.y + p.h || y + d.h <= p.y);
     this.markPlans();
   }
   markPlans() {
@@ -1021,7 +1022,7 @@ export class World {
   person(id) { return id ? this.villagers.find((v) => v.id === id) : undefined; }
   mourns(v) { return v.grief >= this.day; }
   get elderFx() { return this.knows('longlife') ? 1 : FAMILY.elderPace; }
-  paceOf(v) { return (v.lift > this.now ? v.liftK : 1) * (1 + this.loreFx('pace')) * (v.mount ? RIDE.pace * this.boon('hooves') * (this.knows('saddlery') ? LORE.saddle : 1) : 1) * (1 + HEREDITY.step * gene(v, 'swift')) * (this.isElder(v) ? this.elderFx : 1) * (this.phase === 'day' && shows(v, 'gloom') ? HEREDITY.gloomDay : 1); }
+  paceOf(v) { return this.wheelPace(v) * (v.lift > this.now ? v.liftK : 1) * (1 + this.loreFx('pace')) * (v.mount ? RIDE.pace * this.boon('hooves') * (this.knows('saddlery') ? LORE.saddle : 1) : 1) * (1 + HEREDITY.step * gene(v, 'swift')) * (this.isElder(v) ? this.elderFx : 1) * (this.phase === 'day' && shows(v, 'gloom') ? HEREDITY.gloomDay : 1); }
   /** Bu işe yarayan gen. */
   talent(v, kind) { return kind === 'wood' || kind === 'stone' || kind === 'build' ? gene(v, 'might') : kind === 'lore' ? gene(v, 'wit') : kind === 'herd' ? gene(v, 'swift') : 0; }
   furyOf(v) { return (this.law('reserve') ? LAW_FX.reserve : 1) * this.trait(v, 'fight', 1) * (1 + HEREDITY.step * gene(v, 'brave')) * (this.phase !== 'day' && shows(v, 'gloom') ? HEREDITY.gloomNight : 1) * (this.mourns(v) ? MOURN.rage : 1); }
@@ -1255,7 +1256,7 @@ export class World {
     if (v.goal !== goal || !v.path) {
       if (!this.canReach(v, rect)) { v.path = null; v.goal = null; return 'blocked'; }
       if (this.quota && this.quota.routes-- <= 0) { v.path = null; return 'going'; } // sırası sonraki adımda
-      const p = findPath(Math.floor(v.x), Math.floor(v.y), rect, this.walkCost, 0.5, tubes);
+      const p = findPath(Math.floor(v.x), Math.floor(v.y), rect, this.walkCost, this.city?.avenue ? STREET.cost : 0.5, tubes);
       if (!p) { if (!tubes) v.lost = this.now + 3; v.path = null; v.goal = null; return 'blocked'; }
       v.path = p; v.goal = goal;
     }
@@ -1266,7 +1267,7 @@ export class World {
       if (tubes?.get(tileOf(v)) === next) { v.path.pop(); this.enterTunnel(v, next); } else v.path = null;
       return 'going';
     }
-    if (this.stepToward(v, (next % N) + 0.5, ((next / N) | 0) + 0.5, (speed / Math.max(0.5, this.lair[next] ? 1 : cost)) * dt)) { v.path.pop(); this.wear(next); }
+    if (this.stepToward(v, (next % N) + 0.5, ((next / N) | 0) + 0.5, (speed / Math.max(STREET.cost, this.lair[next] ? 1 : cost)) * dt)) { v.path.pop(); this.wear(next); }
     return 'going';
   }
   stepToward(u, tx, ty, dist) {
@@ -2236,5 +2237,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);
