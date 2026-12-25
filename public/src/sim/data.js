@@ -149,7 +149,7 @@ export const LODES = {
   ore: { name: 'Cevher yatağı', near: [9, 15], left: 260, count: 3 }, coal: { name: 'Kömür yatağı', near: [9, 16], left: 260, count: 2 },
   salt: { name: 'Tuz yatağı', near: [9, 16], left: 200, count: 2 }, gem: { name: 'Mücevher yatağı', near: [13, 19], left: 40, count: 2 },
 };
-export const MINE = { reach: 2, time: { ore: 5.5, coal: 5, salt: 5, gem: 12 }, yield: { ore: 3, coal: 3, salt: 3, gem: 1 } };
+export const MINE = { reach: 2, deep: 0.4, time: { ore: 5.5, coal: 5, salt: 5, gem: 12 }, yield: { ore: 3, coal: 3, salt: 3, gem: 1 } };
 export const HERBS = { reach: 4, least: 6, full: 14, time: 6, yield: 2 }; // full: bu kadar ağaçta tam hız
 export const BEES = { reach: 6, base: 1, flower: 0.4, most: 8, farm: 1.1 }; // farm: arılı tarlanın hızı
 // iron: gecelik demir (kişi ve kule başına), arms: demirli vuruş, warm: bir kömürün ısıttığı kişi, salt: bir tuzun koruduğu yemek, kept: tuzla kurtulan pay,

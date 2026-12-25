@@ -23,12 +23,15 @@ export const Goods = {
     return this.fromFire({ x, y, w: 1, h: 1 });
   },
   lodeAt(x, y) { return this.lodes.find((q) => q.x === x && q.y === y && q.left > 0); },
+  /** Derin Ocak buluşuyla tükenmiş cevher, kömür ve tuz yatağının dibi kazılır: az verir ama bitmez. */
+  deepLode(q) { return q.left <= 0 && q.type !== 'gem' && this.knows('deepmine'); },
   /** Madenin kazdığı yatak: menzildeki en yakını. Demir damarı da cevher verir ve tükenmez. */
   lodeOf(b) {
     let best = null, bd = Infinity;
     for (const q of this.lodes) { const d = rectDist(q.x, q.y, b); if (q.left > 0 && d <= MINE.reach && d < bd) { best = q; bd = d; } }
     if (best) return best;
-    const s = this.sights.find((q) => q.type === 'iron' && rectDist(q.x, q.y, b) <= MINE.reach); return s ? { type: 'ore', name: s.name, endless: true, x: s.x, y: s.y } : null;
+    const s = this.sights.find((q) => q.type === 'iron' && rectDist(q.x, q.y, b) <= MINE.reach); if (s) return { type: 'ore', name: s.name, endless: true, x: s.x, y: s.y };
+    const old = this.lodes.find((q) => rectDist(q.x, q.y, b) <= MINE.reach && this.deepLode(q)); return old ? { type: old.type, name: old.name, endless: true, deep: true, x: old.x, y: old.y } : null;
   },
   treesBy(b) { let n = 0; for (let y = b.y - HERBS.reach; y < b.y + b.h + HERBS.reach; y++) for (let x = b.x - HERBS.reach; x < b.x + b.w + HERBS.reach; x++) if (x >= 0 && y >= 0 && x < N && y < N && this.terrain[y * N + x] === FOREST) n++; return n; },
   flowersBy(b) { let n = 0; for (let y = b.y - BEES.reach; y < b.y + b.h + BEES.reach; y++) for (let x = b.x - BEES.reach; x < b.x + b.w + BEES.reach; x++) if (x >= 0 && y >= 0 && x < N && y < N && this.bloom[y * N + x]) n++; return n; },
@@ -60,9 +63,9 @@ export const Goods = {
   /** Kazılan mal yataktan düşer; yatak bitince haber verir. */
   digLode(j, b, n) {
     const q = this.lodeOf(b); if (!q) return 0;
-    j.ore = q.type; if (q.endless) return n;
+    j.ore = q.type; if (q.deep) return Math.max(1, Math.round(n * MINE.deep)); if (q.endless) return n;
     n = Math.min(n, q.left); q.left -= n;
-    if (q.left <= 0) this.say(`${q.name} tükendi.${this.lodeOf(b) ? '' : ' Maden boş kaldı.'}`, 'warning', b.x, b.y);
+    if (q.left <= 0) this.say(`${q.name} tükendi.${this.lodeOf(b)?.deep ? ' Derin Ocak sayesinde az da olsa kazılıyor.' : this.lodeOf(b) ? '' : ' Maden boş kaldı.'}`, 'warning', b.x, b.y);
     return n;
   },
   // ---------- malların işi ----------

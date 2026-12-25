@@ -20,7 +20,7 @@ export const MORE_TECHS = {
   electric: { name: 'Elektrikli Hat', branch: 'land', tier: 4, needs: 'rails', also: 'glass', cost: { plank: 45, block: 30 }, work: T4, desc: 'Raylarda Elektrikli Tramvay çalışır. En hızlı araçtır, durağı enerji hattına bağlanır.' },
   forestry: { name: 'Ormancılık', branch: 'land', tier: 3, needs: 'tools', cost: { wood: 80, food: 40 }, work: T3, desc: 'Kış dışında orman her sabah birkaç kare büyür. Odun hiç tükenmez.' },
   rotation: { name: 'Nadas', branch: 'land', tier: 3, needs: 'cellar', cost: { wood: 80, food: 110 }, work: T3, desc: 'Tarlalar kışın da ilkbaharın %70\'i kadar ürün verir. Kuraklık tarlayı etkilemez.' },
-  deepmine: { name: 'Derin Ocak', branch: 'land', tier: 4, needs: 'crane', cost: { plank: 50, stone: 110 }, work: T4, desc: 'Kayalar iki kat geç tükenir.' },
+  deepmine: { name: 'Derin Ocak', branch: 'land', tier: 4, needs: 'crane', cost: { plank: 50, stone: 110 }, work: T4, desc: 'Kayalar iki kat geç tükenir. Bitmiş cevher, kömür ve tuz yatakları az da olsa vermeyi sürdürür.' },
   glasshouse: { name: 'Cam Sera', branch: 'land', tier: 4, needs: 'rotation', also: 'glass', opens: 'greenhouse', cost: { plank: 45, block: 45 }, work: T4, desc: 'Sera açılır: mevsime bakmadan bol sebze verir.' },
   steam: { name: 'Buhar Gücü', branch: 'land', tier: 5, needs: 'deepmine', also: 'press', opens: 'engine', cost: { block: 70, plank: 60, mana: 30 }, work: T5, desc: 'Buhar Makinesi açılır: her sabah odun yakar, çevresindeki atölye ve şantiyeleri hızlandırır.' },
   // ---------- Işık ----------

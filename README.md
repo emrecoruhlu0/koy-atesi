@@ -79,6 +79,7 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 - **Mahalleler ve muhtar (`sim/wards.js`, `sim/warddata.js`):** Mahalle `city.wards` içinde, evdeki kimliği `b.ward`. Kodda `hoods` diye okunur, çünkü `w.wards` büyü kalkanlarınındır. `wardDawn` `lordDawn`dan sonra çalışmalı, o eski kararları siler. Yeni şehir olayı için `TOWN_EVENTS` ve `wards.js` içindeki `TOWN` listesine birer satır eklenir.
 - **Sokak (`sim/street.js`, `STREET`):** `road` dizisinde 1 taş yol, 2 cadde. `wheels` köylünün o an bindiği aracı verir, `traffic` karedeki otomobil sayısıdır.
 - **Turizm (`sim/tourism.js`, `TOUR`, `SIGHTSEE`):** Turistler `city.guests` içinde, her sabah yenilenir. Yeni bir gezilecek yer için `SIGHTSEE` içine satır yeter.
+- **Tükenen yataklar (`deepLode`, `MINE.deep`):** Küçük haritada toplam 780 cevher var, geç buluşlar tek başına 1160 demir ister. Derin Ocak buluşundan sonra biten cevher, kömür ve tuz yatağı az da olsa verir; mücevher yatağı biter.
 - **Zaferden sonrası (`sim/after.js`, `AFTER`):** `carryOn` oyunu sürdürür, `w.free` durumu tutar. Yarık, sönmüş çekirdeklerden birinin yeni yerde uyanmasıdır. Zorluk `warDay` ile yavaş artar.
 - **Denge (26 Aralık 2026):** Aynı botla beş küçük oyun (Zor Vadi ve Dağlık, Normal Vadi ve Kıyı, Kâbus Adalar) eski ve yeni kuralda oynandı: ikisinde de dördü kazanıldı, biri 16 gün sınırında sürüyordu, ölen köylü yok. Şehir de kuran deneme botu (depoda değil) Sanayi Çağına 15–16. günde vardı.
 

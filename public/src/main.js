@@ -1295,7 +1295,7 @@ function info() {
       if (n < WONDER.max) { lines.push(`${n < 3 ? `${n + 1}. aşama` : `${n - 2}. görkem`}${o.off ? ' (durduruldu)' : ''}: ${Object.entries(need).map(([k, m]) => `${RES[k][0].toLocaleLowerCase('tr')} ${Math.min(m, o.given?.[k] ?? 0)}/${m}`).join(', ')}.`, n < 3 ? `Bitince: ${t[n + 1]}` : 'Bitince: gücü %5 artar.');
         const short = Object.keys(need).filter((k) => (o.given?.[k] ?? 0) < need[k] && world.wonderSpare(k) < 1); if (short.length) lines.push(`Bekleniyor: ${short.map((k) => RES[k][0].toLocaleLowerCase('tr')).join(', ')}. Köyün payına dokunulmaz.`); }
     }
-    if (o.type === 'mine' && o.built) { const q = world.lodeOf(o); lines.push(!q ? 'Yakındaki yatak tükendi. Başka bir yatağın yanına yenisini kur.' : q.endless ? `${q.name}: cevher çıkarıyor, tükenmez.` : `${q.name}: ${q.left} birim kaldı.`); }
+    if (o.type === 'mine' && o.built) { const q = world.lodeOf(o); lines.push(!q ? 'Yakındaki yatak tükendi. Başka bir yatağın yanına yenisini kur ya da Derin Ocak buluşunu yap.' : q.deep ? `${q.name}: tükendi, derinden az mal çıkıyor.` : q.endless ? `${q.name}: cevher çıkarıyor, tükenmez.` : `${q.name}: ${q.left} birim kaldı.`); }
     if (o.type === 'herbalist' && o.built) { const n = world.treesBy(o); lines.push(`Çevresinde ${n} ağaçlık kare var${n < HERBS.full ? `, ${HERBS.full} olursa en hızlı toplar` : ''}.`); }
     if (o.type === 'apiary' && o.built) lines.push(`Çevresinde ${world.flowersBy(o)} çiçek var. Yarın sabah ${world.honeyOf(o)} bal.`, 'Yakınına çiçek dikersen bal artar.');
     if (o.type === 'light' && o.gem) lines.push('Mücevher takılı: karanlığı %50 hızlı yakar.');

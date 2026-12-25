@@ -461,7 +461,7 @@ export class Renderer {
     for (const b of w.buildings) if (near(b, 7)) list.push([b.type === 'farm' || b.type === 'garden' || b.type === 'pen' || b.type === 'trap' || b.type === 'moat' || w.isSpan(b.type) ? b.y * T : (b.y + b.h) * T, () => this.building(b, time)]);
     for (const b of w.buildings) if (b.type === 'passage' && b.built) list.push([b.y * T - 1, () => this.g.drawImage(sprite('passfloor'), b.x * T, b.y * T)]);
     for (const b of w.buildings) if (b.post) list.push([b.post.y * T + 4, () => { const s = sprite('flag'); this.g.drawImage(s, b.post.x * T - 4, b.post.y * T + 5 - s.height); }]);
-    for (const q of w.lodes) if (q.left > 0 && !w.fog[q.y * N + q.x] && !w.bmap[q.y * N + q.x]) list.push([q.y * T + 6, () => this.g.drawImage(sprite(`lode_${q.type}`), q.x * T, q.y * T + 1)]);
+    for (const q of w.lodes) if ((q.left > 0 || w.deepLode(q)) && !w.fog[q.y * N + q.x] && !w.bmap[q.y * N + q.x]) list.push([q.y * T + 6, () => this.g.drawImage(sprite(`lode_${q.type}`), q.x * T, q.y * T + 1)]);
     for (const q of w.sights) if (q.type === 'elder' || q.type === 'spring') list.push([(q.y + q.h) * T, () => {
       const s = sprite(q.type, { season: w.season.id, snow: w.season.id === 'winter' }), X = (q.x + q.w / 2) * T, Y = (q.y + q.h) * T; g.drawImage(s, X - s.width / 2, Y - s.height + 1);
       if (q.type === 'spring') { g.fillStyle = '#f2fbfb'; for (let n = 0; n < 5; n++) { const t = this.calm ? n / 5 : (time * 0.22 + n / 5) % 1; g.globalAlpha = 0.32 * Math.sin(t * Math.PI); g.beginPath(); g.ellipse(X - 8 + n * 4 + Math.sin(time * 0.8 + n) * 3, Y - 16 - t * 22, 4 + t * 4, 3 + t * 2, 0, 0, 7); g.fill(); } g.globalAlpha = 1; }
@@ -956,7 +956,7 @@ export class Renderer {
     }
     if (!tool || !hover) return;
     if (tool.kind === 'build' && BUILDINGS[tool.id].grid && tool.at) { const d = BUILDINGS[tool.id]; g.strokeStyle = '#ffe08a'; g.lineWidth = 1.5; for (const b of w.linksFor(tool.id, tool.at.x, tool.at.y).slice(0, 6)) { g.beginPath(); g.moveTo((tool.at.x + d.w / 2) * T, (tool.at.y + d.h / 2) * T); g.lineTo((b.x + b.w / 2) * T, (b.y + b.h / 2) * T); g.stroke(); } }
-    if (tool.kind === 'build' && tool.id === 'mine') for (const q of [...w.lodes, ...w.sights.filter((s) => s.type === 'iron' && s.found)]) if (q.left !== 0 && !w.fog[q.y * N + q.x]) ring(q.x + 0.5, q.y + 0.5, 1.3, '#ffe2a8');
+    if (tool.kind === 'build' && tool.id === 'mine') for (const q of [...w.lodes, ...w.sights.filter((s) => s.type === 'iron' && s.found)]) if ((q.left !== 0 || w.deepLode(q)) && !w.fog[q.y * N + q.x]) ring(q.x + 0.5, q.y + 0.5, 1.3, '#ffe2a8');
     if (tool.kind === 'build' && tool.id === 'passage') { if (this.now0 !== (time * 2 | 0)) { this.now0 = time * 2 | 0; this.spots = w.passSpots(); } for (const b of this.spots) ring(b.x + 0.5, b.y + 0.5, 0.9, '#ff7a5c'); }
     if (tool.kind === 'link') { for (const q of w.camps) if (!q.lost && !w.fog[q.y * N + q.x]) ring(q.x + 0.5, q.y + 0.5, 5.6, TRIBES[q.id].color); return; }
     if (tool.kind === 'match') return ring(hover.x, hover.y, 0.7, '#f4a3b4');
