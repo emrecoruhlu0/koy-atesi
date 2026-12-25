@@ -1,5 +1,5 @@
 // Şehirleşme: mahalle değeri, ev sınıfları, su şebekesi, yerleşim rütbesi, belediye kararları ve imar alanları. Yöntemler World sınıfına eklenir (world.js sonu).
-import { PATHS, N, GRASS, FOREST, STONE, WATER, BUILDINGS, CLASSES, CITY, WORTH, RANKS_CITY, LAWS, LAW_FX, CARE, ZONES, ZONE, GRID, BLOOMS, CRAFT } from './data.js';
+import { FUND, FUNDS, PATHS, N, GRASS, FOREST, STONE, WATER, BUILDINGS, CLASSES, CITY, WORTH, RANKS_CITY, LAWS, LAW_FX, CARE, ZONES, ZONE, GRID, BLOOMS, CRAFT } from './data.js';
 import { rectDist } from './path.js';
 import { dice } from './lore.js';
 
@@ -123,7 +123,7 @@ export const City = {
     if (this.day < 2 || !this.rankGoals()?.every((g) => g.done)) return;
     const r = RANKS_CITY[++this.city.rank]; this.say(`${r.name} oldunuz! ${r.text}`, 'good', ...this.placeOf('townhall')); this.chronicle(`Yerleşim artık bir ${r.name.toLocaleLowerCase('tr')}.`, 'pop'); this.mood(8); this.emit({ type: 'age', x: this.center.x + 1.5, y: this.center.y + 1.5 });
   },
-  cityGuests() { return Math.max(0, this.city.rank - 1) + (this.law('open') ? 1 : 0); },
+  cityGuests() { return Math.max(0, this.city.rank - 1) + (this.city.fair >= this.day ? FUND.guests : 0) + (this.law('open') ? 1 : 0); },
 
   // ---------- kararlar ve bütçe ----------
   /** Karar bugün işliyor mu? */
@@ -134,8 +134,26 @@ export const City = {
     if (!this.civic) return { ok: false, reason: 'Belediye gerekli' }; if (c.laws.length >= this.lawSlots) return { ok: false, reason: `Aynı anda ${this.lawSlots} karar olabilir` };
     c.laws.push(id); return { ok: true };
   },
+  /** Bir kararın günlük bedeli: kalabalık büyüdükçe artar. */
+  lawCost(id) { return Math.round(LAWS[id].cost * (1 + Math.max(0, this.villagers.length - 30) / 40)); },
+  // ---------- yatırımlar ----------
+  fundCost(id) { return Math.round(FUNDS[id].cost * FUND.dear ** (this.city.funds?.[id] ?? 0)); },
+  canFund(id) {
+    const no = (reason) => ({ ok: false, reason }), f = FUNDS[id]; if (!this.civic) return no('Belediye gerekli'); if (this.city.rank < f.rank) return no(`${RANKS_CITY[f.rank].name} olunca`);
+    if (id === 'scholar' && !this.tech.active) return no('Süren araştırma yok'); if (id === 'arms' && this.city.arms === this.day) return no('Bu gece için alındı'); if (id === 'fair' && this.city.fair >= this.day) return no('Fuar sürüyor');
+    return this.res.gold < this.fundCost(id) ? no(`${this.fundCost(id)} altın gerekli`) : { ok: true };
+  },
+  fund(id) {
+    const c = this.canFund(id); if (!c.ok) return c; const q = this.city, at = this.placeOf('townhall'); this.res.gold -= this.fundCost(id); (q.funds ??= {})[id] = (q.funds[id] ?? 0) + 1;
+    if (id === 'scholar') this.tech.progress = Math.min(this.techWork(this.tech.active) - 1, this.tech.progress + this.techWork(this.tech.active) * FUND.scholar);
+    if (id === 'arms') q.arms = this.day; if (id === 'bulk') for (const [k, n] of Object.entries(FUND.stock)) this.gain(k, n); if (id === 'fair') { q.fair = this.day + FUND.fair - 1; this.mood(FUND.joy); }
+    if (id === 'plant') { const homes = this.homes; for (let k = 0, n = 0; k < 600 && n < FUND.plant && homes.length; k++) { const h = homes[k % homes.length], x = h.x + Math.floor(dice(this.seed, this.day * 97 + k, 331) * 9) - 3, y = h.y + Math.floor(dice(this.seed, this.day * 97 + k, 332) * 9) - 3; if (inside(x, y) && this.plantAt(y * N + x, n % 3 === 0, k)) n++; } this.field = null; this.regions = null; }
+    this.say(`${FUNDS[id].name} tamamlandı. ${FUNDS[id].text}`, 'good', ...at); return { ok: true };
+  },
+  /** Boş kareye ağaç ya da çiçek diker; dikildiyse true. */
+  plantAt(i, tree, k) { if (this.terrain[i] !== GRASS || this.bmap[i] || this.road[i] || this.bloom[i] || this.corrupt[i] || this.rails?.[i]) return false; if (tree) { this.terrain[i] = FOREST; this.amount[i] = 8; } else this.bloom[i] = 1 + Math.floor(dice(this.seed, this.day * 43 + k, 322) * (BLOOMS.length - 1)); return true; },
   /** Günlük gider: { laws, care, sum }. */
-  cityBill() { const laws = this.city.laws.reduce((s, k) => s + LAWS[k].cost, 0), care = this.buildings.reduce((s, b) => s + (b.built ? CARE[b.type] ?? 0 : 0), 0); return { laws, care, sum: laws + care }; },
+  cityBill() { const laws = this.city.laws.reduce((s, k) => s + this.lawCost(k), 0), care = this.buildings.reduce((s, b) => s + (b.built ? CARE[b.type] ?? 0 : 0), 0); return { laws, care, sum: laws + care }; },
   cityDawn() {
     const c = this.city, bill = this.cityBill(); this.pipeCache = null;
     this.classDawn(); this.watchRank(); this.greenDawn();
@@ -198,7 +216,7 @@ export const City = {
   /** Yeşil alan: her sabah boş karelere fidan ve çiçek. */
   greenDawn() {
     const t = this.zoneTiles[ZONE.green]; if (!t.length || this.season.id === 'winter') return;
-    for (let k = 0, n = 0; k < 40 && n < ZONE.plant * 2; k++) { const i = t[Math.floor(dice(this.seed, this.day * 41 + k, 321) * t.length)]; if (this.terrain[i] !== GRASS || this.bmap[i] || this.road[i] || this.bloom[i] || this.corrupt[i] || this.rails?.[i]) continue; if (n % 2 === 0) { this.terrain[i] = FOREST; this.amount[i] = 8; } else this.bloom[i] = 1 + Math.floor(dice(this.seed, this.day * 43 + k, 322) * (BLOOMS.length - 1)); n++; }
+    for (let k = 0, n = 0; k < 40 && n < ZONE.plant * 2; k++) { const i = t[Math.floor(dice(this.seed, this.day * 41 + k, 321) * t.length)]; if (this.plantAt(i, n % 2 === 0, k)) n++; }
     this.field = null; this.regions = null;
   },
   workZone(b) { return CRAFT[b?.type] && this.zoneAt(b) === ZONE.work ? ZONE.pace : 1; },

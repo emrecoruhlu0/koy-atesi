@@ -38,3 +38,10 @@ test('imar: buluş ister; konut alanında ev kurulur, yeşil alanda ağaç kesil
 test('tulumbacı yangını söndürür, hamam ve şebeke hastalığı azaltır', () => {
   const w = flat(), h = add(w, 'house', 10, 10); live(w, h); const v = w.villagers[0]; v.hungry = 1; w.day = 9; const r = w.riskOf(v); add(w, 'bath', 14, 10); assert.ok(w.riskOf(v) < r); add(w, 'firehouse', 16, 14); w.ignite(h); assert.ok(h.fire > 0); for (let i = 0; i < 80 && h.fire > 0; i++) w.cityTick(); assert.ok(!(h.fire > 0));
 });
+test('yatırımlar altını işe çevirir, bedelleri artar', async () => {
+  const { FUNDS, FUND, TECHS } = await import('../public/src/sim/data.js'); const w = flat(); w.addBuilding('townhall', w.center.x + 8, w.center.y - 8, true); w.reindex(); w.res.gold = 5000; assert.match(w.canFund('fair').reason, /Şehir/); w.city.rank = 3;
+  assert.equal(w.canFund('scholar').ok, false); w.tech.active = 'tools'; w.tech.progress = 0; const gold = w.res.gold; assert.ok(w.fund('scholar').ok); assert.ok(Math.abs(w.tech.progress - TECHS.tools.work * FUND.scholar) < 0.01); assert.equal(w.res.gold, gold - FUNDS.scholar.cost); assert.ok(w.fundCost('scholar') > FUNDS.scholar.cost);
+  const d = w.damageOf('archer'); assert.ok(w.fund('arms').ok); assert.ok(w.damageOf('archer') > d); assert.equal(w.canFund('arms').ok, false);
+  const g = w.cityGuests(); assert.ok(w.fund('fair').ok); assert.equal(w.cityGuests(), g + FUND.guests); w.res.iron = 0; assert.ok(w.fund('bulk').ok); assert.equal(w.res.iron, 40);
+  w.addBuilding('house', w.center.x - 8, w.center.y - 8, true); w.reindex(); const b = w.bloom.reduce((s, n) => s + (n ? 1 : 0), 0); assert.ok(w.fund('plant').ok); assert.ok(w.bloom.reduce((s, n) => s + (n ? 1 : 0), 0) > b);
+});

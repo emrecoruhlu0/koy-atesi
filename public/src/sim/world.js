@@ -39,7 +39,8 @@ import { Politics } from './politics.js';
 import { Machines } from './machines.js';
 import { City } from './city.js';
 import { Modern } from './modern.js';
-import { MODERN } from './data.js';
+import { After } from './after.js';
+import { MODERN, FUND } from './data.js';
 import { Materials, matOf, recipeOf, costOf } from './build.js';
 import { findPath, flowField, flood, rectDist, DIRS } from './path.js';
 
@@ -47,7 +48,7 @@ export const SAVE_VERSION = 1;
 export const DT = 0.05;
 const DAY_LEN = TIME.day + TIME.dusk + TIME.night;
 const ARRAYS = ['terrain', 'amount', 'corrupt', 'road', 'hill', 'reed', 'fog', 'bloom', 'favor', 'tread', 'zone'];
-const PLAIN = ['city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
+const PLAIN = ['free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
   'nextId', 'morale', 'spawnQueue', 'forecast', 'stats', 'report', 'lastLosses', 'timers', 'over', 'tech', 'difficulty', 'event', 'lastEvent', 'ruins', 'seen', 'plans', 'map', 'market', 'tax', 'hired', 'table', 'ration', 'grng', 'tree', 'wish', 'graves', 'journey', 'haul', 'bedless', 'cold', 'wild', 'dogs', 'horses', 'lifts', 'rebuild', 'river', 'surges', 'places', 'sights', 'boons', 'boonDue', 'offer', 'nrng', 'prng', 'fair', 'irng', 'inv', 'lrng', 'lord', 'asks', 'relics', 'nomads', 'lastNomad', 'mrng', 'wards', 'golems', 'portals', 'strain', 'faith', 'karma', 'drng', 'pol', 'age', 'paths', 'told', 'orders', 'lastOrder', 'granted', 'allies', 'chron'];
 
 const at = (x, y) => y * N + x;
@@ -175,7 +176,7 @@ export class World {
   isBarrier(type) { return type === 'wall' || type === 'rampart' || type === 'gate'; }
   isWall(type) { return type === 'wall' || type === 'rampart'; }
   hpOf(type, lv = 1, mat) { return Math.round(BUILDINGS[type].hp * (recipeOf(type, mat)?.hp ?? 1) * (1 + this.loreFx('tough')) * (mat === 'clay' && this.knows('brick') ? TECH_FX.clayHp : 1) * (1 + (BUILDINGS[type].up?.tough ?? LEVELS.hp) * (lv - 1)) * (this.knows('masonry') && TECH_FX.tough.includes(type) ? TECH_FX.toughHp : 1) * (this.walks('fort') && TECH_FX.tough.includes(type) ? PATHS.fort.fx : 1)) + (type === 'center' ? AGE.hp * this.age : 0); }
-  damageOf(type, lv = 1) { return BUILDINGS[type].damage * (1 + (BUILDINGS[type].up?.damage ?? 0) * (lv - 1)) * (this.knows('arrows') && this.isTower(type) ? TECH_FX.towerDamage : 1) * (this.walks('watch') && this.isTower(type) ? PATHS.watch.fx : 1) * (type === 'coil' ? 1 + this.loreFx('coil') : 1) * (this.isTower(type) ? 1 + this.loreFx('tower') : type === 'center' && this.knows('ember') ? LORE.ember : 1) * (BUILDINGS[type].damage ? this.ironFx : 1); }
+  damageOf(type, lv = 1) { return BUILDINGS[type].damage * (1 + (BUILDINGS[type].up?.damage ?? 0) * (lv - 1)) * (this.knows('arrows') && this.isTower(type) ? TECH_FX.towerDamage : 1) * (this.walks('watch') && this.isTower(type) ? PATHS.watch.fx : 1) * (type === 'coil' ? 1 + this.loreFx('coil') : 1) * (this.city?.arms === this.day && this.isTower(type) ? FUND.arms : 1) * (this.isTower(type) ? 1 + this.loreFx('tower') : type === 'center' && this.knows('ember') ? LORE.ember : 1) * (BUILDINGS[type].damage ? this.ironFx : 1); }
   /** Kule menzili ya da ışık yarıçapı; ikisi de yoksa undefined. */
   rangeOf(type, lv = 1, mat) {
     const d = BUILDINGS[type];
@@ -1566,8 +1567,8 @@ export class World {
   // ---------- düşmanlar ----------
   /** Saldırı yönetmeni: gelecek gecenin bileşimini köyün durumuna göre seçer. */
   makeForecast() {
-    const d = this.day, cores = this.cores.filter((c) => c.hp > 0);
-    if (!cores.length) return;
+    const d = this.warDay, cores = this.cores.filter((c) => c.hp > 0);
+    if (!cores.length) { if (this.free) this.forecast = { list: [], from: [] }; return; }
     const towers = this.buildings.reduce((s, b) => s + (this.isTower(b.type) ? (b.lv + 1) / 2 : 0), 0);
     const walls = this.buildings.filter((b) => this.isWall(b.type)).length;
     const lights = this.buildings.filter((b) => b.type === 'light').length;
@@ -1623,7 +1624,7 @@ export class World {
     if (land >= 0) { core = { x: land % N, y: (land / N) | 0 }; this.emit({ type: 'splash', x: core.x + 0.5, y: core.y + 0.5 }); }
     this.eachTile(core.x, core.y, 2.5, (i, x, y) => { if (f[i] < Infinity && !(x === core.x && y === core.y)) spots.push([x, y]); });
     const [x, y] = spots[Math.floor(this.rand() * spots.length)] ?? [core.x, core.y];
-    const hp = Math.round((this.knows('dimstar') ? LORE.dim : 1) * ENEMIES[type].hp * (1 + Math.max(0, this.day - 5) * 0.06));
+    const hp = Math.round((this.knows('dimstar') ? LORE.dim : 1) * ENEMIES[type].hp * (1 + Math.max(0, this.warDay - 5) * 0.06));
     this.enemies.push({ id: this.nextId++, type, x: x + 0.5, y: y + 0.5, hp, maxHp: hp, next: -1, t: 0 });
     return this.enemies[this.enemies.length - 1];
   }
@@ -1822,6 +1823,7 @@ export class World {
     this.eachTile(c.x, c.y, 7, (i) => { this.corrupt[i] = 0; });
     this.mood(15 + (temper.mood ?? 0));
     for (const [k, n] of Object.entries(temper.gift ?? {})) this.gain(k, n);
+    if (this.free) return this.riftClosed(c);
     const left = this.cores.filter((k) => k.hp > 0).length;
     this.say(left ? `Bir karanlık çekirdeği yok edildi. Kalan: ${left}` : 'Son çekirdek de söndü!', 'good', c.x, c.y);
     this.chronicle(left ? `${temper.name} çekirdek söndü. Geriye ${left} kaldı.` : 'Son çekirdek söndü, karanlık bitti.', 'light');
@@ -1876,7 +1878,7 @@ export class World {
       if (burnt < cold) { this.mood(-Math.ceil(COLD_MOOD * (cold - burnt) / heat)); this.say(`Odun yetmedi, ${cold - burnt} köylü üşüyor. Moral düştü.`, 'critical', ...this.placeOf('storage')); }
     }
     if (this.isGreat()) this.emit({ type: 'great' });
-    this.say(`${this.isGreat() ? 'Büyük gece başlıyor' : 'Akşam oluyor'}. Saldırı yönü: ${this.forecast.from.map((id) => this.approach(this.cores.find((c) => c.id === id))).join(', ')}${this.forecast.landing >= 0 ? ' ve deniz' : ''}.`, 'warning', ...((c) => (c ? [c.x, c.y] : this.placeOf()))(this.cores.find((c) => c.id === this.forecast.from[0])));
+    this.say(`${this.isGreat() ? 'Büyük gece başlıyor' : 'Akşam oluyor'}. ${!this.forecast.from.length ? 'Bu gece sakin' : 'Saldırı yönü: '}${this.forecast.from.map((id) => this.approach(this.cores.find((c) => c.id === id))).join(', ')}${this.forecast.landing >= 0 ? ' ve deniz' : ''}.`, 'warning', ...((c) => (c ? [c.x, c.y] : this.placeOf()))(this.cores.find((c) => c.id === this.forecast.from[0])));
     this.goodsDusk(); this.hallDusk(); this.nomadDusk(); this.alliesArrive();
   }
   direction(c) {
@@ -1926,7 +1928,7 @@ export class World {
     if (this.ship) { this.say('Ticaret gemisi iskeleye yanaştı. Akşama kadar iyi fiyat veriyor.', 'good', ...this.placeOf('dock')); this.emit({ type: 'ship' }); }
     this.rollEvent();
     this.report.advice = this.advice();
-    this.makeForecast(); this.lordDawn(); this.starWatch();
+    this.riftDawn(); this.makeForecast(); this.lordDawn(); this.starWatch();
   }
   /** Köylü şu an bunu neden yapıyor? */
   reason(v) {
@@ -2233,5 +2235,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

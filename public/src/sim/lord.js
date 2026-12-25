@@ -89,7 +89,7 @@ export const Lords = {
   // ---------- pazarlık ----------
   offerPact() {
     const L = this.lord, t = this.lordTemper(), left = this.seasonLeft;
-    if (this.day < LORD.pactFrom || L.pact || this.day - L.lastPact < LORD.pactGap || left < 2 || this.lrand() > LORD.pact * (t.pact ?? 1) || this.cores.some((c) => c.hit > 0 || (c.hp > 0 && this.buildings.some((b) => b.type === 'light' && Math.hypot(b.x - c.x, b.y - c.y) <= this.rangeOf('light', b.lv))))) return;
+    if ((this.free && !this.rift) || this.day < LORD.pactFrom || L.pact || this.day - L.lastPact < LORD.pactGap || left < 2 || this.lrand() > LORD.pact * (t.pact ?? 1) || this.cores.some((c) => c.hit > 0 || (c.hp > 0 && this.buildings.some((b) => b.type === 'light' && Math.hypot(b.x - c.x, b.y - c.y) <= this.rangeOf('light', b.lv))))) return;
     const wants = [this.pactWoods() && 'woods', this.res.mana >= 35 && 'mana', this.inv.list.length > 1 && 'invent'].filter(Boolean); if (!wants.length) return;
     const want = wants[Math.floor(this.lrand() * wants.length)], best = [...this.inv.list].sort((p, q) => q.grade * q.lv - p.grade * p.lv)[0]; L.lastPact = this.day;
     const price = { woods: 'ormanının bir köşesini', mana: '35 mananı', invent: `${best?.name} icadının sırrını` }[want];

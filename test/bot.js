@@ -103,7 +103,7 @@ export function botTurn(w) {
     if (r.wood > 120 && n('moat') < Math.min(12, w.day) && at('moat', 9)) return;
   }
   if (towers < 1 + w.day * 1.3 || (r.wood > w.cap * 0.8 && r.stone > w.cap * 0.5 && towers < w.day * 3)) {
-    const from = w.cores.filter((c) => w.forecast.from.includes(c.id));
+    const from = w.cores.filter((c) => w.forecast.from.includes(c.id)); if (!from.length) return; // zaferden sonra sakin gün
     const c = from[towers % from.length], a = Math.atan2(c.y - C, c.x - C);
     const type = towers % 4 === 3 && (r.stone >= 55 || w.day > 3) ? 'ballista' : 'archer', x = C + Math.cos(a) * 6, y = C + Math.sin(a) * 6;
     const top = bot.hills && w.places?.find((p) => p.kind === 'hill' && Math.hypot(p.x - C, p.y - C) < 17 && Math.cos(Math.atan2(p.y - C, p.x - C) - a) > 0.6);
@@ -139,7 +139,7 @@ export function botTurn(w) {
   if (bot.mats && !n('claypit') && w.day > 4 && placeNear(w, 'claypit', C, C, 18, 4)) return;
   if (n('storage') < 2 && w.day > 3 && want('storage')) return;
   if (bot.levels) {
-    const from = w.cores.filter((c) => w.forecast.from.includes(c.id));
+    const from = w.cores.filter((c) => w.forecast.from.includes(c.id)); if (!from.length) return; // zaferden sonra sakin gün
     if (w.day > 3 && n('trap') < Math.min(6, w.day / 2) && from.length) { const c = from[n('trap') % from.length], a = Math.atan2(c.y - C, c.x - C); if (placeNear(w, 'trap', C + Math.cos(a) * 9, C + Math.sin(a) * 9, 3)) return; }
     if (r.wood > w.cap * 0.55 && !w.buildings.some((b) => b.up !== undefined)) { const b = ['archer', 'ballista', 'shrine', 'barracks', 'light', 'farm', 'house', 'storage', 'library'].flatMap((t) => w.buildings.filter((b) => b.type === t)).find((b) => w.canUpgrade(b).ok); if (b) w.upgrade(b); }
   }

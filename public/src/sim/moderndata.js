@@ -4,6 +4,8 @@ export const MODERN = {
   cold: 0.25, news: 1, radio: 2, film: 3, lit: 0.5, // cold: soğuk hava deposunda bozulma payı, lit: kadranın çalışması için en az güç
   craft: 1.25, speed: 1.3, power: 1.25, worth: 1.3, home: 1, mind: 1.5, // yolların etkileri
 };
+// Zaferden sonrası. rest: yarıklar arasındaki rahat gün, far: yarığın köye en çok uzaklığı, gap: binalara en az uzaklık, grow: her yarığın can artışı, pace: gün başına zorluk artışı, gold/more: ödül
+export const AFTER = { rest: 4, far: 60, gap: 9, grow: 0.2, pace: 0.4, gold: 40, more: 15 };
 export const MODERN_AGES = [
   { id: 'industry', name: 'Sanayi Çağı', text: 'Bacalar tütüyor, kazanlar durmuyor, köy şehre dönüşüyor.', gift: { plank: 80, block: 80, iron: 30, coal: 40 }, enough: 5, goals: [
     { kind: 'tech', need: 45, text: 'Buluş', go: 'tech' }, { kind: 'pop', need: 70, text: 'Köylü', go: 'house' }, { kind: 'rank', need: 3, text: 'Yerleşim rütbesi: Şehir', go: 'city' }, { kind: 'power', need: 60, text: 'Kurulu enerji', go: 'powerplant' },
@@ -27,15 +29,15 @@ export const MODERN_BUILDINGS = {
     desc: 'Çok büyük kazan: 45 enerji verir, kömür bitince odun yakar. Dumanı yakındaki evleri rahatsız eder.' },
   factory: { name: 'Fabrika', w: 3, h: 2, hp: 380, cost: { block: 50, iron: 25, plank: 40 }, build: 22, tech: 'assemblyline', grid: true,
     desc: 'Köylüsüz üretir. Ne yapacağını panelinden seçersin, seçmezsen köyde en az olanı yapar.' },
-  university: { name: 'Üniversite', w: 3, h: 3, hp: 380, cost: { block: 60, plank: 60 }, build: 22, tech: 'academy',
+  university: { name: 'Üniversite', w: 3, h: 3, hp: 380, cost: { block: 60, plank: 60, gold: 80 }, build: 22, tech: 'academy',
     desc: 'Araştırma %30 hızlanır. Her sabah en acemi 4 köylü mesleğinde ders alır.' },
-  hospital: { name: 'Hastane', w: 3, h: 2, hp: 340, cost: { block: 50, plank: 35, herb: 15 }, build: 20, tech: 'clinic',
+  hospital: { name: 'Hastane', w: 3, h: 2, hp: 340, cost: { block: 50, plank: 35, herb: 15, gold: 80 }, build: 20, tech: 'clinic',
     desc: '24 kare içindeki evlerde hastalık %40 azalır. Her sabah 3 hastayı ayağa kaldırır.' },
-  apartment: { name: 'Apartman', w: 3, h: 3, hp: 460, cost: { block: 60, iron: 20 }, build: 20, housing: 14, home: 2, tech: 'apartment',
+  apartment: { name: 'Apartman', w: 3, h: 3, hp: 460, cost: { block: 60, iron: 20, gold: 60 }, build: 20, housing: 14, home: 2, tech: 'apartment',
     desc: '14 kişilik yer açar, oturanlar baştan Kentli sayılır. Çevresi iyiyse konağa dönüşür.' },
-  precinct: { name: 'Karakol', w: 2, h: 2, hp: 360, cost: { block: 35, iron: 10 }, build: 14, tech: 'constable',
+  precinct: { name: 'Karakol', w: 2, h: 2, hp: 360, cost: { block: 35, iron: 10, gold: 40 }, build: 14, tech: 'constable',
     desc: 'Hırsızlık %65 azalır, her sabah moral 1 artar.' },
-  newsroom: { name: 'Gazete', w: 2, h: 2, hp: 220, cost: { plank: 40, iron: 8 }, build: 14, tech: 'gazette',
+  newsroom: { name: 'Gazete', w: 2, h: 2, hp: 220, cost: { plank: 40, iron: 8, gold: 40 }, build: 14, tech: 'gazette',
     desc: 'Her sabah köyün manşetini yazar. İyi haber morali daha çok artırır.' },
   solar: { name: 'Güneş Tarlası', w: 3, h: 2, hp: 160, cost: { iron: 25, block: 15, gem: 1 }, build: 14, tech: 'photon', grid: true,
     desc: 'Yakıtsız 16 enerji verir. Gece ve alacakaranlıkta durur, kışın yarıya iner.' },
@@ -45,11 +47,11 @@ export const MODERN_BUILDINGS = {
     desc: 'Haritanın en uzun menzilli kulesi. Kalabalığı daha köye gelmeden dağıtır.' },
   coldstore: { name: 'Soğuk Hava Deposu', w: 2, h: 2, hp: 260, cost: { block: 30, iron: 15 }, build: 14, tech: 'coldchain', grid: true, depot: true, cap: 80,
     desc: 'Depo sınırını 80 artırır. Elektriği varken yemek dörtte bir hızla bozulur.' },
-  cinema: { name: 'Sinema', w: 3, h: 2, hp: 280, cost: { block: 40, iron: 12, cloth: 6 }, build: 18, tech: 'film', grid: true,
+  cinema: { name: 'Sinema', w: 3, h: 2, hp: 280, cost: { block: 40, iron: 12, cloth: 6, gold: 90 }, build: 18, tech: 'film', grid: true,
     desc: 'Elektriği varken her sabah moral 3 artar, çevresine değer katar.' },
-  radio: { name: 'Radyo Kulesi', w: 2, h: 2, hp: 260, cost: { block: 25, iron: 25 }, build: 18, tech: 'broadcast', grid: true,
+  radio: { name: 'Radyo Kulesi', w: 2, h: 2, hp: 260, cost: { block: 25, iron: 25, gold: 90 }, build: 18, tech: 'broadcast', grid: true,
     desc: 'Elektriği varken her sabah bir göçmen fazla gelir, moral 2 artar.' },
-  skyscraper: { name: 'Gökdelen', w: 3, h: 3, hp: 620, cost: { block: 120, iron: 60, gem: 2 }, build: 32, housing: 30, home: 3, tech: 'skyline', grid: true,
+  skyscraper: { name: 'Gökdelen', w: 3, h: 3, hp: 620, cost: { block: 120, iron: 60, gem: 2, gold: 200 }, build: 32, housing: 30, home: 3, tech: 'skyline', grid: true,
     desc: '30 kişilik yer açar, oturanlar Konaklı sayılır. Asansörü elektrik ister, elektriksiz yarısı boş kalır.' },
 };
 export const MODERN_SOURCE = { powerplant: { make: 45, per: 420 }, solar: { make: 16 } };
@@ -63,7 +65,7 @@ export const MODERN_VEHICLES = {
   lorry: { name: 'Kamyon', tech: 'motor', needs: 'İçten Yanmalı Motor', cost: { iron: 18, plank: 15 }, speed: 6.5, cargo: 90, seats: 8, coal: 60, night: true, text: 'Ray istemez, gece de gider. Taş yolda iki kat hızlıdır, kömür ya da odun yakar.' },
   metro: { name: 'Metro', tech: 'metro', needs: 'Metro', cost: { plank: 20, iron: 20 }, rail: { block: 1, iron: 0.25 }, speed: 16, cargo: 220, seats: 30, power: 7, night: true, under: true, text: 'Yerin altından dümdüz gider: evlerin, suyun ve kayaların altından geçer, düşman dokunamaz. Durağı enerji hattına bağlanır.' },
 };
-const T6 = 950, T7 = 1500, t = (name, branch, tier, needs, also, cost, desc, more) => ({ name, branch, tier, needs, ...(also ? { also } : {}), cost, work: tier === 6 ? T6 : T7, desc, ...more });
+const T6 = 1500, T7 = 2600, t = (name, branch, tier, needs, also, cost, desc, more) => ({ name, branch, tier, needs, ...(also ? { also } : {}), cost, work: tier === 6 ? T6 : T7, desc, ...more });
 export const MODERN_TECHS = {
   rifling: t('Yivli Namlu', 'war', 6, 'steel', null, { iron: 40, block: 60 }, 'Kuleler ve bekçiler %15 sert vurur.', { fx: { tower: 0.15, guard: 0.15 } }),
   autoload: t('Şarjör', 'war', 6, 'steel', 'assembly', { iron: 45, plank: 50 }, 'Bütün kuleler %15 hızlı atar.', { fx: { rate: 0.15 } }),

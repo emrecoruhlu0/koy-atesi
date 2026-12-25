@@ -1,5 +1,5 @@
 // Şehir ekranı: yerleşim rütbesi, ev sınıfları, kararlar, bütçe ve imar alanları. Ayrıca evin panelindeki "sınıf atlamak için" kutusu.
-import { RANKS_CITY, CLASSES, LAWS, ZONES } from './sim/data.js';
+import { FUNDS, RANKS_CITY, CLASSES, LAWS, ZONES } from './sim/data.js';
 
 export function cityUi(c) {
   const { el, symbol, bar } = c, W = () => c.world(), n1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -27,16 +27,20 @@ export function cityUi(c) {
   function laws(box) {
     const w = W(), bill = w.cityBill(), tax = w.has('market') ? w.taxOf() : 0, row = el('div', 'paths laws'); box.append(el('h2', '', 'Kararlar'));
     box.append(el('p', 'dim', w.civic ? `${w.city.laws.length}/${w.lawSlots} hak kullanılıyor. Rütbe yükseldikçe hak artar.` : 'Karar almak için Belediye gerekli.'));
-    for (const [id, l] of Object.entries(LAWS)) { const on = w.city.laws.includes(id), b = el('button', on ? 'on' : ''), t = el('strong'); t.append(symbol(l.icon), l.name); b.append(t, el('span', '', l.text), el('span', 'fee', l.cost ? `Günde ${l.cost} altın` : 'Ücretsiz')); b.setAttribute('aria-pressed', on); b.disabled = !w.civic || (!on && w.city.laws.length >= w.lawSlots); b.onclick = () => { const r = w.setLaw(id); c.sound(r.ok ? 'place' : 'no'); c.redraw(); c.refresh(); }; row.append(b); }
+    for (const [id, l] of Object.entries(LAWS)) { const on = w.city.laws.includes(id), b = el('button', on ? 'on' : ''), t = el('strong'); t.append(symbol(l.icon), l.name); b.append(t, el('span', '', l.text), el('span', 'fee', l.cost ? `Günde ${w.lawCost(id)} altın` : 'Ücretsiz')); b.setAttribute('aria-pressed', on); b.disabled = !w.civic || (!on && w.city.laws.length >= w.lawSlots); b.onclick = () => { const r = w.setLaw(id); c.sound(r.ok ? 'place' : 'no'); c.redraw(); c.refresh(); }; row.append(b); }
     const p = el('p', 'budget'); p.append(symbol('gold'), `Hazinede ${Math.floor(w.res.gold)}. Yarın sabah: vergi +${tax}, kararlar −${bill.laws}, binalar −${bill.care}. `, el('b', tax >= bill.sum ? 'plus' : 'flaw', `Fark ${tax >= bill.sum ? '+' : '−'}${Math.abs(tax - bill.sum)}`)); box.append(row, p);
     if (w.city.poor === w.day) box.append(el('p', 'flaw', 'Bu sabah altın yetmedi, bugün kararlar işlemiyor.'));
+  }
+  function funds(box) {
+    const w = W(), row = el('div', 'paths laws'); box.append(el('h2', '', 'Yatırımlar'), el('p', 'dim', 'Biriken altını bir seferlik işlere harca. Her alışta bedel artar.'));
+    for (const [id, f] of Object.entries(FUNDS)) { const q = w.canFund(id), b = el('button', q.ok ? 'ready' : ''), t = el('strong'); t.append(symbol(f.icon), f.name); b.append(t, el('span', '', f.text), el('span', 'fee', q.ok || q.reason.includes('altın') ? `${w.fundCost(id)} altın` : `${q.reason}.`)); b.disabled = !q.ok; b.onclick = () => { const r = w.fund(id); c.sound(r.ok ? 'built' : 'no'); c.redraw(); c.refresh(); }; row.append(b); } box.append(row);
   }
   function zones(box) {
     const w = W(), can = w.canZone(), row = el('div', 'paths'); box.append(el('h2', '', 'İmar alanları')); if (!can.ok) box.append(el('p', 'dim', `${can.reason}.`));
     ZONES.forEach((z, i) => { if (!z) return; const b = el('button', can.ok ? 'ready' : ''), t = el('strong'), s = el('i', 'swatch'); s.style.background = z.color; t.append(s, z.name); b.append(t, el('span', '', z.text), el('span', 'fee', `${w.zoneTiles[i].length} kare boyalı`)); b.disabled = !can.ok; b.onclick = () => c.paint(i); row.append(b); }); box.append(row);
   }
   return {
-    box() { const box = el('div', 'page city'); ranks(box); homes(box); laws(box); zones(box); return box; },
+    box() { const box = el('div', 'page city'); ranks(box); homes(box); laws(box); funds(box); zones(box); return box; },
     /** Evin paneli: şimdiki sınıf, sıradaki sınıfın istekleri, mahalle değerinin dökümü. */
     home(b) {
       const w = W(), k = w.classOf(b), worth = w.worthOf(b), box = el('div', 'homeclass'), next = CLASSES[k + 1];

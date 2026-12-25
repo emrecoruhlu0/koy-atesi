@@ -220,8 +220,10 @@ function gameOver() {
   playing = false; room.close(); store.clear(); guide.stop();
   const o = world.over;
   sound.play(o.won ? 'win' : 'lose'); $('techs').hidden = true;
-  card(o.won ? 'Şafak söktü' : 'Ateş söndü', `${o.text} ${o.day}. gün, ${world.level.name}.`, null, [...(o.won ? [['Yeni haritaya göç et', migrate]] : []), ['Yeni oyun', newGame], ['Ana menü', menu]], o.won ? 'dawn' : 'dead');
+  card(o.won ? 'Şafak söktü' : 'Ateş söndü', `${o.text} ${o.day}. gün, ${world.level.name}.`, null, [...(o.won ? [['Bu köyle devam et', carryOn], ['Yeni haritaya göç et', migrate]] : []), ['Yeni oyun', newGame], ['Ana menü', menu]], o.won ? 'dawn' : 'dead');
 }
+/** Zaferden sonra aynı köy: çağlar, şehir ve arada bir açılan yarıklar sürer. */
+function carryOn() { if (!world.carryOn()) return; playing = true; $('overlay').hidden = true; setSpeed(1); save(); refresh(); canvas.focus?.(); }
 const CARAVAN_KEY = 'koyatesi.goc';
 /** Yola çıkan kafile: harita seçilene kadar saklanır. null siler, boş çağrı okur. */
 function caravanStore(p) {
@@ -928,7 +930,7 @@ function ageBox() {
     li.append(el('strong', '', a.name), el('span', '', p ? `${p.name} yolu: ${p.text}` : a.text)); line.append(li);
   });
   box.append(line);
-  if (!next) { box.append(el('p', 'lead', 'Köyün en yüksek çağına ulaştı. Şimdi sıra karanlık çekirdeklerini söndürmekte.')); return box; }
+  if (!next) { box.append(el('p', 'lead', world.free ? 'Köyün en yüksek çağına ulaştı.' : 'Köyün en yüksek çağına ulaştı. Şimdi sıra karanlık çekirdeklerini söndürmekte.')); return box; }
   box.append(el('h2', '', c.ok ? `${next.name} için hazırsınız` : `${next.name} için ${c.need - c.done} hedef daha`), el('p', 'dim', `${world.ageGoals().length} hedeften ${c.need} tanesi yeter. Bir hedefe tıklayınca nereden yapılacağı açılır.`));
   const goals = el('div', 'goals'), paths = el('div', 'paths');
   for (const g of world.ageGoals()) {
@@ -986,11 +988,12 @@ setLeft(leftTab);
 /** Hedefler ve köylülerin istekleri. Yalnızca değişince çizilir, yoksa tıklamalar kaçar. */
 function goalPanel() {
   const c = world.canAdvance(), next = AGES[world.age + 1], goals = world.ageGoals(), state = world.orders.map((o) => world.orderState(o));
-  const key = JSON.stringify([world.age, c.ok, goals.map((g) => g.now), world.orders.map((o, i) => [o.id, state[i].now]), world.day, world.cores.filter((k) => k.hp > 0).length]), box = $('goalRows');
+  const key = JSON.stringify([world.age, c.ok, goals.map((g) => g.now), world.orders.map((o, i) => [o.id, state[i].now]), world.day, !!world.free, world.cores.filter((k) => k.hp > 0).length]), box = $('goalRows');
   if (box.dataset.k === key) return;
   document.querySelector('#leftTabs [data-p="goals"]').classList.toggle('call', c.ok || world.orders.some((o, i) => o.kind === 'give' && state[i].done));
   box.dataset.k = key; box.replaceChildren();
-  if (!next) box.append(el('p', '', `Kalan çekirdek: ${world.cores.filter((k) => k.hp > 0).length}. Işık kulelerini onlara doğru uzat.`));
+  if (world.free) box.append(el('p', '', world.rift ? `Yarık açık: köyün ${world.direction(world.rift)} yanında. Işık kulesiyle söndür.` : `Karanlık uykuda. ${Math.max(1, world.free.next - world.day)} gün sonra yarık açılabilir.`));
+  else if (!next) box.append(el('p', '', `Kalan çekirdek: ${world.cores.filter((k) => k.hp > 0).length}. Işık kulelerini onlara doğru uzat.`));
   else if (c.ok) { const b = el('button', 'on wide', `${next.name}: yolunu seç`); b.onclick = () => openTechs('ages'); box.append(b); }
   else {
     const p = el('p', 'dim', `${next.name} için ${c.done}/${c.need} hedef`); box.append(p, bar(c.done / c.need));

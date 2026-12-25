@@ -9,7 +9,7 @@ const COUNT = {
   master: (w) => w.villagers.filter((v) => (w.bestSkill(v)?.rank ?? 0) >= 3).length,
   table: (w) => w.table?.kinds ?? 0,
   level: (w) => w.buildings.reduce((s, b) => s + (w.isBarrier(b.type) ? 0 : b.lv - 1), 0),
-  core: (w) => w.cores.filter((c) => c.hp <= 0).length,
+  core: (w) => w.cores.filter((c) => c.hp <= 0).length + (w.free?.closed ?? 0),
   rank: (w) => w.city.rank,
   power: (w) => Math.round(w.buildings.reduce((s, b) => s + (b.built ? SOURCE[b.type]?.make ?? 0 : 0), 0)),
   line: (w) => w.lines.length,

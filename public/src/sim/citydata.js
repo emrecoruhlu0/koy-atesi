@@ -37,6 +37,15 @@ export const LAWS = {
   freight: { name: 'Nakliye Fonu', icon: 'haul', cost: 6, text: 'Hatlardaki araçlar %30 hızlı gider.' },
   reserve: { name: 'Yedek Birlik', icon: 'threat', cost: 7, text: 'Bekçiler %15 sert vurur.' },
 };
+// Belediye yatırımları: biriken altını işe çevirir. Her alışta bedel dear kadar artar. rank: gereken rütbe
+export const FUND = { dear: 1.35, scholar: 0.35, fair: 3, guests: 2, joy: 6, stock: { iron: 40, coal: 40, block: 40 }, arms: 1.25, plant: 24 };
+export const FUNDS = {
+  scholar: { name: 'Burs Fonu', icon: 'lore', cost: 120, rank: 1, text: 'Süren araştırma %35 ilerler.' },
+  arms: { name: 'Savunma İhalesi', icon: 'threat', cost: 100, rank: 1, text: 'Bu gece kuleler %25 sert vurur.' },
+  bulk: { name: 'Toplu Alım', icon: 'haul', cost: 160, rank: 2, text: '40 demir, 40 kömür ve 40 kesme taş gelir.' },
+  plant: { name: 'Ağaçlandırma', icon: 'veg', cost: 90, rank: 2, text: 'Evlerin çevresine 24 ağaç ve çiçek dikilir.' },
+  fair: { name: 'Dünya Fuarı', icon: 'mood', cost: 260, rank: 3, text: 'Üç sabah boyunca ikişer göçmen fazla gelir, moral 6 artar.' },
+};
 export const LAW_FX = { watch: 0.5, clean: 0.7, green: 1.5, industry: 1.15, levy: 1.35, study: 1.15, freight: 1.3, reserve: 1.15, fete: 4, grumble: 3 };
 // Belediye binalarının günlük altını
 export const CARE = { theatre: 3, firehouse: 2, bath: 1, post: 1 };
