@@ -378,3 +378,18 @@ ol.ages, .chron { list-style: none; margin: 0; padding: 0; } ol.ages { display: 
 @media (max-width: 1000px) { #bar #build { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; } }
 @media (max-width: 1500px) { #top { gap: 8px; } #resources { gap: 6px; } }
 #bar #build :is(.cost, .gains):has(> :nth-child(3)) { gap: 2px; font-size: calc(11px * var(--fs)); letter-spacing: -.3px; } #bar #build :is(.cost, .gains):has(> :nth-child(3)) .sym { width: 11px; height: 11px; } #bar #build :is(.cost, .gains):has(> :nth-child(3)) .mat { gap: 1px; }
+
+/* ---------- üst panel iki sıra: temel mallar, altında özel mallar ---------- */
+#stock { flex: 1; min-width: 0; display: grid; gap: 4px; } #resources, #wares { display: flex; flex-wrap: wrap; gap: 4px 13px; } #wares { padding-top: 4px; border-top: 1px solid #ffffff14; } #wares[hidden] { display: none; }
+#wares .sym { width: 15px; height: 15px; } #wares .res { font-size: calc(13px * var(--fs)); padding-bottom: 6px; } #wares .res .fill { height: 3px; } #wares .res .dim { display: inline; font-size: calc(12px * var(--fs)); }
+.many .res:is(.sell, :not([role=button])) small { display: none; } .many #resources .dim { display: none; }
+@media (max-width: 1500px) { #resources, #wares { gap: 4px 10px; } #wares .res .dim { display: none; } }
+#left, #right { top: var(--top, 68px) !important; } #guide { top: var(--top, 68px); } #left { max-height: calc(100vh - 8px - var(--top, 68px) - max(var(--bar, 108px), 186px * var(--fs))); }
+/* ---------- hatlar ---------- */
+.routes h3 { margin: 12px 0 4px; font: 600 calc(15px * var(--fs)) var(--serif); } .route { padding: 7px 0; border-top: 1px solid #353d39; } .route p { margin: 2px 0 !important; } .routes .row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; } .routes button { padding: 4px 8px !important; font-size: calc(13px * var(--fs)); }
+#room header { flex-wrap: wrap; } #room aside > p { line-height: 1.4; } #room aside .talk { max-height: calc(250px * var(--fs)); height: auto; min-height: 60px; }
+/* On üç sekme tek satıra sığsın: genişlik eşit paylaşılır */
+#bar #tabs { flex-wrap: nowrap; width: 100%; gap: 4px; }
+#bar #tabs button { flex: 1 1 auto; min-width: 0; padding: 5px 4px; white-space: nowrap; }
+@media (max-width: 1250px) { #bar #tabs button { font-size: calc(12.5px * var(--fs)); padding-inline: 2px; } }
+@media (max-width: 820px) { #bar #tabs { flex-wrap: wrap; } #bar #tabs button { flex: none; padding-inline: 8px; } }

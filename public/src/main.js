@@ -12,6 +12,8 @@ import { gainsOf } from './gains.js';
 import { sagaUi } from './saga_ui.js';
 import { techUi } from './tech_ui.js';
 import { roomUi } from './room.js';
+import { insideUi, hasInside } from './inside.js';
+import { ROUTE, VEHICLES } from './sim/data.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -82,7 +84,7 @@ function card(title, lead, body, actions, scene) {
   $('overlay').hidden = false;
   a.firstChild.focus({ preventScroll: true }); c.scrollTop = 0;
 }
-const LEVEL_KEY = 'koyatesi.zorluk', MAP_KEY = 'koyatesi.harita', SIZE_KEY = 'koyatesi.boyut2';
+const LEVEL_KEY = 'koyatesi.zorluk', MAP_KEY = 'koyatesi.harita', SIZE_KEY = 'koyatesi.boyut3';
 /** Harita önizlemesi: seçilince tam bu harita oynanır. */
 function preview(w) {
   const c = el('canvas'), img = new ImageData(N, N), color = { [GRASS]: [116, 156, 78], [FOREST]: [46, 92, 50], [STONE]: [152, 146, 138], [BLOCK]: [126, 110, 82] };
@@ -97,7 +99,7 @@ function newGame(party) {
   party = party?.folk ? party : null;
   let last = 'normal';
   try { last = localStorage.getItem(LEVEL_KEY) ?? 'easy'; } catch { /* depolama kapalı */ }
-  let map = 'valley', size = 'vast', seeds = {}, turn = 0;
+  let map = 'valley', size = 'realm', seeds = {}, turn = 0;
   try { const s = localStorage.getItem(SIZE_KEY); if (SIZES[s]) size = s; } catch { /* depolama kapalı */ }
   try { const m = localStorage.getItem(MAP_KEY); if (MAPS[m]) map = m; } catch { /* depolama kapalı */ }
   const maps = el('div', 'maps'), about = el('p', 'dim');
@@ -376,7 +378,8 @@ const DECOR = new Set(['daisy', 'tulip', 'lavender', 'rose', 'sunflower', 'lante
 const WATERS = new Set(['bridge', 'deck', 'dam', 'mill', 'dock', 'claypit']);
 const CLEVER = new Set(['workshop', 'device', 'magetower']);
 const WARES = new Set(['mine', 'charcoal', 'smelter', 'herbalist', 'apiary', 'weaver']);
-const tabOf = (id) => (BUILDINGS[id].grid && id !== 'mill' && id !== 'engine' ? 'power' : WARES.has(id) ? 'goods' : WONDERS[id] ? 'wonder' : CLEVER.has(id) ? 'craft' : WATERS.has(id) ? 'water' : DEFENCE.has(id) ? 'war' : TOWERS.has(id) ? 'tower' : MAKING.has(id) ? 'make' : DECOR.has(id) ? 'deco' : 'town');
+const WAYS = new Set(['road', 'stop', 'tunnel', 'passage']);
+const tabOf = (id) => (WAYS.has(id) ? 'way' : BUILDINGS[id].grid && !['mill', 'engine', 'stop'].includes(id) ? 'power' : WARES.has(id) ? 'goods' : WONDERS[id] ? 'wonder' : CLEVER.has(id) ? 'craft' : WATERS.has(id) ? 'water' : DEFENCE.has(id) ? 'war' : TOWERS.has(id) ? 'tower' : MAKING.has(id) ? 'make' : DECOR.has(id) ? 'deco' : 'town');
 /** Alt çubuğun sekmesi: köy, üretim ya da savunma binaları. */
 let tabNow = 'town';
 const inBar = (tab) => toolbar.filter((q) => q.tab === tab), slotKey = (i) => (i < 9 ? String(i + 1) : i === 9 ? '0' : `⇧${i - 9}`);
@@ -403,8 +406,8 @@ function addTool(parent, t, name, key, draw) {
   b.dataset.id = t.id; b.append(el('kbd', '', key), c, el('span', 'name', name), ...(['demolish', 'raise', 'favor', 'squad'].includes(t.kind) ? [] : [row]), ...(parent === $('build') ? [gain] : []));
   b.setAttribute('aria-label', `${name}: ${Object.entries(cost).map(([k, n]) => `${n} ${resName(k)}`).join(', ') || 'ücretsiz'}`);
   b.onclick = () => { setTool({ ...t }); b.blur(); };
-  b.onpointerenter = b.onfocus = () => tip(b, t, name, b.querySelector('kbd').textContent);
-  b.onpointerleave = b.onblur = () => tip(null);
+  b.onpointerenter = b.onfocus = () => { view.peek = t.kind === 'build' ? t.id : null; tip(b, t, name, b.querySelector('kbd').textContent); };
+  b.onpointerleave = b.onblur = () => { view.peek = null; tip(null); };
   parent.append(b); toolbar.push({ b, t, nums, row, pic: c, tab: t.kind === 'build' ? tabOf(t.id) : t.kind === 'magic' ? 'craft' : t.kind === 'divine' ? 'god' : null });
 }
 const canPut = (id, at) => (view.planning ? world.canPlan(id, at.x, at.y, chosen[id]) : world.canPlace(id, at.x, at.y, chosen[id]));
@@ -519,6 +522,7 @@ function hint() {
   if (t?.kind !== 'squad') h.dataset.k = '';
   if (!t || !world) return;
   if (t.kind === 'squad') return squadHint(t, h);
+  if (t.kind === 'link') return linkHint(t, h);
   if (t.kind === 'post') return h.replaceChildren(el('div', '', t.b.breed ? `${t.b.name} nerede beklesin? Halkanın içine giren düşmana saldırır.` : 'Bekçilerin gece duracağı yere tıkla. Halkanın içine giren düşmana saldırırlar.'));
   if (t.kind === 'match') return h.replaceChildren(el('div', '', `${t.b.name} için bir eş seç: bir köylüye tıkla.`), el('div', 'dim', 'Akrabalar ve evliler olmaz. Günde bir kez.'));
   if (t.kind === 'raise') {
@@ -540,6 +544,8 @@ function hint() {
   }
   const d = t.kind === 'build' ? BUILDINGS[t.id] : SPELLS[t.id];
   h.replaceChildren(el('div', '', d ? d.desc : 'Yıkılan binanın maliyetinin yarısı geri gelir. Şantiyede tamamı gelir.'));
+  if (t.kind === 'build') { const n = world.buildings.filter((b) => b.type === t.id).length; if (n) h.append(el('div', 'plan', `Haritada ${n} tane var, sarı çerçeveyle parlıyor. G ile sırayla gidersin.`)); }
+  if (d?.depot && t.at && world.isFar({ ...t.at, w: d.w, h: d.h })) h.append(el('div', t.id === 'stop' ? 'plan' : 'no', t.id === 'stop' ? 'Köye uzak. Buraya bırakılan malı araç taşır.' : 'Köye uzak: buraya bırakılan malın yarısı köye ulaşır. Durak kurup hat çekersen hepsi gelir.'));
   if (d?.bloom) h.append(el('div', 'dim', `Evlerin ve ateşin çevresinde ${world.blooming} çiçek var, her sabah moral +${world.bloomJoy()}.${BLOOM.steps.find((n) => n > world.blooming) ? ` ${BLOOM.steps.find((n) => n > world.blooming)} olunca artar.` : ''}`));
   if (t.id === 'tunnel' && t.at) { const m = world.tunnelFor(t.at.x, t.at.y), lone = world.buildings.some((b) => b.type === 'tunnel' && !world.mateOf(b)); h.append(el('div', m ? 'plan' : 'dim', m ? `Öbür ağza bağlanır: ${Math.round(Math.hypot(m.x - t.at.x, m.y - t.at.y))} kare.` : lone ? `Eşsiz ağız buradan uzak (en çok ${TUNNEL.reach} kare), çok yakın ya da arada su var.` : 'Bu ilk ağız olacak. İkincisini evin ya da kayanın öbür yanına kur.')); }
   if (t.id === 'passage' && t.at) { const b = world.buildingAt(t.at.x, t.at.y); h.append(el('div', b && world.yields(b) ? 'plan' : 'dim', b && world.yields(b) ? `${BUILDINGS[b.type].name} yıkılır, yerine Geçit kurulur. Malzemesinin yarısı geri gelir.` : world.passSpots().length ? 'Kırmızı halkalı yerler köylülerin yolunu uzatıyor.' : 'İki bina arasındaki boş kareye ya da yolu tıkayan küçük binanın üstüne kur.')); }
@@ -623,6 +629,7 @@ function use(shift) {
     if (t.id === 'carry' && !t.held) { const u = world.unitAt(h.x, h.y); if (!u) { message('Bir köylüye ya da düşmana tıkla.', 'info'); return sound.play('no'); } t.held = (u.v ?? u.e).id; return hint(); }
     const c = world.doDivine(t.id, h.x, h.y, { held: t.held }); t.held = null; if (!c.ok) { message(`${c.reason}.`, 'warning'); sound.play('no'); } else if (!shift && t.id !== 'carry') setTool(null); return refresh();
   }
+  if (t.kind === 'link') { const c = linkCheck(t, true), a = world.byId.get(t.from); if (!c?.ok) { message(c ? `${c.reason}.` : 'Bir durağa ya da dost bir komşu yurduna tıkla.', 'warning'); return sound.play('no'); } world.addLine(a, t.ref, t.car); sound.play('place'); setTool(null); view.selected = { building: a }; return refresh(); }
   if (t.kind === 'raise' || t.kind === 'favor' || t.kind === 'squad') { t.from = { x: Math.floor(h.x), y: Math.floor(h.y) }; return hint(); }
   if (t.kind === 'post') {
     if (!world.setPost(t.b, h.x, h.y)) return message('Buraya yürünemez.', 'warning');
@@ -663,7 +670,7 @@ function select() {
   const odd = !unit && !world.buildingAt(tx, ty) && oddAt(h); if (odd) { view.selected = odd; return info(); }
   const dog = !unit && near(world.dogs), animal = !unit && !dog && near(world.wild.filter((a) => !a.dead));
   if (dog || animal) { view.selected = dog ? { dog } : { animal }; return info(); }
-  const building = !unit && world.buildingAt(Math.floor(h.x), Math.floor(h.y));
+  const ride = !unit && world.lines.find((l) => { const c = world.carAt(l); return Math.hypot(c.x - h.x, c.y - 0.3 - h.y) < 1; }), building = !unit && ((ride && world.endOf(ride.a)) || world.buildingAt(Math.floor(h.x), Math.floor(h.y)));
   const plan = !unit && !building && !ruin && world.planAt(Math.floor(h.x), Math.floor(h.y));
   const core = !unit && !building && !plan && world.cores.find((c) => c.hp > 0 && Math.hypot(c.x + 0.5 - h.x, c.y - h.y) < 1.4);
   view.selected = unit ? { unit } : ruin ? { ruin } : building ? { building } : plan ? { plan } : core ? { core } : null;
@@ -674,7 +681,7 @@ function select() {
 // ---------- girdiler ----------
 let drag = null;
 const held = new Set();
-canvas.addEventListener('dblclick', () => { const b = view.selected?.building; if (playing && !view.tool && b?.type === 'tavern' && b.built) enterRoom(b); });
+canvas.addEventListener('dblclick', () => { const b = view.selected?.building; if (playing && !view.tool && b?.built && canEnter(b)) enterRoom(b); });
 canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId);
   view.hover = r.toWorld(e.clientX, e.clientY); aim();
@@ -693,7 +700,7 @@ canvas.addEventListener('pointermove', (e) => {
   }
   const before = view.tool?.at;
   view.hover = r.toWorld(e.clientX, e.clientY); aim();
-  if (view.tool?.kind === 'raise' || view.tool?.kind === 'favor') hint();
+  if (['raise', 'favor', 'link'].includes(view.tool?.kind)) hint();
   const now = view.tool?.at;
   if (now && (now.x !== before?.x || now.y !== before?.y)) {
     if (drag?.paint && before && BUILDINGS[view.tool.id].drag) { // hızlı harekette boşluk kalmasın
@@ -729,7 +736,8 @@ addEventListener('keydown', (e) => {
   if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
   const menuOpen = !$('overlay').hidden;
   if (e.code === 'KeyM' && !e.repeat) return toggleMute();
-  if (room.on && e.code === 'Escape') return room.close();
+  if ((room.on || inner.on) && e.code === 'Escape') return (room.on ? room : inner).close();
+  if (inner.on || room.on) return;
   if (!$('techs').hidden) { if (['Escape', 'KeyT'].includes(e.code) && !e.repeat) closeTechs(); return; }
   if (e.code === 'Escape') { if (!menuOpen && !$('larder').hidden) return void ($('larder').hidden = true); if (menuOpen) { $('overlay').hidden = true; setSpeed(lastSpeed || 1); } else if (view.tool || view.selected) { setTool(null); view.selected = null; info(); } else if (view.planning) setPlanning(false); else menu(); return; }
   if (e.code === 'F1') { e.preventDefault(); if (!menuOpen) help(); return; }
@@ -742,6 +750,7 @@ addEventListener('keydown', (e) => {
   if (k === 'T') return openTechs();
   if (k === 'P') return setPlanning(!view.planning);
   if (k === 'L') { const ids = [null, ...Object.keys(LAYERS)]; return setLayer(ids[(ids.indexOf(view.layer) + 1) % ids.length]); }
+  if (k === 'G') return nextOf();
   if (k === 'F') return setTool({ kind: 'favor', id: 'first' });
   if (k === 'B' && e.shiftKey) return setTool({ kind: 'squad', id: 'squad', ids: [] });
   if (k === 'X') return setTool({ kind: 'demolish', id: 'x' });
@@ -815,7 +824,46 @@ function planPanel() {
 let resume = 0, screenTab = 'ages';
 const techs = techUi({ el, symbol, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), nameLink: (...a) => nameLink(...a), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n) });
 const room = roomUi({ el, symbol, world: () => world, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { room.close(); go(e); }; return q; }, sound: (n) => sound.play(n), onClose: () => canvas.focus?.() });
-function enterRoom(b) { setTool(null); view.follow = null; room.open(b); if (!speed) setSpeed(1); }
+const inner = insideUi({ el, world: () => world, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { inner.close(); go(e); }; return q; }, sound: (n) => sound.play(n), low: (k) => lowName(k), doing: (v) => (v.job ? doingOf(v.job) : 'Çalışıyor'), titleOf: (b) => saga.nameOf(b) ?? BUILDINGS[b.type].name + LEVELS.names[b.lv], onClose: () => canvas.focus?.() });
+const canEnter = (b) => b.type === 'tavern' || hasInside(b.type);
+/** Seçili türün haritadaki sıradaki binasına gider. */
+let nextAt = 0;
+function nextOf() {
+  const type = view.tool?.kind === 'build' ? view.tool.id : view.tool?.kind === 'link' ? 'stop' : view.selected?.building?.type; if (!type) return message('Önce alttan bir bina türü seç ya da haritada bir binaya tıkla.', 'info');
+  const all = world.buildings.filter((b) => b.type === type); if (!all.length) return message(`Haritada ${BUILDINGS[type].name} yok.`, 'info');
+  const b = all[(view.selected?.building ? all.indexOf(view.selected.building) + 1 : nextAt++) % all.length]; look(b.x + b.w / 2, b.y + b.h / 2); if (!view.tool) { view.selected = { building: b }; info(); } else view.ping = { x: b.x + b.w / 2, y: b.y + b.h / 2, t: performance.now() };
+}
+/** İmlecin altındaki durak ya da komşu yurdu; uygunluğu ve yolu bir kez hesaplanır. */
+function linkCheck(t, fresh) {
+  const h = view.hover, b = h && world.buildingAt(Math.floor(h.x), Math.floor(h.y)), q = h && !b && world.camps.find((o) => Math.hypot(o.x + 0.5 - h.x, o.y - h.y) < TRIBE.room + 0.8), ref = b?.type === 'stop' && b.id !== t.from ? b.id : q ? `camp:${q.id}` : null;
+  if (ref !== t.ref || fresh) { t.ref = ref; t.check = ref ? world.canLink(world.byId.get(t.from), ref, t.car) : null; } return t.check;
+}
+function linkHint(t, h) {
+  const v = VEHICLES[t.car], c = linkCheck(t), row = el('div', 'needs'); h.replaceChildren(el('div', '', t.ref ? `${v.name} hattı: ${world.endName(t.ref)}` : `${v.name} hattının öbür ucu neresi olsun? Bir durağa ya da dost bir komşu yurduna tıkla.`), el('div', 'dim', v.text));
+  if (c?.cost) { for (const [k, n] of Object.entries(c.cost)) { const m = el('span', `mat${world.res[k] < n ? ' no' : ''}`); m.append(symbol(k), String(n)); row.append(m); } h.append(row, el('div', 'plan', `${c.path.length} kare, bir sefer yaklaşık ${Math.round(c.path.length / v.speed + ROUTE.load)} sn.`)); }
+  if (c && !c.ok) h.append(el('div', 'no', `${c.reason}.`)); if (!t.ref && !world.buildings.some((b) => b.type === 'stop' && b.id !== t.from)) h.append(el('div', 'no', 'Haritada başka durak yok. Önce ikinci durağı kur.'));
+}
+/** Durak panelindeki hatlar: durum, araç değiştirme, kapatma ve yeni hat. */
+function lineBox(b) {
+  const box = el('div', 'routes'), rows = []; let key = '';
+  const price = (cost) => Object.entries(cost).map(([k, n]) => `${n} ${lowName(k)}`).join(', ');
+  box.update = () => {
+    const list = world.linesOf(b), k = JSON.stringify([list.map((l) => [l.id, l.kind]), Object.values(VEHICLES).map((v) => world.knows(v.tech))]);
+    if (k !== key) {
+      key = k; rows.length = 0; box.replaceChildren(el('h3', '', list.length ? 'Hatlar' : 'Bu duraktan hat yok'));
+      for (const l of list) {
+        const card = el('div', 'route'), state = el('p', 'dim'), load = el('p', 'dim'), row = el('div', 'row'), far = l.a === b.id ? l.b : l.a;
+        for (const [id, v] of Object.entries(VEHICLES)) if (id !== l.kind) { const q = el('button', '', `${v.name} yap`); q.onmouseenter = () => { const c = world.canRefit(l, id); q.title = `${v.text}${c.cost ? ` Bedeli: ${price(c.cost)}.` : ''}${c.ok ? '' : ` ${c.reason}.`}`; }; q.disabled = !world.knows(v.tech); if (q.disabled) q.title = `${v.needs} buluşu gerekli.`; q.onclick = () => { const c = world.refitLine(l, id); if (c.ok) sound.play('place'); else { message(`${c.reason}.`, 'warning'); sound.play('no'); } refresh(); }; row.append(q); }
+        const go = el('button', '', 'Öbür uca git'), cut = el('button', '', 'Hattı kapat'); go.onclick = () => { const e = world.endOf(far); if (e) look(e.x + 1, e.y + 1); if (typeof far === 'number') { view.selected = { building: e }; info(); } }; cut.title = 'Araç ve raylar kaldırılır, harcanan malzeme geri gelmez.'; cut.onclick = () => { world.dropLine(l); sound.play('click'); refresh(); }; row.append(go, cut);
+        card.append(el('strong', '', `${VEHICLES[l.kind].name}: ${world.endName(far)}`), state, load, row); box.append(card); rows.push({ l, state, load });
+      }
+      const add = el('div', 'row'); for (const [id, v] of Object.entries(VEHICLES)) { const q = el('button', id === 'cart' ? 'on' : '', `${v.name} hattı çek`); q.disabled = !world.knows(v.tech); q.title = q.disabled ? `${v.needs} buluşu gerekli.` : v.text; q.onclick = () => setTool({ kind: 'link', id: `link-${id}`, from: b.id, car: id }); add.append(q); } box.append(add);
+    }
+    for (const { l, state, load } of rows) { put(state, `${world.lineState(l)}. ${l.path.length} kare.`); const n = Object.entries(l.load).filter(([, m]) => m >= 1), who = world.aboard(l).length; put(load, `Taşınan toplam: ${Math.floor(l.moved ?? 0)} mal, ${l.trips ?? 0} sefer.${n.length ? ` Araçta ${n.map(([a, m]) => `${Math.floor(m)} ${lowName(a)}`).join(', ')}.` : ''}${who ? ` ${who} yolcu var.` : ''}`); }
+  };
+  box.update(); return box;
+}
+function enterRoom(b) { setTool(null); view.follow = null; (b.type === 'tavern' ? room : inner).open(b); if (!speed) setSpeed(1); }
 const saga = sagaUi({ el, symbol, icon, resName, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), refresh: () => refresh(), redraw: () => drawTechs(), look: (x, y) => look(x, y), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, build: (key) => { closeTechs(); setTool({ kind: 'build', id: 'device' }); chooseDevice(key); } });
 const SCREENS = { ages: ['Çağlar', ageBox], boons: ['Nimetler', boonBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], lord: ['Karanlık', () => saga.lordBox()], allies: ['Komşular', allyBox], chron: ['Köyün tarihi', chronBox] };
 const idleLore = () => world.has('library') && !world.tech.active && Object.keys(TECHS).some((id) => world.canResearch(id).ok);
@@ -991,16 +1039,16 @@ function fadeNotes(dt) {
   }
 }
 const resNodes = {};
-function chip(id, name) {
+function chip(id, name, box = $('resources')) {
   const d = el('div', 'res'), b = el('b'), s = el('small');
   d.title = name; d.append(symbol(id), el('span', 'dim', name), b, s);
   if (id !== 'mood') { // tıklanınca ayrıntı ya da pazar açılır
-    d.classList.add('open'); if (!['food', 'pop', 'goods', 'power'].includes(id)) d.classList.add('sell'); d.tabIndex = 0; d.setAttribute('role', 'button');
-    d.onclick = () => (id === 'power' ? showPower() : id === 'pop' ? openFolk() : id === 'food' || id === 'goods' ? toggleLarder(id) : openMarket(id));
+    d.classList.add('open'); if (!['food', 'pop', 'power'].includes(id)) d.classList.add('sell'); d.tabIndex = 0; d.setAttribute('role', 'button');
+    d.onclick = () => (id === 'power' ? showPower() : id === 'pop' ? openFolk() : id === 'food' ? toggleLarder(id) : openMarket(id));
     d.onkeydown = (e) => { if (e.code === 'Enter') d.onclick(); };
   }
-  const f = el('span', 'fill'), i = el('i'); f.append(i); if (id === 'gold' || id === 'goods') f.hidden = true; d.append(f); // altının sınırı yok
-  $('resources').append(d); resNodes[id] = { d, b, s, f, i };
+  const f = el('span', 'fill'), i = el('i'); f.append(i); if (id === 'gold') f.hidden = true; d.append(f); // altının sınırı yok
+  box.append(d); resNodes[id] = { d, b, s, f, i };
 }
 /** Çipin doluluk barı. plain: çok olması iyi (yemek, moral), dolunca uyarmaz. */
 function fill(id, share, plain) {
@@ -1022,7 +1070,7 @@ function openMarket(k) {
 function showPower() { if (!playing) return; const b = world.powerSum().short[0]; setLayer(b || view.layer !== 'power' ? 'power' : null); if (b) { look(b.x + b.w / 2, b.y + b.h / 2); setTool(null); view.selected = { building: b }; info(); } sound.play('click'); }
 /** Üst çubuktaki enerji: makinelerin istediği / üretilebilen. */
 function powerChip() {
-  const q = resNodes.power, on = world.buildings.some((b) => b.built && (MACHINE[b.type] || (SOURCE[b.type] && b.type !== 'mill' && b.type !== 'engine'))); q.d.hidden = !on; if (!on) return;
+  const q = resNodes.power, on = world.buildings.some((b) => b.built && ((MACHINE[b.type] && (b.type !== 'stop' || world.tramNeed(b))) || (SOURCE[b.type] && b.type !== 'mill' && b.type !== 'engine'))); q.d.hidden = !on; if (!on) return;
   const p = world.powerSum(), bad = p.short.length; put(q.b, num(p.need)); put(q.s, `/${num(p.make)}`); q.d.classList.toggle('low', bad > 0); fill('power', p.make ? p.need / p.make : bad ? 1 : 0);
   const t = `Enerji: makineler şu an ${num(p.need)} istiyor, en çok ${num(p.make)} üretilebilir. Hepsi birden çalışırsa ${num(p.full)} gerekir.${p.room ? ` Volanlar %${Math.round((p.store / p.room) * 100)} dolu.` : ''}${bad ? ` ${bad} makine enerji bekliyor, görmek için tıkla.` : ''}`; if (q.d.title !== t) q.d.title = t;
 }
@@ -1038,19 +1086,11 @@ function powerBox(o) {
   };
   box.update(); return box;
 }
-/** Özel mallar kutusu: ne kadar var, ne işe yarıyor. */
-function goodsBox(box) {
-  const shown = world.goodsShown(), key = JSON.stringify([shown.map((k) => Math.floor(world.res[k])), world.cap, world.canTrade]); if (box.dataset.k === key) return; box.dataset.k = key;
-  const list = el('ul', 'wares');
-  for (const k of shown) { const li = el('li'), m = el('span', 'mat'); m.append(symbol(k), RES[k][0]); li.append(m, el('b', '', `${Math.floor(world.res[k])}/${world.cap}`), el('span', 'dim', USES.text[k])); list.append(li); }
-  box.replaceChildren(el('h2', '', 'Özel mallar'), list); if (world.canTrade) { const b = el('button', '', 'Pazarda al sat'); b.onclick = () => openMarket(shown[0] ?? 'ore'); box.append(b); }
-}
 /** Ambar: besinler, kaç akşam yeteceği ve tayın. */
 function toggleLarder(id = 'food') { const box = $('larder'); box.hidden = !box.hidden && box.dataset.mode === id; box.dataset.mode = id; if (!box.hidden) { box.style.left = `${resNodes[id].d.getBoundingClientRect().left}px`; box.style.top = `${$('top').getBoundingClientRect().bottom + 6}px`; } box.dataset.k = ''; larder(); }
 function larder() {
   const box = $('larder');
   if (box.hidden) return;
-  if (box.dataset.mode === 'goods') return goodsBox(box);
   const t = world.table, key = JSON.stringify([Object.keys(FOODS).map((k) => Math.floor(world.res[k])), world.ration, t, Math.round(world.dinner * 10), world.cap, world.season.id]);
   if (box.dataset.k === key) return;
   box.dataset.k = key;
@@ -1065,7 +1105,7 @@ function larder() {
   if (world.canTrade) { const b = el('button', '', 'Pazarda al sat'); b.onclick = () => openMarket('fish'); box.append(b); }
 }
 for (const [k, [name]] of Object.entries(RES)) { if (k === 'food') chip('food', 'Yemek'); else if (!FOODS[k] && !EXTRA.includes(k)) chip(k, name); }
-chip('goods', 'Mallar'); chip('power', 'Enerji');
+for (const k of EXTRA) chip(k, RES[k][0], $('wares')); chip('power', 'Enerji');
 chip('pop', 'Nüfus'); chip('mood', 'Moral');
 const put = (n, t) => { if (n.textContent !== t) n.textContent = t; };
 
@@ -1077,8 +1117,8 @@ function refresh() {
   for (const k of REFINED) if (resNodes[k]) resNodes[k].d.hidden = !shops && !world.res[k];
   resNodes.clay.d.hidden = !(world.res.clay >= 1) && !world.buildings.some((b) => b.type === 'claypit');
   resNodes.wool.d.hidden = !(world.res.wool >= 1) && !world.pens.some((b) => ANIMALS[b.animal].wool);
-  $('resources').classList.toggle('many', ['gold', 'clay', ...REFINED].some((k) => resNodes[k] && !resNodes[k].d.hidden));
-  { const shown = world.goodsShown(); resNodes.goods.d.hidden = !shown.length; put(resNodes.goods.b, String(shown.length)); put(resNodes.goods.s, ' çeşit'); resNodes.goods.d.title = `${shown.map((k) => `${RES[k][0]} ${Math.floor(world.res[k])}`).join(', ')}. Ne işe yaradıklarını görmek için tıkla.`; }
+  $('top').classList.toggle('many', ['gold', 'clay', ...REFINED].some((k) => resNodes[k] && !resNodes[k].d.hidden));
+  { const shown = world.goodsShown(); $('wares').hidden = !shown.length; for (const k of EXTRA) { const q = resNodes[k], n = Math.floor(world.res[k]); q.d.hidden = !shown.includes(k); if (q.d.hidden) continue; put(q.b, String(n)); fill(k, world.res[k] / cap, true); const t = `${RES[k][0]}: ${n}/${cap}. ${USES.text[k]} Alıp satmak için tıkla.`; if (q.d.title !== t) q.d.title = t; } }
   for (const k of Object.keys(RES)) if (!FOODS[k] && !EXTRA.includes(k)) {
     put(resNodes[k].b, String(Math.floor(world.res[k]))); put(resNodes[k].s, RAW.includes(k) ? `/${cap}` : '');
     resNodes[k].d.classList.toggle('full', k !== 'gold' && world.res[k] >= cap);
@@ -1214,6 +1254,8 @@ function info() {
     if (o.type === 'tavern' && o.built) lines.push(`${world.perk(o, 'seats')} kişi oturur.`, world.phase === 'day' ? 'Köylüler akşam olunca burada toplanır.' : `Şu an ${world.hallGuests(o).length} kişi içeride${o.eve?.theme ? `, konu: ${THEMES[o.eve.theme].name.toLocaleLowerCase('tr')}` : ''}.`);
     if (o.type === 'engine' && o.built) lines.push(o.off ? 'Durduruldu.' : o.hot === world.day ? `Yanıyor. ${ENGINE.reach} kare çevresindeki atölyeler %${Math.round(ENGINE.speed * 100)} hızlı.` : `Sönük. Her sabah ${ENGINE.heat} odun ister.`);
     lines.push(...world.gridLines(o));
+    if (o.built && d.depot && o.type !== 'center' && world.isFar(o)) { const joined = o.type === 'stop' && world.hopsOf(o) < Infinity; lines.push(joined ? 'Buraya bırakılan malı araç köye taşır.' : `Köye uzak: bırakılan malın yarısı ulaşır.${o.type === 'stop' ? ' Köy durağına bağla.' : ''}`); }
+    if (o.type === 'stop' && o.built && world.held(o) >= 1) lines.push(`Araç bekleyen mal: ${Object.entries(o.hold).filter(([, n]) => n >= 1).map(([k, n]) => `${Math.floor(n)} ${lowName(k)}`).join(', ')}.`);
     if (o.type === 'observatory' && o.built) lines.push(world.lord?.plan?.known ? 'Karanlığın Efendisi\'nin planı görüldü.' : 'Gökyüzünü izliyor.');
     if (d.damage && o.kills === undefined && o.type === 'balloon') lines.push('Gölgeleri de görür.');
     if (o.type === 'school' && o.built) lines.push(`${world.perk(o, 'desks')} sıra, ${world.villagers.filter((v) => world.isChild(v)).length} çocuk.`);
@@ -1316,7 +1358,7 @@ function info() {
   } else if (cur.core) { const m = world.temperOf(o); title = `${m.name} çekirdek`; lines = [m.text, 'Her gece düşman gönderir. Işık kulesi menziline girince yanar, kuleler de vurur.', world.wardenOf(o) ? 'Bekçisi yaşıyor: önce onu yıkmalısın.' : o.woke ? 'Bekçisi yıkıldı, korumasız.' : 'Canı yarıya inince bekçisi uyanır.']; }
   else if (o.name) {
     title = world.fullName(o) + (o.guard ? ' (bekçi)' : ''); max = world.maxHp(o);
-    const doing = o.tun ? 'Tünelden geçiyor' : world.onDuty(o) ? (o.working ? 'Dövüşüyor' : 'Nöbette') : o.scare > world.now ? 'Kaçıyor' : o.rest ? (o.inside ? 'Dinleniyor' : 'Dinlenmeye gidiyor') : o.inside ? 'Sığınakta' : o.carry && !o.job ? `${RES[o.carry.res][0]} taşıyor` : o.job ? doingOf(o.job) : world.isChild(o) ? 'Oynuyor' : 'Boşta', why = world.reason(o), way = world.errand(o), off = way && !way.here && o.job && !o.carry;
+    const doing = o.ride ? 'Araçta gidiyor' : o.board ? 'Durakta araç bekliyor' : o.tun ? 'Tünelden geçiyor' : world.onDuty(o) ? (o.working ? 'Dövüşüyor' : 'Nöbette') : o.scare > world.now ? 'Kaçıyor' : o.rest ? (o.inside ? 'Dinleniyor' : 'Dinlenmeye gidiyor') : o.inside ? 'Sığınakta' : o.carry && !o.job ? `${RES[o.carry.res][0]} taşıyor` : o.job ? doingOf(o.job) : world.isChild(o) ? 'Oynuyor' : 'Boşta', why = world.reason(o), way = world.errand(o), off = way && !way.here && o.job && !o.carry;
     lines = [`${doing}${off ? ' (yolda)' : ''}${why ? `: ${why}` : ''}`, ...wayLines(o, way)];
     if (world.clad(o)) lines.push('Üstünde kışlık giysi var.');
     if (o.tired) lines.push('Dün çok çalıştı, bugün yorgun: işi yavaş.');
@@ -1331,7 +1373,7 @@ function info() {
   }
   else { title = ENEMIES[o.type].name; const d = ENEMIES[o.type]; lines = [o.type === 'warden' ? `Her vuruşta çevresindeki binalara ${WARDEN.building} hasar` : `Hasar ${d.dps}/sn`]; if (d.tell) lines.push(d.tell); if (o.slow > 0) lines.push('Tuzağa bastı, yavaşladı.'); }
   const ally = cur.camp && world.allies.find((a) => a.id === o.id);
-  const stamp = ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '';
+  const stamp = ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '';
   if (infoFor !== o || box.dataset.s !== stamp) {
     infoFor = o; box.dataset.s = stamp;
     const m = el('div', 'meter'); m.append(el('i'));
@@ -1354,10 +1396,11 @@ function info() {
       const all = el('button', 'all', 'Aynı tür kulelerin hepsine uygula'); all.onclick = () => { const k = world.aimOf(o); let n = 0; for (const q of world.buildings) if (q.type === o.type) { q.aim = k; n++; } message(`${n} kule artık önce ${AIMS[k].toLocaleLowerCase('tr')} düşmana atacak.`, 'good'); }; row.append(all); box.append(row);
     }
     if (cur.building && (o.type === 'workshop' || o.type === 'device')) { const b = el('button', '', 'İcatları aç'); b.onclick = () => openTechs('invent'); box.append(b, ' '); }
-    if (cur.building && o.type === 'tavern' && o.built) { const b = el('button', 'send', 'İçeri gir'); b.onclick = () => enterRoom(o); box.append(b, ' '); }
+    if (cur.building && o.built && canEnter(o)) { const b = el('button', 'send', 'İçeri gir'); b.title = 'Binaya çift tıklayarak da girersin.'; b.onclick = () => enterRoom(o); box.append(b, ' '); }
     if (cur.building && o.type === 'engine' && o.built) { const b = el('button', '', o.off ? 'Çalıştır' : 'Durdur'); b.onclick = () => { o.off = !o.off; if (o.off) delete o.hot; b.textContent = o.off ? 'Çalıştır' : 'Durdur'; info(); }; box.append(b, ' '); }
-    if (cur.building && o.built && world.isNode(o)) box.append(powerBox(o));
-    if (cur.building && o.built && world.isNode(o) && !['pole', 'engine', 'mill', 'flywheel'].includes(o.type)) { const b = el('button', '', o.off ? 'Çalıştır' : 'Durdur'); b.onclick = () => { o.off = !o.off; refresh(); b.textContent = o.off ? 'Çalıştır' : 'Durdur'; }; box.append(b, ' '); if (!['windmill', 'boiler', 'reactor'].includes(o.type)) { const v = el('button', o.vital ? 'on' : '', 'Güç önce buraya'); v.onclick = () => { o.vital = !o.vital; v.classList.toggle('on', o.vital); refresh(); }; box.append(v, ' '); } }
+    if (cur.building && o.built && o.type === 'stop') box.append(lineBox(o));
+    if (cur.building && o.built && world.isNode(o) && (o.type !== 'stop' || world.tramNeed(o))) box.append(powerBox(o));
+    if (cur.building && o.built && world.isNode(o) && !['pole', 'engine', 'mill', 'flywheel', 'stop'].includes(o.type)) { const b = el('button', '', o.off ? 'Çalıştır' : 'Durdur'); b.onclick = () => { o.off = !o.off; refresh(); b.textContent = o.off ? 'Çalıştır' : 'Durdur'; }; box.append(b, ' '); if (!['windmill', 'boiler', 'reactor'].includes(o.type)) { const v = el('button', o.vital ? 'on' : '', 'Güç önce buraya'); v.onclick = () => { o.vital = !o.vital; v.classList.toggle('on', o.vital); refresh(); }; box.append(v, ' '); } }
     if (cur.building && o.type === 'monument' && o.built) { const b = el('button', '', 'Köyün tarihi'); b.onclick = () => openTechs('chron'); box.append(b, ' '); }
     if (cur.building && o.type === 'barracks') {
       const row = el('div', 'row'), less = el('button', '', '−'), more = el('button', '', '+'), post = el('button', '', 'Nöbet yeri seç');
@@ -1427,7 +1470,7 @@ function info() {
   }
   const fb = box.querySelector('.follow'); if (fb) { const on = view.follow === o; put(fb, on ? 'Kamerayla izlemeyi bırak' : 'Kamerayla izle'); fb.classList.toggle('on', on); }
   box.querySelector('.meter i').style.width = `${Math.max(0, (now / max) * 100)}%`;
-  for (const t of box.querySelectorAll('.trade')) t.update(); box.querySelector('.herds')?.update(); box.querySelector('.wildbox')?.update(); box.querySelector('.power')?.update(); box.querySelector('.portrait')?.update();
+  for (const t of box.querySelectorAll('.trade')) t.update(); box.querySelector('.herds')?.update(); box.querySelector('.wildbox')?.update(); box.querySelector('.power')?.update(); box.querySelector('.routes')?.update(); box.querySelector('.portrait')?.update();
   for (const m of box.querySelectorAll('.raise .mat')) m.classList.toggle('no', world.res[m.dataset.k] < Number(m.dataset.n));
   if (trip) box.querySelector('.send').disabled = !trip.ok;
   const text = lines.join('\n'), l = box.querySelector('.lines');
@@ -1582,7 +1625,7 @@ function loop(now) {
     if (view.follow) { const v = view.follow, at = v.inside ? world.byId.get(v.inside) : v; if (view.selected?.unit !== v || !at || drag?.moved || held.size) view.follow = null; else { const q = Math.min(1, dt * 5); r.cam.x += (at.x - r.cam.x) * q; r.cam.y += (at.y - r.cam.y) * q; } }
     r.clamp();
     if (playing && speed) tick(dt * speed);
-    r.frame(speed || !playing ? dt : 0, now / 1000, view); if (room.on) room.frame(speed ? dt : 0);
+    r.frame(speed || !playing ? dt : 0, now / 1000, view); if (room.on) room.frame(speed ? dt : 0); if (inner.on) inner.frame(speed ? dt : 0);
     if ((uiT += dt) > 0.15) { if (playing && !world.over && $('overlay').hidden) guide.update(uiT); uiT = 0; refresh(); }
     if (playing && world.over) gameOver();
   }
@@ -1590,6 +1633,8 @@ function loop(now) {
 }
 // Mesaj ve ipuçları, satır sayısı değişebilen alt çubuğun üstünde dursun.
 new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${$('bar').offsetHeight + 16}px`)).observe($('bar'));
+new ResizeObserver(() => document.documentElement.style.setProperty('--top', `${$('top').offsetHeight + 16}px`)).observe($('top'));
+setInterval(() => { r.inset = { l: $('left').getBoundingClientRect().right + 26, r: innerWidth - $('minimap').getBoundingClientRect().left + 26, t: $('top').offsetHeight + 40, b: $('bar').offsetHeight + 40 }; }, 500); // kenar okları panellerin altında kalmasın
 addEventListener('pagehide', () => save());
 
 // Menünün arkasında canlı bir köy görünsün.

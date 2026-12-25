@@ -1,4 +1,4 @@
-import { TUNNEL, WONDERS, TRIBES, WILD, DOGS, N, GRASS, FOREST, STONE, WATER, BLOCK, BUILDINGS, TIME, GUARD, SCOUT, TRAP, LAYERS, SEASONS, SIGHTS } from './sim/data.js';
+import { VEHICLES, TUNNEL, WONDERS, TRIBES, WILD, DOGS, N, GRASS, FOREST, STONE, WATER, BLOCK, BUILDINGS, TIME, GUARD, SCOUT, TRAP, LAYERS, SEASONS, SIGHTS } from './sim/data.js';
 import { shows } from './sim/genes.js';
 import { makeNoise } from './sim/mapgen.js';
 import { MAGIC, DIVINE, POWERS } from './sim/data.js';
@@ -59,7 +59,7 @@ export class Renderer {
   clamp() { for (const k of ['x', 'y']) this.cam[k] = Math.max(2, Math.min(N - 2, this.cam[k])); }
   zoomAt(sx, sy, f) {
     const a = this.toWorld(sx, sy);
-    this.cam.zoom = Math.max(N > 100 ? 0.75 : 1, Math.min(5, this.cam.zoom * f));
+    this.cam.zoom = Math.max(N > 256 ? 0.6 : N > 100 ? 0.75 : 1, Math.min(5, this.cam.zoom * f));
     const b = this.toWorld(sx, sy);
     this.cam.x += a.x - b.x; this.cam.y += a.y - b.y;
     this.clamp();
@@ -419,6 +419,7 @@ export class Renderer {
     this.drawLand(ox, oy, z);
 
     this.waves(time);
+    this.tracks(view, time);
     this.shadows();
     if (view.layer) this.drawLayer(view.layer, time);
     this.drawGraves(view.selected?.grave, time);
@@ -497,7 +498,7 @@ export class Renderer {
       this.flip(s, X + (o.biting ? Math.sin(time * 14) * 1.5 : 0), Y, o.face);
       if (o.hp < o.maxHp * 0.97) this.bar(X, Y - s.height - 3, 10, o.hp / o.maxHp);
     }]);
-    this.saga(list, time);
+    this.saga(list, time); this.cars(list, time);
     for (const e of w.enemies) list.push([e.y * T + (e.home ? 24 : 0), () => {
       const big = e.type === 'warden', s = sprite(e.type, { step: Math.floor(time * (big ? 3 : e.attacking ? 9 : 6) + e.id) % 2 }), o = big ? 0 : ((e.id * 7) % 7) - 3, hop = e.type === 'shade' ? 2 + Math.sin(time * 3 + e.id) * 2 : e.attacking && !big ? Math.abs(Math.sin(time * 14 + e.id)) * 2 : 0;
       if (!w.visible(e)) g.globalAlpha = 0.3;
@@ -633,6 +634,27 @@ export class Renderer {
     g.globalAlpha = 1; g.fillStyle = '#17130f'; g.fillRect(X + 26, Y + 7, 4, 14); g.fillStyle = '#5fc3d8'; const h = Math.round((12 * (b.level ?? 0)) / 100); g.fillRect(X + 27, Y + 20 - h, 2, h);
   }
   /** Komşu yurtların kulübeleri, ocakları ve halkı. */
+  /** Raylar ve seçili hattın yolu. Ray döşendikçe uzar. */
+  tracks(view, time) {
+    const g = this.g, w = this.world, [x0, x1, y0, y1] = this.seen(2), at = (i) => [(i % N) * T + 8, ((i / N) | 0) * T + 8], on = (i) => i % N >= x0 && i % N <= x1 && i / N >= y0 && i / N <= y1 + 1;
+    const sleepers = [], rails = [];
+    for (const l of w.lines) if (VEHICLES[l.kind].rail) for (let k = 0; k < Math.floor(l.laid) - 1; k++) { const p = l.path[k]; if (!on(p)) continue; const [a, b] = at(p), [c, d] = at(l.path[k + 1]), n = Math.hypot(c - a, d - b), u = (c - a) / n, v = (d - b) / n; for (const f of [0.25, 0.75]) { const x = a + (c - a) * f, y = b + (d - b) * f; sleepers.push([x - v * 5.5, y + u * 5.5, x + v * 5.5, y - u * 5.5]); } for (const s of [-3.5, 3.5]) rails.push([a - v * s, b + u * s, c - v * s, d + u * s]); }
+    for (const [set, c, k] of [[sleepers, '#5b4028', 2.5], [rails, '#2a2622', 2], [rails, '#b4bcc2', 1]]) if (set.length) { g.strokeStyle = c; g.lineWidth = k; for (const [a, b, x, y] of set) { g.beginPath(); g.moveTo(a, b); g.lineTo(x, y); g.stroke(); } }
+    const trace = (path, c) => { g.strokeStyle = c; g.lineWidth = 2; g.setLineDash([5, 4]); g.lineDashOffset = this.calm ? 0 : -time * 10; for (let k = 0; k + 1 < path.length; k++) if (on(path[k])) { g.beginPath(); g.moveTo(...at(path[k])); g.lineTo(...at(path[k + 1])); g.stroke(); } g.setLineDash([]); };
+    const b = view.selected?.building; if (b?.type === 'stop') for (const l of w.linesOf(b)) trace(l.path, '#ffe2a8'); if (view.tool?.kind === 'link' && view.tool.check?.path) trace(view.tool.check.path, view.tool.check.ok ? '#a7e065' : '#e2604f');
+  }
+  /** Araçlar: at arabası, buharlı katar ve arkasındaki vagonlar, tramvay ile direkleri. */
+  cars(list, time) {
+    const g = this.g, w = this.world, [x0, x1, y0, y1] = this.seen(4), seen = (o) => o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1, lit = this.night > 0.12;
+    const put = (l, at, name, hop) => { const c = w.carAt({ ...l, at }); if (!seen(c)) return; list.push([c.y * T + 1, () => { const up = Math.abs(c.dy) > Math.abs(c.dx), s = sprite(up ? { steam: 'steamV', tram: 'tramV', cart: 'cartV' }[name] ?? 'wagonV' : name, { lit }), X = c.x * T, Y = c.y * T + 6 - hop; g.fillStyle = '#0004'; g.fillRect(X - s.width / 2 + 2, Y - 1, s.width - 4, 3); this.flip(s, X, Y, c.dx < 0 ? -1 : 1);
+      if (name === 'steam' && !l.hurt && l.wait <= 0 && !this.calm) for (let i = 0; i < 4; i++) { const k = (time * 0.7 + i / 4) % 1; g.globalAlpha = 0.45 * (1 - k); g.fillStyle = '#e4e6e6'; g.beginPath(); g.arc(X + (up ? 0 : 7 * Math.sign(c.dx || 1)) - k * 14 * Math.sign(c.dx), Y - s.height - k * 16, 2 + k * 5, 0, 7); g.fill(); g.globalAlpha = 1; }
+      if (l.hurt > 0) this.bar(X, Y - s.height - 4, 16, 1 - l.hurt / 45); else if (l.hp < 59) this.bar(X, Y - s.height - 4, 16, l.hp / 60); }]); };
+    for (const l of w.lines) {
+      const v = VEHICLES[l.kind]; if (v.power) { let last = null; for (let k = 2; k < Math.min(l.laid, l.path.length); k += 5) { const p = l.path[k], o = { x: (p % N) + 0.5, y: ((p / N) | 0) + 0.5 }, near = seen(o) || (last && seen(last)), a = last; last = o; if (!near) continue; list.push([o.y * T - 6, () => { const s = sprite('wirepost'); g.drawImage(s, o.x * T + 6, o.y * T - s.height + 2); if (a) { g.strokeStyle = '#2a2622b0'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(a.x * T + 10, a.y * T - 28); g.lineTo(o.x * T + 10, o.y * T - 28); g.stroke(); } }]); } }
+      if (v.rail && l.laid < l.path.length) continue; const go = l.wait <= 0 && !l.hurt && !this.calm ? Math.abs(Math.sin(time * 9)) * 0.7 : 0;
+      put(l, l.at, l.kind, l.kind === 'cart' ? go : 0); if (l.kind === 'steam') { const back = l.dir; for (const [n, name] of [[2.3, 'truck'], [4.3, 'coach']]) { const at = l.at - back * n; if (at >= 0 && at <= l.path.length - 1) put(l, at, name, 0); } }
+    }
+  }
   /** Kervanlar, göçebeler, taş bekçiler, ışınlanma taşları, izler ve kalkanlar. */
   saga(list, time) {
     const g = this.g, w = this.world, [x0, x1, y0, y1] = this.seen(5), seen = (o) => o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1, cold = w.season.id === 'winter', shade = (x, y, r) => { g.fillStyle = '#0004'; g.beginPath(); g.ellipse(x, y, r, r / 3, 0, 0, 7); g.fill(); };
@@ -859,8 +881,25 @@ export class Renderer {
   }
 
   /** Yerleştirme önizlemesi, seçim ve menzil halkaları. */
-  overlay({ tool, hover, selected, planning, ping: pg }, time) {
-    const g = this.g, w = this.world;
+  /** Aynı türden bütün binaları parlatır; ekran dışındakiler için kenara ok koyar. */
+  spotlight(type, time) {
+    const g = this.g, w = this.world, z = this.px / T, k = this.calm ? 0.7 : 0.55 + 0.45 * Math.sin(time * 4), [x0, x1, y0, y1] = this.seen(0), css = (n) => n / this.px, away = new Map();
+    const box = { l: this.cam.x - innerWidth / 2 / this.px + css(this.inset?.l ?? 30), r: this.cam.x + innerWidth / 2 / this.px - css(this.inset?.r ?? 30), t: this.cam.y - innerHeight / 2 / this.px + css(this.inset?.t ?? 100), b: this.cam.y + innerHeight / 2 / this.px - css(this.inset?.b ?? 180) };
+    for (const b of w.buildings) if (b.type === type) {
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      if (b.x <= x1 && b.x + b.w >= x0 && b.y <= y1 && b.y + b.h >= y0) {
+        g.fillStyle = '#ffd96b'; g.globalAlpha = 0.16 + 0.16 * k; g.fillRect(b.x * T, b.y * T, b.w * T, b.h * T); g.globalAlpha = 1; for (const [c, q] of [['#17130f', 3.4], ['#ffe08a', 1.8]]) { g.strokeStyle = c; g.lineWidth = q / z; g.strokeRect(b.x * T - 1, b.y * T - 1, b.w * T + 2, b.h * T + 2); }
+        if (!BUILDINGS[type].drag) { const X = cx * T, Y = b.y * T - (sprite(type, { lv: b.lv }).height - b.h * T) - 5 - k * 3, q = 5 / Math.min(1.6, z); g.fillStyle = '#17130f'; g.beginPath(); g.moveTo(X - q - 1.5, Y - q - 2); g.lineTo(X + q + 1.5, Y - q - 2); g.lineTo(X, Y + 2); g.fill(); g.fillStyle = '#ffd96b'; g.beginPath(); g.moveTo(X - q, Y - q - 1); g.lineTo(X + q, Y - q - 1); g.lineTo(X, Y); g.fill(); }
+      } else { const dx = cx - this.cam.x, dy = cy - this.cam.y, a = Math.round(Math.atan2(dy, dx) * 6), d = Math.hypot(dx, dy); if (!away.has(a) || away.get(a).d > d) away.set(a, { dx, dy, d }); }
+    }
+    for (const { dx, dy, d } of away.values()) {
+      const s = Math.min(dx > 0 ? (box.r - this.cam.x) / dx : dx < 0 ? (box.l - this.cam.x) / dx : 9, dy > 0 ? (box.b - this.cam.y) / dy : dy < 0 ? (box.t - this.cam.y) / dy : 9), X = (this.cam.x + dx * s) * T, Y = (this.cam.y + dy * s) * T, ux = dx / d, uy = dy / d, q = 11 / z;
+      for (const [c, m] of [['#17130f', 1.35], ['#ffd96b', 1]]) { const r = q * m; g.fillStyle = c; g.beginPath(); g.moveTo(X + ux * r, Y + uy * r); g.lineTo(X - ux * r * 0.7 - uy * r * 0.8, Y - uy * r * 0.7 + ux * r * 0.8); g.lineTo(X - ux * r * 0.7 + uy * r * 0.8, Y - uy * r * 0.7 - ux * r * 0.8); g.fill(); }
+      const f = 13 / z; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = `600 ${f}px "Segoe UI", system-ui, sans-serif`; g.lineWidth = f * 0.3; g.strokeStyle = '#17130f'; const tx = X - ux * q * 2.3, ty = Y - uy * q * 2, n = `${Math.round(d)}`; g.strokeText(n, tx, ty); g.fillStyle = '#ffe9a8'; g.fillText(n, tx, ty);
+    }
+  }
+  overlay({ tool, hover, selected, planning, ping: pg, peek }, time) {
+    const g = this.g, w = this.world; this.show = peek ?? (tool?.kind === 'build' ? tool.id : tool?.kind === 'link' ? 'stop' : null); if (this.show && this.show !== 'road') this.spotlight(this.show, time);
     const ring = (x, y, r, c) => { g.strokeStyle = c; g.lineWidth = 1; g.setLineDash([4, 3]); g.lineDashOffset = -time * 6; g.beginPath(); g.arc(x * T, y * T, r * T, 0, 7); g.stroke(); g.setLineDash([]); };
     const reach = (type, x, y, lv, mat) => { const d = BUILDINGS[type], r = w.rangeOf(type, lv, mat) + w.highGround(type, x, y); if (r) ring(x + d.w / 2, y + d.h / 2, r, d.light ? '#ffe9a3' : '#f0b25f'); };
     for (const id of w.lifts) { const b = w.byId.get(id); if (b) this.chevron(b, '#f0b25f'); }
@@ -892,6 +931,7 @@ export class Renderer {
     if (tool.kind === 'build' && BUILDINGS[tool.id].grid && tool.at) { const d = BUILDINGS[tool.id]; g.strokeStyle = '#ffe08a'; g.lineWidth = 1.5; for (const b of w.linksFor(tool.id, tool.at.x, tool.at.y).slice(0, 6)) { g.beginPath(); g.moveTo((tool.at.x + d.w / 2) * T, (tool.at.y + d.h / 2) * T); g.lineTo((b.x + b.w / 2) * T, (b.y + b.h / 2) * T); g.stroke(); } }
     if (tool.kind === 'build' && tool.id === 'mine') for (const q of [...w.lodes, ...w.sights.filter((s) => s.type === 'iron' && s.found)]) if (q.left !== 0 && !w.fog[q.y * N + q.x]) ring(q.x + 0.5, q.y + 0.5, 1.3, '#ffe2a8');
     if (tool.kind === 'build' && tool.id === 'passage') { if (this.now0 !== (time * 2 | 0)) { this.now0 = time * 2 | 0; this.spots = w.passSpots(); } for (const b of this.spots) ring(b.x + 0.5, b.y + 0.5, 0.9, '#ff7a5c'); }
+    if (tool.kind === 'link') { for (const q of w.camps) if (!q.lost && !w.fog[q.y * N + q.x]) ring(q.x + 0.5, q.y + 0.5, 5.6, TRIBES[q.id].color); return; }
     if (tool.kind === 'match') return ring(hover.x, hover.y, 0.7, '#f4a3b4');
     if (tool.kind === 'spell') return ring(hover.x, hover.y, w.spellOf(tool.id).radius, '#cfe0ff');
     const x = Math.floor(hover.x), y = Math.floor(hover.y);
@@ -967,7 +1007,7 @@ export class Renderer {
   minimap() {
     const w = this.world, m = this.mini, S = 200, k = S / N, img = (this.mimg ??= new ImageData(N, N)), D = img.data;
     const cold = w.season.id === 'winter', C = { [GRASS]: cold ? [190, 202, 208] : [112, 152, 74], [FOREST]: cold ? [92, 116, 108] : [44, 88, 48], [STONE]: [152, 146, 138], [WATER]: [58, 126, 148] };
-    const stamp = performance.now(), fresh = this.mtmp && stamp - this.mlast < (N > 128 ? 900 : 300); // zemin seyrek, işaretler her seferinde
+    const stamp = performance.now(), fresh = this.mtmp && stamp - this.mlast < (N > 256 ? 2500 : N > 128 ? 900 : 300); // zemin seyrek, işaretler her seferinde
     if (!fresh) for (let i = 0; i < N * N; i++) {
       let c = C[w.terrain[i]] ?? (w.hill[i] ? [126, 110, 82] : [236, 214, 140]);
       if (w.hill[i] === 1) c = c.map((v) => Math.min(255, v + 18)); else if (w.hill[i] === 2) c = [176, 156, 110];
@@ -981,6 +1021,8 @@ export class Renderer {
     this.mtmp ??= Object.assign(document.createElement('canvas'), { width: N, height: N });
     if (!fresh) { this.mtmp.getContext('2d').putImageData(img, 0, 0); this.mlast = stamp; }
     m.imageSmoothingEnabled = N > S; m.drawImage(this.mtmp, 0, 0, S, S);
+    m.lineWidth = 1.5; m.strokeStyle = '#17130f'; for (const l of w.lines) { m.beginPath(); for (let j = 0; j < l.path.length; j += 3) { const p = l.path[j]; m[j ? 'lineTo' : 'moveTo']((p % N) * k, ((p / N) | 0) * k); } m.strokeStyle = VEHICLES[l.kind].rail ? '#f0f4f6' : '#e2c05a'; m.stroke(); }
+    if (this.show) for (const b of w.buildings) if (b.type === this.show) { const q = Math.max(4, b.w * k); m.fillStyle = '#17130f'; m.fillRect(b.x * k - 1.5, b.y * k - 1.5, q + 3, q + 3); m.fillStyle = '#ffe34d'; m.fillRect(b.x * k, b.y * k, q, q); }
     const warn = w.phase !== 'day' || w.phaseLeft < 30;
     for (const c of w.cores) if (c.hp > 0) {
       m.fillStyle = '#ff7db8'; m.fillRect(c.x * k - 2, c.y * k - 2, 6, 6);
