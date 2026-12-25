@@ -28,6 +28,9 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 | `public/src/sim/city.js`, `citydata.js` | Şehirleşme kuralları ve sayıları |
 | `public/src/sim/modern.js`, `moderndata.js` | Sanayi ve Modern Çağ |
 | `public/src/sim/after.js` | Zaferden sonra devam kipi |
+| `public/src/sim/wards.js`, `warddata.js` | Mahalleler, muhtar seçimi, şehir olayları; sokak ve turizmin sayıları |
+| `public/src/sim/street.js` | Cadde, bisiklet, otomobil, trafik |
+| `public/src/sim/tourism.js` | Turistler, otel, havaalanı |
 | `public/src/sim/hall.js`, `talk.js`, `public/src/room.js` | Köy Odası: kim gelir, ne konuşulur, etkisi ve odanın içi |
 | `public/src/sim/goods.js`, `public/src/art_goods.js` | Maden yatakları ve özel mallar (cevher, kömür, tuz, mücevher, bal, ot, demir, kumaş), çizimleri |
 | `public/src/sim/wonders.js` | Büyük eserler, malzeme taşıma, sabah bakımı |
@@ -73,6 +76,9 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 - **Ulaşım hatları (`sim/routes.js`, `ROUTE`, `VEHICLES`):** Araç eklemek için `VEHICLES` içine satır yeter. `rail` ray ister, `power` durağın enerjisini kullanır, `under` yer altından gider (ray haritasına girmez, saldırıya uğramaz, toprağı değiştirmez).
 - **Şehirleşme (`sim/city.js`, `sim/citydata.js`, `city_ui.js`, `art_city.js`):** `worthOf` mahalle değerini, `homeNeeds` sınıf isteklerini verir. Sınıf `b.cls`, rütbe `city.rank`, kararlar `LAWS`, yatırımlar `FUNDS`, binaların günlük altını `CARE`. İmar alanları `zone` dizisidir, borular `pipes` ile yollardan hesaplanır ve kayda girmez.
 - **Sanayi ve Modern Çağ (`sim/modern.js`, `sim/moderndata.js`, `art_modern.js`):** Kademe 6 ve 7. Buluşların `fx` anahtarları `loreFx` ile okunur; yeniler: farm, crop, immune, tough, coil.
+- **Mahalleler ve muhtar (`sim/wards.js`, `sim/warddata.js`):** Mahalle `city.wards` içinde, evdeki kimliği `b.ward`. Kodda `hoods` diye okunur, çünkü `w.wards` büyü kalkanlarınındır. `wardDawn` `lordDawn`dan sonra çalışmalı, o eski kararları siler. Yeni şehir olayı için `TOWN_EVENTS` ve `wards.js` içindeki `TOWN` listesine birer satır eklenir.
+- **Sokak (`sim/street.js`, `STREET`):** `road` dizisinde 1 taş yol, 2 cadde. `wheels` köylünün o an bindiği aracı verir, `traffic` karedeki otomobil sayısıdır.
+- **Turizm (`sim/tourism.js`, `TOUR`, `SIGHTSEE`):** Turistler `city.guests` içinde, her sabah yenilenir. Yeni bir gezilecek yer için `SIGHTSEE` içine satır yeter.
 - **Zaferden sonrası (`sim/after.js`, `AFTER`):** `carryOn` oyunu sürdürür, `w.free` durumu tutar. Yarık, sönmüş çekirdeklerden birinin yeni yerde uyanmasıdır. Zorluk `warDay` ile yavaş artar.
 - **Denge (26 Aralık 2026):** Aynı botla beş küçük oyun (Zor Vadi ve Dağlık, Normal Vadi ve Kıyı, Kâbus Adalar) eski ve yeni kuralda oynandı: ikisinde de dördü kazanıldı, biri 16 gün sınırında sürüyordu, ölen köylü yok. Şehir de kuran deneme botu (depoda değil) Sanayi Çağına 15–16. günde vardı.
 

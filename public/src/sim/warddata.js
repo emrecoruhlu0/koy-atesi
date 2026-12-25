@@ -1,7 +1,7 @@
 // Mahalleler, muhtar seçimi ve şehir olaylarının sayıları ve metinleri.
-// join: ev mahalle merkezine en çok bu kadar uzak, min/max: ev sayısı, near: karakterin baktığı alan, drift: memnuniyetin günlük değişimi, strike/feast: grev ve şenlik eşiği,
+// base: tarafsız mahallenin memnuniyeti, join: ev mahalle merkezine en çok bu kadar uzak, min/max: ev sayısı, near: karakterin baktığı alan, drift: memnuniyetin günlük değişimi, strike/feast: grev ve şenlik eşiği,
 // slow: grevde iş hızı, rest: grev gün sayısı, term: muhtarın görev süresi, camp: oyuncunun desteğinin oy payı, prize: söz tutulunca altın, every: olaylar arası gün
-export const WARD = { join: 9, min: 3, max: 12, near: 9, drift: 14, strike: 30, feast: 78, slow: 0.6, rest: 2, term: 4, camp: 0.22, prize: 40, every: 3, mend: 0.3 };
+export const WARD = { base: 40, join: 9, min: 3, max: 12, near: 9, drift: 14, strike: 30, feast: 78, slow: 0.6, rest: 2, term: 4, camp: 0.22, prize: 40, every: 3, mend: 0.3 };
 export const WARD_NAMES = { water: ['Pınarbaşı', 'Kıyıbaşı', 'Söğütlüdere', 'Gölbaşı'], wood: ['Çamlık', 'Meşelik', 'Fındıklı', 'Ihlamur'], trade: ['Çarşıbaşı', 'Hanönü', 'Bedesten', 'Pazaryeri'], craft: ['Demirciler', 'Marangozlar', 'Bakırcılar', 'Dokumacılar'], any: ['Güneşli', 'Yukarı Mahalle', 'Aşağı Mahalle', 'Taşlık', 'Yenidoğan', 'Kavaklı', 'Çınaraltı', 'Bahçelievler', 'Gültepe', 'Ortaköy', 'Kirazlı', 'Yeşilyurt', 'Hisaraltı', 'Beyazıt', 'Karanfil', 'Değirmenönü'] };
 // Mahallenin karakteri: çevresinde of içindeki binalardan need tane olunca kazanılır.
 export const WARD_KINDS = {
@@ -9,7 +9,7 @@ export const WARD_KINDS = {
   trade: { name: 'Çarşı', icon: 'gold', need: 2, of: ['market', 'bank', 'post', 'dock', 'storage', 'newsroom', 'stop', 'hotel', 'airport'], text: 'Oturanlardan %25 fazla vergi gelir.' },
   learn: { name: 'İlim', icon: 'lore', need: 2, of: ['library', 'school', 'university', 'observatory', 'newsroom', 'radio'], text: 'Araştırma %5 hızlanır.' },
   green: { name: 'Bahçeli', icon: 'veg', need: 2, of: ['park', 'monument', 'well', 'bath', 'lifetree'], text: 'Her sabah köyün morali 1 artar.' },
-  guard: { name: 'Hisar', icon: 'defence', need: 4, of: ['barracks', 'archer', 'ballista', 'catapult', 'cannon', 'frost', 'spark', 'lookout', 'precinct', 'howitzer', 'coil'], text: 'Oturanlar her sabah çevredeki hasarlı binaların %30\'unu onarır.' },
+  guard: { name: 'Hisar', icon: 'defence', need: 10, of: ['barracks', 'archer', 'ballista', 'catapult', 'cannon', 'frost', 'spark', 'lookout', 'precinct', 'howitzer', 'coil'], text: 'Oturanlar her sabah çevredeki hasarlı binaların %30\'unu onarır.' },
 };
 // Muhtar adaylarının sözleri. likes: hangi mahalle karakteri daha çok oy verir, trait: hangi huydaki aday bunu savunur, goal: dönem sonuna kadar yapılacak iş (inşa edilen bina türleri ve sayısı)
 export const PLATFORMS = {

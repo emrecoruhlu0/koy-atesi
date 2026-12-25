@@ -604,7 +604,7 @@ function inArea(t) {
   return world.buildings.filter((b) => b.x <= x1 && b.x + b.w > x0 && b.y <= y1 && b.y + b.h > y0 && world.canRaise(b));
 }
 /** Öncelik aracının seçtiği alan: x0, y0, x1, y1 */
-function favBox(t) { const x = Math.floor(view.hover.x), y = Math.floor(view.hover.y), a = t.from ?? { x, y }; return [Math.min(a.x, x), Math.min(a.y, y), Math.max(a.x, x), Math.max(a.y, y)]; }
+function favBox(t) { const p = view.hover ?? r.cam, x = Math.floor(p.x), y = Math.floor(p.y), a = t.from ?? { x, y }; return [Math.min(a.x, x), Math.min(a.y, y), Math.max(a.x, x), Math.max(a.y, y)]; }
 const favText = (c) => [c.wood && `${c.wood} kare ağaç`, c.stone && `${c.stone} kare kaya`, c.builds && `${c.builds} bina`].filter(Boolean).join(', ');
 function favorArea(box) {
   const c = world.setFavor(...box);

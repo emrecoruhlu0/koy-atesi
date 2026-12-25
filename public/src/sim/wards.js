@@ -56,7 +56,7 @@ export const Wards = {
     const hungry = folk.filter((v) => v.hungry).length, sick = folk.filter((v) => v.sick).length; if (hungry) add('Aç kalanlar', -25 * hungry / folk.length); if (sick) add('Hastalar', -15 * sick / folk.length);
     const m = this.city.mayor; if (m) { if (m.plat === 'bread') add('Emekçi muhtar', MAYOR.calm); if (q.vote === m.plat) add('Oy verdikleri muhtar', 6); } return out;
   },
-  wardAim(q) { return clamp(50 + this.wardMood(q).reduce((s, [, n]) => s + n, 0)); },
+  wardAim(q) { return clamp(WARD.base + this.wardMood(q).reduce((s, [, n]) => s + n, 0)); },
   joyWord(q) { return q.strike >= this.day ? 'Grevde' : q.joy >= WARD.feast ? 'Çok mutlu' : q.joy >= 55 ? 'Memnun' : q.joy >= 40 ? 'İdare eder' : q.joy >= WARD.strike ? 'Söyleniyor' : 'Öfkeli'; },
 
   // ---------- etkiler ----------
