@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Köy Ateşi</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Oyun haritası"></canvas>
+<div id="vignette"></div>
+
+<header id="top" class="panel">
+  <div id="resources"></div>
+  <div id="clock">
+    <div id="clockLine"><span id="season"></span><span id="clockText"></span><span id="great" title="Bu gece düşman kalabalık gelecek. Atlatırsan bir nimet seçersin." hidden>Bu gece büyük gece</span></div>
+    <div id="clockBar"><i class="d"></i><i class="u"></i><i class="n"></i><b id="clockPin"></b></div>
+  </div>
+  <button id="techBtn" title="Gelişim: çağlar ve buluşlar (T)"></button>
+  <div id="speed">
+    <button data-speed="0" title="Duraklat (Boşluk)">II</button>
+    <button data-speed="1">1×</button>
+    <button data-speed="2">2×</button>
+    <button data-speed="4">4×</button>
+    <button id="soundBtn"></button>
+    <button id="fullBtn" title="Tam ekran (F11)" aria-label="Tam ekran">⛶</button>
+    <button id="helpBtn" title="Yardım: şimdi ne yapmalıyım? (F1)" aria-label="Yardım">?</button>
+    <button id="menuBtn">Menü</button>
+  </div>
+</header>
+
+<div id="left">
+<nav id="leftTabs" class="panel" aria-label="Köy panelleri"><button data-p="goals">Hedef</button><button data-p="jobs">İşler</button><button data-p="tools">Plan</button><p id="idle"></p></nav>
+<section id="goals" class="panel" aria-label="Hedefler">
+  <div class="body"><div id="goalRows"></div><div id="orders"></div></div>
+</section>
+
+<section id="jobs" class="panel" aria-label="İş öncelikleri">
+  <div class="body"><div id="jobRows"></div><div id="favInfo" hidden></div><div id="vigil" role="group" aria-label="Gece vardiyası"></div></div>
+</section>
+
+<section id="tools" class="panel" aria-label="Planlama ve harita katmanları">
+  <div class="body"><button id="planBtn" aria-pressed="false">Planlama (P)</button>
+  <div id="planInfo" hidden></div>
+  <div id="liftInfo" hidden></div>
+  <h2>Yıkılanı yeniden kur</h2>
+  <div id="rebuild"></div>
+  <h2>Harita katmanı</h2>
+  <div id="layers"></div>
+  <p id="legend" hidden></p></div>
+</section>
+</div>
+
+<div id="right">
+  <canvas id="minimap" class="panel" width="200" height="200" aria-label="Küçük harita"></canvas>
+  <section id="asks" class="panel" aria-live="polite" hidden></section>
+  <section id="event" class="panel" hidden></section>
+  <section id="info" class="panel" hidden></section>
+  <section id="report" class="panel" hidden></section>
+</div>
+
+<section id="larder" class="panel" aria-label="Ambar" hidden></section>
+<div id="messages" aria-live="polite"></div>
+<div id="hint" class="panel" hidden></div>
+<div id="mats" class="panel" role="group" aria-label="Malzeme" hidden></div>
+
+<section id="guide" class="panel" aria-live="polite" hidden></section>
+<div id="tip" class="panel" role="tooltip" hidden></div>
+
+<nav id="bar" class="panel">
+  <div id="barTop"><div id="tabs"><button data-tab="town">Köy</button><button data-tab="make">Üretim</button><button data-tab="goods">Mallar</button><button data-tab="power">Makine</button><button data-tab="wonder">Eserler</button><button data-tab="deco">Süs</button><button data-tab="water">Su</button><button data-tab="war">Savunma</button><button data-tab="tower">Kuleler</button><button data-tab="craft">Hüner</button><button data-tab="god">Tanrı eli</button></div>
+  <div id="spells"></div></div>
+  <div id="build"></div>
+</nav>
+
+<div id="techs" role="dialog" aria-label="Gelişim" hidden><div class="panel" id="techCard"></div></div>
+
+<div id="overlay"><div id="card" class="panel"></div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

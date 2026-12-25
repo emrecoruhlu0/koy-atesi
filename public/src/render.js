@@ -1,0 +1,999 @@
+import { TUNNEL, WONDERS, TRIBES, WILD, DOGS, N, GRASS, FOREST, STONE, WATER, BLOCK, BUILDINGS, TIME, GUARD, SCOUT, TRAP, LAYERS, SEASONS, SIGHTS } from './sim/data.js';
+import { shows } from './sim/genes.js';
+import { makeNoise } from './sim/mapgen.js';
+import { MAGIC, DIVINE, POWERS } from './sim/data.js';
+import { T, hash, symbol, sprite, shadowOf, treeSprite, glowSprite } from './sprites.js';
+import { bloomArt } from './art_extra.js';
+import { drawSite, scaffold } from './site.js';
+import { costOf } from './sim/build.js';
+import { openGL, touch } from './gl.js';
+import { villagerSprite, childSprite, beastSprite, lookOf } from './people.js';
+
+// Mevsime göre çayır tonları (koyudan açığa), otlar, çiçekler ve orman altı
+const LOOK = {
+  spring: { grass: ['#62854c', '#698c51', '#709357', '#789a5d', '#80a164'], blade: ['#92b374', '#567a45'], flowers: ['#fff3c9', '#f2a0bf', '#f7d95c', '#b9a0ea'], bloom: 0.55, floor: '#2f5a2c55' },
+  summer: { grass: ['#5c7b48', '#63824d', '#6a8952', '#729058', '#7a975f'], blade: ['#8eaa6c', '#52703f'], flowers: ['#fff3c9', '#e8634a', '#f7d95c', '#6fa8e0'], bloom: 0.7, floor: '#23482a55' },
+  autumn: { grass: ['#75744c', '#7c7b50', '#848255', '#8c895b', '#949061'], blade: ['#a5a06e', '#696843'], flowers: ['#c65a2a', '#e0a03a', '#a8412a', '#8a5a2a'], bloom: 0.5, floor: '#8a4a2055' },
+  winter: { grass: ['#b6c4cb', '#bdcad0', '#c4d0d6', '#cbd6db', '#d2dce0'], blade: ['#dfe7ea', '#a5b5bd'], flowers: ['#b8442f'], bloom: 0.93, floor: '#9fb4c033' },
+};
+// Bacası tüten binalar: çatıdaki yeri ve dumanın koyuluğu
+const SMOKE = { boiler: [26, 0, 0.6], engine: [25, 0, 0.6], house: [25, 1, 0.24], tavern: [6, 0, 0.3], kitchen: [26, 0, 0.3], bakery: [26, 0, 0.34], smokehouse: [16, 0, 0.5] };
+// Gece ışığı: renk, yarıçap (kare), yükseklik (piksel)
+const LAMPS = { floodlight: ['#fff0c0', 7, 14], reactor: ['#5fe0d6', 3.4, 18], greenhouse: ['#d8f0a0', 2.8, 6], observatory: ['#a9c4ff', 3, 26], engine: ['#ff8a3c', 3, 4], balloon: ['#ffb050', 3.4, 44], center: ['#ff9a3c', 7.5, 0], lantern: ['#ffd98a', 4.5, 16], tavern: ['#ffb050', 3, 6], school: ['#ffb050', 2.4, 6], dryer: ['#ffc878', 2.6, 14], light: ['#ffd98a', 5, 20], house: ['#ffb050', 2.6, 6], library: ['#ffb050', 2.8, 8], infirmary: ['#ffc878', 2.6, 6], kitchen: ['#ff8a3c', 2.8, 0], bakery: ['#ff8a3c', 2.8, 0], smokehouse: ['#ff7a3c', 2.2, 0], market: ['#ffb050', 2.4, 0], dock: ['#ffc060', 2.4, 6], shrine: ['#5fe0d6', 3, 4], barracks: ['#ffb050', 2, 6], cauldron: ['#ff8a3c', 2.6, 8], frost: ['#8fd8f0', 2.4, 22], spark: ['#8fb0ff', 3.2, 26], lookout: ['#ffc060', 1.8, 30] };
+const EYES = { crawler: '#ff5a80', runner: '#ffb04a', brute: '#ff6a3a', corruptor: '#e85ab0', burrower: '#ffb04a', shade: '#8ac8ff', drowned: '#9affd0', spitter: '#b8f050', warden: '#ff5ab0' };
+const SOLID = new Set(['bridge', 'dam', 'deck', 'farm', 'garden', 'pen', 'trap', 'moat', 'graveyard', 'center']); // yere gölge düşürmeyenler
+const LIFE = { gizmo: 0.35, gust: 0.5, spellcast: 0.9, divine: 1, blink: 0.5, blast: 0.8, barter: 1.6, calm: 0.9, birth: 1.2, scare: 0.8, heal: 0.8, chop: 0.35, pick: 0.35, hammer: 0.3, clash: 0.2, bash: 0.3,  rank: 1, slam: 0.6, trap: 0.4, warden: 1.4, upgrade: 0.9, treasure: 1.2, arrow: 0.16, bolt: 0.2, rock: 0.45, splash: 0.7, fish: 0.6, craft: 0.4, spit: 0.3, lightning: 0.5, mend: 0.8, purify: 0.8, cleanse: 0.7, kill: 0.45, death: 1, zap: 0.28, oil: 0.5, frost: 0.55, age: 2.6, built: 0.6, collapse: 0.8, coredeath: 2, mana: 0.9 };
+
+const SEASON_IDS = SEASONS.map((s) => s.id);
+const PART = 32, PARTS = 110; // zemin 32×32 karelik parçalar halinde tutulur; bellekte en çok bu kadar parça durur
+
+export class Renderer {
+  /** gpu: ekran kartıyla çiz. Açılamazsa Canvas 2D kullanılır. */
+  constructor(canvas, mini, gpu = true) {
+    this.canvas = canvas; this.g = (gpu && openGL(canvas)) || canvas.getContext('2d'); this.gpu = !!this.g.end;
+    this.mini = mini.getContext('2d');
+    this.parts = new Map(); this.tick = 0;
+    this.dark = document.createElement('canvas'); this.dg = this.dark.getContext('2d');
+    this.cam = { x: N / 2, y: N / 2, zoom: 2 };
+    this.fx = []; this.shake = 0; this.keys = null; this.night = 0;
+    this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.gloom = 0.85; // gecenin koyuluğu, oyuncu ayarlar
+    this.resize();
+  }
+  reset(world) {
+    this.world = world;
+    this.parts.clear(); if (this.keys?.length !== N * N) this.field = this.fieldId = this.layerCanvas = this.mimg = undefined;
+    this.mtmp = this.fogImg = undefined;
+    this.keys = new Int32Array(N * N).fill(-1); this.bk = new Uint16Array(N * N);
+    let r = 7; const n = makeNoise(() => (r = (r * 16807) % 2147483647) / 2147483647, 5);
+    this.shade = n;
+    this.cam.x = this.cam.y = N / 2;
+    this.fx = []; this.night = 0; this.shipIn = 0; this.scan = 0;
+  }
+  resize() {
+    this.dpr = Math.min(2, devicePixelRatio || 1);
+    this.canvas.width = Math.round(innerWidth * this.dpr); this.canvas.height = Math.round(innerHeight * this.dpr);
+  }
+  get px() { return this.cam.zoom * T; } // CSS pikseli / kare
+  toWorld(sx, sy) { return { x: this.cam.x + (sx - innerWidth / 2) / this.px, y: this.cam.y + (sy - innerHeight / 2) / this.px }; }
+  clamp() { for (const k of ['x', 'y']) this.cam[k] = Math.max(2, Math.min(N - 2, this.cam[k])); }
+  zoomAt(sx, sy, f) {
+    const a = this.toWorld(sx, sy);
+    this.cam.zoom = Math.max(N > 100 ? 0.75 : 1, Math.min(5, this.cam.zoom * f));
+    const b = this.toWorld(sx, sy);
+    this.cam.x += a.x - b.x; this.cam.y += a.y - b.y;
+    this.clamp();
+  }
+
+  // ---------- zemin (yalnızca değişen kareler yeniden çizilir) ----------
+  /** Karenin düştüğü parça; yoksa açılır, uzun süredir görünmeyen parça bırakılır. */
+  part(cx, cy) {
+    const id = cy * 1000 + cx; let q = this.parts.get(id);
+    if (!q) {
+      if (this.parts.size >= PARTS) {
+        let old = null; for (const o of this.parts.values()) if (!old || o.used < old.used) old = o;
+        this.parts.delete(old.cy * 1000 + old.cx);
+        for (let y = old.cy * PART; y < Math.min(N, (old.cy + 1) * PART); y++) this.keys.fill(-1, y * N + old.cx * PART, y * N + Math.min(N, (old.cx + 1) * PART));
+      }
+      const c = document.createElement('canvas'); c.width = c.height = PART * T;
+      const g = c.getContext('2d'); g.fillStyle = this.look.grass[2]; g.fillRect(0, 0, PART * T, PART * T); g.translate(-cx * PART * T, -cy * PART * T);
+      q = { c, g, cx, cy }; this.parts.set(id, q);
+    }
+    q.used = this.tick;
+    return q;
+  }
+  drawLand(ox, oy, z) { // parçalar tam piksele oturur, aralarında çizgi kalmaz
+    const [x0, x1, y0, y1] = this.seen(), g = this.g, L = PART * T * z;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    for (let cy = (y0 / PART) | 0; cy <= (y1 / PART) | 0; cy++) for (let cx = (x0 / PART) | 0; cx <= (x1 / PART) | 0; cx++) {
+      const X = Math.round(ox + cx * L), Y = Math.round(oy + cy * L); g.drawImage(this.part(cx, cy).c, X, Y, Math.round(ox + (cx + 1) * L) - X, Math.round(oy + (cy + 1) * L) - Y);
+    }
+    g.setTransform(z, 0, 0, z, ox, oy);
+  }
+  updateLand() {
+    this.tick++;
+    const w = this.world, season = SEASON_IDS.indexOf(w.season.id); this.look = LOOK[w.season.id];
+    const is = (a, x, y, v) => x >= 0 && y >= 0 && x < N && y < N && a[y * N + x] === v;
+    const wet = (x, y) => x < 0 || y < 0 || x >= N || y >= N || w.terrain[y * N + x] === WATER; // harita kenarında kumsal çizilmesin
+    // Yalnız ekranın çevresi denetlenir, her karede satırların dörtte biri. Hiç çizilmemiş yerlerden görünenler hemen, kalanlar sırayla çizilir.
+    const [x0, x1, y0, y1] = this.seen(2), [X0, X1, Y0, Y1] = this.seen(14), turn = (this.scan = (this.scan + 1) & 3), late = performance.now() + 40;
+    let spare = 160, n = 0;
+    for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+      const i = y * N + x, t = w.terrain[i], old = this.keys[i];
+      if (old < 0) { if ((x < x0 || x > x1 || y < y0 || y > y1) && spare-- <= 0) continue; } else if ((y & 3) !== turn) continue;
+      const edge = (a, v) => is(a, x, y - 1, v) | (is(a, x + 1, y, v) << 1) | (is(a, x, y + 1, v) << 2) | (is(a, x - 1, y, v) << 3);
+      const key = (t & 3) | (w.corrupt[i] << 2) | (w.road[i] << 3) | (edge(w.corrupt, 1) << 4) | ((wet(x, y - 1) | (wet(x + 1, y) << 1) | (wet(x, y + 1) << 2) | (wet(x - 1, y) << 3)) << 8) | ((w.amount[i] > 12 ? 1 : 0) << 12) | (edge(w.terrain, STONE) << 13) | (season << 17) | (w.open[i] << 19) | (edge(w.road, 1) << 20) | (w.ford[i] << 24) | (w.hill[i] << 25) | (w.reed[i] << 27) | (t === BLOCK && !w.hill[i] ? 1 << 28 : 0);
+      const lv = w.trailOf(i), way = (a, b) => a >= 0 && b >= 0 && a < N && b < N && (w.trailOf(b * N + a) || w.road[b * N + a]) ? 1 : 0;
+      const top = w.bloom[i] | (lv && ((lv << 3) | (way(x, y - 1) << 5) | (way(x + 1, y) << 6) | (way(x, y + 1) << 7) | (way(x - 1, y) << 8))); // üst örtü: çiçek ya da patika
+      if (old !== key || this.bk[i] !== top) {
+        if (old >= 0 && this.bk[i] === top && !((old ^ key) & ~(3 << 17)) && Math.random() > 0.2) continue; // yalnızca mevsim değiştiyse araziye yavaşça yayılsın
+        if (old < 0 && (++n & 63) === 0 && performance.now() > late) return; // çok kare birden açıldıysa kalanı sonraki kareye
+        const q = this.part((x / PART) | 0, (y / PART) | 0); this.lg = q.g; touch(q.c); this.keys[i] = key; this.bk[i] = top; this.tile(x, y, i, t); }
+    }
+  }
+  /** Gelecek mevsimin çizimlerini önceden, kare başına bir tane üretir; mevsim dönünce oyun takılmasın. */
+  prepare() {
+    const w = this.world, id = SEASON_IDS[(SEASON_IDS.indexOf(w.season.id) + 1) % 4];
+    if (this.warmId !== id) {
+      this.warmId = id; this.warm = [];
+      for (const kind of ['oak', 'birch', 'bloom', 'pine']) for (const big of [true, false]) for (let s = 0; s < 4; s++) this.warm.push(() => treeSprite(kind, id, big, s));
+      for (const type of Object.keys(BUILDINGS)) for (const lit of [false, true]) for (let tone = 0; tone < (type === 'house' ? 4 : 1); tone++) this.warm.push(() => sprite(type, { snow: id === 'winter', season: id, lit, tone, age: w.age }));
+    }
+    this.warm.pop()?.();
+  }
+  /** Çayır dokusu: geniş, yumuşak renk geçişleri. Mevsim başına bir kez hazırlanır, 128 karede bir ek yeri olmadan yinelenir. */
+  meadow() {
+    const id = this.world.season.id, S = 1024, G = 26, cell = S / G, soft = (t) => t * t * (3 - 2 * t), knot = Float32Array.from({ length: G * G }, (_, i) => hash(i % G, (i / G) | 0, 77));
+    const tone = (x, y) => {
+      const u = x / cell, v = y / cell, a = u | 0, b = v | 0, s = soft(u - a), t = soft(v - b), A = (a + 1) % G, B = ((b + 1) % G) * G, C = b * G;
+      return (knot[C + a] * (1 - s) + knot[C + A] * s) * (1 - t) + (knot[B + a] * (1 - s) + knot[B + A] * s) * t;
+    };
+    if (this.fieldId === id && this.fieldWorld === this.world) return this.field;
+    this.fieldId = id; this.fieldWorld = this.world;
+    const c = (this.field ??= Object.assign(document.createElement('canvas'), { width: S, height: S })), img = new ImageData(S, S), D = new Uint32Array(img.data.buffer);
+    const tones = LOOK[id].grass.map((h) => { const n = parseInt(h.slice(1), 16); return (255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16); });
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const v = tone(x, y), r = hash(x >> 1, y, 9) * 0.6 + hash(x, y >> 1, 10) * 0.4;
+      D[y * S + x] = tones[Math.max(0, Math.min(4, Math.floor(v * 4.6 + (r - 0.5) * 0.4)))];
+    }
+    c.getContext('2d').putImageData(img, 0, 0);
+    return c;
+  }
+  /** Bu orman karesindeki ağaçlar: konum, tür, boy. Hem gölge hem çizim aynı listeyi kullanır. */
+  /** Karedeki ağaçlar. Yeri ve türü yalnız karanlık, odun miktarı ya da mevsim değişince yeniden hesaplanır; resmi de saklanır. */
+  treesAt(x, y, i) {
+    const w = this.world, key = `${w.corrupt[i]}${w.amount[i] > 12}${w.season.id}`; if (this.woodsOf !== w) { this.woodsOf = w; this.woods = []; }
+    const old = this.woods[i]; if (old?.key === key) return old;
+    const out = this.growTrees(x, y, i); for (const q of out) q.s = treeSprite(q.kind, w.season.id, q.big, q.seed); out.key = key; return (this.woods[i] = out);
+  }
+  growTrees(x, y, i) {
+    const w = this.world, h = (n) => hash(x, y, n), rot = w.corrupt[i], big = w.amount[i] > 12, wood = this.shade(Math.min(N - 1, (x * 1.7) % (N - 1)), Math.min(N - 1, (y * 1.7) % (N - 1)));
+    const kind = (r) => (rot ? 'rot' : wood > 0.56 ? (r < 0.75 ? 'pine' : 'birch') : r < 0.58 ? 'oak' : r < 0.78 ? 'birch' : r < 0.88 ? 'bloom' : 'pine');
+    const left = h(64) > 0.5, out = [{ x: x * T + (big ? 7 : 4) + h(61) * (big ? 3 : 8), y: y * T + 12 + h(62) * 4, kind: kind(h(60)), big: big && h(66) > 0.25, seed: (h(67) * 4) | 0 }];
+    if (big && h(65) > 0.45) out.push({ x: x * T + (left ? 14 : 2), y: y * T + 5 + h(63) * 4, kind: kind(h(68)), big: false, seed: (h(69) * 4) | 0 });
+    return out;
+  }
+  tile(x, y, i, t) {
+    const g = this.lg, w = this.world, X = x * T, Y = y * T, k = this.keys[i], rot = w.corrupt[i], L = this.look, winter = L === LOOK.winter;
+    const p = (c, a, b, ww = 1, hh = 1) => { g.fillStyle = c; g.fillRect(X + a, Y + b, ww, hh); };
+    const h = (n) => hash(x, y, n);
+    if (t === WATER) { this.water(x, y, p, h, winter); if (w.ford[i]) this.shallow(p, h, winter); return; }
+    const hill = w.hill[i], vein = t === BLOCK && !hill && w.sightAt(x, y)?.type === 'iron';
+    g.imageSmoothingEnabled = false;
+    g.drawImage(this.meadow(), (x & 127) * 8, (y & 127) * 8, 8, 8, X, Y, 16, 16);
+    if (!rot && t !== STONE && t !== BLOCK) {
+      for (let n = 0; n < 2; n++) if (h(n) > 0.68) { // ot kümeleri
+        const a = 1 + ((h(n + 10) * 12) | 0), b = 2 + ((h(n + 20) * 11) | 0);
+        p(L.blade[1], a, b + 2, 3, 1); p(L.blade[1], a, b + 1); p(L.blade[0], a + 1, b, 1, 2); p(L.blade[0], a + 2, b + 1);
+      }
+      if (hash(x >> 2, y >> 2, 45) > L.bloom && t === GRASS) for (let n = 0; n < 3; n++) if (h(n + 40) > 0.62) { // çiçek öbekleri
+        const a = 1 + ((h(n + 50) * 12) | 0), b = 1 + ((h(n + 53) * 11) | 0), c = L.flowers[(h(n + 56) * L.flowers.length) | 0];
+        if (winter) { p('#5d4a3a', a, b, 1, 3); p(c, a + 1, b); p(c, a - 1, b + 1); } else { p(L.blade[1], a + 1, b + 2, 1, 2); p(c, a, b + 1, 3, 1); p(c, a + 1, b, 1, 3); p('#fff6d8', a + 1, b + 1); }
+      }
+      if (h(44) > 0.955) { p('#0003', 4, 12, 6, 1); p('#8d8779', 4, 9, 5, 3); p('#b9b4a6', 4, 8, 4, 2); p('#d6d1c5', 5, 8, 2, 1); }
+    }
+    if (rot) { // karanlık: temiz komşuya bakan kenarlar tırtıklı ve kor gibi
+      const m = (k >> 4) & 15;
+      for (let a = 0; a < 16; a += 2) for (let b = 0; b < 16; b += 2) {
+        const e = Math.min(m & 1 ? 9 : b, m & 2 ? 9 : 14 - a, m & 4 ? 9 : 14 - b, m & 8 ? 9 : a), r = hash(x * 8 + a / 2, y * 8 + b / 2, 3);
+        if (e < 5 && r > 0.35 + e * 0.13) continue;
+        p(e < 3 && r > 0.18 ? '#4b3150' : r < 0.55 ? '#2d2036' : r < 0.9 ? '#31233a' : '#37283f', a, b, 2, 2);
+      }
+      if (h(50) > 0.86) { const a = 1 + ((h(51) * 6) | 0), b = 3 + ((h(52) * 7) | 0); p('#5f3d63', a, b, 5, 1); p('#5f3d63', a + 4, b - 2, 1, 3); p('#77497a', a + 5, b - 3, 3, 1); p('#77497a', a + 1, b + 1, 1, 2); }
+      else if (h(50) < 0.12 && t === GRASS) { p('#140a18', 5, 12, 7, 2); p('#5d2f70', 6, 6, 2, 6); p('#8d4a9a', 6, 5, 1, 5); p('#5d2f70', 9, 8, 2, 4); p('#d28ae0', 6, 5); }
+    }
+    if (hill === 3) this.cliff(x, y, p, rot, winter); else if (hill === 2) this.ramp(x, y, p, h, rot); else if (hill === 1) p(rot ? '#ffffff0a' : '#fff6cf2e', 0, 0, 16, 16);
+    else for (const [a, b, q] of [[0, -1, [0, 0, 16, 4]], [-1, 0, [0, 0, 3, 16]]]) if (x + a >= 0 && y + b >= 0 && w.hill[(y + b) * N + x + a] === 3) p('#00000038', ...q); // yamacın gölgesi
+    if (w.reed[i] && !rot) this.reeds(p, h, winter);
+    if (w.bloom[i]) bloomArt(p, w.bloom[i], i, winter);
+    if (this.bk[i] >> 3) this.trail(p, h, (this.bk[i] >> 3) & 3, this.bk[i] >> 5, winter);
+    if (w.road[i]) this.road(p, h, (k >> 20) & 15, winter);
+    if (t === FOREST) {
+      if (!rot) p(L.floor, 0, 0, 16, 16);
+      if (!rot && !winter) for (let n = 0; n < 5; n++) p(n % 2 ? L.blade[1] : L.flowers === LOOK.autumn.flowers ? L.flowers[n % 3] : '#6d5a35', (h(n + 30) * 14) | 0, (h(n + 35) * 14) | 0, 2, 1);
+      g.fillStyle = winter ? '#5d748455' : '#0f1f1455';
+      for (const q of this.treesAt(x, y, i)) { const W = q.big ? 9 : 6; g.beginPath(); g.ellipse(q.x + 3, q.y, W, W * 0.42, 0, 0, 7); g.fill(); }
+    } else if (t === STONE || vein) this.rock(x, y, p, h, k, rot, winter);
+    if (vein) for (let n = 0; n < 7; n++) { const a = 2 + ((h(300 + n) * 11) | 0), b = 2 + ((h(310 + n) * 10) | 0); p('#5a2a1c', a, b + 1, 3, 2); p(n % 2 ? '#c4643a' : '#a34a2c', a, b, 3, 1); p('#f0b48a', a, b); }
+  }
+  /** Su: kıyıya uzaklığa göre kum, köpük, sığ ve derin tonlar. */
+  water(x, y, p, h, winter) {
+    const w = this.world, land = [];
+    for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const u = x + a, v = y + b; if (u >= 0 && v >= 0 && u < N && v < N && w.terrain[v * N + u] !== WATER) land.push([a, b]); }
+    for (let b = 0; b < 16; b += 2) for (let a = 0; a < 16; a += 2) {
+      let d = 3; const cx = (a + 1) / 16, cy = (b + 1) / 16;
+      for (const [u, v] of land) d = Math.min(d, Math.hypot(Math.max(u - cx, 0, cx - u - 1), Math.max(v - cy, 0, cy - v - 1)));
+      const r = hash(x * 8 + a / 2, y * 8 + b / 2, 21); d += (r - 0.5) * (d < 0.4 ? 0.12 : 0.34);
+      p(d < 0.17 ? (winter ? '#e5edf1' : r > 0.8 ? '#e8d6a6' : '#d8c391') : d < 0.27 ? (winter ? '#b9cdd6' : '#b8a26c') : winter && d < 0.62 ? (r > 0.3 ? '#cfe4ec' : '#a9cbd8') : d < 0.36 ? '#a9d8d6' : d < 0.72 ? '#59a5ae' : d < 1.3 ? '#448f9f' : d < 2.2 ? '#357b91' : '#2b6981', a, b, 2, 2);
+    }
+    for (let n = 0; n < 2; n++) if (h(n) > 0.5 && land.length < 12) p('#5fa9b4', (h(n + 3) * 10) | 0, (h(n + 6) * 14) | 0, 4, 1);
+    if (!winter && !w.open[y * N + x] && land.length && h(70) > 0.86) { const a = 4 + ((h(71) * 5) | 0), b = 5 + ((h(72) * 5) | 0); p('#2f6b4a', a, b + 1, 5, 2); p('#5a9a55', a, b, 4, 2); p('#86c06a', a, b, 2, 1); if (h(73) > 0.5) { p('#f2a0bf', a + 2, b - 1, 2, 2); p('#fff', a + 2, b - 1); } }
+  }
+  /** Yamaç: güneye bakan yüzü kaya, yanları gölgeli, arkası çimenli. Yükseklik komşu karelerden hesaplanır. */
+  cliff(x, y, p, rot, winter) {
+    const w = this.world, up = [], low = [];
+    for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const u = x + a, v = y + b; if (u < 0 || v < 0 || u >= N || v >= N) continue; const q = w.hill[v * N + u]; if (q === 1) up.push([a, b]); else if (!q) low.push([a, b]); }
+    const near = (list, cx, cy) => { let d = 9, at = [0, 0]; for (const [u, v] of list) { const dx = cx < u ? u - cx : cx > u + 1 ? u + 1 - cx : 0, dy = cy < v ? v - cy : cy > v + 1 ? v + 1 - cy : 0, k = Math.hypot(dx, dy); if (k < d) { d = k; at = [dx, dy]; } } return [d, at]; };
+    const face = rot ? ['#2a1b30', '#36253d', '#432f4a', '#503a58'] : ['#4c4033', '#655641', '#7f6e53', '#9c8a68'], rim = rot ? '#6b4a74' : winter ? '#ffffff' : '#d3d093', grass = this.look.grass;
+    for (let b = 0; b < 16; b += 2) for (let a = 0; a < 16; a += 2) {
+      const cx = (a + 1) / 16, cy = (b + 1) / 16, [du, [ux, uy]] = near(up, cx, cy), [dl] = near(low, cx, cy), r = hash(x * 8 + a / 2, y * 8 + b / 2, 171), h = dl / (du + dl || 1) + (r - 0.5) * 0.12;
+      const south = -uy / (du || 1), side = ux / (du || 1); // köye bakan yüz ve ışık yönü
+      if (h > 0.86) p(south > -0.3 ? rim : rot ? '#3a2a42' : grass[4], a, b, 2, 2);
+      else if (south > 0.25 || Math.abs(side) > 0.75) {
+        if (h < 0.14) { p(rot ? '#241629' : winter ? '#aebdc4' : '#5a5a3c', a, b, 2, 2); continue; }
+        const crack = hash(Math.floor((x * 16 + a) / 5), Math.floor((y * 16 + b) / 9), 172), tone = Math.max(0, Math.min(3, Math.floor(h * 3 - 0.35 + (side > 0.5 ? 1 : side < -0.5 ? -0.6 : 0.2) + (crack - 0.5) * 1.6)));
+        p(face[tone], a, b, 2, 2); if (winter && r > 0.82) p('#eef4f6', a, b, 2, 1); else if (!rot && r > 0.95) p('#7f9a50', a, b, 2, 1);
+      } else p(rot ? '#00000040' : h > 0.5 ? '#ffffff1c' : '#00000020', a, b, 2, 2);
+    }
+  }
+  /** Rampa: tepeye çıkan basamaklı toprak yol. */
+  ramp(x, y, p, h, rot) {
+    const w = this.world, is = (a, b) => w.hill[(y + b) * N + x + a] === 1, down = is(0, -1) || is(0, 1);
+    p(rot ? '#3b2a42' : '#a08a5e', 0, 0, 16, 16); for (let n = 0; n < 14; n++) p(rot ? '#46334e' : n % 2 ? '#b39c6c' : '#8d784f', (h(180 + n) * 14) | 0, (h(200 + n) * 15) | 0, 2, 1);
+    for (let k = 1; k < 16; k += 5) { if (down) { p(rot ? '#251a2b' : '#6d5a3a', 0, k + 1, 16, 1); p(rot ? '#5a4262' : '#d0ba88', 0, k, 16, 1); } else { p(rot ? '#251a2b' : '#6d5a3a', k + 1, 0, 1, 16); p(rot ? '#5a4262' : '#d0ba88', k, 0, 1, 16); } }
+  }
+  /** Sazlık: ıslak zemin üstünde uzun saplar. */
+  reeds(p, h, winter) {
+    p(winter ? '#a9c0c855' : '#3f6b5a55', 0, 0, 16, 16);
+    for (let n = 0; n < 8; n++) { const a = 1 + ((h(220 + n) * 14) | 0), b = 6 + ((h(230 + n) * 8) | 0), t = 5 + ((h(240 + n) * 4) | 0), c = winter ? '#b59f68' : n % 2 ? '#8fa552' : '#6f8a42'; p(c, a, b - t + 2, 1, t); p('#00000030', a + 1, b, 1, 2); if (n % 3 === 0) { p('#6b4426', a, b - t, 1, 3); p('#9a6a3c', a, b - t, 1, 1); } }
+  }
+  /** Keşfedilmemiş yerlerin üstündeki yumuşak kenarlı sis. */
+  drawFog() {
+    const w = this.world, g = this.g; if (!w.fogLeft) return;
+    const c = (this.fogCanvas ??= document.createElement('canvas'));
+    if (this.fogKey !== w.fogLeft || this.fogOf !== w) {
+      this.fogKey = w.fogLeft; this.fogOf = w; const K = N + 2, near = (v) => Math.min(N - 1, Math.max(0, v - 1));
+      if (this.fogImg?.width !== K || this.fogFor !== w) { // bulut deseni bir kez kurulur, sonra yalnız açılan yer silinir
+      this.fogFor = w; this.fogSeed = 0; c.width = c.height = K; const img = (this.fogImg = new ImageData(K, K)), cloud = makeNoise(() => hash(w.seed, (this.fogSeed = (this.fogSeed ?? 0) + 1) % 997, 190), 5); // bulut kümeleri resme işlenir
+      for (let y = 0; y < N + 2; y++) for (let x = 0; x < N + 2; x++) { const u = Math.min(N - 1, Math.max(0, x - 1)), v = Math.min(N - 1, Math.max(0, y - 1)), t = cloud(u, v) * 34 - 8; img.data.set([66 + t, 77 + t, 84 + t, 0], (y * (N + 2) + x) * 4); }
+      }
+      const D = this.fogImg.data; for (let y = 0, q = 3; y < K; y++) { const row = near(y) * N; for (let x = 0; x < K; x++, q += 4) D[q] = w.fog[row + near(x)] ? 250 : 0; }
+      c.getContext('2d').putImageData(this.fogImg, 0, 0); touch(c);
+    }
+    const [x0, x1, y0, y1] = this.seen(), W = x1 - x0 + 1, H = y1 - y0 + 1; // yalnız görünen parça
+    g.imageSmoothingEnabled = true; g.drawImage(c, x0 + 1, y0 + 1, W, H, x0 * T, y0 * T, W * T, H * T); g.imageSmoothingEnabled = false;
+  }
+  /** Yer adları. */
+  labels(z) {
+    const w = this.world, g = this.g, size = (13 * this.dpr) / z, tint = { river: '#bfe6ee', ford: '#bfe6ee', lake: '#bfe6ee', forest: '#cfe6a8', hill: '#f0dcae' };
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = `600 ${size}px "Segoe UI", system-ui, sans-serif`;
+    for (const q of [...w.places, ...w.sights, ...w.lodes.filter((l) => l.left > 0)]) {
+      const x = q.x + (q.w ?? 1) / 2, y = q.y + (q.w ? -0.9 : 0.5), i = Math.min(N - 1, q.y) * N + Math.min(N - 1, q.x); if (w.fog[i]) continue;
+      g.lineWidth = size * 0.3; g.strokeStyle = '#17130fd0'; g.strokeText(q.name, x * T, y * T); g.fillStyle = tint[q.kind] ?? '#ffe2a0'; g.fillText(q.name, x * T, y * T);
+    }
+  }
+  /** Sığ geçit: açık renk su ve basılacak taşlar. */
+  shallow(p, h, winter) {
+    p('#8fc4c077', 0, 0, 16, 16); p('#d8c39155', 2, 2, 12, 12);
+    for (let n = 0; n < 5; n++) { const a = 1 + ((h(200 + n) * 11) | 0), b = 1 + ((h(210 + n) * 11) | 0); p('#1d3c4666', a, b + 3, 5, 1); p('#7d786f', a, b, 4, 3); p(winter ? '#eef4f6' : '#b9b4a6', a, b, 4, 1); }
+  }
+  /** Akan su: nehrin yönünde kayan ince çizgiler. */
+  current(x, y, i, time) {
+    const g = this.g, w = this.world, p = w.river.path, k = w.stream[i] - 1, a = p[Math.max(0, k - 1)], b = p[Math.min(p.length - 1, k + 2)], dx = (b % N) - (a % N), dy = ((b / N) | 0) - ((a / N) | 0), L = Math.hypot(dx, dy) || 1;
+    for (let n = 0; n < 2; n++) {
+      const r = hash(x, y, 41 + n), q = (time * (0.35 + 0.35 * w.flow) + r) % 1, m = (q - 0.5) * 16, o = (hash(x, y, 51 + n) - 0.5) * 11;
+      g.globalAlpha = 0.5 * Math.sin(q * Math.PI); const X = x * T + 8 + (dx / L) * m - (dy / L) * o, Y = y * T + 8 + (dy / L) * m + (dx / L) * o;
+      if (Math.abs(dx) > Math.abs(dy)) g.fillRect(X - 2, Y, 5, 1); else g.fillRect(X, Y - 2, 1, 5);
+    }
+  }
+  /** Parke taşlı yol; komşusu olmayan kenarı otla biter. */
+  /** Patika: ortası çiğnenmiş toprak, komşu patika ve yola doğru uzanır, kenarları tırtıklı. */
+  trail(p, h, lv, m, winter) {
+    const half = lv > 1 ? 5 : 3, c = winter ? ['#a9b6bd', '#97a5ad'] : lv > 1 ? ['#a08a5e', '#8c774f'] : ['#93935f', '#868a56'];
+    for (let b = 0; b < 16; b += 2) for (let a = 0; a < 16; a += 2) {
+      const u = Math.abs(a - 7), v = Math.abs(b - 7), core = Math.hypot(u, v) < half, arm = (m & 1 && b < 8 && u < half) || (m & 4 && b >= 8 && u < half) || (m & 2 && a >= 8 && v < half) || (m & 8 && a < 8 && v < half);
+      if (!core && !arm) continue; const r = h(400 + b * 8 + a / 2), rim = arm ? Math.min(m & 5 ? u : 9, m & 10 ? v : 9) >= half - 2 : Math.hypot(u, v) >= half - 1.5;
+      if (r < (rim ? 0.45 : lv > 1 ? 0.04 : 0.22)) continue; p(c[r > 0.7 ? 1 : 0], a, b, 2, 2);
+    }
+    if (lv > 1 && h(470) > 0.5) { p('#cbbd9e', 4 + ((h(471) * 6) | 0), 5 + ((h(472) * 5) | 0), 2, 1); }
+  }
+  road(p, h, m, winter) {
+    const U = m & 1 ? 0 : 1, R = m & 2 ? 16 : 15, D = m & 4 ? 16 : 15, L = m & 8 ? 0 : 1;
+    p('#6d5d45', L, U, R - L, D - U);
+    for (let b = 0, r = 0; b < 16; b += 4, r++) for (let a = r % 2 ? -2 : 0, n = 0; a < 16; a += 5, n++) {
+      const A = Math.max(L, a), B = Math.max(U, b), W = Math.min(R, a + 4) - A, H = Math.min(D, b + 3) - B; if (W <= 0 || H <= 0) continue;
+      const q = h(100 + r * 5 + n), c = winter ? ['#c9d3d8', '#b3bfc6', '#dde5e9'] : ['#a3947a', '#8f8067', '#b5a68a'];
+      p(c[(q * 3) | 0], A, B, W, H); p(winter ? '#f4f8fa' : '#cbbd9e', A, B, Math.max(1, W - 2), 1);
+    }
+    for (const [a, b, no] of [[0, 0, !(m & 9)], [14, 0, !(m & 3)], [0, 14, !(m & 12)], [14, 14, !(m & 6)]]) if (no) p(this.look.grass[2], a, b, 2, 2);
+  }
+  /** Kayalık: komşu kayalarla birleşir, güneyinde dik bir yüz görünür. */
+  rock(x, y, p, h, k, rot, winter) {
+    const m = (k >> 13) & 15, up = m & 1, rt = m & 2, dn = m & 4, lf = m & 8;
+    const L = lf ? 0 : 1 + ((h(71) * 2) | 0), R = rt ? 16 : 14 + ((h(72) * 2) | 0), U = up ? 0 : 1 + ((h(73) * 3) | 0), W = R - L, F = dn ? 16 : 7; // F: yüzün başladığı satır
+    if (!dn) p('#0004', L, 14, W + 1, 2);
+    // Üst yüzey: birbirine geçmiş iri taşlar. Dünya konumundan hesaplandığı için kareler arasında ek yeri yok.
+    const tones = rot ? ['#3d2f45', '#44354c', '#4b3b53'] : ['#8d8981', '#949088', '#9b978f'], hi = rot ? '#5d4a66' : winter ? '#dfe7ea' : '#aca79d', lo = rot ? '#33243b' : '#837e76', gap = rot ? '#291c30' : '#767169';
+    const ox = x * T, oy = y * T, cell = 9;
+    for (let b = U; b < F; b++) for (let a = L; a < R; a++) {
+      const X = ox + a, Y = oy + b, cx = Math.floor(X / cell), cy = Math.floor(Y / cell); let d1 = 99, d2 = 99, sx = 0, sy = 0, id = 0;
+      for (let v = cy - 1; v <= cy + 1; v++) for (let u = cx - 1; u <= cx + 1; u++) { const qx = (u + 0.15 + hash(u, v, 151) * 0.7) * cell, qy = (v + 0.15 + hash(u, v, 152) * 0.7) * cell, d = Math.hypot(X - qx, (Y - qy) * 1.25); if (d < d1) { d2 = d1; d1 = d; sx = qx; sy = qy; id = hash(u, v, 153); } else if (d < d2) d2 = d; }
+      const l = (X - sx) * 0.6 + (Y - sy);
+      p(d2 - d1 < 1 ? gap : l < -2.6 ? hi : l > 2.8 ? lo : tones[(id * 3) | 0], a, b);
+    }
+    if (!dn) {
+      for (let a = L; a < R;) { const n = Math.min(R - a, 2 + ((h(100 + a) * 3) | 0)), c = (rot ? ['#36203c', '#422a48', '#2c1832'] : ['#6d675e', '#7a746a', '#5f5a52'])[(h(120 + a) * 3) | 0]; p(c, a, F, n, 7); p(rot ? '#5a3f62' : '#8d877c', a, F, 1, 5); p(rot ? '#1d0f22' : '#4a453e', a + n - 1, F + 1, 1, 6); a += n; }
+      p(hi, L, F - 1, W, 1); p(gap, L, 13, W, 1); if (!rot) p('#8d877c', L + 1 + ((h(74) * 8) | 0), 13, 3, 2); if (!rot) p('#b3ada0', L + 1 + ((h(74) * 8) | 0), 13, 2, 1);
+    }
+    if (!up) { p(hi, L + 1, U, W - 2, 1); }
+    if (!lf) p(hi, L, U + 1, 1, F - U - 1); if (!rt) p(lo, R - 1, U + 1, 1, F - U);
+    if (winter && !rot) { if (!up) { p('#f4f8fa', L, U, W, 3); p('#cfdce2', L + 1, U + 3, W - 2, 1); } for (let n = 0; n < 4; n++) p('#eef4f6', L + ((h(90 + n) * (W - 5)) | 0), U + 2 + ((h(94 + n) * Math.max(1, F - U - 4)) | 0), 5, 2); }
+    else if (!rot && h(96) > 0.55) { const a = L + ((h(97) * (W - 5)) | 0); p('#5d8240', a, U + 1, 4, 2); p('#86a854', a, U + 1, 3, 1); }
+    if (h(98) > 0.9) { p('#e2c05a', L + 5, U + 3); p('#fff0b8', L + 8, U + 5); }
+    const G = rot ? '#2c1733' : this.look.grass[2];
+    if (!lf && !up) p(G, L, U, 2, 2); if (!rt && !up) p(G, R - 2, U, 2, 2);
+  }
+  /** Görünen kare aralığı. */
+  seen(pad = 1) {
+    const vw = innerWidth / this.px / 2 + pad, vh = innerHeight / this.px / 2 + pad;
+    return [Math.max(0, Math.floor(this.cam.x - vw)), Math.min(N - 1, Math.ceil(this.cam.x + vw)), Math.max(0, Math.floor(this.cam.y - vh)), Math.min(N - 1, Math.ceil(this.cam.y + vh))];
+  }
+  /** Binaların yere düşen gölgesi; gün boyunca soldan sağa döner. */
+  shadows() {
+    const g = this.g, w = this.world, a = 0.26 * (1 - this.night);
+    if (a < 0.02) return;
+    const q = Math.min(1, w.clock / TIME.day), k = -0.45 + q * 1.2, len = 0.2 + 0.14 * Math.abs(q - 0.5) * 2;
+    const [x0, x1, y0, y1] = this.seen(4);
+    g.globalAlpha = a;
+    for (const b of [...w.buildings.filter((o) => o.built && !SOLID.has(o.type)), ...w.ruins]) if (b.x <= x1 && b.y <= y1 && b.x + b.w >= x0 && b.y + b.h >= y0) {
+      const s = shadowOf(b.type, b.lv), h = s.height; g.save(); g.transform(1, 0, -k, -len, b.x * T + k * h, (b.y + b.h) * T - 2 + h * len); g.drawImage(s, 0, 0); g.restore();
+    }
+    g.globalAlpha = 1;
+  }
+  /** Bacalardan yükselen duman, ateşten saçılan kıvılcım. */
+  smoke(time) {
+    if (this.calm) return;
+    const g = this.g, w = this.world, cold = w.season.id === 'winter' || w.phase !== 'day';
+    for (const b of w.buildings) if (b.built && SMOKE[b.type] && (b.type !== 'house' || cold) && (b.type !== 'engine' || b.hot === w.day) && (b.type !== 'boiler' || b.load > 0)) {
+      const [ox, oy, a] = SMOKE[b.type], X = b.x * T + ox, Y = (b.y + b.h) * T - sprite(b.type, { lv: b.lv }).height + oy;
+      for (let i = 0; i < 6; i++) { const t = (time * 0.22 + i / 6 + hash(b.id, 5)) % 1, s = 2 + t * 5; g.globalAlpha = a * (1 - t) * Math.min(1, t * 8); g.fillStyle = i % 2 ? '#d8d4cc' : '#b9b4aa'; g.fillRect(X - s / 2 + t * 9 + Math.sin(time + i * 2 + b.id) * t * 3, Y - t * 24 - s / 2, s, s); }
+    }
+    const c = w.center;
+    if (c) for (let i = 0; i < 9; i++) { const t = (time * (0.35 + hash(i, 3) * 0.3) + hash(i, 4)) % 1; g.globalAlpha = 1 - t; g.fillStyle = i % 2 ? '#ffd873' : '#ff9a3c'; g.fillRect(c.x * T + 24 + (hash(i, 5) - 0.5) * 16 + Math.sin(time * 2 + i) * 4 * t, c.y * T + 24 - t * 34, 1.3, 1.3); }
+    g.globalAlpha = 1;
+  }
+  /** Bulut gölgeleri, kelebekler, kuşlar; gece ateş böcekleri. */
+  life(time) {
+    if (this.calm) return;
+    const g = this.g, id = this.world.season.id, day = 1 - this.night, warm = id === 'spring' || id === 'summer', S = N * T, m = (v, n) => ((v % n) + n) % n;
+    if (day > 0.1) {
+      g.imageSmoothingEnabled = true; const s = glowSprite('#0c1424');
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const W = 190 + hash(i, j, 61) * 150, X = m(hash(i, 62) * S + time * 6 + (hash(j, i, 63) - 0.5) * 190, S + 500) - 250, Y = hash(i, 64) * S + (hash(j, i, 65) - 0.5) * 100; g.globalAlpha = 0.2 * day; g.drawImage(s, X - W / 2, Y - W * 0.3, W, W * 0.6); }
+      g.imageSmoothingEnabled = false; g.globalAlpha = 1;
+      const f = m(time, 46); // arada bir geçen kuş sürüsü
+      if (f < 24) for (let i = 0; i < 6; i++) { const n = Math.floor(time / 46), X = -60 + f * 50 - Math.abs(i - 2) * 9, Y = (0.2 + hash(n, 66) * 0.6) * S + i * 8 + f * 5, u = Math.sin(time * 9 + i) > 0 ? -1.5 : 1; g.fillStyle = '#0003'; g.fillRect(X - 2, Y + 40, 5, 1); g.fillStyle = '#f4f1e8'; g.fillRect(X - 3, Y + u, 3, 1); g.fillRect(X + 1, Y + u, 3, 1); g.fillStyle = '#5a5650'; g.fillRect(X - 1, Y, 3, 1.5); }
+    }
+    if (!warm) return;
+    for (let i = 0; i < 26; i++) {
+      const X = hash(i, 71) * S + Math.sin(time * 0.35 + i) * 34, Y = hash(i, 72) * S + Math.cos(time * 0.5 + i * 2) * 22;
+      if (day > 0.5) { g.fillStyle = ['#fff3c9', '#f7b84a', '#9fc8f0', '#f2a0bf'][i % 4]; const u = Math.sin(time * 14 + i) > 0; g.fillRect(X - (u ? 2 : 1), Y - 1, u ? 2 : 1, 2); g.fillRect(X + 1, Y - 1, u ? 2 : 1, 2); g.fillStyle = '#3a2f28'; g.fillRect(X, Y - 1, 1, 3); }
+    }
+  }
+  fireflies(time) {
+    const id = this.world.season.id;
+    if (this.calm || this.night < 0.3 || (id !== 'spring' && id !== 'summer')) return;
+    const g = this.g, [x0, x1, y0, y1] = this.seen(), s = glowSprite('#c8f06a'), W = (x1 - x0) * T, H = (y1 - y0) * T;
+    for (let i = 0; i < 34; i++) { const a = Math.sin(time * 1.6 + i * 2.4); if (a < 0) continue; const u = 64 * T * hash(i, 73), v = 64 * T * hash(i, 74), X = x0 * T + ((u + Math.sin(time * 0.6 + i) * 12 - x0 * T) % W + W) % W, Y = y0 * T + ((v + Math.cos(time * 0.8 + i) * 9 - y0 * T) % H + H) % H; g.globalAlpha = a * this.night; g.drawImage(s, X - 5, Y - 5, 10, 10); g.fillStyle = '#f4ffc0'; g.fillRect(X - 0.5, Y - 0.5, 1.2, 1.2); }
+    g.globalAlpha = 1;
+  }
+  /** Günün rengi: sabah altın, akşam kızıl, kışın soğuk. */
+  mood(ox, oy, z) {
+    const g = this.g, w = this.world, wash = (c, a) => { if (a < 0.01) return; g.globalAlpha = a; g.fillStyle = c; g.fillRect(0, 0, this.canvas.width, this.canvas.height); };
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'soft-light';
+    if (w.phase === 'day') { wash('#ffb04a', 0.5 * Math.max(0, 1 - w.clock / 16)); wash('#ff9a4a', 0.35 * Math.max(0, 1 - w.phaseLeft / 14)); if (w.season.id === 'winter') wash('#7fb0ff', 0.2); }
+    else if (w.phase === 'dusk') wash('#ff6a3a', 0.35 + 0.35 * Math.sin((1 - w.phaseLeft / TIME.dusk) * Math.PI));
+    g.globalCompositeOperation = 'multiply'; wash(w.isGreat() ? '#c4848c' : '#8f8cc4', 0.6 * this.night); // aydınlık yerde de gece olduğu anlaşılsın
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.setTransform(z, 0, 0, z, ox, oy);
+  }
+  /** Karanlığın üstüne eklenen renkli ışık: ateş, pencere, çekirdek ve düşman gözleri. */
+  glows(time) {
+    const g = this.g, w = this.world, n = this.night, flick = this.calm ? 1 : 1 + Math.sin(time * 7) * 0.04 + Math.sin(time * 13) * 0.03;
+    const put = (c, x, y, r, a) => { g.globalAlpha = a; const R = r * T; g.drawImage(glowSprite(c), x - R, y - R, R * 2, R * 2); };
+    g.globalCompositeOperation = 'screen'; g.imageSmoothingEnabled = true;
+    for (const b of w.buildings) if (b.built && LAMPS[b.type] && !b.dim && (b.type !== 'floodlight' || b.shine)) { const [c, r, up] = LAMPS[b.type], a = b.type === 'center' ? 0.12 + 0.2 * n : (b.type === 'light' ? 0.13 : 0.2) * n; if (a > 0.02) put(c, (b.x + b.w / 2) * T, (b.y + b.h) * T - 8 - up, r * flick, a); }
+    for (const c of w.cores) if (c.hp > 0) put('#c8408c', c.x * T + 8, c.y * T, 3.4, (0.22 + 0.25 * n) * (0.8 + 0.2 * Math.sin(time * 2.2 + c.id)));
+    if (n > 0.1) for (const e of w.enemies) if (e.hp > 0 && w.visible(e)) put(EYES[e.type] ?? '#ff5a80', e.x * T, e.y * T - (e.type === 'warden' ? 24 : 5), e.type === 'warden' ? 3 : 0.7, 0.3 * n);
+    const [x0, x1, y0, y1] = this.seen();
+    if (!this.calm) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (w.corrupt[y * N + x] && hash(x, y, 82) < 0.05) { const t = time * 0.3 + hash(x, y, 83) * 6; put('#8a3a94', x * T + 8 + Math.sin(t) * 10, y * T + 6 + Math.cos(t * 0.8) * 6, 1.6, 0.16 + 0.1 * Math.sin(t * 2)); } // sis
+    g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.globalAlpha = 1;
+  }
+
+  // ---------- kare ----------
+  frame(dt, time, view) {
+    const w = this.world, g = this.g, z = this.px * this.dpr / T;
+    this.updateLand();
+    this.prepare();
+    for (const e of w.fx.splice(0)) {
+      this.onFx?.(e);
+      if (e.x === undefined) continue; // yalnızca ses
+      this.fx.push({ ...e, age: 0, life: LIFE[e.type] ?? 0.5 });
+      if (!this.calm && ['coredeath', 'collapse', 'slam', 'warden'].includes(e.type)) this.shake = { coredeath: 5, warden: 5, slam: 2.5, collapse: 2 }[e.type];
+    }
+    this.shake = Math.max(0, this.shake - dt * 8);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = '#120e0b'; g.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    const ox = Math.round(this.canvas.width / 2 - this.cam.x * T * z + Math.sin(time * 60) * this.shake * z);
+    const oy = Math.round(this.canvas.height / 2 - this.cam.y * T * z + Math.cos(time * 53) * this.shake * z);
+    g.setTransform(z, 0, 0, z, ox, oy);
+    g.imageSmoothingEnabled = false;
+    this.drawLand(ox, oy, z);
+
+    this.waves(time);
+    this.shadows();
+    if (view.layer) this.drawLayer(view.layer, time);
+    this.drawGraves(view.selected?.grave, time);
+    this.drawPlans(view.selected?.plan);
+
+    // Karanlığın nabzı
+    const [px0, px1, py0, py1] = this.seen();
+    for (let y = py0; y <= py1; y++) for (let x = px0; x <= px1; x++) if (w.corrupt[y * N + x]) {
+      const h = hash(x, y, 80);
+      if (h > 0.07) continue;
+      const a = 0.5 + 0.5 * Math.sin(time * 1.7 + h * 90);
+      g.globalAlpha = a * 0.45; g.fillStyle = '#b06a98';
+      g.fillRect(x * T + 4 + h * 40, y * T + 5 + h * 20, 2, 2);
+    }
+    g.globalAlpha = 1;
+
+    const list = [];
+    const [vx0, vx1, vy0, vy1] = this.seen(2), far = this.cam.zoom < 1.75;
+    for (let y = vy0; y <= Math.min(N - 1, vy1 + 1); y++) for (let x = vx0; x <= vx1; x++) if (w.terrain[y * N + x] === FOREST) for (const q of this.treesAt(x, y, y * N + x)) list.push([q.y, () => {
+      const s = q.s; if (far) { g.drawImage(s, q.x - s.width / 2, q.y - s.height + 1); return; } // uzaktan sallanma görünmez, tek parça çizilir
+      const H = s.height, cut = q.big ? 24 : 17, sway = this.calm || q.kind === 'rot' ? 0 : Math.sin(time * 1.1 + q.x * 0.05 + q.y * 0.03) * 0.8, X = q.x - s.width / 2, Y = q.y - H + 1; // gövde sabit, tepe rüzgârda sallanır
+      g.drawImage(s, 0, cut, s.width, H - cut, X, Y + cut, s.width, H - cut); g.drawImage(s, 0, 0, s.width, cut, X + sway, Y, s.width, cut);
+    }]);
+    const near = (o, pad) => o.x >= vx0 - pad && o.x <= vx1 + pad && o.y >= vy0 - pad && o.y <= vy1 + pad; // ekran dışındaki çizilmez
+    for (const b of w.buildings) if (near(b, 7)) list.push([b.type === 'farm' || b.type === 'garden' || b.type === 'pen' || b.type === 'trap' || b.type === 'moat' || w.isSpan(b.type) ? b.y * T : (b.y + b.h) * T, () => this.building(b, time)]);
+    for (const b of w.buildings) if (b.type === 'passage' && b.built) list.push([b.y * T - 1, () => this.g.drawImage(sprite('passfloor'), b.x * T, b.y * T)]);
+    for (const b of w.buildings) if (b.post) list.push([b.post.y * T + 4, () => { const s = sprite('flag'); this.g.drawImage(s, b.post.x * T - 4, b.post.y * T + 5 - s.height); }]);
+    for (const q of w.lodes) if (q.left > 0 && !w.fog[q.y * N + q.x] && !w.bmap[q.y * N + q.x]) list.push([q.y * T + 6, () => this.g.drawImage(sprite(`lode_${q.type}`), q.x * T, q.y * T + 1)]);
+    for (const q of w.sights) if (q.type === 'elder' || q.type === 'spring') list.push([(q.y + q.h) * T, () => {
+      const s = sprite(q.type, { season: w.season.id, snow: w.season.id === 'winter' }), X = (q.x + q.w / 2) * T, Y = (q.y + q.h) * T; g.drawImage(s, X - s.width / 2, Y - s.height + 1);
+      if (q.type === 'spring') { g.fillStyle = '#f2fbfb'; for (let n = 0; n < 5; n++) { const t = this.calm ? n / 5 : (time * 0.22 + n / 5) % 1; g.globalAlpha = 0.32 * Math.sin(t * Math.PI); g.beginPath(); g.ellipse(X - 8 + n * 4 + Math.sin(time * 0.8 + n) * 3, Y - 16 - t * 22, 4 + t * 4, 3 + t * 2, 0, 0, 7); g.fill(); } g.globalAlpha = 1; }
+    }]);
+    this.tribes(list, time);
+    for (const r of w.ruins) list.push([(r.y + r.h) * T, () => {
+      const s = sprite(r.type); g.drawImage(s, r.x * T, (r.y + r.h) * T - s.height);
+      if (r.search > 0) this.bar(r.x * T + 16, r.y * T - 8, 24, r.search / SCOUT.search);
+    }]);
+    this.shipIn = Math.max(0, Math.min(1, (this.shipIn ?? 0) + (w.ship ? dt : -dt) / 5)); // yanaşma ve ayrılma
+    const berth = this.shipIn > 0 && w.shipSpot;
+    if (berth) list.push([(berth.y + 1) * T, () => { const s = sprite('ship'); g.globalAlpha = this.shipIn; g.drawImage(s, berth.x * T - 24, (berth.y + 1) * T - s.height + Math.round(Math.sin(time * 1.6)) + (1 - this.shipIn) * 26); g.globalAlpha = 1; }]);
+    for (const c of w.cores) if (c.hp > 0) list.push([(c.y + 1) * T, () => this.core(c, time)]);
+    for (const v of w.villagers) if (!v.inside && near(v, 2)) list.push([v.y * T, () => {
+      const step = v.path?.length && !v.working ? Math.floor(time * 9 + v.id) % 4 : 0;
+      const look = lookOf(v);
+      const X = v.x * T + ((v.id * 7) % 5) - 2, Y = v.y * T;
+      if (shows(v, 'glow')) { g.globalAlpha = 0.28 + 0.1 * Math.sin(time * 3 + v.id); g.fillStyle = '#ffe9a3'; g.beginPath(); g.ellipse(X, Y, 10, 9, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+      const s = w.isChild(v) ? childSprite(look, step) : this.person(v, step, time);
+      const horse = v.mount && w.horses.find((h) => h.id === v.mount), on = horse && (!v.working || w.onDuty(v)), lift = on ? 9 : 0;
+      if (horse) { const hs = beastSprite(`horse${horse.coat}e`, on && v.path?.length ? Math.floor(time * 10 + v.id) % 2 : 0), HX = X - (on ? 0 : 14); g.fillStyle = '#0004'; g.fillRect(HX - 10, Y + 5, 20, 2); this.flip(hs, HX, Y + 6, on ? v.face : 1); }
+      if (on) this.rider(s, X, Y + 6 - (v.path?.length && !this.calm ? Math.floor(time * 10 + v.id) % 2 : 0), v.face);
+      else this.flip(s, X, v.y * T + 6, v.face);
+      if ((w.bestSkill(v)?.rank ?? 0) >= 3) { g.fillStyle = '#f7cf62'; g.fillRect(v.x * T + ((v.id * 7) % 5) - 3, v.y * T - 18, 2, 2); } // usta işareti
+      if (shows(v, 'gloom')) { g.fillStyle = '#c9528f'; g.fillRect(X + (v.face === -1 ? -4 : 2), Y - 9, 2, 1); }
+      if (v.sick) { g.fillStyle = '#9ccf60'; g.fillRect(X + 5, Y - 15 + Math.sin(time * 4 + v.id), 2, 2); g.fillRect(X + 7, Y - 18 + Math.sin(time * 4 + v.id + 1), 1.5, 1.5); }
+      if (v.scare > w.now) { g.fillStyle = '#ffe08a'; g.fillRect(X - 1, Y - 24, 2, 4); g.fillRect(X - 1, Y - 19, 2, 1.5); }
+      const k = v.hp / w.maxHp(v);
+      if (k < 0.97) this.bar(v.x * T, v.y * T - 17 - lift, 9, k);
+    }]);
+    for (const b of w.buildings) if (b.type === 'stable' && b.built) w.horsesOf(b).filter((h) => h.in).forEach((h, i) => list.push([(b.y + b.h) * T + 1 - (i >> 2) * 0.5, () => this.horse(h, b.x * T + 11 + (i % 4) * 9 + (i >> 2) * 3, (b.y + b.h) * T - 3 - (i >> 2) * 6, 0, (h.id + i) % 3 ? 1 : -1)]));
+    for (const h of w.horses) if (!h.up && !h.in) list.push([h.y * T, () => this.horse(h, h.x * T, h.y * T + 6, h.moving ? Math.floor(time * 9 + h.id) % 2 : 0, h.face)]);
+    for (const a of w.wild) list.push([a.y * T, () => {
+      const s = beastSprite(a.type === 'dog' ? a.breed : a.type === 'horse' ? `horse${a.coat ?? a.id % 4}` : a.type, a.moving ? Math.floor(time * 6 + a.id) % 2 : 0), X = a.x * T, Y = a.y * T + 5;
+      g.fillStyle = '#0004'; g.fillRect(X - s.width / 2 + 2, Y - 1, s.width - 4, 2);
+      if (a.dead) { g.save(); g.translate(X, Y); g.scale(1, -1); g.drawImage(s, -s.width / 2, 0); g.restore(); return; }
+      this.flip(s, X, Y, a.face);
+      if (a.mark || a.calm > 0) {
+        const y = Y - s.height - 5 + Math.sin(time * 3 + a.id), hunt = a.mark === 'hunt';
+        g.fillStyle = hunt ? '#e2604f' : '#f08aa0';
+        if (hunt) { g.fillRect(X - 0.5, y - 3, 1, 6); g.fillRect(X - 3, y - 0.5, 6, 1); } else { g.fillRect(X - 2.5, y - 2, 2, 2); g.fillRect(X + 0.5, y - 2, 2, 2); g.fillRect(X - 2.5, y - 1, 5, 1.5); g.fillRect(X - 1.5, y + 0.5, 3, 1); g.fillRect(X - 0.5, y + 1.5, 1, 1); }
+        if (a.calm > 0 && !a.tame) this.bar(X, y + 4, 10, a.calm / WILD[a.type].calm);
+      }
+    }]);
+    for (const o of w.dogs) list.push([o.y * T, () => {
+      const s = beastSprite(o.breed, o.moving || o.biting ? Math.floor(time * (o.biting ? 12 : 9) + o.id) % 2 : 0), X = o.x * T, Y = o.y * T + 5;
+      g.fillStyle = '#0004'; g.fillRect(X - s.width / 2 + 2, Y - 1, s.width - 4, 2);
+      this.flip(s, X + (o.biting ? Math.sin(time * 14) * 1.5 : 0), Y, o.face);
+      if (o.hp < o.maxHp * 0.97) this.bar(X, Y - s.height - 3, 10, o.hp / o.maxHp);
+    }]);
+    this.saga(list, time);
+    for (const e of w.enemies) list.push([e.y * T + (e.home ? 24 : 0), () => {
+      const big = e.type === 'warden', s = sprite(e.type, { step: Math.floor(time * (big ? 3 : e.attacking ? 9 : 6) + e.id) % 2 }), o = big ? 0 : ((e.id * 7) % 7) - 3, hop = e.type === 'shade' ? 2 + Math.sin(time * 3 + e.id) * 2 : e.attacking && !big ? Math.abs(Math.sin(time * 14 + e.id)) * 2 : 0;
+      if (!w.visible(e)) g.globalAlpha = 0.3;
+      else if (e.type === 'burrower' && ['wall', 'rampart', 'gate'].includes(w.buildingAt(Math.floor(e.x), Math.floor(e.y))?.type)) g.globalAlpha = 0.4;
+      g.fillStyle = '#0005'; g.beginPath(); g.ellipse(e.x * T + o, e.y * T + 5, s.width / 2 - 1, big ? 5 : 2.5, 0, 0, 7); g.fill();
+      this.flip(s, e.x * T + o, e.y * T + 6 - hop, e.face);
+      g.globalAlpha = 1;
+      if (e.burn > 0) for (let q = 0; q < 4; q++) { const k = (time * 2.4 + q * 0.27 + e.id * 0.13) % 1; g.globalAlpha = 1 - k; g.fillStyle = k < 0.4 ? '#ffe08a' : '#f0702a'; g.fillRect(e.x * T + o - 4 + q * 2.6, e.y * T - 1 - k * 11, 2, 3); g.globalAlpha = 1; } // yanıyor
+      if (e.slow > 0) { g.fillStyle = '#bfe6f5'; for (const q of [-4, 0, 3]) g.fillRect(e.x * T + o + q, e.y * T + 4 + (q & 1), 2, 2); } // yavaşlamış
+      if (e.hp < e.maxHp || big) this.bar(e.x * T + o, e.y * T - s.height + 3, big ? 34 : 10, e.hp / e.maxHp);
+    }]);
+    list.sort((a, b) => a[0] - b[0]);
+    for (const [, draw] of list) draw();
+
+    this.machines(time);
+    this.effects(dt, false);
+    this.smoke(time);
+    this.life(time);
+    this.drawFog();
+    this.weather(time);
+    this.mood(ox, oy, z);
+    this.darkness(dt, time, z, ox, oy);
+    this.glows(time);
+    this.fireflies(time);
+    this.effects(0, true);
+    this.overlay(view, time);
+    if (view.layer === 'names') this.labels(z);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.end?.();
+  }
+  /** Açık suda kayan ışıltılar; yalnızca görünen kareler. */
+  waves(time) {
+    const g = this.g, w = this.world, [x0, x1, y0, y1] = this.seen(), dry = (x, y) => x >= 0 && y >= 0 && x < N && y < N && w.terrain[y * N + x] !== WATER;
+    g.fillStyle = '#d6f0f0';
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (w.terrain[y * N + x] === WATER) {
+      for (const s of w.surges) { const q = s.k - w.stream[y * N + x] + 1; if (w.stream[y * N + x] && q > -1.5 && q < 7) { g.globalAlpha = q < 1 ? 0.78 : 0.6 * (1 - q / 7); g.fillStyle = q < 1 ? '#f4fbfb' : '#9fd9de'; g.fillRect(x * T, y * T, T, T); if (q < 3 && !this.calm) { g.fillStyle = '#ffffff'; for (let n = 0; n < 5; n++) g.fillRect(x * T + hash(x, y, 60 + n) * 14, y * T + hash(y, x, 70 + n) * 14 - Math.abs(Math.sin(time * 14 + n)) * 5, 3, 2); } g.fillStyle = '#d6f0f0'; } }
+      if (w.stream[y * N + x]) { if (!this.calm) this.current(x, y, y * N + x, time); continue; }
+      const h = hash(x, y, 31), f = 0.5 + 0.5 * Math.sin(time * 1.3 + (x + y) * 0.7); // kıyıya vuran köpük
+      g.globalAlpha = 0.55 * f;
+      if (dry(x, y - 1)) g.fillRect(x * T + 2 + h * 5, y * T + 6 - f * 2, 8, 1);
+      if (dry(x, y + 1)) g.fillRect(x * T + 2 + h * 5, y * T + 9 + f * 2, 8, 1);
+      if (dry(x - 1, y)) g.fillRect(x * T + 6 - f * 2, y * T + 2 + h * 5, 1, 8);
+      if (dry(x + 1, y)) g.fillRect(x * T + 9 + f * 2, y * T + 2 + h * 5, 1, 8);
+      if (h > 0.4) continue;
+      const a = Math.sin(time * 0.9 + h * 60);
+      if (a > 0.2) { g.globalAlpha = (a - 0.2) * 0.45; g.fillRect(x * T + 2 + a * 4, y * T + 4 + h * 24, 6, 1); }
+    }
+    g.globalAlpha = 1;
+  }
+  /** Kışın kar, sonbaharda yaprak. */
+  weather(time) {
+    const id = this.world.season.id;
+    if (this.calm || id === 'summer') return;
+    const g = this.g, vw = innerWidth / this.px * T, vh = innerHeight / this.px * T, X = this.cam.x * T - vw / 2, Y = this.cam.y * T - vh / 2, snow = id === 'winter';
+    for (let i = 0; i < (snow ? 170 : id === 'autumn' ? 30 : 16); i++) {
+      const s = snow ? 14 + hash(i, 3) * 16 : 9 + hash(i, 3) * 8, m = (v, n) => ((v % n) + n) % n;
+      const px = m(hash(i, 1) * vw + Math.sin(time * 0.8 + i) * 9 + time * 5 - X, vw), py = m(hash(i, 2) * vh + time * s - Y, vh);
+      g.fillStyle = snow ? '#f3f8fa' : id === 'spring' ? (i % 2 ? '#f7c4d6' : '#ffe6ee') : i % 2 ? '#c8652b' : '#d9a441'; g.globalAlpha = 0.75;
+      g.fillRect(X + px, Y + py, snow ? 1.2 : 2, snow ? 1.2 : 1.4);
+    }
+    g.globalAlpha = 1;
+  }
+  drawLayer(id, time) {
+    if (this.layerId !== id || Math.abs(time - this.layerT) > 0.5) { // yarım saniyede bir hesapla
+      this.layerId = id; this.layerT = time;
+      const c = (this.layerCanvas ??= Object.assign(document.createElement('canvas'), { width: N, height: N })), img = new ImageData(N, N), v = this.world.layer(id), L = LAYERS[id];
+      for (let i = 0; i < N * N; i++) { const k = v[i] < 0 ? L.bad : L.good; img.data.set([...k, v[i] && 45 + Math.abs(v[i]) * 120], i * 4); }
+      c.getContext('2d').putImageData(img, 0, 0); touch(c);
+    }
+    this.g.drawImage(this.layerCanvas, 0, 0, N * T, N * T);
+  }
+  /** Mezarlık yokken ölenler oldukları yere gömülür. */
+  drawGraves(selected) {
+    const { g, world: w } = this, yard = w.buildings.some((b) => b.type === 'graveyard' && b.built);
+    const stone = (x, y) => { const X = Math.round(x * T), Y = Math.round(y * T) + 5, p = (c, a, b, m, n) => { g.fillStyle = c; g.fillRect(X + a, Y + b, m, n); }; p('#0004', -5, -1, 11, 2); p('#4a4640', -4, -9, 8, 9); p('#4a4640', -3, -10, 6, 1); p('#a39d91', -3, -8, 6, 7); p('#c9c4b6', -3, -9, 6, 1); p('#6f6b64', -1, -7, 2, 5); p('#6f6b64', -2, -6, 4, 1); };
+    if (!yard) for (const q of w.graves) if (q.x !== undefined && !w.bmap[Math.floor(q.y) * N + Math.floor(q.x)]) stone(q.x, q.y);
+    const q = selected && w.graveOf(selected);
+    if (!q || q.x === undefined) return;
+    if (!yard) stone(q.x, q.y);
+    g.strokeStyle = '#ffe2a8'; g.lineWidth = 1; g.beginPath(); g.ellipse(q.x * T, q.y * T + (yard ? 0 : 3), yard ? 20 : 9, yard ? 16 : 6, 0, 0, 7); g.stroke();
+  }
+  drawPlans(selected) {
+    const g = this.g, w = this.world;
+    for (const p of w.plans) {
+      const s = sprite(p.type, { mat: p.mat }), X = p.x * T, Y = p.y * T, W = p.w * T, H = p.h * T, c = w.canPlace(p.type, p.x, p.y, p.mat), wait = !c.ok && !c.poor;
+      g.globalAlpha = 0.45; g.drawImage(s, X, Y + H - s.height);
+      g.globalAlpha = 0.25; g.fillStyle = wait ? '#e8a03f' : '#6fb7e8'; g.fillRect(X, Y, W, H);
+      g.globalAlpha = 1; g.strokeStyle = p === selected ? '#ffe2a8' : wait ? '#e8a03f' : '#8fcaf0'; g.lineWidth = 1; g.setLineDash([3, 2]); g.strokeRect(X + 0.5, Y + 0.5, W - 1, H - 1); g.setLineDash([]);
+    }
+  }
+  person(v, step, time) {
+    const w = this.world, pose = v.working ? (Math.floor(time * 4 + v.id) % 2 ? 'a' : 'b') : step;
+    return villagerSprite(lookOf(v), { trade: w.tradeLook(v), pose, carry: v.carry?.res, old: w.isElder(v), cold: w.season.id === 'winter' });
+  }
+  horse(h, x, y, step, face) {
+    const g = this.g, s = beastSprite(`horse${h.coat}${h.rider ? 'e' : ''}`, step), k = this.world.isFoal(h) ? 0.65 : 1;
+    g.fillStyle = '#0004'; g.fillRect(x - 10 * k, y - 1, 20 * k, 2);
+    g.save(); g.translate(x, y); g.scale(face === -1 ? -k : k, k); g.drawImage(s, -s.width / 2, -s.height); g.restore();
+  }
+  /** Binicinin üst gövdesi eyerde, bacağı atın yanında. */
+  rider(s, x, y, face) {
+    const g = this.g;
+    g.save(); g.translate(Math.round(x), y); if (face === -1) g.scale(-1, 1);
+    g.drawImage(s, 0, 0, s.width, 17, -s.width / 2 - 1, -29, s.width, 17);
+    g.fillStyle = '#5a4632'; g.fillRect(-2, -13, 3, 6); g.fillStyle = '#2e2118'; g.fillRect(-2, -8, 5, 2);
+    g.restore();
+  }
+  flip(s, x, y, face) {
+    const g = this.g;
+    if (face === -1) { g.save(); g.translate(x, 0); g.scale(-1, 1); g.drawImage(s, -s.width / 2, y - s.height); g.restore(); }
+    else g.drawImage(s, x - s.width / 2, y - s.height);
+  }
+  bar(x, y, w, k) {
+    const g = this.g;
+    g.fillStyle = '#0009'; g.fillRect(x - w / 2 - 0.5, y - 0.5, w + 1, 2.5);
+    g.fillStyle = k > 0.5 ? '#a7c765' : k > 0.25 ? '#e8a03f' : '#e2604f'; g.fillRect(x - w / 2, y, w * Math.max(0, k), 1.5);
+  }
+  spanArt(type, x, y) { return type === 'deck' ? type : this.world.runsDown(x, y) ? type : `${type}V`; }
+  /** Su çarkı: nehre bakan yanda, akışa göre döner. */
+  wheel(b, time) {
+    const g = this.g, w = this.world, near = (x, y) => w.streamAt(x, y) >= 0, X = b.x * T, Y = b.y * T;
+    const right = near(b.x + 2, b.y) || near(b.x + 2, b.y + 1), left = near(b.x - 1, b.y) || near(b.x - 1, b.y + 1), up = near(b.x, b.y - 1) || near(b.x + 1, b.y - 1);
+    const cx = right ? X + 35 : left ? X - 3 : X + 16, cy = right || left ? Y + 20 : up ? Y - 2 : Y + 34, turn = (this.spin = (this.spin ?? 0)) + (this.calm ? 0 : time * (0.4 + 1.6 * w.millPower(b)));
+    g.save(); g.translate(cx, cy); g.fillStyle = '#0b1f2a55'; g.fillRect(-9, 8, 18, 3); g.rotate(turn);
+    g.strokeStyle = '#4a3421'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 8.5, 0, 7); g.stroke(); g.strokeStyle = '#a97b47'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, 8.5, 0, 7); g.stroke();
+    for (let k = 0; k < 8; k++) { g.rotate(Math.PI / 4); g.fillStyle = '#7a5632'; g.fillRect(0, -0.7, 9, 1.4); g.fillStyle = '#c09a62'; g.fillRect(8, -2.5, 3, 5); }
+    g.fillStyle = '#e2c05a'; g.fillRect(-1.5, -1.5, 3, 3); g.restore();
+  }
+  /** Barajın kapağı açıkken aşağı dökülen köpük ve doluluk çubuğu. */
+  sluice(b, time) {
+    const g = this.g, w = this.world, X = b.x * T, Y = b.y * T, p = w.river.path, k = w.damRow(b), n = p[Math.min(p.length - 1, k + 2)], dx = (n % N) - b.x, dy = ((n / N) | 0) - b.y, down = Math.abs(dy) >= Math.abs(dx), s = Math.sign(down ? dy : dx) || 1;
+    if (b.open && b.level > 5) for (let i = 0; i < 9; i++) { const q = this.calm ? i / 9 : (time * 1.6 + i / 9) % 1, o = 13 + ((i * 5) % 7), m = (s > 0 ? 30 : 2) + s * q * 16; g.globalAlpha = 0.85 * (1 - q); g.fillStyle = i % 3 ? '#e6f6f7' : '#9fd4da'; if (down) g.fillRect(X + o, Y + m, 2, 3); else g.fillRect(X + m, Y + o, 3, 2); }
+    g.globalAlpha = 1; g.fillStyle = '#17130f'; g.fillRect(X + 26, Y + 7, 4, 14); g.fillStyle = '#5fc3d8'; const h = Math.round((12 * (b.level ?? 0)) / 100); g.fillRect(X + 27, Y + 20 - h, 2, h);
+  }
+  /** Komşu yurtların kulübeleri, ocakları ve halkı. */
+  /** Kervanlar, göçebeler, taş bekçiler, ışınlanma taşları, izler ve kalkanlar. */
+  saga(list, time) {
+    const g = this.g, w = this.world, [x0, x1, y0, y1] = this.seen(5), seen = (o) => o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1, cold = w.season.id === 'winter', shade = (x, y, r) => { g.fillStyle = '#0004'; g.beginPath(); g.ellipse(x, y, r, r / 3, 0, 0, 7); g.fill(); };
+    for (const c of w.pol?.caravans ?? []) if (seen(c)) list.push([c.y * T, () => { const s = sprite('cart', { step: c.path?.length ? Math.floor(time * 6 + c.id) % 2 : 0 }), X = c.x * T, Y = c.y * T + 6; shade(X, Y, 15); this.flip(s, X, Y, c.face); g.fillStyle = TRIBES[c.ally]?.color ?? '#e2c05a'; g.fillRect(X - 3, Y - s.height - 4, 6, 4); }]);
+    for (const o of w.golems ?? []) if (seen(o)) list.push([o.y * T, () => {
+      const X = o.x * T, Y = o.y * T + 6, step = o.path?.length ? Math.floor(time * 6 + o.id) % 2 : 0; shade(X, Y, o.ally ? 5 : 9); const s = o.ally ? villagerSprite(lookOf({ ...o, folk: o.ally, genes: o.genes }), { trade: 'guard', pose: step, cold }) : sprite('golem', { step }); this.flip(s, X, Y, o.face); if (o.hp < o.maxHp) this.bar(X, Y - s.height - 4, 14, o.hp / o.maxHp); }]);
+    const q = w.nomads; if (q && seen(q)) { list.push([q.y * T, () => { const s = sprite('wagon'), X = q.x * T + 14, Y = q.y * T + 8; shade(X, Y, 17); g.drawImage(s, X - s.width / 2, Y - s.height); if (this.night > 0.12) this.flame(q.x * T - 6, Y + 2, 5, time); }]); for (let i = 0; i < q.n; i++) list.push([q.y * T + 9 + (i % 2) * 4, () => this.flip(villagerSprite(lookOf({ id: q.look + i * 37, name: 'g' + i, born: 0 }), { trade: null, pose: 0, cold }), q.x * T - 18 + i * 8, q.y * T + 14 + (i % 2) * 4, i % 2 ? 1 : -1)]); }
+    for (const p of w.portals ?? []) if (seen(p)) list.push([(p.y + 1) * T, () => { const s = sprite('portal'), X = p.x * T + 8, Y = (p.y + 1) * T; shade(X, Y, 8); g.drawImage(s, X - s.width / 2, Y - s.height); if (w.portals.length > 1) { g.globalAlpha = this.calm ? 0.6 : 0.45 + Math.sin(time * 3) * 0.2; g.fillStyle = '#c9b3ff'; g.fillRect(X - 3, Y - 17, 6, 12); g.globalAlpha = 1; } }]);
+    const t = w.lord?.trace; if (t && seen(t)) list.push([t.y * T, () => { g.fillStyle = '#2a1026'; for (const [a, b] of [[0, 2], [5, 6], [1, 11], [9, 1], [11, 9], [15, 4], [-5, 7]]) { g.fillRect(t.x * T + a, t.y * T + b, 3, 2); g.fillRect(t.x * T + a, t.y * T + b - 2, 1, 1); g.fillRect(t.x * T + a + 2, t.y * T + b - 2, 1, 1); } const s = (this.darkIcon ??= symbol('dark')), bob = this.calm ? 0 : Math.sin(time * 3) * 2; g.drawImage(s, t.x * T + 1, t.y * T - 16 + bob, 14, 14); }]);
+    for (const o of w.wards ?? []) list.push([1e9, () => { g.strokeStyle = '#a9f0ea'; g.fillStyle = '#a9f0ea18'; g.lineWidth = 1.5; g.globalAlpha = 0.8; g.beginPath(); g.ellipse(o.x * T, o.y * T, o.r * T, o.r * T * 0.85, 0, 0, 7); g.fill(); g.stroke(); g.globalAlpha = 1; }]);
+  }
+  tribes(list, time) {
+    const g = this.g, w = this.world, [x0, x1, y0, y1] = this.seen(4), seen = (o) => o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1, winter = w.season.id === 'winter';
+    for (const q of w.camps ?? []) if (q.x > x0 - 8 && q.x < x1 + 8 && q.y > y0 - 8 && q.y < y1 + 8) {
+      for (const h of q.huts) list.push([(h.y + 2) * T, () => { const s = sprite(`camp_${q.id}`, { snow: winter, lit: this.night > 0.12 && !q.lost }); if (q.lost) g.globalAlpha = 0.55; g.drawImage(s, h.x * T + 16 - s.width / 2, (h.y + 2) * T - s.height); g.globalAlpha = 1; }]);
+      list.push([q.y * T + 8, () => {
+        const X = q.x * T + 8, Y = q.y * T + 8, c = TRIBES[q.id].color; g.fillStyle = '#5b4a33'; g.fillRect(X - 8, Y - 3, 16, 8); g.fillStyle = '#8f8a80'; for (let a = 0; a < 8; a++) g.fillRect(X - 2 + Math.round(Math.cos(a * 0.785) * 8), Y + Math.round(Math.sin(a * 0.785) * 4), 4, 3);
+        if (!q.lost) this.flame(X, Y + 2, 5, time);
+        g.fillStyle = '#6a4a2c'; g.fillRect(X + 13, Y - 26, 2, 30); g.fillStyle = q.lost ? '#4a3a50' : c; const f = this.calm ? 0 : Math.sin(time * 3 + q.x) > 0 ? 1 : 0; g.fillRect(X + 15, Y - 26, 11, 7); g.fillRect(X + 26, Y - 25 + f, 3, 5); g.fillStyle = '#fff5'; g.fillRect(X + 15, Y - 26, 11, 1); g.fillStyle = '#e2c05a'; g.fillRect(X + 13, Y - 28, 2, 2);
+      }]);
+    }
+    for (const p of w.kinfolk ?? []) if (!p.hide && seen(p)) list.push([p.y * T, () => {
+      const step = p.path?.length ? Math.floor(time * 9 + p.id) % 4 : 0, look = lookOf(p), way = p.way === 'join' || p.way === 'visit';
+      this.flip(p.kid ? childSprite(look, step) : villagerSprite(look, { pose: step, carry: way ? 'pack' : null, trade: !way && p.busy ? TRIBES[p.camp].skill === 'gardener' ? 'gardener' : TRIBES[p.camp].skill : null, cold: winter }), p.x * T, p.y * T + 6, p.face);
+      if (p.way) { g.fillStyle = TRIBES[p.camp].color; g.fillRect(p.x * T - 2, p.y * T - 24, 4, 4); g.fillStyle = '#fff'; g.fillRect(p.x * T - 1, p.y * T - 23, 1, 1); }
+    }]);
+  }
+  building(b, time) {
+    const g = this.g, X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T, season = this.world.season.id, s = sprite(b.type === 'passage' ? (this.world.passRuns(b.x, b.y) ? 'passage' : 'passageV') : this.world.isSpan(b.type) ? this.spanArt(b.type, b.x, b.y) : b.type === 'trap' && b.built && b.hp < b.maxHp * TRAP.wear * 0.99 ? 'sprung' : b.type, { mat: b.mat, snow: season === 'winter', lit: this.night > 0.12, season, tone: b.id % 4, age: this.world.age, lv: b.lv, crop: b.grain, mask: b.type === 'deck' ? this.world.deckMask(b.x, b.y) : undefined });
+    if (!b.built) {
+      const st = this.world.stageOf(b), mask = b.type === 'deck' && this.world.deckMask(b.x, b.y), along = mask ? (mask & 5) && !(mask & 10) : b.type === 'dock' ? false : this.world.isSpan(b.type) && !this.world.runsDown(b.x, b.y);
+      drawSite(g, b, st, s, costOf(b.type, b.mat), along);
+      this.bar(X + W / 2, Y + H + 4, W - 4, b.progress);
+      g.fillStyle = '#17130f'; for (const c of st.cuts) g.fillRect(X + 2 + (W - 4) * c, Y + H + 4, 0.5, 1.5); // adım sınırları
+      return;
+    }
+    const jolt = b.hit > 0 && !this.calm ? Math.sin(time * 70) * 0.8 : 0;
+    const w3 = WONDERS[b.type] && (b.stage ?? 0) < 3; // eser alttan yukarı yükselir
+    if (w3) { const k = 0.2 + 0.8 * ((b.stage ?? 0) + this.world.wonderShare(b)) / 3, h = Math.round(s.height * k); g.drawImage(s, 0, s.height - h, s.width, h, X + jolt, Y + H - h, s.width, h); scaffold(g, X, Y, W, H, h); this.bar(X + W / 2, Y + H + 3, W - 6, this.world.wonderShare(b)); } else g.drawImage(s, X + jolt, Y + H - s.height);
+    if (b.type === 'mill') this.wheel(b, time);
+    if (b.type === 'dam') this.sluice(b, time);
+    if (b.type === 'center') this.flame(X + 24, Y + 28, 9 + b.lv, time);
+    if (b.type === 'well' && !this.calm) { g.fillStyle = '#e6fbff'; const t = (time * 2 + b.id) % 1; g.fillRect(X + 7, Y + H - 19 + t * 7, 2, 2); g.fillRect(X + 3 + t * 8, Y + H - 12, 2, 1); }
+    if (b.type === 'pen') this.herd(b, time);
+    if (b.type === 'light' && b.dim) { g.fillStyle = '#2b2622c0'; g.fillRect(X + 5, Y + H - s.height + 3, 6, 8); }
+    if (b.up !== undefined) { // iskele
+      scaffold(g, X, Y, W, H, s.height * (0.4 + 0.55 * b.up));
+      this.bar(X + W / 2, Y + H + 1, W - 4, b.up);
+    }
+    if (b.fire > 0) { this.flame(X + W * 0.35, Y + H - s.height * 0.62, 4, time + b.id); this.flame(X + W * 0.7, Y + H - s.height * 0.45, 3, time * 1.2 + b.id); g.fillStyle = '#3b3631'; for (let i = 0; i < 4 && !this.calm; i++) { const t = (time * 0.5 + i / 4) % 1; g.globalAlpha = 0.4 * (1 - t); g.fillRect(X + W / 2 + Math.sin(i * 3 + time) * 4, Y + H - s.height * 0.7 - t * 20, 4 + t * 4, 4 + t * 4); } g.globalAlpha = 1; }
+    if (b.type === 'moat') { // yalnız dış kenarlara toprak yığını; bitişik hendekler birleşir
+      const joined = (x, y) => { const o = this.world.buildingAt(x, y); return o?.type === 'moat' && o.built; };
+      g.fillStyle = '#8a7250'; if (!joined(b.x, b.y - 1)) g.fillRect(X, Y, 16, 3); if (!joined(b.x, b.y + 1)) g.fillRect(X, Y + 14, 16, 2); if (!joined(b.x - 1, b.y)) g.fillRect(X, Y, 2, 16); if (!joined(b.x + 1, b.y)) g.fillRect(X + 14, Y, 2, 16);
+      return;
+    }
+    if (b.type === 'spark' && b.dim) { g.fillStyle = '#23202ec0'; g.fillRect(X + 10, Y + H - s.height + 6, 12, 12); }
+    if (b.type === 'trap') return;
+    if (b.hp < b.maxHp * 0.98) this.bar(X + W / 2, Y + H - s.height - 3, Math.max(12, W - 6), b.hp / b.maxHp);
+  }
+  /** Ağıldaki hayvanlar: birkaç saniyede bir yer değiştirir, arada durup otlar. Geceleri ahırın önünde toplanır. */
+  herd(b, time) {
+    if (!b.herd) return;
+    const s = sprite(b.animal), n = Math.min(b.herd, 14), night = this.world.phase === 'night', out = [];
+    const spot = (i, k) => (night ? [4 + s.width / 2 + hash(i, b.id, 5) * (40 - s.width), 22 + s.height / 2 + hash(i, b.id, 6) * 8] : [3 + s.width / 2 + ((i * 0.618 + 0.35 * hash(i, b.id, k)) % 1) * (42 - s.width), 17 + s.height / 2 + ((i * 0.38 + 0.4 * hash(i, k, b.id)) % 1) * (28 - s.height)]);
+    for (let i = 0; i < n; i++) {
+      const t = (this.calm ? 0 : time) / 5 + hash(i, b.id, 9) * 7, k = Math.floor(t), f = night || this.calm ? 1 : Math.min(1, (t - k) * 2.5), [ax, ay] = spot(i, k), [bx, by] = spot(i, k + 1);
+      out.push([ax + (bx - ax) * f, ay + (by - ay) * f + (f < 1 ? Math.abs(Math.sin(time * 9 + i)) * -1 : 0), bx < ax ? -1 : 1]);
+    }
+    for (const [x, y, face] of out.sort((p, q) => p[1] - q[1])) this.flip(s, b.x * T + x, b.y * T + y + s.height / 2, face);
+  }
+  /** Enerjisi eksik makinenin üstünde şimşek: kırmızı durdu, turuncu yavaşladı. */
+  boltOver(b, time) {
+    const g = this.g, X = (b.x + b.w / 2) * T, Y = (b.y + b.h) * T - sprite(b.type, { lv: b.lv }).height - 8 + (this.calm ? 0 : Math.sin(time * 4) * 1.5), off = !(b.pw > 0);
+    g.fillStyle = '#17130fd8'; g.beginPath(); g.arc(X, Y, 7.5, 0, 7); g.fill(); g.fillStyle = off ? '#ff5b45' : '#ffb347'; for (const [x, y, w, h] of [[0, -5, 3, 3], [-2, -2, 4, 2], [-3, 0, 6, 1], [-1, 1, 3, 2], [-2, 3, 2, 2]]) g.fillRect(X + x, Y + y, w, h);
+  }
+  /** Teller, dönen parçalar ve araç eldeyken kurulacak bağlantılar. */
+  machines(time) {
+    const g = this.g, w = this.world, t = this.calm ? 0 : time, top = (b) => [(b.x + b.w / 2) * T, (b.y + b.h) * T - ({ pole: 31, windmill: 24, floodlight: 24, coil: 34 }[b.type] ?? 18)];
+    for (const q of w.grids) for (const [a, b] of q.wires) {
+      const [x, y] = top(a), [X, Y] = top(b), at = (k) => [x + (X - x) * k, y + (Y - y) * k + Math.sin(k * Math.PI) * 6];
+      g.strokeStyle = '#241c18d0'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); for (let i = 1; i <= 6; i++) g.lineTo(...at(i / 6)); g.stroke();
+      if (q.got > 0) { const [px, py] = at((t * 0.7 + a.id * 0.37) % 1); g.fillStyle = q.got < q.need * 0.95 ? '#ff8a5c' : '#ffe08a'; g.fillRect(px - 1, py - 1, 2, 2); }
+    }
+    const spin = (x, y, r, n, a, c, wide) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; for (let i = 0; i < n; i++) { g.rotate((Math.PI * 2) / n); g.fillRect(1, -wide / 2, r, wide); } g.fillStyle = '#3b3631'; g.fillRect(-1.5, -1.5, 3, 3); g.restore(); };
+    for (const b of w.buildings) if (b.built) {
+      const X = b.x * T, Y = (b.y + b.h) * T; if (b.ask > 0 && !b.off && !(b.pw >= 0.99)) this.boltOver(b, time);
+      if (b.type === 'windmill') spin(X + 16, Y - 36, 17, 4, t * (b.off ? 0 : w.wind * 1.6) + b.id, '#efe6cf', 4);
+      if (b.type === 'flywheel') spin(X + 8, Y - 15, 5, 3, (t * 9 * (b.charge ?? 0)) / 900, '#9da2aa', 1.4);
+      if (b.type === 'autosaw') spin(X + 20, Y - 20, 6, 8, b.pw > 0 ? t * 14 : 0, '#d5d9df', 2);
+      if (b.type === 'drill') { g.fillStyle = '#d5d9df'; g.fillRect(X + 15, Y - 34 + (b.pw > 0 ? Math.abs(Math.sin(t * 7)) * 8 : 0), 3, 22); }
+    }
+  }
+  flame(x, y, r, time) {
+    const g = this.g;
+    [['#a8321a', 1.1], ['#e2571f', 0.9], ['#f79a35', 0.64], ['#ffd873', 0.4], ['#fff6cf', 0.18]].forEach(([c, k], n) => {
+      g.fillStyle = c;
+      for (let a = -r * k; a < r * k; a += 2) {
+        const h = (r * k - Math.abs(a)) * (1.7 + 0.5 * Math.sin(time * 9 + a * 1.3 + n * 2));
+        g.fillRect(Math.round(x + a), Math.round(y + 4 - h), 2, Math.round(h + 3));
+      }
+    });
+  }
+  core(c, time) {
+    const g = this.g, s = sprite('core'), X = c.x * T + 8, Y = c.y * T + 18, a = 0.5 + 0.5 * Math.sin(time * 2.2 + c.id);
+    g.drawImage(s, X - 16, Y - 40);
+    g.globalAlpha = a * 0.7; g.fillStyle = '#ff9cca'; g.fillRect(X - 1, Y - 27, 3, 9); g.globalAlpha = 1;
+    if (c.hp < c.maxHp) this.bar(X, Y - 45, 26, c.hp / c.maxHp);
+  }
+
+  darkness(dt, time, z, ox, oy) {
+    const w = this.world, want = w.phase === 'night' ? 1 : w.phase === 'dusk' ? 0.15 + 0.6 * (1 - w.phaseLeft / TIME.dusk) : 0;
+    this.night += (want - this.night) * Math.min(1, dt * 1.5);
+    if (this.night < 0.02) return;
+    const q = 6, W = Math.ceil(this.canvas.width / q), H = Math.ceil(this.canvas.height / q), d = this.dg;
+    if (this.dark.width !== W || this.dark.height !== H) { this.dark.width = W; this.dark.height = H; }
+    d.setTransform(1, 0, 0, 1, 0, 0);
+    d.globalCompositeOperation = 'source-over';
+    d.clearRect(0, 0, W, H);
+    const red = w.isGreat(); // büyük gecede kızıl ay
+    d.fillStyle = `rgba(${red ? '58,12,34' : '14,20,58'},${(w.happening('darkmoon') ? 0.84 : 0.7) * this.night * this.gloom})`; d.fillRect(0, 0, W, H);
+    d.globalCompositeOperation = 'destination-out';
+    const glow = (x, y, r, a) => {
+      const X = (x * T * z + ox) / q, Y = (y * T * z + oy) / q, R = r * T * z / q;
+      if (X < -R || Y < -R || X > W + R || Y > H + R) return;
+      const gr = d.createRadialGradient(X, Y, 0, X, Y, R);
+      gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(0.5, `rgba(0,0,0,${a * 0.55})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      d.fillStyle = gr; d.fillRect(X - R, Y - R, 2 * R, 2 * R);
+    };
+    const flick = this.calm ? 0 : Math.sin(time * 7) * 0.12;
+    for (const b of w.buildings) if (b.built) {
+      const x = b.x + b.w / 2, y = b.y + b.h / 2;
+      if (b.type === 'center') glow(x, y, 8 + flick, 1);
+      else if (b.type === 'light') glow(x, y, b.dim ? 3 : w.rangeOf('light', b.lv) + 1.5, b.dim ? 0.5 : 0.95);
+      else if (b.type === 'house' || b.type === 'library' || b.type === 'infirmary' || b.type === 'kitchen' || b.type === 'market' || b.type === 'dock') glow(x, y, 3.2 + flick, 0.75);
+      else if (BUILDINGS[b.type].damage) glow(x, y, 3, 0.6);
+      else if (b.type === 'shrine') glow(x, y, 3, 0.6);
+    }
+    for (const c of w.cores) if (c.hp > 0) glow(c.x + 0.5, c.y, 3.5, 0.5);
+    for (const v of w.villagers) if (v.guard && !v.inside) glow(v.x, v.y, 2.6 + flick, 0.6);
+    for (const e of w.enemies) if (w.visible(e)) glow(e.x, e.y, e.type === 'warden' ? 3.5 : 1.1, e.type === 'warden' ? 0.7 : 0.45);
+    for (const e of this.fx) if (e.type === 'lightning') glow(e.x, e.y, 6, 1 - e.age / e.life);
+    const g = this.g;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.imageSmoothingEnabled = true;
+    touch(this.dark); g.drawImage(this.dark, 0, 0, W * q, H * q);
+    g.imageSmoothingEnabled = false;
+    g.setTransform(z, 0, 0, z, ox, oy);
+  }
+
+  effects(dt, bright) {
+    const g = this.g;
+    if (dt) { for (const e of this.fx) e.age += dt; this.fx = this.fx.filter((e) => e.age < e.life); }
+    for (const e of this.fx) {
+      const k = e.age / e.life, X = e.x * T, Y = e.y * T, glow = ['gust', 'spellcast', 'divine', 'blink', 'blast', 'lightning', 'mend', 'purify', 'cleanse', 'spit', 'coredeath', 'mana', 'rank', 'treasure', 'age'].includes(e.type);
+      if (glow !== bright) continue;
+      const burst = (n, r, c, size = 2, rise = 0) => {
+        g.fillStyle = c; g.globalAlpha = 1 - k;
+        for (let i = 0; i < n; i++) { const a = hash(i, n, 5) * 6.283, d = r * k * (0.4 + hash(i, n, 6)); g.fillRect(X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.7 - rise * k, size, size); }
+      };
+      if (e.type === 'arrow' || e.type === 'bolt' || e.type === 'spit') {
+        const TX = e.tx * T, TY = e.ty * T, x = X + (TX - X) * k, y = Y + (TY - Y) * k - Math.sin(k * Math.PI) * 6, a = Math.atan2(TY - Y, TX - X);
+        if (e.type === 'spit') { g.fillStyle = '#b9e05a'; g.fillRect(x - 2, y - 2, 4, 4); } else {
+          g.strokeStyle = e.type === 'bolt' ? '#efe6cf' : '#dccca6'; g.lineWidth = e.type === 'bolt' ? 2 : 1;
+          const L = e.type === 'bolt' ? 11 : 7;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x - Math.cos(a) * L, y - Math.sin(a) * L); g.stroke();
+        }
+      } else if (e.type === 'gizmo') { // icadın attığı taş: rengi gücünden gelir
+        const x = X + (e.tx * T - X) * k, y = Y + (e.ty * T - Y) * k - Math.sin(k * Math.PI) * 14; g.fillStyle = '#17130f'; g.fillRect(x - 3, y - 3, 6, 6); g.fillStyle = POWERS[e.power].color; g.fillRect(x - 2, y - 2, 4, 4);
+      } else if (e.type === 'gust' || e.type === 'spellcast' || e.type === 'divine' || e.type === 'blast') {
+        const c = e.type === 'gust' ? POWERS[e.power].color : e.type === 'divine' ? '#ffe9a3' : e.type === 'blast' ? '#ff9a3c' : '#a9f0ea', R = (e.radius ?? 2) * T; g.strokeStyle = c; g.lineWidth = 2; g.globalAlpha = (1 - k) * 0.8;
+        for (const q of [0, 0.25]) if (k > q) { g.beginPath(); g.ellipse(X, Y, R * (k - q), R * (k - q) * 0.75, 0, 0, 7); g.stroke(); } if (e.type === 'divine') { g.globalAlpha = (1 - k) * 0.35; g.fillStyle = c; g.fillRect(X - 8, Y - 160, 16, 160); } burst(e.type === 'blast' ? 26 : 12, R * 0.9, c, 2, 10);
+      } else if (e.type === 'blink') burst(14, 14, '#c9b3ff', 2, 12);
+      else if (e.type === 'rock') { // kaya kavis çizer, sonra toz kaldırır
+        const f = Math.min(1, k / 0.65), TX = e.tx * T, TY = e.ty * T;
+        if (f < 1) { g.fillStyle = '#8d8980'; g.fillRect(X + (TX - X) * f - 3, Y + (TY - Y) * f - Math.sin(f * Math.PI) * 34 - 3, 6, 6); g.fillStyle = '#c3beb2'; g.fillRect(X + (TX - X) * f - 2, Y + (TY - Y) * f - Math.sin(f * Math.PI) * 34 - 3, 3, 2); }
+        else { const q = (k - 0.65) / 0.35; g.globalAlpha = 1 - q; g.fillStyle = '#b3a88f'; for (let i = 0; i < 14; i++) { const a = hash(i, 14, 5) * 6.283, d = 26 * q * (0.5 + hash(i, 14, 6)); g.fillRect(TX + Math.cos(a) * d, TY + Math.sin(a) * d * 0.7, 3, 3); } }
+      } else if (e.type === 'zap') { // kuleden düşmana, düşmandan düşmana
+        const jag = (c, w, seed) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(X, Y); let px = X, py = Y; for (const [qx, qy] of e.pts) { const x = qx * T, y = qy * T - 5; for (let i = 1; i <= 4; i++) g.lineTo(px + ((x - px) * i) / 4 + (i < 4 ? (hash(i, seed, Math.floor(x)) - 0.5) * 9 : 0), py + ((y - py) * i) / 4 + (i < 4 ? (hash(i, seed + 3, Math.floor(y)) - 0.5) * 9 : 0)); px = x; py = y; } g.stroke(); };
+        const seed = this.calm ? 1 : Math.floor(e.age * 25); g.globalAlpha = (1 - k) * 0.5; jag('#6f97f0', 4, seed); g.globalAlpha = 1 - k; jag('#e6efff', 1.5, seed);
+      } else if (e.type === 'frost') {
+        const f = Math.min(1, k / 0.35), TX = e.tx * T, TY = e.ty * T;
+        if (f < 1) { g.fillStyle = '#c9eef8'; g.fillRect(X + (TX - X) * f - 2, Y - 18 + (TY - Y + 18) * f - 2, 4, 4); }
+        else { const q = (k - 0.35) / 0.65; g.globalAlpha = (1 - q) * 0.45; g.fillStyle = '#b4e4f2'; g.beginPath(); g.ellipse(TX, TY, 29 * Math.min(1, q * 3), 21 * Math.min(1, q * 3), 0, 0, 7); g.fill(); g.globalAlpha = 1 - q; g.fillStyle = '#f0fbff'; for (let i = 0; i < 12; i++) { const a = hash(i, 3, 5) * 6.283, d = 28 * hash(i, 3, 6); g.fillRect(TX + Math.cos(a) * d, TY + Math.sin(a) * d * 0.7 - q * 5, 2, 2); } }
+      } else if (e.type === 'oil') { burst(26, 38, '#e08a2c', 2.5, -4); burst(12, 30, '#ffd873', 1.5, -2);
+      } else if (e.type === 'lightning') {
+        g.globalAlpha = 1 - k; g.strokeStyle = '#eef4ff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X + 14, Y - 150);
+        for (let i = 1; i <= 7; i++) g.lineTo(X + (i === 7 ? 0 : (hash(i, Math.floor(e.age * 20), 1) - 0.5) * 30), Y - 150 + i * 21.4);
+        g.stroke(); burst(18, e.radius * T, '#cfe0ff');
+      } else if (e.type === 'mend' || e.type === 'purify') {
+        g.globalAlpha = (1 - k) * 0.9; g.strokeStyle = e.type === 'mend' ? '#b8dc78' : '#fff0b8'; g.lineWidth = 2;
+        g.beginPath(); g.arc(X, Y, e.radius * T * (0.3 + 0.7 * k), 0, 7); g.stroke(); burst(22, e.radius * T, g.strokeStyle, 2, 10);
+      } else if (e.type === 'cleanse') burst(6, 9, '#ffe9a3', 1.5, 9);
+      else if (e.type === 'rank') burst(8, 10, '#f7cf62', 2, 14);
+      else if (e.type === 'age') { burst(44, 120, '#ffe2a0', 2.5, 26); g.globalAlpha = (1 - k) * 0.7; g.strokeStyle = '#ffe2a0'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 150 * k, 0, 7); g.stroke(); }
+      else if (e.type === 'treasure') burst(26, 34, '#ffe08a', 2, 14);
+      else if (e.type === 'barter') { // satılan eşya alıcının üstünde yükselir
+        const icon = ((this.goods ??= {})[e.good] ??= symbol(e.good)), up = Y - 20 - 8 * Math.min(1, k * 2);
+        g.globalAlpha = Math.min(1, 3 - 3 * k); g.fillStyle = '#231a12cc'; g.fillRect(X - 7, up - 1, 14, 13); g.drawImage(icon, X - 6, up, 12, 12);
+        burst(5, 8, e.gift ? '#f08aa0' : '#f7cf62', 1.5, 10);
+      } else if (e.type === 'mana') burst(5, 6, '#8fe0da', 2, 12);
+      else if (e.type === 'kill') { burst(16, 17, '#6d2f70', 2.5, 6); burst(7, 9, '#d25a9c', 1.5, 10); }
+      else if (e.type === 'death') burst(9, 11, '#c4553f');
+      else if (e.type === 'surge') { burst(16, 26, '#d6f0f0', 2.5, 9); burst(10, 18, '#59a5ae', 3, 5); }
+      else if (e.type === 'flood') burst(26, 34, '#e6f6f7', 3, 14);
+      else if (e.type === 'charge') { burst(14, 18, '#d9c79a', 2.5, 5); burst(6, 10, '#fff0b8', 2, 8); }
+      else if (e.type === 'trap') burst(6, 9, '#dfe3e6', 1.5, 5);
+      else if (e.type === 'upgrade') burst(16, 24, '#f7cf62', 2, 10);
+      else if (e.type === 'slam' || e.type === 'warden') { const r = (e.radius ?? 5) * T; burst(16, r, '#a287a8', 3); g.globalAlpha = 1 - k; g.strokeStyle = '#d25a9c'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, Y + 4, r * k, r * k * 0.75, 0, 0, 7); g.stroke(); }
+      else if (e.type === 'chop') burst(4, 9, '#c79a5e', 1.5, 4);
+      else if (e.type === 'fish' || e.type === 'splash') burst(e.type === 'fish' ? 6 : 16, e.type === 'fish' ? 12 : 22, '#cfe9ee', 2, 7);
+      else if (e.type === 'craft') burst(4, 10, { sawmill: '#e0b983', mason: '#d5d9df', bakery: '#ffb35c', kitchen: '#d8d2c3', smokehouse: '#a9a59b' }[e.shop], 1.5, ['bakery', 'kitchen', 'smokehouse'].includes(e.shop) ? 14 : 3);
+      else if (e.type === 'birth') burst(14, 18, '#f4a3b4', 2, 12);
+      else if (e.type === 'calm') burst(4, 9, '#f08aa0', 2, 12);
+      else if (e.type === 'heal') burst(5, 12, '#9ccf60', 2, 10);
+      else if (e.type === 'pick') burst(4, 9, '#c9c4b8', 1.5, 4);
+      else if (e.type === 'hammer') burst(3, 7, '#d6c08c', 1.5, 3);
+      else if (e.type === 'clash') burst(4, 8, '#ffe9b0', 1.5);
+      else if (e.type === 'bash') burst(4, 10, e.stone ? '#a8a297' : '#a87e4c', 2);
+      else if (e.type === 'built') burst(12, 22, '#d6c08c');
+      else if (e.type === 'collapse') burst(22, 14 + e.size * 9, '#8c8377', 3);
+      else if (e.type === 'coredeath') { burst(60, 110, '#ffb3d6', 3); g.strokeStyle = '#fff0b8'; g.lineWidth = 3; g.beginPath(); g.arc(X, Y, 115 * k, 0, 7); g.stroke(); }
+      g.globalAlpha = 1;
+    }
+  }
+
+  /** Yerleştirme önizlemesi, seçim ve menzil halkaları. */
+  overlay({ tool, hover, selected, planning, ping: pg }, time) {
+    const g = this.g, w = this.world;
+    const ring = (x, y, r, c) => { g.strokeStyle = c; g.lineWidth = 1; g.setLineDash([4, 3]); g.lineDashOffset = -time * 6; g.beginPath(); g.arc(x * T, y * T, r * T, 0, 7); g.stroke(); g.setLineDash([]); };
+    const reach = (type, x, y, lv, mat) => { const d = BUILDINGS[type], r = w.rangeOf(type, lv, mat) + w.highGround(type, x, y); if (r) ring(x + d.w / 2, y + d.h / 2, r, d.light ? '#ffe9a3' : '#f0b25f'); };
+    for (const id of w.lifts) { const b = w.byId.get(id); if (b) this.chevron(b, '#f0b25f'); }
+    const tube = (a, b) => { g.lineCap = 'round'; for (const [c, k] of [['#17130fa0', 4], ['#ffe2a8', 2]]) { g.strokeStyle = c; g.lineWidth = k; g.setLineDash([4, 5]); g.lineDashOffset = this.calm ? 0 : -time * 8; g.beginPath(); g.moveTo((a.x + 0.5) * T, (a.y + 0.6) * T); g.lineTo((b.x + 0.5) * T, (b.y + 0.6) * T); g.stroke(); } g.setLineDash([]); g.lineCap = 'butt'; };
+    if (selected?.building?.type === 'tunnel') { const m = w.mateOf(selected.building); if (m) tube(selected.building, m); else ring(selected.building.x + 0.5, selected.building.y + 0.5, TUNNEL.reach, '#ffe2a8'); }
+    if (tool?.kind === 'build' && tool.id === 'tunnel' && hover) { const h = { x: Math.floor(hover.x), y: Math.floor(hover.y) }, m = w.tunnelFor(h.x, h.y); if (m) tube(m, h); else for (const b of w.buildings) if (b.type === 'tunnel' && !w.mateOf(b)) ring(b.x + 0.5, b.y + 0.5, TUNNEL.reach, '#ffe2a8'); }
+    for (const v of w.villagers) if (v.tun) for (let k = 0; k < 3; k++) { g.fillStyle = k % 2 ? '#c8ab7ab0' : '#8a6a45b0'; g.fillRect(v.x * T - 4 + k * 3, v.y * T + (this.calm ? 0 : Math.sin(time * 9 + k * 2 + v.id) * 1.5), 2, 2); } // yer altından gidenin üstünde kıpırdayan toprak
+    if (selected?.building) {
+      const b = selected.building;
+      g.strokeStyle = '#ffe2a8'; g.lineWidth = 1; g.strokeRect(b.x * T - 0.5, b.y * T - 0.5, b.w * T + 1, b.h * T + 1);
+      reach(b.type, b.x, b.y, b.lv, b.mat);
+      if (b.type === 'barracks') { const p = w.postOf(b); ring(p.x, p.y, GUARD.leash, '#e88a7a'); }
+    }
+    const mark = selected?.camp; if (mark) ring(mark.x + 0.5, mark.y + 0.5, 5.6, TRIBES[mark.id].color);
+    if (selected?.kin && !selected.kin.hide) { const u = selected.kin; g.strokeStyle = '#ffe2a8'; g.lineWidth = 1; g.beginPath(); g.ellipse(u.x * T, u.y * T + 5, 7, 3.5, 0, 0, 7); g.stroke(); }
+    this.route(selected?.unit?.genes ? selected.unit : selected?.kin, time);
+    this.favors(tool, hover, time);
+    const pt = pg ? (performance.now() - pg.t) / 1000 : 9; // tıklanan bildirimin yeri
+    if (pt < 2.4) for (const k of this.calm ? [0.5] : [pt % 0.8, (pt + 0.4) % 0.8]) { g.globalAlpha = Math.max(0, 1 - pt / 2.4) * (1 - k / 0.9); g.strokeStyle = '#ffd98a'; g.lineWidth = 2; g.beginPath(); g.arc(pg.x * T, pg.y * T, 6 + k * 44, 0, 7); g.stroke(); g.globalAlpha = 1; }
+    if (selected?.sight ?? selected?.fog) { const q = selected.sight ?? { ...selected.fog, w: 1, h: 1 }; g.strokeStyle = '#ffe2a8'; g.lineWidth = 1; g.strokeRect(q.x * T - 0.5, q.y * T - 0.5, q.w * T + 1, q.h * T + 1); if (selected.sight) ring(q.x + q.w / 2, q.y + q.h / 2, SIGHTS[q.type].reach + 0.5, '#ffe9a3'); }
+    if (selected?.ruin) { const q = selected.ruin; g.strokeStyle = '#ffe2a8'; g.lineWidth = 1; g.strokeRect(q.x * T - 0.5, q.y * T - 0.5, q.w * T + 1, q.h * T + 1); }
+    if (selected?.animal ?? selected?.dog) { const u = selected.animal ?? selected.dog; g.strokeStyle = '#ffe2a8'; g.lineWidth = 1; g.beginPath(); g.ellipse(u.x * T, u.y * T + 5, 10, 4, 0, 0, 7); g.stroke(); }
+    if (selected?.unit) { const u = selected.unit; if (!u.inside) { g.strokeStyle = '#ffe2a8'; g.lineWidth = 1; g.beginPath(); g.ellipse(u.x * T, u.y * T + 5, 7, 3.5, 0, 0, 7); g.stroke(); } }
+    if (selected?.unit?.genes) { // yaşayan yakınları
+      const kin = w.kinOf(selected.unit);
+      for (const [k, c] of [['mate', '#f4a3b4'], ['parents', '#8fcaf0'], ['kids', '#bfdc84'], ['siblings', '#d8c69a']]) for (const id of kin[k]) { const o = w.person(id); if (o && !o.inside) { g.fillStyle = c; g.fillRect(o.x * T - 2, o.y * T - 16, 4, 2); g.fillRect(o.x * T - 1, o.y * T - 14, 2, 1); } }
+    }
+    if (!tool || !hover) return;
+    if (tool.kind === 'build' && BUILDINGS[tool.id].grid && tool.at) { const d = BUILDINGS[tool.id]; g.strokeStyle = '#ffe08a'; g.lineWidth = 1.5; for (const b of w.linksFor(tool.id, tool.at.x, tool.at.y).slice(0, 6)) { g.beginPath(); g.moveTo((tool.at.x + d.w / 2) * T, (tool.at.y + d.h / 2) * T); g.lineTo((b.x + b.w / 2) * T, (b.y + b.h / 2) * T); g.stroke(); } }
+    if (tool.kind === 'build' && tool.id === 'mine') for (const q of [...w.lodes, ...w.sights.filter((s) => s.type === 'iron' && s.found)]) if (q.left !== 0 && !w.fog[q.y * N + q.x]) ring(q.x + 0.5, q.y + 0.5, 1.3, '#ffe2a8');
+    if (tool.kind === 'build' && tool.id === 'passage') { if (this.now0 !== (time * 2 | 0)) { this.now0 = time * 2 | 0; this.spots = w.passSpots(); } for (const b of this.spots) ring(b.x + 0.5, b.y + 0.5, 0.9, '#ff7a5c'); }
+    if (tool.kind === 'match') return ring(hover.x, hover.y, 0.7, '#f4a3b4');
+    if (tool.kind === 'spell') return ring(hover.x, hover.y, w.spellOf(tool.id).radius, '#cfe0ff');
+    const x = Math.floor(hover.x), y = Math.floor(hover.y);
+    if (tool.kind === 'post') {
+      const s = sprite('flag');
+      g.drawImage(s, (x + 0.5) * T - 4, (y + 0.5) * T + 5 - s.height);
+      return ring(x + 0.5, y + 0.5, DOGS[tool.b.breed]?.leash ?? GUARD.leash, w.walkCost(y * N + x) < Infinity ? '#e88a7a' : '#e2604f');
+    }
+    if (tool.kind === 'squad') {
+      const list = tool.ids.map((id) => w.byId.get(id)).filter(Boolean), a = tool.from, wide = a && (a.x !== x || a.y !== y);
+      const x0 = Math.min(a?.x ?? x, x), y0 = Math.min(a?.y ?? y, y), x1 = Math.max(a?.x ?? x, x), y1 = Math.max(a?.y ?? y, y), hit = wide ? w.squadsIn(x0, y0, x1, y1) : [];
+      for (const b of w.buildings) if (b.type === 'barracks' && b.built) { const on = hit.includes(b) || (!wide && list.includes(b)); if (on) { g.fillStyle = '#e88a7a44'; g.fillRect(b.x * T, b.y * T, b.w * T, b.h * T); } g.strokeStyle = on ? '#fff0b8' : '#e88a7a'; g.lineWidth = 1; g.strokeRect(b.x * T - 0.5, b.y * T - 0.5, b.w * T + 1, b.h * T + 1); }
+      if (wide) { g.strokeStyle = '#ffe2a8'; return g.strokeRect(x0 * T + 0.5, y0 * T + 0.5, (x1 - x0 + 1) * T - 1, (y1 - y0 + 1) * T - 1); }
+      const line = (b, p, c) => { g.strokeStyle = c; g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo((b.x + b.w / 2) * T, (b.y + b.h / 2) * T); g.lineTo(p.x * T, p.y * T); g.stroke(); g.setLineDash([]); };
+      for (const b of list) line(b, w.postOf(b), '#e88a7a90');
+      if (!list.length || w.buildingAt(x, y)?.type === 'barracks') return;
+      const k = `${x},${y},${tool.ids},${w.day}`; if (tool.pk !== k) { tool.pk = k; tool.spots = w.squadSpots(list, x, y); }
+      if (!tool.spots) return ring(x + 0.5, y + 0.5, 0.8, '#e2604f');
+      const s = sprite('flag'); for (const p of tool.spots) { line(p.b, p, '#ffe2a8'); g.drawImage(s, p.x * T - 4, p.y * T + 5 - s.height); }
+      const m = tool.spots[0]; return ring(m.x, m.y, GUARD.leash, '#e88a7a');
+    }
+    if (tool.kind === 'raise') {
+      const a = tool.from ?? { x, y }, x0 = Math.min(a.x, x), y0 = Math.min(a.y, y), x1 = Math.max(a.x, x) + 1, y1 = Math.max(a.y, y) + 1;
+      for (const b of w.buildings) if (w.canRaise(b)) { const hit = b.x < x1 && b.x + b.w > x0 && b.y < y1 && b.y + b.h > y0; if (hit) { g.fillStyle = '#a7c76555'; g.fillRect(b.x * T, b.y * T, b.w * T, b.h * T); } this.chevron(b, hit ? '#fff0b8' : '#a7c765'); }
+      g.strokeStyle = '#ffe2a8'; g.lineWidth = 1; return g.strokeRect(x0 * T + 0.5, y0 * T + 0.5, (x1 - x0) * T - 1, (y1 - y0) * T - 1);
+    }
+    if (tool.kind === 'favor') return;
+    if (tool.kind === 'magic' || tool.kind === 'divine') {
+      const s = MAGIC[tool.id] ?? DIVINE[tool.id];
+      if (tool.id === 'channel') { const a = tool.from ?? hover; g.fillStyle = '#5fb4d088'; for (const t of w.channelTiles(a.x, a.y, hover.x, hover.y)) g.fillRect((t % N) * T, ((t / N) | 0) * T, T, T); return; }
+      ring(hover.x, hover.y, s.radius ?? 0.8, tool.kind === 'magic' ? '#a9f0ea' : '#ffe9a3'); const o = tool.held && (w.villagers.find((v) => v.id === tool.held) ?? w.enemies.find((e) => e.id === tool.held)); if (o) { g.strokeStyle = '#ffe9a3'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(o.x * T, o.y * T); g.lineTo(hover.x * T, hover.y * T); g.stroke(); g.setLineDash([]); } return;
+    }
+    if (tool.kind === 'demolish') {
+      const b = w.buildingAt(x, y) ?? w.planAt(x, y) ?? { x, y, w: 1, h: 1 };
+      g.fillStyle = '#e2604f66'; return g.fillRect(b.x * T, b.y * T, b.w * T, b.h * T);
+    }
+    const p = tool.at, d = BUILDINGS[tool.id], mat = tool.mats?.[tool.id], ok = (planning ? w.canPlan(tool.id, p.x, p.y, mat) : w.canPlace(tool.id, p.x, p.y, mat)).ok, s = sprite(w.isSpan(tool.id) ? this.spanArt(tool.id, p.x, p.y) : tool.id, { mat, mask: tool.id === 'deck' ? w.deckMask(p.x, p.y) || undefined : undefined });
+    g.globalAlpha = 0.7; g.drawImage(s, p.x * T, (p.y + d.h) * T - s.height); g.globalAlpha = 1;
+    g.fillStyle = ok ? (planning ? '#6fb7e866' : '#a7c76544') : '#e2604f66'; g.fillRect(p.x * T, p.y * T, d.w * T, d.h * T);
+    if (d.light || d.range) for (const b of w.buildings) if (b.type === tool.id) reach(b.type, b.x, b.y, b.lv, b.mat);
+    reach(tool.id, p.x, p.y, 1, mat);
+  }
+
+  /** Seçili köylünün gideceği yol: kayan kesik çizgi ve varacağı yer. */
+  route(v, time) {
+    const e = v && !v.hide && this.world.errand(v); if (!e) return;
+    const g = this.g, w = this.world, c = v.scare > w.now ? '#ff8a6a' : v.carry ? '#a8e08a' : '#ffe2a8', X = e.x * T, Y = e.y * T, W = e.w * T, H = e.h * T;
+    if (!e.here) {
+      const pts = [[v.x * T, v.y * T + 4]]; for (let k = v.path.length - 1; k >= 0; k--) pts.push([(v.path[k] % N + 0.5) * T, (((v.path[k] / N) | 0) + 0.5) * T + 4]);
+      const draw = () => { g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); };
+      g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#17130fa0'; g.lineWidth = 3.4; draw();
+      g.strokeStyle = c; g.lineWidth = 1.8; g.setLineDash([5, 4]); g.lineDashOffset = this.calm ? 0 : -time * 14; draw(); g.setLineDash([]); g.lineCap = 'butt'; g.lineJoin = 'miter';
+    }
+    g.strokeStyle = '#17130fa0'; g.lineWidth = 3; g.strokeRect(X, Y, W, H); g.strokeStyle = c; g.lineWidth = 1.2; g.strokeRect(X, Y, W, H);
+    const bob = this.calm ? 0 : Math.sin(time * 4) * 2, ax = Math.round(X + W / 2), ay = Math.round(Y - 8 - (e.b ? 14 : 4) + bob);
+    for (const [k, o] of [['#17130f', 1], [c, 0]]) { g.fillStyle = k; for (let q = 0; q < 4; q++) g.fillRect(ax - 3 + q - o, ay + q - o, 7 - q * 2 + o * 2, 1 + o * 2); }
+  }
+  /** Öncelikli yerler: ağaç ve kaya alanlarının altın çerçevesi, binaların yıldızı; araç eldeyken seçilen alan. */
+  favors(tool, hover, time) {
+    const g = this.g, w = this.world, [x0, x1, y0, y1] = this.seen(), on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && w.favor[y * N + x], held = tool?.kind === 'favor';
+    for (const i of w.favs) { const x = i % N, y = (i / N) | 0; if (x < x0 || x > x1 || y < y0 || y > y1 || (w.terrain[i] !== FOREST && w.terrain[i] !== STONE)) continue;
+      const X = x * T, Y = y * T; g.fillStyle = held ? '#ffd96b48' : '#ffd96b22'; g.fillRect(X, Y, T, T); g.fillStyle = held ? '#ffd96b' : '#ffd96bb0';
+      if (!on(x, y - 1)) g.fillRect(X, Y, T, 1); if (!on(x, y + 1)) g.fillRect(X, Y + T - 1, T, 1); if (!on(x - 1, y)) g.fillRect(X, Y, 1, T); if (!on(x + 1, y)) g.fillRect(X + T - 1, Y, 1, T); }
+    for (const b of w.buildings) if (b.first && b.x <= x1 && b.y <= y1 && b.x + b.w > x0 && b.y + b.h > y0) this.star((b.x + b.w) * T - 3, b.y * T + 1);
+    for (const b of w.buildings) if (b.push && b.x <= x1 && b.y <= y1 && b.x + b.w > x0 && b.y + b.h > y0) this.star(b.x * T + 5, b.y * T + 1, '#ff8a4a'); // yoğunlaştırılan bina
+    if (!held || !hover) return;
+    const x = Math.floor(hover.x), y = Math.floor(hover.y), a = tool.from ?? { x, y }, X = Math.min(a.x, x), Y = Math.min(a.y, y), W = Math.abs(a.x - x) + 1, H = Math.abs(a.y - y) + 1;
+    g.fillStyle = '#ffd96b22'; g.fillRect(X * T, Y * T, W * T, H * T); g.strokeStyle = '#ffd96b'; g.lineWidth = 1; g.setLineDash([4, 3]); g.lineDashOffset = -time * 6; g.strokeRect(X * T + 0.5, Y * T + 0.5, W * T - 1, H * T - 1); g.setLineDash([]);
+  }
+  star(x, y, tint = '#ffd96b') { const g = this.g; for (const [c, o] of [['#17130f', 1], [tint, 0]]) { g.fillStyle = c; for (const [a, b, m, n] of [[3, 0, 1, 7], [0, 2, 7, 2], [1, 4, 5, 1], [1, 5, 2, 1], [4, 5, 2, 1]]) g.fillRect(x + a - 4 - o, y + b - 3 - o, m + o * 2, n + o * 2); } }
+  /** Yükselebilen ya da sıradaki binanın üstündeki ok. */
+  chevron(b, c) { const g = this.g, x = Math.round((b.x + b.w / 2) * T), y = Math.round((b.y + b.h) * T) - 9; for (const [k, o] of [['#17130f', 1], [c, 0]]) { g.fillStyle = k; for (let i = 0; i < 4; i++) g.fillRect(x - i - o, y + i - o, 1 + i * 2 + o * 2, 1 + o * 2); g.fillRect(x - 1 - o, y + 4 - o, 3 + o * 2, 3 + o * 2); } }
+  minimap() {
+    const w = this.world, m = this.mini, S = 200, k = S / N, img = (this.mimg ??= new ImageData(N, N)), D = img.data;
+    const cold = w.season.id === 'winter', C = { [GRASS]: cold ? [190, 202, 208] : [112, 152, 74], [FOREST]: cold ? [92, 116, 108] : [44, 88, 48], [STONE]: [152, 146, 138], [WATER]: [58, 126, 148] };
+    const stamp = performance.now(), fresh = this.mtmp && stamp - this.mlast < (N > 128 ? 900 : 300); // zemin seyrek, işaretler her seferinde
+    if (!fresh) for (let i = 0; i < N * N; i++) {
+      let c = C[w.terrain[i]] ?? (w.hill[i] ? [126, 110, 82] : [236, 214, 140]);
+      if (w.hill[i] === 1) c = c.map((v) => Math.min(255, v + 18)); else if (w.hill[i] === 2) c = [176, 156, 110];
+      if (w.ford[i]) c = [190, 200, 160];
+      if (w.corrupt[i]) c = [74, 30, 70];
+      if (w.fog[i]) c = [66, 77, 84];
+      const b = w.bmap[i] && w.byId.get(w.bmap[i]);
+      if (b) c = b.type === 'center' ? [255, 170, 70] : b.type === 'light' ? [255, 240, 180] : [225, 205, 165];
+      D[i * 4] = c[0]; D[i * 4 + 1] = c[1]; D[i * 4 + 2] = c[2]; D[i * 4 + 3] = 255;
+    }
+    this.mtmp ??= Object.assign(document.createElement('canvas'), { width: N, height: N });
+    if (!fresh) { this.mtmp.getContext('2d').putImageData(img, 0, 0); this.mlast = stamp; }
+    m.imageSmoothingEnabled = N > S; m.drawImage(this.mtmp, 0, 0, S, S);
+    const warn = w.phase !== 'day' || w.phaseLeft < 30;
+    for (const c of w.cores) if (c.hp > 0) {
+      m.fillStyle = '#ff7db8'; m.fillRect(c.x * k - 2, c.y * k - 2, 6, 6);
+      if (warn && w.forecast?.from.includes(c.id)) { m.strokeStyle = '#ffcf6b'; m.lineWidth = 2; m.strokeRect(c.x * k - 6, c.y * k - 6, 14, 14); }
+    }
+    const land = w.forecast?.landing ?? -1;
+    if (warn && land >= 0) { m.strokeStyle = '#ffcf6b'; m.lineWidth = 2; m.strokeRect((land % N) * k - 6, ((land / N) | 0) * k - 6, 14, 14); }
+    for (const q of w.ruins) if (!w.fog[q.y * N + q.x]) { m.fillStyle = '#17130f'; m.fillRect(q.x * k - 1, q.y * k - 1, 7, 7); m.fillStyle = '#ffd96b'; m.fillRect(q.x * k, q.y * k, 5, 5); }
+    for (const q of w.camps ?? []) if (!w.fog[q.y * N + q.x]) { m.fillStyle = '#17130f'; m.fillRect(q.x * k - 5, q.y * k - 5, 10, 10); m.fillStyle = q.lost ? '#6a5a70' : TRIBES[q.id].color; m.fillRect(q.x * k - 4, q.y * k - 4, 8, 8); }
+    m.fillStyle = '#fff'; for (const p of w.kinfolk ?? []) if (p.way) m.fillRect(p.x * k - 1, p.y * k - 1, 3, 3);
+    m.fillStyle = '#ff5a48'; for (const e of w.enemies) if (!e.home) { const q = e.type === 'warden' ? 7 : 3; m.fillRect(e.x * k - q / 2, e.y * k - q / 2, q, q); }
+    m.strokeStyle = '#fff'; m.lineWidth = 1;
+    const vw = innerWidth / this.px * k, vh = innerHeight / this.px * k;
+    m.strokeRect(this.cam.x * k - vw / 2, this.cam.y * k - vh / 2, vw, vh);
+  }
+}

@@ -1,0 +1,115 @@
+// Yükselen binaların görünümü. Çizim `cut` satırından ikiye ayrılır, araya `add[seviye]` piksel yeni kat girer.
+// t: tepeye göre boyar, q: zemine göre boyar (y, 1. seviye çizimindeki yerdir). SEVİYE: 2 = yeni kat, 3 = süs ve ek yapı.
+import { tint, parts } from './art.js';
+const { plaster, post, beam, stones, planks, tiles, pane, box, chimney, barrel, crate, pennant, bush, guard, CLAY, SLATES } = parts;
+const GOLD = '#e2c05a', PALE = '#fff0b8', LAMP = '#ffd57a', IRON = '#4a4540';
+
+const lantern = (p, x, y) => { p(IRON, x, y, 3, 1); p(LAMP, x, y + 1, 3, 3); p(PALE, x + 1, y + 1, 1, 2); p(IRON, x, y + 4, 3, 1); };
+/** Çatının mahyası ve saçağı altınla çevrilir, iki ucuna tepelik gelir. */
+const gild = (p, y, h, slope = 0.7) => { const t = Math.floor((h - 1) * slope); p(GOLD, t, y, 32 - t * 2, 1); for (const x of [t, 30 - t]) { p(GOLD, x, y - 2, 2, 3); p(PALE, x, y - 2, 1, 1); } p('#b8923c', 0, y + h - 1, 32, 1); };
+/** Sol köşeye bitişik, sivri çatılı taş kule. */
+const turret = (p, y, foot, roof, flag) => { stones(p, 0, y + 9, 8, foot - y - 9, '#a39d91', 7); p('#d0ccc0', 0, y + 9, 1, foot - y - 9); p('#2a1c13', 3, y + 13, 2, 4); for (let i = 0; i < 9; i++) { const w = Math.min(10, 2 + i); p(tint(roof, 0.12 - i * 0.03), 4 - (w >> 1), y + i, w, 1); } p('#0005', 0, y + 9, 8, 1); if (flag) pennant(p, 4, y - 6, flag); else p(GOLD, 4, y - 2, 1, 3); };
+/** Ev biçimli binanın yeni katı: duvar, dikmeler, pencereler, kat kirişi. */
+const storey = (wall, xs, { x = 3, w = 26, wood = true } = {}) => (p, f, y, h) => {
+  wall(p, x, y, w, h, f); if (wood) { post(p, x, y, h); post(p, x + w - 2, y, h); } p('#0004', x, y, w, 2);
+  for (const a of xs) pane(p, f, a, y + 3, 4, Math.max(3, h - 6), false); beam(p, x - 1, y + h - 2, w + 2);
+};
+const plain = (c) => (p, x, y, w, h) => plaster(p, x, y, w, h, c), stone = (c) => (p, x, y, w, h) => stones(p, x, y, w, h, c, 3);
+const wood = (c) => (p, x, y, w, h) => planks(p, x, y, w, h, c);
+const byMat = (normal) => (p, x, y, w, h, f) => (f.mat === 'stone' ? stones(p, x, y, w, h, '#a39d91', 2) : f.mat === 'clay' ? plaster(p, x, y, w, h, CLAY) : normal(p, x, y, w, h));
+
+export const GROW = {
+  house: { cut: 23, add: [0, 0, 11, 11], band: storey(byMat(plain('#dcc9a0')), [8, 20], { x: 4, w: 24 }),
+    two: (t, q) => { box(t, 19, 33); },
+    three: (t, q, f) => { gild(t, 5, 18); planks(t, 2, 29, 28, 4, '#96703f'); t('#c09a62', 2, 29, 28, 1); for (const x of [2, 29]) t('#5f4128', x, 29, 1, 5); t('#0004', 4, 33, 24, 1); lantern(q, 14, 28); stones(q, 0, 35, 3, 7, '#bdb8ac'); stones(q, 29, 35, 3, 7, '#bdb8ac'); t(GOLD, 13, 12, 6, 1); chimney(t, 5, 3, 10); } },
+  storage: { cut: 20, add: [0, 0, 9, 9], band: (p, f, y, h) => { byMat(wood('#8b6841'))(p, 2, y, 28, h, f); post(p, 2, y, h); post(p, 28, y, h); p('#0004', 2, y, 28, 2); p('#2a1c13', 11, y + 2, 10, h - 3); p('#e8cd72', 12, y + h - 4, 8, 3); beam(p, 1, y + h - 1, 30, 1); },
+    two: (t, q) => { crate(q, 0, 28); },
+    three: (t, q) => { gild(t, 3, 16); beam(t, 15, 17, 17); t('#efe9da', 30, 19, 1, 9); crate(t, 26, 28, '#c79a5e'); q('#8f9ba6', 2, 27, 5, 1); q('#8f9ba6', 24, 27, 6, 1); lantern(q, 6, 22); barrel(q, 21, 35); } },
+  shrine: { cut: 18, rep: 1, add: [0, 0, 6, 10], band: 0,
+    two: (t, q) => { for (const x of [0, 29]) { q('#4fb3b0', x, 30, 3, 8); q('#b7fff4', x, 30, 1, 6); } },
+    three: (t, q) => { gild(t, 2, 11, 1.2); t('#6fe0d6', 14, 0, 4, 5); t('#d8fffa', 15, 0, 1, 4); for (const x of [3, 9, 19, 25]) { q(GOLD, x - 1, 32, 6, 1); t(GOLD, x - 1, 15, 6, 1); } q('#b7fff4', 13, 19, 6, 1); q('#6fe0d6', 14, 18, 4, 5); q(GOLD, 0, 38, 32, 1); } },
+  library: { cut: 27, add: [0, 0, 10, 10], band: storey(plain('#cdb68c'), [6, 14, 22]),
+    two: (t, q) => { q('#74528c', 11, 30, 10, 2); q(tint('#74528c', 0.3), 11, 30, 10, 1); },
+    three: (t, q, f) => { t('#b8923c', 0, 25, 32, 1); t(GOLD, 9, 5, 14, 1); pennant(t, 24, 6, '#74528c'); t('#4a4540', 3, 15, 7, 3); t('#8f9ba6', 2, 12, 3, 4); t('#c3c9cf', 2, 12, 3, 1); lantern(q, 9, 31); lantern(q, 20, 31); q(GOLD, 11, 30, 10, 1); } },
+  dock: { cut: 13, add: [0, 0, 7, 10], band: (p, f, y, h) => { planks(p, 17, y, 13, h, '#8b6841'); pane(p, f, 21, y + 1, 5, h - 3, false); p('#7a5632', 11, y, 1, h); p('#b9b4a6aa', 5, y, 6, h); for (let i = 0; i < h; i += 2) p('#e8e2d2', 5, y + i, 6, 1); },
+    two: (t, q) => { crate(q, 2, 28); barrel(q, 30 - 3, 24); },
+    three: (t, q) => { t(GOLD, 22, 1, 4, 1); pennant(t, 28, 0, '#4f7f92'); lantern(q, 13, 21); for (const x of [2, 14, 27]) q('#c3c9cf', x, 33, 3, 1); q('#5a86a8', 4, 19, 5, 2); q('#b9dbe4', 4, 19, 2, 1); } },
+  infirmary: { cut: 23, add: [0, 0, 10, 10], band: storey(plain('#efe9da'), [6, 14, 22]),
+    two: (t, q) => { q('#f8f5ec', 12, 26, 8, 1); },
+    three: (t, q) => { gild(t, 4, 18); turret(t, 8, 49, '#5f9a70'); q('#c8382b', 3, 30, 1, 5); q('#c8382b', 1, 32, 5, 1); lantern(q, 20, 28); bush(q, 26, 36); } },
+  stable: { cut: 20, add: [0, 0, 9, 9], band: (p, f, y, h) => { planks(p, 2, y, 44, h, '#8b6841'); for (const x of [2, 24, 44]) post(p, x, y, h); p('#0004', 2, y, 44, 2); for (const x of [9, 30]) { p('#2a1c13', x, y + 2, 10, h - 3); p('#e2c05a', x + 1, y + h - 5, 8, 4); p('#f6dc80', x + 2, y + h - 5, 5, 1); } beam(p, 1, y + h - 1, 46, 1); },
+    two: (t, q) => { barrel(q, 0, 30); },
+    three: (t, q) => { t(GOLD, 7, 2, 34, 1); for (const x of [7, 39]) t(GOLD, x, 0, 2, 3); t('#b8923c', 0, 17, 48, 1); pennant(t, 23, 0, '#8f3b2e'); for (const x of [13, 35]) lantern(q, x, 22); for (const x of [0, 45]) { stones(q, x, 44, 3, 6, '#bdb8ac'); q(GOLD, x, 43, 3, 1); } } },
+  wall: { cut: 13, rep: 4, add: [0, 0, 3, 6],
+    two: (t, q, f) => { if (f.mat === 'wood') { q('#7d8184', 0, 13, 16, 2); q('#c3c9cf', 0, 13, 16, 1); } else for (const x of [1, 9]) { const c = f.mat === 'clay' ? CLAY : '#a9a399'; t(c, x, 2, 5, 4); t(tint(c, 0.3), x, 2, 5, 1); t(tint(c, -0.3), x + 4, 3, 1, 3); } },
+    three: (t, q, f) => { q('#4a4540', 0, 19, 16, 2); q('#8f979d', 0, 19, 16, 1); for (const x of [3, 11]) { t('#c3c9cf', x, f.mat === 'wood' ? 2 : 0, 1, 4); t('#eef2f5', x, f.mat === 'wood' ? 2 : 0, 1, 1); } q(GOLD, 7, 19, 2, 2); } },
+  rampart: { cut: 17, rep: 4, add: [0, 0, 3, 6],
+    two: (t, q) => { q('#466987', 6, 17, 4, 7); q('#6f94b4', 6, 17, 1, 7); q(GOLD, 7, 19, 2, 2); },
+    three: (t, q) => { t(GOLD, 0, 12, 16, 1); for (const x of [1, 7, 13]) { t('#c3c9cf', x, 0, 1, 3); t('#eef2f5', x, 0, 1, 1); } q('#6f757e', 0, 25, 16, 1); q('#e2e6ec', 0, 24, 16, 1); } },
+  gate: { cut: 14, rep: 4, add: [0, 0, 3, 6],
+    two: (t, q) => { for (const y of [15, 22]) { q('#c3c9cf', 3, y, 10, 1); q('#7d8184', 3, y + 1, 10, 1); } t('#c9c4b8', 1, 1, 3, 2); t('#c9c4b8', 12, 1, 3, 2); },
+    three: (t, q) => { t(GOLD, 0, 3, 16, 1); for (const x of [0, 13]) lantern(t, x, 10); for (const x of [4, 7, 11]) q(GOLD, x, 19, 1, 1); t('#466987', 5, 0, 6, 3); t(GOLD, 7, 0, 2, 2); } },
+  claypit: { cut: 0, add: [0, 0, 0, 0],
+    two: (t) => { for (const x of [5, 20]) post(t, x, 6, 15); beam(t, 4, 5, 19); t('#efe9da', 13, 7, 1, 8); t('#80582f', 11, 15, 5, 4); t('#b86c40', 12, 14, 3, 1); },
+    three: (t) => { stones(t, 20, 14, 12, 12, '#a87058', 3); t('#c98a6c', 21, 12, 10, 2); stones(t, 23, 5, 6, 8, '#a0624a'); t('#2a1c13', 24, 5, 4, 1); t('#3a1a10', 23, 20, 6, 6); t('#e2571f', 24, 23, 4, 3); t('#ffd873', 25, 24, 2, 2); t(GOLD, 4, 5, 19, 1); } },
+  sawmill: { cut: 18, add: [0, 0, 7, 9], band: (p, f, y, h) => { p('#3a291b', 4, y, 24, h); post(p, 2, y, h, 3); post(p, 28, y, h, 3); planks(p, 5, y + h - 4, 22, 3, '#c09a62', false); },
+    two: (t, q) => { q('#a97b47', 25, 31, 7, 1); q('#e0b983', 25, 29, 7, 2); },
+    three: (t, q) => { gild(t, 3, 14); for (let a = 0; a < 8; a++) t('#80562f', 24 + Math.round(Math.cos(a * 0.785) * 5), 9 + Math.round(Math.sin(a * 0.785) * 5), 3, 3); t('#a97b47', 20, 10, 11, 1); t('#a97b47', 25, 5, 1, 11); t(GOLD, 24, 9, 3, 3); q('#ffffff', 13, 20, 2, 2); q(GOLD, 15, 25, 3, 3); } },
+  mason: { cut: 19, add: [0, 0, 9, 9], band: storey(stone('#968f83'), [7, 14, 21], { x: 2, w: 28, wood: false }),
+    two: (t, q) => { q('#b4bac2', 24, 33, 7, 5); q('#e6eaee', 24, 33, 7, 1); },
+    three: (t, q) => { gild(t, 4, 14); turret(t, 7, 45, '#8593a0'); q('#d8d2c4', 24, 24, 5, 9); q('#f2eee2', 24, 24, 2, 9); q('#d8d2c4', 25, 21, 3, 3); q(GOLD, 24, 33, 5, 1); } },
+  dryer: { cut: 13, add: [0, 0, 0, 0], two: (t, q) => { for (const x of [6, 21]) { q('#c05a3c', x, 32, 2, 5); q('#e09a80', x, 32, 1, 3); } q('#8a6238', 4, 31, 23, 1); }, three: (t, q) => { gild(t, 1, 11, 0.6); lantern(q, 14, 13); crate(q, 20, 32); } },
+  tavern: { cut: 25, add: [0, 0, 10, 10], band: storey(plain('#e3cfa2'), [7, 14, 21]), two: (t, q) => { q('#b8322a', 15, 25, 12, 2); q('#e2604f', 15, 25, 12, 1); }, three: (t, q) => { gild(t, 6, 18); lantern(q, 14, 28); lantern(q, 26, 28); pennant(t, 24, 3, '#b8322a'); barrel(q, 0, 37); } },
+  school: { cut: 27, add: [0, 0, 10, 10], band: storey(plain('#efe3c4'), [7, 14, 21]), two: (t, q) => { q('#e2b13f', 12, 27, 8, 2); q('#fff0b8', 12, 27, 8, 1); }, three: (t, q) => { gild(t, 10, 16); lantern(q, 11, 31); lantern(q, 20, 31); t(GOLD, 10, 3, 12, 1); } },
+  bakery: { cut: 23, add: [0, 0, 10, 10], band: storey(plain('#e6c894'), [7, 14, 21]),
+    two: (t, q) => { q('#c47040', 3, 24, 16, 2); q('#e6a070', 3, 24, 16, 1); },
+    three: (t, q) => { gild(t, 5, 17); chimney(t, 4, 2, 12, '#a0624a'); for (let i = 0; i < 6; i++) q(i % 2 ? '#f4ecd8' : '#c54a3c', 18 + i * 2, 26, 2, 3); q('#d99a4e', 0, 34, 5, 2); q('#f0c078', 0, 33, 4, 1); lantern(q, 18, 30); } },
+  kitchen: { cut: 23, add: [0, 0, 10, 10], band: storey(plain('#e0cda6'), [7, 14, 21]),
+    two: (t, q) => { q('#4f8a72', 5, 23, 22, 2); q('#7fb89e', 5, 23, 22, 1); },
+    three: (t, q) => { gild(t, 5, 17); chimney(t, 3, 2, 12); lantern(q, 4, 27); lantern(q, 25, 27); q(GOLD, 9, 28, 14, 1); planks(q, 6, 38, 20, 3, '#a97b47', false); } },
+  smokehouse: { cut: 22, add: [0, 0, 8, 8], band: (p, f, y, h) => { planks(p, 4, y, 24, h, '#74512f', false); post(p, 3, y, h); post(p, 27, y, h); for (let x = 7; x < 25; x += 4) { p('#c98f4a', x, y + 2, 2, 4); p('#f0c078', x, y + 2, 1, 3); } beam(p, 3, y + h - 1, 26, 1); },
+    two: (t, q) => { barrel(q, 27, 33); },
+    three: (t, q) => { gild(t, 7, 14); chimney(t, 3, 5, 12, '#77706a'); chimney(t, 23, 5, 12, '#77706a'); lantern(q, 5, 26); q('#d8453a', 9, 24, 14, 1); } },
+  barracks: { cut: 22, add: [0, 0, 8, 12], band: (p, f, y, h) => { stones(p, 2, y, 28, h, '#8b887f', 1); p('#0004', 2, y, 28, 2); for (const x of [7, 15, 23]) p(f.lit ? LAMP : '#2a1c13', x, y + 2, 2, 5); p('#a9a59a', 1, y + h - 1, 30, 1); },
+    two: (t, q) => { pennant(t, 2, 8, '#466987'); },
+    three: (t, q) => { gild(t, 7, 14); turret(t, 9, 53, '#466987'); for (const x of [10, 21]) { q('#b8322a', x, 27, 2, 9); q(GOLD, x, 27, 2, 1); } q(GOLD, 12, 25, 8, 1); } },
+  archer: { cut: 22, rep: 4, add: [0, 0, 8, 16],
+    two: (t, q) => { q('#c3c9cf', 1, 34, 14, 1); q('#7d8184', 1, 35, 14, 1); },
+    three: (t, q, f) => { guard(t, 0, 7, '#b8503f'); t(GOLD, 0, 12, 16, 1); t(GOLD, 3, 0, 10, 1); t('#b8322a', 2, 19, 4, 8); t('#e0584d', 2, 19, 1, 8); t(GOLD, 3, 21, 2, 2); t('#b8322a', 10, 19, 4, 8); t(GOLD, 11, 21, 2, 2); stones(q, 0, 35, 16, 5, '#a39d91'); } },
+  ballista: { cut: 24, rep: 4, add: [0, 0, 6, 12],
+    two: (t, q) => { t('#c3c9cf', 4, 10, 24, 1); t('#c3c9cf', 13, 14, 6, 1); },
+    three: (t, q) => { t(GOLD, 2, 9, 3, 3); t(GOLD, 27, 9, 3, 3); t(GOLD, 13, 13, 6, 2); t(GOLD, 1, 18, 30, 1); for (const x of [5, 22]) { q('#466987', x, 25, 5, 11); q('#6f94b4', x, 25, 1, 11); q(GOLD, x + 1, 28, 3, 3); } } },
+  cannon: { cut: 31, rep: 5, add: [0, 0, 5, 10], two: (t) => { t('#c3c9cf', 1, 24, 30, 1); t(GOLD, 14, 7, 2, 8); }, three: (t, q) => { t(GOLD, 0, 22, 32, 1); t(GOLD, 25, 2, 4, 1); for (const x of [3, 24]) { t('#b8322a', x, 25, 5, 9); t(GOLD, x + 1, 28, 3, 3); } stones(q, 0, 38, 11, 6, '#a39d91'); } },
+  greenhouse: { cut: 0, add: [0, 0, 0, 0], two: (t) => { t('#c9c4b8', 1, 30, 30, 1); barrel(t, 25, 27); }, three: (t) => { t(GOLD, 11, 2, 10, 1); t(GOLD, 1, 13, 30, 1); lantern(t, 10, 23); lantern(t, 21, 23); } },
+  balloon: { cut: 57, rep: 4, add: [0, 0, 5, 10], two: (t) => { t('#c3c9cf', 10, 46, 12, 1); }, three: (t, q) => { t(GOLD, 6, 12, 20, 1); t(GOLD, 6, 24, 20, 1); t(GOLD, 10, 52, 12, 1); q(GOLD, 3, 62, 26, 1); lantern(q, 14, 58); } },
+  catapult: { cut: 40, add: [0, 0, 5, 9], band: (p, f, y, h) => { stones(p, 0, y, 32, h, '#8f8a80', 4); p('#c9c4b8', 0, y, 32, 1); },
+    two: (t) => { t('#c3c9cf', 1, 32, 30, 1); t('#7d8184', 1, 35, 30, 1); },
+    three: (t) => { t(GOLD, 11, 15, 13, 1); t(GOLD, 0, 40, 32, 1); for (const x of [5, 25]) t(GOLD, x, 34, 3, 3); pennant(t, 24, 5); t('#ffb35c', 3, 0, 4, 3); t('#fff0a8', 3, 0, 2, 1); } },
+  cauldron: { cut: 19, add: [0, 0, 4, 9], band: (p, f, y, h) => { stones(p, 1, y, 14, h, '#8f8a80', 5); if (h > 6) { p('#ff8a3c', 6, y + 3, 4, 3); p('#ffd873', 7, y + 4, 2, 2); } },
+    two: (t) => { t('#c3c9cf', 1, 12, 14, 1); },
+    three: (t, q) => { t(GOLD, 1, 7, 14, 1); t(GOLD, 7, 12, 2, 3); t('#ffc65c', 5, 3, 2, 2); t('#ffe9a3', 9, 2, 2, 2); q(GOLD, 0, 18, 1, 11); q(GOLD, 15, 18, 1, 11); } },
+  frost: { cut: 24, rep: 4, add: [0, 0, 6, 12],
+    two: (t, q) => { t('#8fd0e6', 0, 12, 2, 5); t('#d9f4fb', 0, 12, 1, 4); t('#8fd0e6', 14, 12, 2, 5); },
+    three: (t, q) => { t('#e8fbff', 6, 0, 4, 9); t(GOLD, 1, 16, 14, 1); for (const [x, h] of [[1, 5], [4, 8], [8, 5], [11, 9], [14, 4]]) { t('#b9e6f2', x, 20, 2, h); t('#f0fbff', x, 20, 1, h - 1); } for (const x of [0, 12]) { q('#5fa8c8', x, 33, 4, 7); q('#d9f4fb', x, 33, 1, 6); } } },
+  spark: { cut: 30, rep: 4, add: [0, 0, 5, 10],
+    two: (t) => { for (const x of [4, 25]) { t('#8fb8f7', x, 3, 3, 3); t('#ffffff', x, 3, 1, 1); } },
+    three: (t, q) => { t('#cfe0ff', 7, 4, 2, 1); t('#ffffff', 9, 5, 2, 1); t('#cfe0ff', 23, 4, 2, 1); t('#ffffff', 21, 5, 2, 1); t(GOLD, 1, 24, 30, 1); t(GOLD, 9, 18, 14, 1); for (const x of [6, 23]) { q('#5f8fe0', x, 34, 3, 7); q('#dcebff', x, 34, 1, 5); } } },
+  lookout: { cut: 21, rep: 4, add: [0, 0, 6, 12],
+    two: (t) => { t('#6d4a28', 5, 23, 6, 1); t('#c09a62', 5, 22, 6, 1); lantern(t, 12, 21); },
+    three: (t, q) => { pennant(t, 8, 0, '#4f7f92'); t(GOLD, 0, 6, 16, 1); t(GOLD, 0, 15, 16, 1); t('#d9a83c', 1, 9, 4, 4); t(PALE, 1, 9, 1, 3); t(GOLD, 2, 13, 2, 1); stones(q, 1, 46, 14, 6, '#a39d91'); } },
+  banner: { cut: 28, rep: 1, add: [0, 0, 3, 7],
+    two: (t) => { t(GOLD, 2, 22, 12, 1); t(GOLD, 0, 3, 2, 4); t(GOLD, 14, 3, 2, 4); },
+    three: (t, q) => { t('#7d2a26', 2, 7, 1, 16); t('#7d2a26', 13, 7, 1, 16); t(PALE, 7, 11, 2, 2); for (const x of [2, 5, 10, 13]) t(GOLD, x, 26, 1, 3); q('#c3c9cf', 1, 27, 1, 8); q('#c3c9cf', 14, 27, 1, 8); q('#b9b4a6', 2, 31, 12, 1); q(GOLD, 3, 32, 10, 1); } },
+  light: { cut: 19, rep: 4, add: [0, 0, 6, 12],
+    two: (t, q) => { q(GOLD, 5, 24, 6, 1); t('#e2c05a', 3, 14, 10, 1); },
+    three: (t, q) => { t(PALE, 5, 4, 6, 6); t('#ffffff', 6, 5, 4, 4); for (const x of [1, 13]) { t('#e2c05a', x, 6, 2, 2); t('#ffb648', x, 4, 2, 2); } t(GOLD, 3, 11, 10, 1); t(GOLD, 4, 1, 8, 1); stones(q, 1, 32, 14, 6, '#bdb8ac'); q(GOLD, 1, 31, 14, 1); } },
+  garden: { cut: 0, add: [0, 0, 0, 0],
+    two: (t) => { for (const y of [1, 28]) { t('#8f8a80', 0, y, 32, 3); t('#c9c4b8', 0, y, 32, 1); } barrel(t, 26, 21); t('#6fa8bf', 27, 21, 3, 1); },
+    three: (t, q, f) => { t('#cfe9ee70', 2, 3, 17, 17); for (const x of [2, 10, 18]) t('#eef4f0', x, 2, 1, 19); for (const y of [2, 11, 20]) t('#eef4f0', 2, y, 17, 1); t('#ffffffb0', 4, 5, 1, 5); t('#ffffffb0', 12, 13, 1, 5); t(GOLD, 9, 1, 3, 2); } },
+  farm: { cut: 0, add: [0, 0, 0, 0],
+    two: (t) => { t('#4f7f8f', 1, 22, 46, 3); t('#a9d8d6', 1, 22, 46, 1); t('#8f8a80', 1, 25, 46, 1); planks(t, 21, 21, 6, 6, '#96703f'); },
+    three: (t) => { stones(t, 2, 3, 11, 9, '#a39d91', 3); t('#4f7f8f', 4, 5, 7, 5); t('#cfe9ee', 4, 5, 4, 1); post(t, 2, 0, 5); post(t, 11, 0, 5); t('#a5523a', 0, 0, 15, 3); t('#d07a5e', 0, 0, 15, 1); for (const [x, y] of [[0, 0], [46, 0], [0, 44], [46, 44]]) { t('#c9c4b8', x, y, 2, 4); t(GOLD, x, y, 2, 1); } t('#e2c05a', 38, 38, 7, 6); t('#f6dc80', 39, 37, 5, 3); } },
+  pen: { cut: 0, add: [0, 0, 0, 0],
+    two: (t) => { t('#f4ecd8', 6, 8, 11, 1); t('#f4ecd8', 6, 8, 1, 9); t('#f4ecd8', 16, 8, 1, 9); t('#e2c05a', 40, 30, 7, 7); t('#f6dc80', 41, 29, 5, 3); },
+    three: (t) => { t(GOLD, 0, 7, 23, 1); t(GOLD, 3, 0, 17, 1); stones(t, 22, 2, 6, 15, '#c9c4b8', 2); t('#b04e3a', 21, 0, 8, 3); t('#d8765f', 21, 0, 8, 1); t('#2a1c13', 24, 6, 2, 3); for (const x of [0, 45]) { stones(t, x, 42, 3, 6, '#bdb8ac'); t(GOLD, x, 41, 3, 1); } } },
+};

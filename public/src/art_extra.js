@@ -1,0 +1,114 @@
+// Tahıl çeşitleri, çiçekler, köy ateşinin seviyeleri ve sonradan eklenen binalar. Parçalar art.js'ten gelir, ışık sol üstten.
+import { tint, parts } from './art.js';
+const { rnd, plaster, post, beam, stones, planks, tiles, thatch, pane, box, door, chimney, base, barrel, crate, sack, bush, fence, pennant } = parts;
+const DARK = '#2a1c13', LAMP = '#ffd57a', PALE = '#fff0b8', GOLD = '#e2c05a', IRON = '#4a4540';
+
+// ---------- tarla ----------
+const soil = { wheat: ['#76522f', '#5a3c22', '#8f673c'], barley: ['#7d5b38', '#604326', '#987148'], corn: ['#66452a', '#4c311c', '#7e5834'], millet: ['#835a3a', '#653f26', '#9f7049'], rice: ['#4f7f8c', '#3b6673', '#79a9b2'] };
+/** Bir demet ekin. s: w kış, spring, summer, autumn. */
+const PLANT = {
+  wheat: (p, x, y, s, r) => {
+    if (s === 'spring') { p('#5f9440', x, y - 2, 1, 4); p('#9ccf60', x + 1, y - 3, 1, 3); return; }
+    const [stem, ear, tip] = s === 'summer' ? ['#7d9a3e', '#b9bf55', '#d9d57a'] : ['#b0812e', '#e0b545', '#f8e08a'];
+    p(stem, x, y - 4, 1, 6); p(tint(stem, -0.15), x + 1, y - 3, 1, 5); p(ear, x, y - 7 - (r > 0.5 ? 1 : 0), 2, 4); p(tip, x, y - 7 - (r > 0.5 ? 1 : 0), 1, 3);
+  },
+  barley: (p, x, y, s, r) => {
+    if (s === 'spring') { p('#6fa050', x, y - 3, 1, 5); p('#b3d67c', x + 1, y - 3, 1, 4); return; }
+    const [stem, ear, awn] = s === 'summer' ? ['#8aa556', '#c3cc82', '#e3e6ac'] : s === 'w' ? ['#6f8f5a', '#9fb87c', '#e8f0ee'] : ['#b79a58', '#ddc98a', '#f6ecc2'];
+    p(stem, x, y - 3, 1, 5); p(ear, x, y - 6, 2, 3); p(awn, x - 1, y - 9, 1, 3); p(awn, x + 1, y - 10, 1, 4); p(awn, x + 3, y - 8, 1, 2); if (r > 0.6) p(tint(ear, 0.2), x, y - 6, 1, 1);
+  },
+  corn: (p, x, y, s, r) => {
+    if (s === 'spring') { p('#4f8a38', x, y - 3, 2, 5); p('#8cc152', x - 1, y - 4, 1, 2); p('#8cc152', x + 2, y - 3, 1, 2); return; }
+    const ripe = s === 'autumn', leaf = ripe ? '#9a9a44' : '#4b8636', hi = ripe ? '#c2bd62' : '#7fb84a';
+    p(tint(leaf, -0.25), x, y - 10, 2, 12); p(leaf, x - 2, y - 7, 2, 1); p(leaf, x - 3, y - 6, 2, 3); p(hi, x + 2, y - 9, 2, 1); p(hi, x + 3, y - 8, 1, 3); p(leaf, x + 2, y - 4, 2, 1); p('#d9b56a', x, y - 13, 1, 3); p('#efd694', x + 1, y - 12, 1, 2);
+    if (r > 0.25) { p('#f2c53d', x + 1, y - 6, 2, 4); p('#ffe98c', x + 1, y - 6, 1, 3); p('#8cb052', x + 1, y - 3, 2, 1); }
+  },
+  millet: (p, x, y, s, r) => {
+    if (s === 'spring') { p('#7f9a45', x, y - 2, 1, 4); p('#b9c96a', x + 1, y - 2, 1, 3); return; }
+    const [stem, head, hi] = s === 'summer' ? ['#87993f', '#c98f4a', '#e6b877'] : ['#a07a3a', '#b9512f', '#e38b5a'];
+    p(stem, x, y - 5, 1, 7); p(head, x, y - 8, 2, 3); p(head, x + 1, y - 7, 2, 4); p(hi, x, y - 8, 1, 2); if (r > 0.5) p(stem, x - 1, y - 2, 1, 2);
+  },
+  rice: (p, x, y, s, r) => {
+    const [a, b] = s === 'autumn' ? ['#c2a03e', '#f0da7c'] : s === 'summer' ? ['#4e9440', '#9ad85e'] : ['#5a9a48', '#a6dc78'], h = s === 'spring' ? 3 : 6;
+    p('#2f586480', x - 1, y + 1, 4, 1); p(a, x, y - h + 1, 1, h); p(b, x + 1, y - h, 1, h); p(a, x + 2, y - h + 2, 1, h - 2); if (s === 'autumn' && r > 0.3) p('#fff0b0', x + 2, y - h, 1, 2);
+  },
+};
+function farm(p, g, f) {
+  const k = PLANT[f.crop] ? f.crop : 'wheat', s = f.snow ? 'w' : f.season, [mid, low, high] = soil[k], paddy = k === 'rice';
+  p(paddy ? '#7b6040' : mid, 0, 0, 48, 48);
+  if (paddy) { // tava tava su, aralarında toprak set
+    for (const [x, y, w, h] of [[2, 3, 21, 13], [25, 3, 21, 13], [2, 18, 14, 13], [18, 18, 28, 13], [2, 33, 21, 13], [25, 33, 21, 13]]) { p('#5b4229', x - 1, y - 1, w + 2, h + 2); p(s === 'w' ? '#a9c4cc' : mid, x, y, w, h); p(s === 'w' ? '#dbe8ec' : high, x, y, w, 1); for (let i = 0; i < 3; i++) p(s === 'w' ? '#eef5f7' : '#8fbfc8', x + 1 + ((rnd(x, i, 3) * (w - 6)) | 0), y + 3 + i * 3, 4, 1); }
+  } else for (let y = 4; y < 48; y += 7) { p(low, 0, y + 2, 48, 2); p(high, 0, y - 1, 48, 1); for (let i = 0; i < 7; i++) p(i % 2 ? low : high, (rnd(i, y, 4) * 46) | 0, y - 2 + ((rnd(i, y, 5) * 3) | 0), 2, 1); }
+  const wide = k === 'corn' ? 6 : k === 'rice' ? 5 : 3, step = paddy ? 15 : k === 'corn' ? 14 : 7;
+  for (let y = paddy ? 9 : k === 'corn' ? 14 : 11, n = 0; y < 47; y += paddy ? (n % 2 ? 9 : 6) : step, n++) for (let x = 3 + (n % 2) * (wide >> 1); x < 44; x += wide) {
+    const r = rnd(x, y, 9);
+    if (s === 'w' && k !== 'barley') { if (r > 0.45) p(k === 'corn' ? '#b39a63' : '#c9a86a', x, y - 1, 1, k === 'corn' ? 4 : 3); p('#e8eff2', x - 1, y + 1, r > 0.4 ? 4 : 2, 1); } else { if (!paddy) p('#0003', x - 1, y + 2, 4, 1); PLANT[k](p, x, y, s, r); if (s === 'w') p('#eef4f6', x - 1, y + 2, 3, 1); }
+  }
+  if (s === 'w') for (let i = 0; i < 26; i++) p('#eef4f6', (rnd(i, 71) * 44) | 0, (rnd(i, 72) * 46) | 0, 4, 1);
+  if (s === 'autumn' && !paddy) { p('#0003', 3, 45, 10, 1); p('#c9a03e', 3, 39, 9, 6); p('#ecd07a', 3, 39, 9, 2); p('#8f6d28', 7, 39, 1, 6); } // balya
+  fence(p, 48, 48);
+  p('#7a5632', 36, 1, 1, 14); p('#7a5632', 32, 5, 9, 1); p({ wheat: '#b8503f', barley: '#4f7f92', corn: '#6d9a45', millet: '#8a5a9a', rice: '#c7a04a' }[k], 34, 5, 5, 6); p('#e0c48a', 35, 1, 3, 3); p('#caa648', 33, 0, 7, 1); // korkuluk, giysisi tahıla göre
+}
+
+// ---------- çiçekler ----------
+const HEAD = {
+  1: (p, x, y) => { p('#4f8a3c', x + 1, y + 3, 1, 3); p('#ffffff', x, y + 1, 3, 1); p('#ffffff', x + 1, y, 1, 3); p('#e4e8f2', x + 2, y + 2, 1, 1); p('#f6c93c', x + 1, y + 1, 1, 1); },
+  2: (p, x, y, r) => { const c = r < 0.4 ? '#d8352f' : r < 0.7 ? '#f2b632' : '#e06a9c'; p('#4f8a3c', x + 1, y + 3, 1, 3); p('#6fae4a', x, y + 4, 1, 2); p(c, x, y, 3, 3); p(tint(c, 0.4), x, y, 1, 2); p(tint(c, -0.3), x + 1, y, 1, 1); },
+  3: (p, x, y) => { p('#6f9a5a', x + 1, y + 3, 1, 4); p('#8a62c8', x + 1, y - 1, 1, 4); p('#b79be8', x, y, 1, 2); p('#6a45a8', x + 2, y + 1, 1, 2); },
+  4: (p, x, y, r) => { const c = r < 0.5 ? '#d2304a' : '#f08ab0'; p('#2f6a35', x - 1, y + 2, 5, 4); p('#4f9048', x, y + 2, 3, 2); p(c, x, y, 3, 3); p(tint(c, 0.45), x, y, 1, 1); p(tint(c, -0.35), x + 1, y + 1, 1, 1); },
+  5: (p, x, y) => { p('#4b8636', x + 1, y + 4, 1, 6); p('#7fb84a', x + 2, y + 6, 2, 1); p('#f4bd2c', x - 1, y, 5, 4); p('#ffdf6a', x, y - 1, 3, 1); p('#ffdf6a', x - 1, y, 1, 3); p('#6b4220', x, y + 1, 3, 2); },
+};
+/** Bir kare dolusu çiçek. seed kareye göre değişir, kışın yalnız kuru saplar kalır. */
+export function bloomArt(p, kind, seed = 0, winter = false) {
+  const spots = kind === 5 ? [[2, 1], [9, 4]] : kind === 3 ? [[1, 2], [5, 1], [9, 2], [12, 1], [3, 8], [7, 9], [11, 8]] : [[1, 2], [7, 0], [11, 4], [3, 8], [9, 9]];
+  if (kind === 3 && !winter) { p('#0002', 0, 8, 16, 1); p('#0002', 0, 15, 16, 1); }
+  spots.forEach(([x, y], i) => {
+    const a = x + ((rnd(seed, i, 41) * 2) | 0), b = y + ((rnd(seed, i, 42) * 2) | 0), r = rnd(seed, i, 43);
+    if (winter) { p('#7a6a52', a + 1, b + 3, 1, 3); p('#e8f0f3', a, b + 6, 3, 1); } else { p('#0003', a, b + (kind === 5 ? 10 : 6), 3, 1); HEAD[kind](p, a, b, r); }
+  });
+}
+const pot = (kind) => [16, 16, (p) => bloomArt(p, kind, kind)];
+
+/** Köy ateşinin seviyesi büyüdükçe çevresi donanır. */
+export function hearth(p, lv) {
+  if (lv >= 2) for (const [x, y] of [[8, 12], [36, 12]]) { stones(p, x, y, 5, 7, '#a39d91', x); p('#7a2f16', x, y - 2, 5, 2); p('#ff9a3c', x + 1, y - 4, 3, 3); p('#ffe08a', x + 2, y - 5, 1, 3); }
+  if (lv >= 3) { for (let a = 0; a < 14; a++) { const x = 23 + Math.round(Math.cos(a / 14 * 6.283) * 15), y = 30 + Math.round(Math.sin(a / 14 * 6.283) * 12); p('#6fe0d6', x, y, 2, 1); p('#d8fffa', x, y, 1, 1); } }
+  if (lv >= 4) for (const x of [1, 42]) { stones(p, x, 12, 5, 22, '#bdb8ac', x); p('#e6e2d6', x - 1, 10, 7, 2); p(GOLD, x, 9, 5, 1); p('#b8322a', x + 1, 15, 3, 9); p('#e2604f', x + 1, 15, 1, 9); p(GOLD, x + 1, 24, 3, 1); }
+  if (lv >= 5) { for (let a = 0; a < 22; a++) p(a % 2 ? GOLD : '#fff0b8', 23 + Math.round(Math.cos(a / 22 * 6.283) * 21), 28 + Math.round(Math.sin(a / 22 * 6.283) * 18), 2, 2); for (const x of [2, 43]) { p('#7fcfc8', x, 3, 3, 6); p('#d8fffa', x, 3, 1, 5); } }
+}
+
+/** Komşu halkların evleri. */
+const HUTS = {
+  camp_pine: [32, 42, (p, g, f) => { p('#0003', 2, 38, 28, 3); planks(p, 4, 22, 24, 17, '#6d4d2f', false); for (const x of [3, 26]) for (let y = 23; y < 38; y += 4) { p('#8a6440', x, y, 3, 3); p('#c9a270', x, y, 2, 1); } p(DARK, 12, 28, 8, 11); p('#c9b08a', 12, 27, 8, 2); pane(p, f, 22, 28, 3, 4, false); thatch(p, 0, 4, 32, 20, '#4f7a48', 0.8); p('#8a6440', 14, 0, 2, 6); p('#8a6440', 17, 1, 2, 5); p('#e6d6b8', 13, 14, 6, 4); p('#5a4632', 14, 15, 1, 2); p('#5a4632', 17, 15, 1, 2); }],
+  camp_rock: [32, 40, (p, g, f) => { p('#0003', 1, 36, 30, 3); stones(p, 2, 16, 28, 21, '#8b919a', 4); stones(p, 5, 9, 22, 8, '#9aa1ab', 2); stones(p, 9, 4, 14, 6, '#a9b0ba', 7); p('#c9ced6', 9, 4, 12, 1); p(DARK, 12, 24, 8, 13); p('#6a4a30', 13, 25, 6, 12); p('#8d6844', 13, 25, 1, 12); p('#c9ced6', 11, 22, 10, 2); p(f.lit ? LAMP : '#3b4650', 5, 24, 4, 3); p(f.lit ? LAMP : '#3b4650', 23, 24, 4, 3); p('#7f8a44', 4, 15, 5, 2); p('#7f8a44', 20, 9, 4, 1); }],
+  camp_field: [32, 42, (p, g, f) => { p('#0003', 2, 38, 28, 3); plaster(p, 4, 22, 24, 17, '#ecd9a0'); beam(p, 4, 30, 24, 1); p('#c8432f', 4, 32, 24, 2); for (let x = 5; x < 27; x += 4) p('#f6ecc2', x, 32, 2, 2); door(p, 13, 28, 6, 11, '#a8702c'); pane(p, f, 6, 25, 4, 4, false); pane(p, f, 22, 25, 4, 4, false); thatch(p, 0, 3, 32, 20, '#dcb84c', 0.6); sack(p, 25, 32); p('#f0c768', 1, 33, 4, 6); p('#fff0b0', 1, 33, 1, 5); }],
+  camp_spring: [32, 44, (p, g, f) => { p('#0003', 2, 40, 28, 3); for (let i = 0; i < 30; i++) { const w = 6 + Math.round(i * 0.78), c = i % 6 < 3 ? '#efeaf8' : '#d3cbea'; p(c, 16 - (w >> 1), 9 + i, w, 1); p('#ffffff', 16 - (w >> 1), 9 + i, 2, 1); p('#aaa2c4', 16 + (w >> 1) - 3, 9 + i, 3, 1); } p('#7f6cc4', 7, 22, 18, 2); p('#7f6cc4', 4, 34, 24, 2); p('#4a3f72', 13, 26, 7, 14); p('#2c2546', 14, 28, 5, 12); p('#7ff0e0', 15, 3, 3, 6); p('#e8fffb', 15, 3, 1, 5); p(GOLD, 14, 8, 5, 1); if (f.lit) p('#b7fff4', 14, 30, 5, 6); }],
+  camp_river: [32, 40, (p, g, f) => { for (const x of [4, 13, 22]) post(p, x, 27, 12); p('#1f6d7060', 2, 36, 28, 3); planks(p, 2, 28, 28, 4, '#8a6a42', false); planks(p, 5, 16, 22, 13, '#b39a5c'); p(DARK, 13, 19, 6, 10); pane(p, f, 21, 20, 4, 4, false); thatch(p, 0, 2, 32, 16, '#7fa04a', 0.6); p('#5cc4bf', 6, 17, 20, 1); p('#d9c36a', 3, 20, 1, 9); p('#8a5a2c', 3, 18, 1, 3); p('#d9c36a', 28, 21, 1, 8); p('#8a5a2c', 28, 19, 1, 3); }],
+  camp_bridge: [36, 40, (p, g, f) => { p('#0003', 2, 36, 32, 3); for (let i = 0; i < 24; i++) { const w = 12 + i, L = 18 - (w >> 1); for (let a = 0; a < w; a++) p(((a + 40 - (w >> 1)) >> 2) % 2 ? '#c94f40' : '#f0e2c4', L + a, 12 + i, 1, 1); p('#fff6', L, 12 + i, 1, 1); p('#0003', L + w - 4, 12 + i, 4, 1); } p('#842c26', 12, 11, 12, 2); p(DARK, 14, 24, 8, 12); p('#dc6d5c', 13, 23, 3, 13); p('#dc6d5c', 20, 23, 3, 13); post(p, 17, 3, 9); p(GOLD, 18, 3, 7, 4); p('#b8322a', 19, 4, 4, 2); if (f.lit) { p(LAMP, 16, 28, 4, 5); } crate(p, 0, 31); }],
+};
+export const EXTRA_ART = { ...HUTS,
+  farm: [48, 48, farm],
+  daisy: pot(1), tulip: pot(2), lavender: pot(3), rose: pot(4), sunflower: pot(5),
+  dryer: [32, 40, (p, g, f) => {
+    p('#0003', 1, 36, 30, 3); for (const x of [2, 28]) { post(p, x, 10, 28); p('#8a6238', x - 1, 36, 4, 2); } post(p, 15, 8, 28);
+    for (const y of [15, 26]) { p('#c9b184', 3, y, 26, 1); p('#7d6a45', 3, y + 1, 26, 1); }
+    [[5, 16, '#a8412f'], [9, 16, '#c05a3c'], [12, 16, '#8f3527'], [18, 16, '#b34a33'], [22, 16, '#c86a44'], [25, 16, '#9a3a2a']].forEach(([x, y, c], i) => { const h = 6 + (i % 3); p(c, x, y + 1, 3, h); p(tint(c, 0.3), x, y + 1, 1, h - 1); p('#f0d8c0', x + 1, y + 3, 1, 2); });
+    [[5, '#d9722f'], [8, '#6fa044'], [11, '#d9722f'], [18, '#c9382b'], [21, '#e2b13f'], [24, '#6fa044']].forEach(([x, c]) => { p('#8a7a5a', x + 1, 27, 1, 1); p(c, x, 28, 2, 4); p(tint(c, 0.35), x, 28, 1, 2); });
+    thatch(p, 0, 1, 32, 11, '#c9a859', 0.6); crate(p, 1, 32); p('#c05a3c', 2, 31, 4, 1); barrel(p, 25, 31); if (f.lit) { p(IRON, 15, 13, 3, 1); p(LAMP, 15, 14, 3, 3); p(PALE, 16, 14, 1, 2); }
+  }],
+  tavern: [32, 46, (p, g, f) => {
+    chimney(p, 3, 0, 14, '#8a7a6c'); plaster(p, 3, 23, 26, 18, '#e3cfa2'); for (const x of [3, 14, 27]) post(p, x, 23, 18); beam(p, 3, 32, 26); base(p, 2, 40, 28);
+    pane(p, f, 6, 26, 6, 5); door(p, 17, 28, 8, 13, '#8a4f2c'); tiles(p, 0, 6, 32, 18, '#a8633a'); p('#e8d5a0', 11, 13, 10, 7); p('#c9b27a', 11, 19, 10, 1); p('#8a4f2c', 13, 15, 4, 4); p('#fff6dc', 13, 14, 4, 1); p('#8a4f2c', 17, 16, 2, 2); // kupa levhası
+    planks(p, 4, 37, 10, 2, '#96703f', false); p('#5f4128', 5, 39, 1, 3); p('#5f4128', 12, 39, 1, 3); p('#efe9da', 7, 35, 2, 2); barrel(p, 26, 36); if (f.lit) { p(LAMP, 26, 27, 2, 3); p(PALE, 26, 27, 1, 2); }
+  }],
+  school: [32, 48, (p, g, f) => {
+    plaster(p, 3, 25, 26, 18, '#efe3c4'); post(p, 3, 25, 18); post(p, 27, 25, 18); base(p, 2, 42, 28); pane(p, f, 6, 29, 5, 6); pane(p, f, 21, 29, 5, 6); door(p, 13, 31, 6, 12, '#3f6f7f'); box(p, 5, 37, '#6fa8e0'); box(p, 20, 37, '#e8a03f');
+    tiles(p, 0, 10, 32, 16, '#3f6f7f'); planks(p, 12, 2, 8, 9, '#c9b48a'); p(DARK, 14, 4, 4, 5); p(GOLD, 14, 5, 4, 3); p(PALE, 14, 5, 1, 2); p(GOLD, 15, 8, 2, 1); tiles(p, 10, 0, 12, 4, '#2f5968'); // çan kulesi
+    p('#33443c', 12, 17, 8, 5); p('#e8f0e4', 13, 18, 3, 1); p('#e8f0e4', 14, 20, 5, 1); p('#a97b47', 12, 22, 8, 1);
+  }],
+  well: [16, 30, (p) => {
+    p('#0003', 0, 27, 16, 2); stones(p, 1, 17, 14, 10, '#a39d91', 2); p('#d6d1c5', 0, 16, 16, 2); p('#3f7f95', 2, 18, 12, 3); p('#9fd3e0', 3, 18, 5, 1); stones(p, 4, 4, 8, 13, '#bdb8ac', 4); p('#e6e2d6', 3, 3, 10, 2); p('#4f8a92', 5, 0, 6, 3); p('#8fd0d6', 5, 0, 6, 1);
+    p(IRON, 7, 9, 2, 2); p('#8fd8ea', 7, 11, 2, 8); p('#e6fbff', 7, 11, 1, 7); p(GOLD, 6, 7, 4, 1);
+  }],
+  lantern: [16, 28, (p, g, f) => { p('#0003', 4, 26, 8, 1); post(p, 7, 8, 18); stones(p, 5, 23, 6, 4, '#8f8a80', 1); p(IRON, 4, 1, 8, 2); p(IRON, 6, 0, 4, 1); p(f.lit ? '#ffcf5e' : '#c9b27a', 5, 3, 6, 6); p(f.lit ? '#fff6c8' : '#efe0b0', 6, 4, 2, 4); p(IRON, 5, 3, 1, 6); p(IRON, 10, 3, 1, 6); p(IRON, 4, 9, 8, 1); }],
+};
