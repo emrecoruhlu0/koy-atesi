@@ -1,7 +1,7 @@
 import { VEHICLES, TUNNEL, WONDERS, TRIBES, WILD, DOGS, N, GRASS, FOREST, STONE, WATER, BLOCK, BUILDINGS, TIME, GUARD, SCOUT, TRAP, LAYERS, SEASONS, SIGHTS } from './sim/data.js';
 import { shows } from './sim/genes.js';
 import { makeNoise } from './sim/mapgen.js';
-import { MAGIC, DIVINE, POWERS } from './sim/data.js';
+import { MAGIC, DIVINE, POWERS, ZONES } from './sim/data.js';
 import { T, hash, symbol, sprite, shadowOf, treeSprite, glowSprite } from './sprites.js';
 import { bloomArt } from './art_extra.js';
 import { drawSite, scaffold } from './site.js';
@@ -336,7 +336,7 @@ export class Renderer {
     const [x0, x1, y0, y1] = this.seen(4);
     g.globalAlpha = a;
     for (const b of [...w.buildings.filter((o) => o.built && !SOLID.has(o.type)), ...w.ruins]) if (b.x <= x1 && b.y <= y1 && b.x + b.w >= x0 && b.y + b.h >= y0) {
-      const s = shadowOf(b.type, b.lv), h = s.height; g.save(); g.transform(1, 0, -k, -len, b.x * T + k * h, (b.y + b.h) * T - 2 + h * len); g.drawImage(s, 0, 0); g.restore();
+      const s = shadowOf(b.type, b.lv, b.cls), h = s.height; g.save(); g.transform(1, 0, -k, -len, b.x * T + k * h, (b.y + b.h) * T - 2 + h * len); g.drawImage(s, 0, 0); g.restore();
     }
     g.globalAlpha = 1;
   }
@@ -421,7 +421,7 @@ export class Renderer {
     this.waves(time);
     this.tracks(view, time);
     this.shadows();
-    if (view.layer) this.drawLayer(view.layer, time);
+    this.layerOn = view.layer; if (view.layer) this.drawLayer(view.layer, time);
     this.drawGraves(view.selected?.grave, time);
     this.drawPlans(view.selected?.plan);
 
@@ -683,7 +683,7 @@ export class Renderer {
     }]);
   }
   building(b, time) {
-    const g = this.g, X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T, season = this.world.season.id, s = sprite(b.type === 'passage' ? (this.world.passRuns(b.x, b.y) ? 'passage' : 'passageV') : this.world.isSpan(b.type) ? this.spanArt(b.type, b.x, b.y) : b.type === 'trap' && b.built && b.hp < b.maxHp * TRAP.wear * 0.99 ? 'sprung' : b.type, { mat: b.mat, snow: season === 'winter', lit: this.night > 0.12, season, tone: b.id % 4, age: this.world.age, lv: b.lv, crop: b.grain, mask: b.type === 'deck' ? this.world.deckMask(b.x, b.y) : undefined });
+    const g = this.g, X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T, season = this.world.season.id, s = sprite(b.type === 'passage' ? (this.world.passRuns(b.x, b.y) ? 'passage' : 'passageV') : this.world.isSpan(b.type) ? this.spanArt(b.type, b.x, b.y) : b.type === 'trap' && b.built && b.hp < b.maxHp * TRAP.wear * 0.99 ? 'sprung' : b.type, { mat: b.mat, snow: season === 'winter', lit: this.night > 0.12, season, tone: b.id % 4, age: this.world.age, lv: b.lv, cls: b.cls, crop: b.grain, mask: b.type === 'deck' ? this.world.deckMask(b.x, b.y) : undefined });
     if (!b.built) {
       const st = this.world.stageOf(b), mask = b.type === 'deck' && this.world.deckMask(b.x, b.y), along = mask ? (mask & 5) && !(mask & 10) : b.type === 'dock' ? false : this.world.isSpan(b.type) && !this.world.runsDown(b.x, b.y);
       drawSite(g, b, st, s, costOf(b.type, b.mat), along);
@@ -916,6 +916,7 @@ export class Renderer {
     const mark = selected?.camp; if (mark) ring(mark.x + 0.5, mark.y + 0.5, 5.6, TRIBES[mark.id].color);
     if (selected?.kin && !selected.kin.hide) { const u = selected.kin; g.strokeStyle = '#ffe2a8'; g.lineWidth = 1; g.beginPath(); g.ellipse(u.x * T, u.y * T + 5, 7, 3.5, 0, 0, 7); g.stroke(); }
     this.route(selected?.unit?.genes ? selected.unit : selected?.kin, time);
+    if (tool?.kind === 'zone' || this.layerOn === 'worth') this.zones(tool, hover, time);
     this.favors(tool, hover, time);
     const pt = pg ? (performance.now() - pg.t) / 1000 : 9; // tıklanan bildirimin yeri
     if (pt < 2.4) for (const k of this.calm ? [0.5] : [pt % 0.8, (pt + 0.4) % 0.8]) { g.globalAlpha = Math.max(0, 1 - pt / 2.4) * (1 - k / 0.9); g.strokeStyle = '#ffd98a'; g.lineWidth = 2; g.beginPath(); g.arc(pg.x * T, pg.y * T, 6 + k * 44, 0, 7); g.stroke(); g.globalAlpha = 1; }
@@ -958,7 +959,7 @@ export class Renderer {
       for (const b of w.buildings) if (w.canRaise(b)) { const hit = b.x < x1 && b.x + b.w > x0 && b.y < y1 && b.y + b.h > y0; if (hit) { g.fillStyle = '#a7c76555'; g.fillRect(b.x * T, b.y * T, b.w * T, b.h * T); } this.chevron(b, hit ? '#fff0b8' : '#a7c765'); }
       g.strokeStyle = '#ffe2a8'; g.lineWidth = 1; return g.strokeRect(x0 * T + 0.5, y0 * T + 0.5, (x1 - x0) * T - 1, (y1 - y0) * T - 1);
     }
-    if (tool.kind === 'favor') return;
+    if (tool.kind === 'favor' || tool.kind === 'zone') return;
     if (tool.kind === 'magic' || tool.kind === 'divine') {
       const s = MAGIC[tool.id] ?? DIVINE[tool.id];
       if (tool.id === 'channel') { const a = tool.from ?? hover; g.fillStyle = '#5fb4d088'; for (const t of w.channelTiles(a.x, a.y, hover.x, hover.y)) g.fillRect((t % N) * T, ((t / N) | 0) * T, T, T); return; }
@@ -988,6 +989,14 @@ export class Renderer {
     g.strokeStyle = '#17130fa0'; g.lineWidth = 3; g.strokeRect(X, Y, W, H); g.strokeStyle = c; g.lineWidth = 1.2; g.strokeRect(X, Y, W, H);
     const bob = this.calm ? 0 : Math.sin(time * 4) * 2, ax = Math.round(X + W / 2), ay = Math.round(Y - 8 - (e.b ? 14 : 4) + bob);
     for (const [k, o] of [['#17130f', 1], [c, 0]]) { g.fillStyle = k; for (let q = 0; q < 4; q++) g.fillRect(ax - 3 + q - o, ay + q - o, 7 - q * 2 + o * 2, 1 + o * 2); }
+  }
+  /** İmar alanları: boyama aracı ya da mahalle katmanı açıkken. */
+  zones(tool, hover, time) {
+    const g = this.g, w = this.world, [x0, x1, y0, y1] = this.seen(), on = (x, y, k) => x >= 0 && y >= 0 && x < N && y < N && w.zone[y * N + x] === k;
+    for (let k = 1; k < ZONES.length; k++) for (const i of w.zoneTiles[k]) { const x = i % N, y = (i / N) | 0; if (x < x0 || x > x1 || y < y0 || y > y1) continue; const X = x * T, Y = y * T; g.fillStyle = `${ZONES[k].color}40`; g.fillRect(X, Y, T, T); g.fillStyle = ZONES[k].color; if (!on(x, y - 1, k)) g.fillRect(X, Y, T, 1); if (!on(x, y + 1, k)) g.fillRect(X, Y + T - 1, T, 1); if (!on(x - 1, y, k)) g.fillRect(X, Y, 1, T); if (!on(x + 1, y, k)) g.fillRect(X + T - 1, Y, 1, T); }
+    if (tool?.kind !== 'zone' || !hover) return;
+    const x = Math.floor(hover.x), y = Math.floor(hover.y), a = tool.from ?? { x, y }, X = Math.min(a.x, x), Y = Math.min(a.y, y), W = Math.abs(a.x - x) + 1, H = Math.abs(a.y - y) + 1, c = ZONES[tool.zone].color;
+    g.fillStyle = `${c}50`; g.fillRect(X * T, Y * T, W * T, H * T); g.strokeStyle = c; g.lineWidth = 1.5; g.strokeRect(X * T, Y * T, W * T, H * T);
   }
   /** Öncelikli yerler: ağaç ve kaya alanlarının altın çerçevesi, binaların yıldızı; araç eldeyken seçilen alan. */
   favors(tool, hover, time) {

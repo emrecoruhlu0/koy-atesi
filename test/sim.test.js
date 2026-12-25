@@ -268,7 +268,7 @@ test('araştırma iptalinde malzeme geri gelir', () => {
 test('her teknoloji gerçekten bir şeyi değiştirir', () => {
   const snap = (w) => JSON.stringify([['wall', 'archer', 'ballista', 'light'].map((t) => [w.hpOf(t), w.damageOf(t), w.rangeOf(t)]), w.guardHp, w.guardDps, w.meal, w.cap,
     ['wood', 'stone', 'food', 'mana'].map((k) => w.gatherOf(k)), ['lightning', 'mend', 'purify'].map((s) => w.spellOf(s)),
-    w.gatherOf('food', 'dock'), w.maxHp(w.villagers[0]), w.herdRate({}), w.hpOf('house', 1, 'clay'), w.bloodWork(w.villagers[0], 'craft'), sick(w), taught(w), child(w)]);
+    w.gatherOf('food', 'dock'), w.maxHp(w.villagers[0]), w.herdRate({}), w.canZone(), Object.entries(BUILDINGS).filter(([, d]) => d.tech).map(([, d]) => w.techGate(d)), w.hpOf('house', 1, 'clay'), w.bloodWork(w.villagers[0], 'craft'), sick(w), taught(w), child(w)]);
   const sick = (w) => { const v = w.villagers[0]; v.hungry = 1; w.day = 9; const r = w.riskOf(v); v.hungry = 0; w.day = 1; return r; };
   const taught = (w) => { const v = w.villagers[0]; v.skill = {}; v.genes = plain(); w.train(v, 'wood', 10); const x = v.skill.wood; v.skill = {}; return x; };
   const child = (w) => { const [p, c] = w.villagers; p.skill = { wood: 100 }; c.skill = {}; w.tree[c.id].p = [p.id]; const g = w.grand; w.grand = () => 0.5; w.comeOfAge(c); w.grand = g; const x = c.skill.wood; p.skill = {}; c.skill = {}; return x; };

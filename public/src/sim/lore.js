@@ -1,5 +1,5 @@
 // Buluş ağacının kuralları: önkoşul, rakip, kadim bilgi, sonsuz araştırma ve ileri buluşların etkileri. Yöntemler World sınıfına eklenir (world.js sonu).
-import { TECHS, BUILDINGS, CRAFT, GOD, AGES, LOST, LOST_TECHS, DEEP, LORE, ENGINE, OBSERVATORY, USES, N } from './data.js';
+import { TECHS, BUILDINGS, CRAFT, GOD, AGES, LOST, LOST_TECHS, DEEP, LORE, ENGINE, OBSERVATORY, USES, LAW_FX, N } from './data.js';
 import { rectDist } from './path.js';
 
 /** Tohuma bağlı 0–1 sayı: kayda yeni bir rastgele dizi eklemeden. */
@@ -52,7 +52,7 @@ export const Lore = {
   techGate(d) { return d.tech && !this.knows(d.tech) ? `${TECHS[d.tech].name} buluşu gerekli` : null; },
   /** Yanan buhar makinelerinden gelen hız payı. */
   steamAt(b, share = ENGINE.speed) { return this.knows('steam') && this.buildings.some((m) => m.type === 'engine' && m.built && m.hot === this.day && rectDist(m.x, m.y, b) <= ENGINE.reach + 1) ? share : 0; },
-  lorePace() { return (1 + this.loreFx('lore')) * (this.knows('starmap') && this.has('observatory') ? 1 + OBSERVATORY.lore : 1); },
+  lorePace() { return (1 + this.loreFx('lore')) * (this.law('study') ? LAW_FX.study : 1) * (this.knows('starmap') && this.has('observatory') ? 1 + OBSERVATORY.lore : 1); },
 
   // ---------- savaş ----------
   /** Kule vuruşunun buluşlardan gelen katsayısı; yakan oku da işler. */

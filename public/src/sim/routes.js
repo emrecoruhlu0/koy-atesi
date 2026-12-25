@@ -1,7 +1,7 @@
 // Ulaşım hatları: duraklar arasında gidip gelen araçlar mal ve yolcu taşır. Yöntemler World sınıfına eklenir (world.js sonu).
 // Hat: { id, a: durak, b: durak ya da 'camp:halk', kind, path: a'dan b'ye kareler, laid: döşenen ray, at: yoldaki yer, dir, wait, load: { mal: n }, hp, hurt }.
 // Durakta bekleyen köylüde v.board = hat, v.stop = ineceği durak; araçtakinde v.ride = hat. İkisinde de v.inside bir durağın kimliğidir, yani görünmez ve vurulmaz.
-import { N, GRASS, FOREST, STONE, BUILDINGS, ALLIES, ROUTE, SOURCE, VEHICLES, VILLAGER } from './data.js';
+import { LAW_FX, N, GRASS, FOREST, STONE, BUILDINGS, ALLIES, ROUTE, SOURCE, VEHICLES, VILLAGER } from './data.js';
 import { findPath, rectDist } from './path.js';
 
 const inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -124,7 +124,7 @@ export const Routes = {
       if (cost === Infinity) { this.reroute(l, a, b, dt); continue; } l.stuck = 0;
       const pull = this.drive(l); if (pull <= 0.1) continue;
       if (v.coal) { l.steam = (l.steam ?? 0) - dt; if (l.steam <= 0) { l.steam = v.coal; if (this.res.coal >= 1) this.res.coal--; else this.res.wood = Math.max(0, this.res.wood - 3); } }
-      const old = Math.floor(l.at); l.at += (l.dir * v.speed * pull * dt) / Math.max(0.5, Math.min(2, cost)); if (!v.rail && Math.floor(l.at) !== old) this.wear(next);
+      const old = Math.floor(l.at); l.at += (l.dir * v.speed * (this.law('freight') ? LAW_FX.freight : 1) * pull * dt) / Math.max(0.5, Math.min(2, cost)); if (!v.rail && Math.floor(l.at) !== old) this.wear(next);
       const car = this.carAt(l); for (const o of this.villagers) if (o.ride === l.id) { o.x = car.x; o.y = car.y; }
       if (l.dir > 0 ? l.at >= len : l.at <= 0) this.arrive(l); else this.ambush(l, car, dt);
     }

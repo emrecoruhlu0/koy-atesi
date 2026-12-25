@@ -4,6 +4,7 @@ import { EXTRA_ART, hearth } from './art_extra.js';
 import { SAGA_ART } from './art_saga.js';
 import { GROW as BASE_GROW } from './grow.js';
 import { GOODS_ART, GOODS_GROW } from './art_goods.js';
+import { CITY_ART, CITY_FLAT } from './art_city.js';
 const GROW = { ...BASE_GROW, ...GOODS_GROW };
 export const T = 16;
 const cache = new Map();
@@ -39,13 +40,13 @@ function snowcap(g, w, h) {
     break;
   }
 }
-const DRAW = { ...BUILD_ART, ...EXTRA_ART, ...SAGA_ART, ...GOODS_ART, ...FOE_ART,
+const DRAW = { ...BUILD_ART, ...EXTRA_ART, ...SAGA_ART, ...GOODS_ART, ...CITY_ART, ...FOE_ART,
   hen: [8, 8, (p) => { p('#0003', 1, 7, 6, 1); p('#f0e6d0', 1, 3, 5, 3); p('#d9cbb0', 1, 5, 4, 1); p('#f0e6d0', 5, 1, 2, 3); p('#c8382b', 5, 0, 2, 1); p('#e8a03f', 7, 2, 1, 1); p('#cbb891', 0, 2, 1, 2); p('#e8a03f', 3, 6, 1, 1); }],
   sheep: [13, 10, (p) => { p('#0003', 1, 9, 11, 1); p('#3b3128', 3, 7, 1, 2); p('#3b3128', 8, 7, 1, 2); p('#e9e4d6', 1, 1, 9, 6); p('#f7f3e8', 2, 0, 7, 3); p('#cfc8b6', 1, 6, 9, 1); p('#4a4038', 9, 2, 3, 4); p('#e9e4d6', 9, 1, 2, 2); }],
   cow: [18, 12, (p) => { p('#0003', 1, 11, 15, 1); for (const x of [2, 4, 10, 12]) p('#cbbfa8', x, 8, 1, 3); p('#efe7d6', 1, 2, 13, 6); p('#5a3b26', 3, 2, 4, 3); p('#5a3b26', 9, 4, 4, 3); p('#efe7d6', 13, 1, 4, 5); p('#5a3b26', 13, 1, 2, 2); p('#e0a08c', 15, 4, 2, 2); p('#d8c9a6', 13, 0, 1, 1); p('#e0a08c', 8, 8, 2, 1); p('#5a3b26', 0, 3, 1, 4); }],
 };
 const AGED = new Set(['center', 'house']); // çağla değişen çizimler
-const FLAT = new Set(['wirepost', 'passfloor', 'daisy', 'tulip', 'lavender', 'rose', 'sunflower', 'farm', 'garden', 'pen', 'trap', 'moat', 'sprung', 'road', 'site', 'dirt', 'deck', 'claypit', 'apiary', 'lode_ore', 'lode_coal', 'lode_salt', 'lode_gem', 'bridge', 'bridgeV', 'dam', 'damV']), JOINED = new Set(['passage', 'passageV', 'wall', 'rampart', 'gate']), GROUND = new Set([...FLAT, 'elder', 'spring', 'center', 'graveyard', 'flag']);
+const FLAT = new Set([...CITY_FLAT, 'wirepost', 'passfloor', 'daisy', 'tulip', 'lavender', 'rose', 'sunflower', 'farm', 'garden', 'pen', 'trap', 'moat', 'sprung', 'road', 'site', 'dirt', 'deck', 'claypit', 'apiary', 'lode_ore', 'lode_coal', 'lode_salt', 'lode_gem', 'bridge', 'bridgeV', 'dam', 'damV']), JOINED = new Set(['passage', 'passageV', 'wall', 'rampart', 'gate']), GROUND = new Set([...FLAT, 'elder', 'spring', 'center', 'graveyard', 'flag']);
 /** Yükselmiş binanın ham çizimi: ortasına yeni kat girer, üstüne seviyenin süsleri gelir. */
 function grown(name, f, g, p) {
   const [w, h, d] = DRAW[name], { cut, rep = 1, add, band, two, three } = GROW[name], k = add[f.lv], c = document.createElement('canvas');
@@ -59,8 +60,9 @@ function grown(name, f, g, p) {
 }
 /** o: { snow, lit, season, tone, step, lv }. Aynı seçeneklerle çağrılınca hazır çizim döner. */
 export function sprite(name, o = {}) {
+  if (name === 'house' && o.cls >= 2) name = `home${o.cls}`; // sınıf atlayan evin kendi çizimi var
   const [w, h, d] = DRAW[name], foe = FOE_ART[name], f = { lit: false, snow: false, season: 'autumn', tone: 0, step: 0, age: 0, ...o }, lv = GROW[name] && f.lv > 1 ? f.lv : 1, H = h + (lv > 1 ? GROW[name].add[lv] : 0);
-  const key = `${name}|${f.snow ? 's' : ''}${f.lit ? 'l' : ''}${name === 'farm' || name === 'elder' ? f.season : ''}${name === 'house' ? f.tone : ''}${AGED.has(name) ? `ç${f.age}` : ''}${name === 'farm' ? f.crop ?? '' : ''}${name === 'center' ? `o${f.lv ?? 1}` : ''}${f.mat ? '|' + f.mat : ''}${name === 'deck' ? `k${f.mask ?? 10}` : ''}${foe ? f.step : ''}${lv > 1 ? `sv${lv}` : ''}`;
+  const key = `${name}|${f.snow ? 's' : ''}${f.lit ? 'l' : ''}${name === 'farm' || name === 'elder' || name === 'park' ? f.season : ''}${name === 'house' ? f.tone : ''}${AGED.has(name) ? `ç${f.age}` : ''}${name === 'farm' ? f.crop ?? '' : ''}${name === 'center' ? `o${f.lv ?? 1}` : ''}${f.mat ? '|' + f.mat : ''}${name === 'deck' ? `k${f.mask ?? 10}` : ''}${foe ? f.step : ''}${lv > 1 ? `sv${lv}` : ''}`;
   return make(key, foe ? w + 2 : w, foe ? h + 2 : H, (p, g) => {
     if (foe) { d((c, x, y, a = 1, b = 1) => p(c, x + 1, y + 1, a, b), g, f); outline(g, w + 2, h + 2, h + 2, '#0a0510d0'); return; }
     if (lv > 1) grown(name, f, g, p); else d(p, g, f); if (name === 'center') hearth(p, f.lv ?? 1);
@@ -69,9 +71,9 @@ export function sprite(name, o = {}) {
   });
 }
 /** Yere düşen gölge için tek renk siluet. */
-export function shadowOf(name, lv = 1) {
-  const s = sprite(name, { lv });
-  return make(`${name}|gölge${lv}`, s.width, s.height, (p, g) => { g.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0c1020'; g.fillRect(0, 0, s.width, s.height); });
+export function shadowOf(name, lv = 1, cls = 0) {
+  const s = sprite(name, { lv, cls });
+  return make(`${name}|gölge${lv}${cls > 1 ? `s${cls}` : ''}`, s.width, s.height, (p, g) => { g.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0c1020'; g.fillRect(0, 0, s.width, s.height); });
 }
 export function treeSprite(kind, season, big, seed) {
   const W = big ? 27 : 21, H = big ? 34 : 24;

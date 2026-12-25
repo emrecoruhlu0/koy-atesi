@@ -393,3 +393,14 @@ ol.ages, .chron { list-style: none; margin: 0; padding: 0; } ol.ages { display: 
 #bar #tabs button { flex: 1 1 auto; min-width: 0; padding: 5px 4px; white-space: nowrap; }
 @media (max-width: 1250px) { #bar #tabs button { font-size: calc(12.5px * var(--fs)); padding-inline: 2px; } }
 @media (max-width: 820px) { #bar #tabs { flex-wrap: wrap; } #bar #tabs button { flex: none; padding-inline: 8px; } }
+
+/* Şehir ekranı ve evin mahalle kutusu */
+.branch.city { --c: #d0823c; }
+.city .ranks li { min-width: 0; }
+.classrow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } .classrow > div { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 8px 10px; background: #0002; border: 1px solid #fff2; border-radius: 4px; font-size: calc(13px * var(--fs)); } .classrow > div.none { opacity: 0.5; } .classrow b { font-size: calc(17px * var(--fs)); line-height: 1; } .classrow span { grid-column: 1 / -1; opacity: 0.8; }
+.laws { grid-template-columns: repeat(auto-fill, minmax(calc(210px * var(--fs)), 1fr)) !important; } .laws button.on { border-color: #e0b04a; background: #5a4520; color: #fff3d8; } .laws button:disabled { opacity: 0.55; } .fee { font-size: calc(12px * var(--fs)); color: #f3c87a; }
+.budget { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 10px; } .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; }
+.checks { list-style: none; margin: 6px 0; padding: 0; font-size: calc(13px * var(--fs)); line-height: 1.5; } .checks li { color: #e9a08a; } .checks li.ok { color: #a9d58a; }
+.homeclass details { margin-top: 8px; } .homeclass summary { cursor: pointer; } .homeclass details p { display: flex; justify-content: space-between; margin: 1px 0; font-size: calc(13px * var(--fs)); }
+@media (max-width: 900px) { .classrow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+ol.ages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } @media (max-width: 900px) { ol.ages { grid-auto-flow: row; } }

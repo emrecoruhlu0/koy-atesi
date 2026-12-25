@@ -79,6 +79,7 @@ export const Machines = {
     if (b.type === 'automat') return this.armsOf(b).some((o) => !this.craftBlock(o)) ? use : 0;
     if (b.type === 'floodlight') return this.phase === 'day' ? 0 : use;
     if (b.type === 'heater') return this.season.heat ? use : 0;
+    if (b.type === 'watertower') return use;
     if (b.type === 'stop') return use;
     if (b.type === 'coil') return this.enemies.some((e) => e.hp > 0 && !e.home && Math.hypot(e.x - b.x, e.y - b.y) < this.reachOf(b) + 4) ? use : 0;
     return 0;
@@ -89,9 +90,9 @@ export const Machines = {
   armsOf(b) { return this.near2(b, MACHINE.automat.reach).filter((o) => CRAFT[o.type]).sort((p, q) => gap(b, p) - gap(b, q) || p.id - q.id).slice(0, MACHINE.automat.most); },
   warmedBy(b) { return this.near2(b, MACHINE.heater.reach).filter((o) => o.type === 'house'); },
   tileNear(b, r, kind) {
-    let best = -1, bd = Infinity;
+    let best = -1, bd = Infinity, keep = kind === FOREST;
     for (let y = Math.max(0, b.y - r); y < Math.min(N, b.y + b.h + r); y++) for (let x = Math.max(0, b.x - r); x < Math.min(N, b.x + b.w + r); x++) {
-      const i = y * N + x; if (this.terrain[i] !== kind || !this.amount[i] || this.fog[i]) continue;
+      const i = y * N + x; if (this.terrain[i] !== kind || !this.amount[i] || this.fog[i] || (keep && this.zone[i] === 3)) continue;
       const d = rectDist(x, y, b) + Math.hypot(x - b.x, y - b.y) * 0.01 - (this.favor[i] ? 50 : 0); if (d < bd) { bd = d; best = i; }
     }
     return best;
