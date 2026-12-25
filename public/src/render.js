@@ -696,6 +696,12 @@ export class Renderer {
         g.fillStyle = '#6a4a2c'; g.fillRect(X + 13, Y - 26, 2, 30); g.fillStyle = q.lost ? '#4a3a50' : c; const f = this.calm ? 0 : Math.sin(time * 3 + q.x) > 0 ? 1 : 0; g.fillRect(X + 15, Y - 26, 11, 7); g.fillRect(X + 26, Y - 25 + f, 3, 5); g.fillStyle = '#fff5'; g.fillRect(X + 15, Y - 26, 11, 1); g.fillStyle = '#e2c05a'; g.fillRect(X + 13, Y - 28, 2, 2);
       }]);
     }
+    for (const p of w.tourists) if (!p.hide && seen(p)) list.push([p.y * T, () => {
+      const step = p.path?.length && !p.busy ? Math.floor(time * 8 + p.id) % 4 : 0, X = Math.round(p.x * T), Y = p.y * T + 6, c = ['#e2604f', '#5aa9d6', '#f0c04a', '#7fbf6a'][p.id % 4];
+      this.flip(villagerSprite(lookOf(p), { pose: step, carry: 'pack', cold: winter }), X, Y, p.face); g.fillStyle = c; g.fillRect(X - 5, Y - 19, 10, 2); g.fillRect(X - 3, Y - 22, 6, 3); g.fillStyle = '#fff6'; g.fillRect(X - 3, Y - 22, 6, 1);
+      if (p.busy && !this.calm) { const q = (time * 0.7 + p.id * 0.37) % 1; if (q < 0.12) { g.fillStyle = '#ffffff'; g.fillRect(X + p.face * 5 - 1, Y - 12, 4, 3); } }
+    }]);
+    if (w.has('airport') && w.phase === 'day' && !this.calm) { const port = w.buildings.find((b) => b.type === 'airport' && b.built), t = w.clock % 60; if (t < 14) list.push([1e9, () => { const s = sprite('plane', { step: Math.floor(time * 20) % 2 }), k = t / 14, X = (port.x + 2.5) * T + (k - 0.5) * 900, Y = (port.y + 1) * T - 20 - Math.abs(k - 0.5) * 260; g.fillStyle = '#0003'; g.fillRect(X - 16, (port.y + 2.4) * T, 32, 4); this.flip(s, X, Y, 1); }]); }
     for (const p of w.kinfolk ?? []) if (!p.hide && seen(p)) list.push([p.y * T, () => {
       const step = p.path?.length ? Math.floor(time * 9 + p.id) % 4 : 0, look = lookOf(p), way = p.way === 'join' || p.way === 'visit';
       this.flip(p.kid ? childSprite(look, step) : villagerSprite(look, { pose: step, carry: way ? 'pack' : null, trade: !way && p.busy ? TRIBES[p.camp].skill === 'gardener' ? 'gardener' : TRIBES[p.camp].skill : null, cold: winter }), p.x * T, p.y * T + 6, p.face);

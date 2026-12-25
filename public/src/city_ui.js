@@ -1,5 +1,5 @@
 // Şehir ekranı: yerleşim rütbesi, ev sınıfları, kararlar, bütçe ve imar alanları. Ayrıca evin panelindeki "sınıf atlamak için" kutusu.
-import { WARD_KINDS, PLATFORMS, FUNDS, RANKS_CITY, CLASSES, LAWS, ZONES } from './sim/data.js';
+import { SIGHTSEE, BUILDINGS, WARD_KINDS, PLATFORMS, FUNDS, RANKS_CITY, CLASSES, LAWS, ZONES } from './sim/data.js';
 
 export function cityUi(c) {
   const { el, symbol, bar } = c, W = () => c.world(), n1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -40,6 +40,12 @@ export function cityUi(c) {
       if (best) d.append(el('span', 'plus', `Seviyor: ${best[0].toLocaleLowerCase('tr')} (+${best[1]})`)); if (worst) d.append(el('span', 'flaw', `Derdi: ${worst[0].toLocaleLowerCase('tr')} (−${-worst[1]})`)); const r = el('div', 'row'); r.append(go, re); d.append(r); row.append(d);
     } box.append(row);
   }
+  function tourism(box) {
+    const w = W(); if (!w.knows('inns')) return; const beds = w.beds(), wish = w.tourWish(), row = el('div', 'classrow'), card = (t, n, s) => { const d = el('div'); d.append(el('strong', '', t), el('b', '', String(n)), el('span', '', s)); row.append(d); };
+    box.append(el('h2', '', 'Turizm')); if (!beds) return void box.append(el('p', 'dim', 'Turist ağırlamak için Şehir sekmesinden Otel kur.'));
+    card('Turist', `${w.tourists.length}/${beds}`, w.tourists.length >= beds && wish > beds ? `${wish - beds} kişi yer bulamadı. Otel kur ya da yükselt.` : 'Dolu yatak ve toplam yatak'); card('Çekicilik', Math.round(w.charm()), 'Gezilecek yerler ve çeşitleri'); card('Ün', Math.round(w.fame), 'Çok yer gören turist ünü artırır, saldırı ve boş gezinti düşürür'); card('Bugünkü gelir', w.city.earn ?? 0, `Dün ${w.city.wasEarn ?? 0} altın`); box.append(row);
+    const have = new Set(w.sightsee.map((b) => b.type)), want = Object.entries(SIGHTSEE).filter(([t]) => !have.has(t) && !w.techGate(BUILDINGS[t]) && !(BUILDINGS[t].age > w.age)).sort((a, b) => b[1][0] - a[1][0]).slice(0, 4).map(([t]) => BUILDINGS[t].name); if (want.length) box.append(el('p', 'dim', `Turist çekecek yeni yerler: ${want.join(', ')}.`));
+  }
   function laws(box) {
     const w = W(), bill = w.cityBill(), tax = w.has('market') ? w.taxOf() : 0, row = el('div', 'paths laws'); box.append(el('h2', '', 'Kararlar'));
     box.append(el('p', 'dim', w.civic ? `${w.city.laws.length}/${w.lawSlots} hak kullanılıyor. Rütbe yükseldikçe hak artar.` : 'Karar almak için Belediye gerekli.'));
@@ -56,7 +62,7 @@ export function cityUi(c) {
     ZONES.forEach((z, i) => { if (!z) return; const b = el('button', can.ok ? 'ready' : ''), t = el('strong'), s = el('i', 'swatch'); s.style.background = z.color; t.append(s, z.name); b.append(t, el('span', '', z.text), el('span', 'fee', `${w.zoneTiles[i].length} kare boyalı`)); b.disabled = !can.ok; b.onclick = () => c.paint(i); row.append(b); }); box.append(row);
   }
   return {
-    box() { const box = el('div', 'page city'); ranks(box); wards(box); mayor(box); homes(box); laws(box); funds(box); zones(box); return box; },
+    box() { const box = el('div', 'page city'); ranks(box); wards(box); mayor(box); homes(box); tourism(box); laws(box); funds(box); zones(box); return box; },
     /** Evin paneli: şimdiki sınıf, sıradaki sınıfın istekleri, mahalle değerinin dökümü. */
     home(b) {
       const w = W(), k = w.classOf(b), worth = w.worthOf(b), box = el('div', 'homeclass'), next = CLASSES[k + 1];

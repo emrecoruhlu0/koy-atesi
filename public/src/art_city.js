@@ -11,7 +11,18 @@ const columns = (p, xs, y, h, c = '#f0e8d4') => { for (const x of xs) { p(c, x, 
 const car = (c) => [24, 15, (p, g, f) => { p(c, 1, 6, 22, 6); p(tint(c, 0.2), 1, 6, 22, 1); p(tint(c, -0.25), 1, 11, 22, 1); p(c, 6, 1, 11, 5); p(tint(c, 0.25), 6, 1, 11, 1); p(f.lit ? LAMP : GLASS, 7, 2, 4, 4); p(f.lit ? LAMP : GLASS, 12, 2, 4, 4); p(f.lit ? '#fff0b8' : GOLD, 22, 7, 1, 2); p('#b8322a', 1, 7, 1, 2); for (const x of [6, 18]) { disc(p, x, 12, 2, '#1c1a18'); p(STEEL, x, 12, 1, 1); } }];
 const carV = (c) => [14, 21, (p, g, f) => { p('#1c1a18', 0, 4, 14, 4); p('#1c1a18', 0, 14, 14, 4); p(c, 1, 1, 12, 19); p(tint(c, 0.2), 1, 1, 12, 1); p(f.lit ? LAMP : GLASS, 3, 5, 8, 3); p(tint(c, 0.12), 3, 8, 8, 5); p(GLASS, 3, 13, 8, 2); p(f.lit ? '#fff0b8' : GOLD, 2, 19, 2, 1); p(f.lit ? '#fff0b8' : GOLD, 10, 19, 2, 1); }];
 const PAINT = ['#a83a32', '#3a6a92', '#d8c79a', '#3f6b4a'];
+const plane = (p, x, y, f) => { p('#e8ecef', x, y + 6, 34, 6); p('#ffffff', x, y + 6, 34, 1); p('#b7c0c7', x, y + 11, 32, 1); p('#e8ecef', x + 34, y + 7, 3, 4); p('#b8322a', x, y + 1, 5, 6); p('#d45d4c', x, y + 1, 5, 1); for (let i = 0; i < 6; i++) p(f.lit ? LAMP : '#4a93ad', x + 9 + i * 4, y + 8, 2, 2); p('#4a93ad', x + 31, y + 7, 3, 2); p('#cfd6db', x + 11, y + 11, 14, 3); p('#aab3ba', x + 9, y + 14, 12, 2); };
 export const CITY_ART = {
+  plane: [40, 18, (p, g, f) => { plane(p, 1, 0, f); p('#3a4148', 38, f.step ? 5 : 9, 1, f.step ? 9 : 2); }],
+  hotel: [32, 60, (p, g, f) => {
+    base(p, 1, 55, 30); plaster(p, 3, 20, 26, 35, '#e6c8a0'); for (let r = 0; r < 3; r++) for (const x of [6, 14, 22]) if (r < 2 || x !== 14) window(p, f, x, 24 + r * 10, 4, 5); door(p, 12, 45, 8, 10, '#7a2f2a'); p('#b8322a', 10, 42, 12, 3); p('#f0e2c4', 12, 42, 2, 3); p('#f0e2c4', 18, 42, 2, 3);
+    beam(p, 3, 31, 26); beam(p, 3, 41, 26); tiles(p, 0, 9, 32, 12, '#8a3f4a', 0.8); p('#2a1c13', 25, 24, 6, 14); p(f.lit ? '#fff0b8' : GOLD, 26, 25, 4, 12); for (const y of [27, 30, 33]) p('#8a3f4a', 27, y, 2, 2); pennant(p, 7, 0, '#e2c05a');
+  }],
+  airport: [80, 66, (p, g, f) => {
+    p('#5a5d63', 0, 42, 80, 23); p('#6a6d73', 0, 42, 80, 1); for (let x = 3; x < 78; x += 10) p('#f0e8d0', x, 60, 6, 1); for (const x of [1, 27, 52, 77]) p(f.lit ? LAMP : '#c9a13f', x, 63, 2, 2);
+    p('#cfd6db', 34, 24, 44, 18); p('#ffffff', 34, 24, 44, 1); p('#9aa4ac', 34, 41, 44, 1); for (let x = 37; x < 75; x += 6) { p(f.lit ? LAMP : GLASS, x, 28, 5, 8); p('#ffffff', x, 28, 1, 8); } for (let i = 0; i < 5; i++) p(tint('#5f8aa3', 0.2 - i * 0.06), 32 + i, 19 + i, 48 - i * 2, 1); p('#b8322a', 50, 37, 10, 5);
+    p('#d8dde0', 10, 14, 10, 28); p('#b7c0c7', 18, 14, 2, 28); p('#5f8aa3', 6, 5, 18, 9); p(f.lit ? LAMP : GLASS, 7, 7, 16, 5); for (const x of [11, 15, 19]) p('#5f8aa3', x, 7, 1, 5); p('#3a4148', 14, 0, 1, 5); p(f.lit ? '#ff5a4a' : '#b8322a', 13, 0, 3, 2); plane(p, 20, 44, f);
+  }],
   avenue: [16, 16, (p) => { p('#45474d', 0, 0, 16, 16); p('#b9b2a2', 0, 0, 16, 3); p('#837c6e', 0, 3, 16, 1); p('#837c6e', 0, 12, 16, 1); p('#b9b2a2', 0, 13, 16, 3); p('#e6cf7a', 1, 7, 5, 2); p('#e6cf7a', 10, 7, 5, 2); }],
   bike: [18, 10, (p, g, f) => { for (const x of [4, 13]) { disc(p, x, 6, 3, '#22201d'); disc(p, x, 6, 1, '#b9b4a6'); p(STEEL, f.step ? x : x - 2, f.step ? 4 : 6, f.step ? 1 : 5, f.step ? 5 : 1); } p('#b8322a', 5, 4, 8, 1); p('#b8322a', 6, 2, 1, 3); p('#b8322a', 12, 1, 1, 4); p(DARK, 5, 1, 3, 1); p(DARK, 12, 0, 3, 1); }],
   ...Object.fromEntries(PAINT.flatMap((c, i) => [[`car${i}`, car(c)], [`carV${i}`, carV(c)]])),

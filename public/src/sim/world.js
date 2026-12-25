@@ -42,7 +42,8 @@ import { Modern } from './modern.js';
 import { After } from './after.js';
 import { Wards } from './wards.js';
 import { Street, isWay } from './street.js';
-import { STREET, MAYOR, MODERN, FUND } from './data.js';
+import { Tourism } from './tourism.js';
+import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Materials, matOf, recipeOf, costOf } from './build.js';
 import { findPath, flowField, flood, rectDist, DIRS } from './path.js';
 
@@ -1930,7 +1931,7 @@ export class World {
     if (this.ship) { this.say('Ticaret gemisi iskeleye yanaştı. Akşama kadar iyi fiyat veriyor.', 'good', ...this.placeOf('dock')); this.emit({ type: 'ship' }); }
     this.rollEvent();
     this.report.advice = this.advice();
-    this.riftDawn(); this.makeForecast(); this.lordDawn(); this.wardDawn(); this.starWatch();
+    this.riftDawn(); this.makeForecast(); this.lordDawn(); this.wardDawn(); this.tourDawn(); this.starWatch();
   }
   /** Köylü şu an bunu neden yapıyor? */
   reason(v) {
@@ -2031,7 +2032,7 @@ export class World {
   /** LOT kadar malın altın fiyatı. Gemi varken makas daralır. */
   price(k) {
     const v = PRICES[k] * (this.market[k] ?? 1), m = this.ship ? SHIP : MARKET, k2 = this.knows('numbers') ? LORE.fair : 0;
-    return { sell: Math.max(1, Math.floor(v * m.sell * (1 + k2))), buy: Math.ceil(v * m.buy * (1 - k2)) };
+    return { sell: Math.max(1, Math.floor(v * m.sell * (1 + k2) * (this.has('airport') ? TOUR.sale : 1))), buy: Math.ceil(v * m.buy * (1 - k2)) };
   }
   trade(k, buy) {
     const no = (reason) => ({ ok: false, reason }), p = this.price(k), r = this.market[k] ?? 1;
@@ -2162,7 +2163,7 @@ export class World {
     for (const v of this.villagers) this.updateVillager(v, dt);
     if (this.lines.length) this.updateLines(dt);
     for (const a of this.wild) this.updateWild(a, dt);
-    this.updateTribes(dt);
+    this.updateTribes(dt); this.updateTourists(dt);
     for (const o of this.dogs) this.updateDog(o, dt);
     for (const h of [...this.horses]) this.updateHorse(h, dt);
     for (const s of [...this.surges]) this.updateSurge(s, dt);
@@ -2237,5 +2238,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

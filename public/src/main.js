@@ -382,10 +382,10 @@ const DECOR = new Set(['daisy', 'tulip', 'lavender', 'rose', 'sunflower', 'lante
 const WATERS = new Set(['bridge', 'deck', 'dam', 'mill', 'dock', 'claypit']);
 const CLEVER = new Set(['workshop', 'device', 'magetower']);
 const WARES = new Set(['mine', 'charcoal', 'smelter', 'herbalist', 'apiary', 'weaver']);
-const WAYS = new Set(['road', 'stop', 'tunnel', 'passage']);
+const WAYS = new Set(['road', 'stop', 'tunnel', 'passage', 'airport']);
 const FRESH = new Set(['powerplant', 'solar', 'factory', 'university', 'hospital', 'precinct', 'newsroom', 'apartment', 'skyscraper', 'cinema', 'radio', 'sunlamp']);
 const TOWN = new Set(Object.keys(CITY_BUILDINGS));
-const tabOf = (id) => (FRESH.has(id) ? 'modern' : id === 'coldstore' ? 'goods' : TOWN.has(id) ? 'city' : WAYS.has(id) ? 'way' : BUILDINGS[id].grid && !['mill', 'engine', 'stop'].includes(id) ? 'power' : WARES.has(id) ? 'goods' : WONDERS[id] ? 'wonder' : CLEVER.has(id) ? 'craft' : WATERS.has(id) ? 'water' : DEFENCE.has(id) ? 'war' : TOWERS.has(id) ? 'tower' : MAKING.has(id) ? 'make' : DECOR.has(id) ? 'deco' : 'town');
+const tabOf = (id) => (FRESH.has(id) ? 'modern' : id === 'coldstore' ? 'goods' : WAYS.has(id) ? 'way' : TOWN.has(id) ? 'city' : BUILDINGS[id].grid && !['mill', 'engine', 'stop'].includes(id) ? 'power' : WARES.has(id) ? 'goods' : WONDERS[id] ? 'wonder' : CLEVER.has(id) ? 'craft' : WATERS.has(id) ? 'water' : DEFENCE.has(id) ? 'war' : TOWERS.has(id) ? 'tower' : MAKING.has(id) ? 'make' : DECOR.has(id) ? 'deco' : 'town');
 /** Alt çubuğun sekmesi: köy, üretim ya da savunma binaları. */
 let tabNow = 'town';
 const inBar = (tab) => toolbar.filter((q) => q.tab === tab), slotKey = (i) => (i < 9 ? String(i + 1) : i === 9 ? '0' : `⇧${i - 9}`);
@@ -672,6 +672,7 @@ function select() {
   if (fogged && !world.buildingAt(tx, ty) && !near(world.villagers)) { view.selected = { fog: { x: tx, y: ty } }; return info(); }
   const ruin = world.ruins.find((q) => h.x >= q.x && h.x < q.x + q.w && h.y >= q.y - 0.4 && h.y < q.y + q.h);
   const unit = near(world.enemies.filter((e) => !ruin || !e.home)) ?? near(world.villagers);
+  const guest = !unit && near(world.tourists.filter((t) => !t.hide)); if (guest) { const b = guest.to && world.byId.get(guest.to); view.selected = null; info(); return message(`${guest.name}, turist. ${guest.seen.length} yer gezdi, ${guest.paid} altın bıraktı.${b ? ` ${guest.busy ? 'Şu an gezdiği yer' : 'Gittiği yer'}: ${BUILDINGS[b.type].name}.` : ''}`, 'info', undefined, { x: guest.x, y: guest.y }); }
   const kin = !unit && near(world.kinfolk.filter((p) => !p.hide)), camp = !unit && !kin && world.camps.find((q) => Math.hypot(q.x + 0.5 - h.x, q.y - h.y) < TRIBE.room + 0.8);
   if (kin || (camp && !world.buildingAt(tx, ty))) { view.selected = kin ? { kin } : { camp }; return info(); }
   const odd = !unit && !world.buildingAt(tx, ty) && oddAt(h); if (odd) { view.selected = odd; return info(); }
@@ -1263,7 +1264,7 @@ function info() {
     if (o.grain) { const g = GRAINS[o.grain], k = Math.round(world.grainPace(o) * 100); lines.push(`${g.name} ekili. ${g.text}`, `Bu mevsim çiftçi hızı %${k}.${world.grains >= GRAIN.mix ? ` ${world.grains} çeşit tahıl ekili, bütün tarlalar %${Math.round((GRAIN.fx - 1) * 100)} hızlı.` : ` ${GRAIN.mix} çeşit ekersen bütün tarlalar hızlanır.`}`); }
     if (o.type === 'tavern' && o.built) lines.push(`${world.perk(o, 'seats')} kişi oturur.`, world.phase === 'day' ? 'Köylüler akşam olunca burada toplanır.' : `Şu an ${world.hallGuests(o).length} kişi içeride${o.eve?.theme ? `, konu: ${THEMES[o.eve.theme].name.toLocaleLowerCase('tr')}` : ''}.`);
     if (o.type === 'engine' && o.built) lines.push(o.off ? 'Durduruldu.' : o.hot === world.day ? `Yanıyor. ${ENGINE.reach} kare çevresindeki atölyeler %${Math.round(ENGINE.speed * 100)} hızlı.` : `Sönük. Her sabah ${ENGINE.heat} odun ister.`);
-    lines.push(...world.gridLines(o), ...world.cityLines(o), ...world.modernLines(o));
+    lines.push(...world.gridLines(o), ...world.cityLines(o), ...world.modernLines(o), ...world.tourLines(o));
     if (o.built && d.depot && o.type !== 'center' && world.isFar(o)) { const joined = o.type === 'stop' && world.hopsOf(o) < Infinity; lines.push(joined ? 'Buraya bırakılan malı araç köye taşır.' : `Köye uzak: bırakılan malın yarısı ulaşır.${o.type === 'stop' ? ' Köy durağına bağla.' : ''}`); }
     if (o.type === 'stop' && o.built && world.held(o) >= 1) lines.push(`Araç bekleyen mal: ${Object.entries(o.hold).filter(([, n]) => n >= 1).map(([k, n]) => `${Math.floor(n)} ${lowName(k)}`).join(', ')}.`);
     if (o.type === 'observatory' && o.built) lines.push(world.lord?.plan?.known ? 'Karanlığın Efendisi\'nin planı görüldü.' : 'Gökyüzünü izliyor.');

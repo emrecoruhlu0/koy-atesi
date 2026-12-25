@@ -6,7 +6,7 @@ export const WARD_NAMES = { water: ['Pınarbaşı', 'Kıyıbaşı', 'Söğütlü
 // Mahallenin karakteri: çevresinde of içindeki binalardan need tane olunca kazanılır.
 export const WARD_KINDS = {
   craft: { name: 'Zanaat', icon: 'gear', need: 3, of: ['sawmill', 'mason', 'smelter', 'weaver', 'charcoal', 'autosaw', 'dryer', 'factory', 'workshop', 'smokehouse', 'bakery'], text: 'Oturanlar atölyede %10 hızlı çalışır.' },
-  trade: { name: 'Çarşı', icon: 'gold', need: 2, of: ['market', 'bank', 'post', 'dock', 'storage', 'newsroom', 'stop'], text: 'Oturanlardan %25 fazla vergi gelir.' },
+  trade: { name: 'Çarşı', icon: 'gold', need: 2, of: ['market', 'bank', 'post', 'dock', 'storage', 'newsroom', 'stop', 'hotel', 'airport'], text: 'Oturanlardan %25 fazla vergi gelir.' },
   learn: { name: 'İlim', icon: 'lore', need: 2, of: ['library', 'school', 'university', 'observatory', 'newsroom', 'radio'], text: 'Araştırma %5 hızlanır.' },
   green: { name: 'Bahçeli', icon: 'veg', need: 2, of: ['park', 'monument', 'well', 'bath', 'lifetree'], text: 'Her sabah köyün morali 1 artar.' },
   guard: { name: 'Hisar', icon: 'defence', need: 4, of: ['barracks', 'archer', 'ballista', 'catapult', 'cannon', 'frost', 'spark', 'lookout', 'precinct', 'howitzer', 'coil'], text: 'Oturanlar her sabah çevredeki hasarlı binaların %30\'unu onarır.' },
@@ -22,6 +22,11 @@ export const PLATFORMS = {
 };
 // Sokak. bike/car: yoldaki hız katı, bikeClass/carClass: gereken ev sınıfı, jam: aynı yerdeki her otomobilin yavaşlatması, fuel: bir kömürün götürdüğü otomobil, transit: durağa bu kadar yakın oturan otomobile binmez
 export const STREET = { bike: 1.25, car: 1.9, bikeClass: 1, carClass: 3, jam: 0.3, fuel: 4, transit: 12, worth: 2, noise: 2, cost: 0.4 };
+// Turizm. beds: otelin seviye başına yatağı, per: bir turist için gereken çekicilik, variety: her farklı yer türünün payı, fame: başlangıç ünü, swing: iyi ya da kötü günün üne etkisi, stay: memnun olmak için gezilecek yer,
+// look: bir yerde durulan süre, gap: turistlerin geliş aralığı, walk: duraksız gelenin yürüdüğü yer, home: akşamdan kaç saniye önce otele dönülür, air: havaalanının getirdiği, gifts: alınan hediyelikler, spare: depoda bu paydan çoksa satılır
+export const TOUR = { beds: 5, per: 6, variety: 1.5, fame: 40, swing: 24, stay: 5, look: 5, gap: 4, speed: 2.6, walk: 20, home: 22, air: 6, sale: 1.1, spare: 0.1, gifts: { cloth: 5, honey: 5, gem: 14 } };
+// Gezilecek yerler: [çekicilik, kişi başı altın]
+export const SIGHTSEE = { park: [3, 1], theatre: [4, 4], bath: [3, 3], monument: [3, 1], tavern: [2, 2], market: [2, 2], observatory: [3, 2], cinema: [5, 5], university: [2, 1], skyscraper: [4, 3], dock: [1, 1], radio: [1, 1], sunspire: [8, 4], citadel: [8, 4], forum: [8, 4], lifetree: [8, 4], greatwheel: [8, 4], magetower: [3, 2], greenhouse: [1, 1], balloon: [3, 3] };
 export const MAYOR = { builder: 1.25, trade: 1.2, mind: 1.15, green: 1.5, guard: 1.1, bread: 1.05, calm: 8 };
 // Şehir olayları. ward: bir mahallede geçer. opts sırası civic.js içindeki TOWN işlerinin sırasıdır.
 export const TOWN_EVENTS = {

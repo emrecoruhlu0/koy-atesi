@@ -48,7 +48,7 @@ export const FUNDS = {
 };
 export const LAW_FX = { watch: 0.5, clean: 0.7, green: 1.5, industry: 1.15, levy: 1.35, study: 1.15, freight: 1.3, reserve: 1.15, fete: 4, grumble: 3 };
 // Belediye binalarının günlük altını
-export const CARE = { theatre: 3, firehouse: 2, bath: 1, post: 1 };
+export const CARE = { theatre: 3, firehouse: 2, bath: 1, post: 1, hotel: 1, airport: 5 };
 // İmar alanları: haritaya boyanır, köy gerisini kendi yapar
 export const ZONES = [null,
   { id: 'home', name: 'Konut alanı', color: '#f0b45a', text: 'Yer azalınca köylüler buraya kendileri ev kurar. Yola yakın ve değerli köşeler önce dolar.' },
@@ -58,6 +58,10 @@ export const ZONES = [null,
 export const ZONE = { home: 1, work: 2, green: 3, pace: 1.1, calm: 0.5, plant: 3 };
 
 export const CITY_BUILDINGS = {
+  hotel: { name: 'Otel', w: 2, h: 2, hp: 260, cost: { wood: 70, stone: 40 }, build: 14, tech: 'inns', up: { beds: 1 },
+    desc: '5 turist ağırlar, her seviye 5 yatak ekler. Turistler gündüz park, tiyatro, hamam ve eserleri gezip her durakta para bırakır.' },
+  airport: { name: 'Havaalanı', w: 5, h: 3, hp: 480, cost: { block: 150, iron: 80, gold: 150 }, build: 34, tech: 'aviation',
+    desc: 'Her sabah uçakla 6 turist daha gelir, yatağın varsa. Pazarda satılan mal %10 fazla altın getirir.' },
   avenue: { name: 'Cadde', w: 1, h: 1, hp: 0, cost: { block: 1, coal: 1 }, build: 0, drag: true, tech: 'asphalt',
     desc: 'Asfalt yol. Taş yolun üstüne de çekilir. Köylüler yoldan %25 hızlı gider, otomobiller yalnız burada kullanılır.' },
   townhall: { name: 'Belediye', w: 3, h: 3, hp: 420, cost: { wood: 70, stone: 60 }, build: 16, tech: 'council',
@@ -77,9 +81,11 @@ export const CITY_BUILDINGS = {
   bank: { name: 'Banka', w: 2, h: 2, hp: 320, cost: { block: 40, plank: 20, iron: 8 }, build: 16, tech: 'banking',
     desc: 'Eldeki altına her sabah %4 faiz verir, günde en çok 25 altın. Hırsız çekebilir.' },
   post: { name: 'Postane', w: 2, h: 2, hp: 190, cost: { wood: 50, stone: 30 }, build: 11, tech: 'postal',
-    desc: 'Komşularla mektuplaşır: her sabah dost köylerle dostluk 1 artar. Uzak yurtlarla ticaret %15 kazançlı olur. Günde 1 altın harcar.' },
+    desc: 'Komşularla mektuplaşır: her sabah dost köylerle dostluk 1 artar. Yurtlara çekilen hatlardan %15 fazla mal döner. Günde 1 altın harcar.' },
 };
 export const CITY_TECHS = {
+  inns: { name: 'Hancılık', branch: 'city', tier: 3, needs: 'council', cost: { wood: 120, food: 80 }, work: T3, opens: 'hotel', desc: 'Otel açılır. Güzel bir yerleşimi görmeye turistler gelir.' },
+  aviation: { name: 'Havacılık', branch: 'mind', tier: 7, needs: 'flight', also: 'motor', cost: { iron: 100, cloth: 40 }, work: 2600, opens: 'airport', desc: 'Havaalanı açılır: uzak ülkelerden uçakla turist gelir.' },
   bicycle: { name: 'Bisiklet', branch: 'land', tier: 5, needs: 'crane', also: 'press', cost: { iron: 20, plank: 30 }, work: 700, desc: 'Esnaf evinde ve daha iyisinde oturanlar yollarda bisiklete biner, %25 hızlı gider.' },
   asphalt: { name: 'Asfalt', branch: 'city', tier: 6, needs: 'paving', also: 'concrete', cost: { block: 80, coal: 80 }, work: 1500, opens: 'avenue', desc: 'Cadde açılır: yoldan %25 hızlıdır, bakan evlerin değerini artırır.' },
   automobile: { name: 'Otomobil', branch: 'land', tier: 7, needs: 'motor', also: 'asphalt', cost: { iron: 90, plank: 40 }, work: 2600, desc: 'Konakta ve daha iyisinde oturanlar caddede otomobil kullanır, iki kata yakın hızlı gider. Her sabah kömür harcar.' },
@@ -96,6 +102,7 @@ export const CITY_TECHS = {
   postal: { name: 'Posta', branch: 'city', tier: 4, needs: 'council', also: 'carts', cost: { wood: 120, stone: 60 }, work: T4, opens: 'post', desc: 'Postane açılır, komşularla dostluk her gün büyür.' },
 };
 export const CITY_DEEDS = {
+  inns: ['food', 1800, 'Yolda kalan bir gezgine yatak açarken', 'daha çok tahıl topla'], aviation: ['craft', 1000, 'Balondan kuşların kanadını izlerken', 'atölyeleri çalıştır'],
   bicycle: ['craft', 380, 'Yokuştan yuvarlanan bir tekerleğin peşinden koşarken', 'atölyeleri çalıştır'], asphalt: ['stone', 6500, 'Güneşte eriyip katılaşan zifti görünce', 'daha çok taş taşı'], automobile: ['craft', 950, 'Atsız giden arabayı düşlerken', 'atölyeleri çalıştır'],
   council: ['craft', 14, 'Köy ateşinin başında tartışırken', 'atölyeleri çalıştır'], parks: ['food', 900, 'Çocuklar tarlanın kenarında oynarken', 'daha çok tahıl topla'], zoning: ['wood', 900, 'Evlerin üst üste bindiğini görünce', 'daha çok odun taşı'],
   firemen: ['wood', 1700, 'Kuru dalların nasıl tutuştuğunu izlerken', 'daha çok odun taşı'], stage: ['master', 5, 'Köy odasında bir masal anlatılırken', 'usta yetiştir'], paving: ['stone', 1500, 'Çamura batan ayakkabısını çıkarırken', 'daha çok taş taşı'], waterworks: ['stone', 1900, 'Çeşmeden eve kova taşırken', 'daha çok taş taşı'],

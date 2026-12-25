@@ -163,7 +163,7 @@ export const Routes = {
   canBarter(q) { const d = ALLIES[q.id]; return !q.lost && this.phase === 'day' && this.res[d.likes] >= ROUTE.gives + ROUTE.spare; },
   /** Komşu yurduna varan araç günde bir kez takas yapar; karşılığı durağa döner. */
   barterStop(l, q) {
-    const d = ALLIES[q.id], n = Math.min(VEHICLES[l.kind].cargo, ROUTE.takes[l.kind]); if (l.traded === this.day || !this.canBarter(q)) return; l.traded = this.day;
+    const d = ALLIES[q.id], n = Math.round(Math.min(VEHICLES[l.kind].cargo, ROUTE.takes[l.kind]) * (this.has('post') ? ROUTE.post : 1)); if (l.traded === this.day || !this.canBarter(q)) return; l.traded = this.day;
     this.res[d.likes] -= ROUTE.gives; l.load[d.gives] = n; this.shiftBond(this.allies.find((a) => a.id === q.id), ROUTE.warm); this.say(`${d.name} yurduyla takas yapıldı, araç ${n} birim malla dönüyor.`, 'good', q.x, q.y);
   },
 
