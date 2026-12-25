@@ -1,7 +1,7 @@
 // Ulaşım hatları: duraklar arasında gidip gelen araçlar mal ve yolcu taşır. Yöntemler World sınıfına eklenir (world.js sonu).
 // Hat: { id, a: durak, b: durak ya da 'camp:halk', kind, path: a'dan b'ye kareler, laid: döşenen ray, at: yoldaki yer, dir, wait, load: { mal: n }, hp, hurt }.
 // Durakta bekleyen köylüde v.board = hat, v.stop = ineceği durak; araçtakinde v.ride = hat. İkisinde de v.inside bir durağın kimliğidir, yani görünmez ve vurulmaz.
-import { LAW_FX, N, GRASS, FOREST, STONE, BUILDINGS, ALLIES, ROUTE, SOURCE, VEHICLES, VILLAGER } from './data.js';
+import { PATHS, LAW_FX, N, GRASS, FOREST, STONE, BUILDINGS, ALLIES, ROUTE, SOURCE, VEHICLES, VILLAGER } from './data.js';
 import { findPath, rectDist } from './path.js';
 
 const inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -38,15 +38,16 @@ export const Routes = {
     return this.hops.get(b.id) ?? Infinity;
   },
   /** Rayın geçebileceği kareler; ağaçlar kesilir, evlerin ve tarlaların içinden geçmez. */
-  railCost(i) {
+  railCost(i, under) {
+    if (under) { const x = i % N, y = (i / N) | 0; return x < 1 || y < 1 || x > N - 2 || y > N - 2 ? Infinity : 1; } // metro her şeyin altından geçer
     const b = this.bmap[i] && this.byId.get(this.bmap[i]); if (b && !OPEN.has(b.type)) return Infinity;
     if (this.lair[i] || this.corrupt[i]) return Infinity; const c = this.walkCost(i); return c === Infinity ? Infinity : this.terrain[i] === FOREST ? 2 : this.hill[i] === 2 || this.ford[i] ? 3 : 1;
   },
   /** a'dan b'ye kare listesi; yoksa null. */
   routeFor(a, b, kind) {
-    const cost = VEHICLES[kind].rail ? (i) => this.railCost(i) : this.walkCost; let best = null;
+    const cost = VEHICLES[kind].rail ? (i) => this.railCost(i, VEHICLES[kind].under) : this.walkCost; let best = null;
     for (const [x, y] of [[a.x, a.y + a.h], [a.x + a.w - 1, a.y + a.h], [a.x + a.w, a.y], [a.x - 1, a.y], [a.x, a.y - 1]]) {
-      if (!inside(x, y) || cost(y * N + x) === Infinity) continue;
+      if (!inside(x, y) || cost(y * N + x) === Infinity || (VEHICLES[kind].under && this.walkCost(y * N + x) === Infinity)) continue;
       const p = findPath(x, y, b, cost, VEHICLES[kind].rail ? 1 : 0.5); if (p) { best = [y * N + x, ...p.reverse()]; break; }
     }
     return best;
@@ -73,7 +74,7 @@ export const Routes = {
   /** Hattın aracını değiştirir. Yalnız fark ödenir; ray zaten varsa yeniden döşenmez. */
   canRefit(l, kind) {
     const a = this.endOf(l.a), had = VEHICLES[l.kind], v = VEHICLES[kind]; if (kind === l.kind) return { ok: false, reason: 'Zaten bu araç çalışıyor' };
-    if (had.rail && v.rail) { if (!this.knows(v.tech)) return { ok: false, reason: `${v.needs} buluşu gerekli` }; const cost = { ...v.cost }; return Object.entries(cost).some(([k, n]) => this.res[k] < n) ? { ok: false, reason: 'Kaynak yetersiz', cost } : { ok: true, cost, path: l.path, keep: true }; }
+    if (had.rail && v.rail && !had.under && !v.under) { if (!this.knows(v.tech)) return { ok: false, reason: `${v.needs} buluşu gerekli` }; const cost = { ...v.cost }; return Object.entries(cost).some(([k, n]) => this.res[k] < n) ? { ok: false, reason: 'Kaynak yetersiz', cost } : { ok: true, cost, path: l.path, keep: true }; }
     return this.canLink(a, l.b, kind, l);
   },
   refitLine(l, kind) {
@@ -90,7 +91,7 @@ export const Routes = {
   /** Yıkılan durağın hatları kapanır. removeBuilding çağırır. */
   cutLines(b) { for (const l of this.linesOf(b)) { this.dropLine(l); this.say(`${VEHICLES[l.kind].name} hattı kapandı, durağı yok.`, 'warning', b.x, b.y); } },
   /** Ray haritası: hattın bütün kareleri. Buraya bina kurulmaz. */
-  mapLines() { this.rails = new Uint8Array(N * N); this.hops = null; for (const l of this.lines) if (VEHICLES[l.kind].rail) for (const i of l.path) this.rails[i] = 1; },
+  mapLines() { this.rails = new Uint8Array(N * N); this.hops = null; for (const l of this.lines) if (VEHICLES[l.kind].rail && !VEHICLES[l.kind].under) for (const i of l.path) this.rails[i] = 1; },
 
   // ---------- araç ----------
   carAt(l) {
@@ -111,22 +112,22 @@ export const Routes = {
   /** Hat yolcu ve mal taşıyabiliyor mu? */
   running(l) { return !(l.hurt > 0) && !l.stuck && (!VEHICLES[l.kind].rail || l.laid >= l.path.length) && this.drive(l) > 0.1 && !(this.phase === 'night' && !VEHICLES[l.kind].night); },
   lineState(l) {
-    const v = VEHICLES[l.kind]; if (l.hurt > 0) return `Araç onarılıyor, ${Math.ceil(l.hurt)} sn`; if (v.rail && l.laid < l.path.length) return `Ray döşeniyor: ${Math.floor(l.laid)}/${l.path.length} kare`; if (l.stuck) return 'Yol kapalı, araç bekliyor';
+    const v = VEHICLES[l.kind]; if (l.hurt > 0) return `Araç onarılıyor, ${Math.ceil(l.hurt)} sn`; if (v.rail && l.laid < l.path.length) return `${v.under ? 'Tünel kazılıyor' : 'Ray döşeniyor'}: ${Math.floor(l.laid)}/${l.path.length} kare`; if (l.stuck) return 'Yol kapalı, araç bekliyor';
     if (this.drive(l) <= 0.1) return v.power ? 'Elektrik yok. Duraklardan birini Güç Direği ile hatta bağla' : 'Yakacak kömür ya da odun yok'; if (this.phase === 'night' && !v.night) return 'At arabası gece çalışmaz'; return l.wait > 0 ? 'Durakta yükleniyor' : 'Yolda';
   },
   updateLines(dt) {
     for (const l of [...this.lines]) {
       const v = VEHICLES[l.kind], a = this.endOf(l.a), b = this.endOf(l.b); if (!a || !b) { this.dropLine(l); continue; }
-      if (v.rail && l.laid < l.path.length) { const was = Math.floor(l.laid); l.laid = Math.min(l.path.length, l.laid + ROUTE.lay * dt); for (let k = was; k < Math.floor(l.laid); k++) this.layRail(l.path[k]); if (l.laid >= l.path.length) this.say(`Ray bitti, ${v.name.toLocaleLowerCase('tr')} yola çıkıyor.`, 'good', a.x, a.y); continue; }
+      if (v.rail && l.laid < l.path.length) { const was = Math.floor(l.laid); l.laid = Math.min(l.path.length, l.laid + ROUTE.lay * dt); for (let k = was; k < Math.floor(l.laid); k++) if (!v.under) this.layRail(l.path[k]); if (l.laid >= l.path.length) this.say(`${v.under ? 'Tünel' : 'Ray'} bitti, ${v.name.toLocaleLowerCase('tr')} yola çıkıyor.`, 'good', a.x, a.y); continue; }
       if (l.hurt > 0) { l.hurt -= dt; if (l.hurt <= 0) { l.hurt = 0; l.hp = ROUTE.hp; } continue; }
       if (l.wait > 0) { l.wait -= dt; if (l.wait <= 0) this.depart(l); continue; }
       const len = l.path.length - 1, next = l.path[Math.max(0, Math.min(len, l.dir > 0 ? Math.floor(l.at) + 1 : Math.ceil(l.at) - 1))], cost = v.rail ? 1 : this.walkCost(next);
       if (cost === Infinity) { this.reroute(l, a, b, dt); continue; } l.stuck = 0;
       const pull = this.drive(l); if (pull <= 0.1) continue;
       if (v.coal) { l.steam = (l.steam ?? 0) - dt; if (l.steam <= 0) { l.steam = v.coal; if (this.res.coal >= 1) this.res.coal--; else this.res.wood = Math.max(0, this.res.wood - 3); } }
-      const old = Math.floor(l.at); l.at += (l.dir * v.speed * (this.law('freight') ? LAW_FX.freight : 1) * pull * dt) / Math.max(0.5, Math.min(2, cost)); if (!v.rail && Math.floor(l.at) !== old) this.wear(next);
+      const old = Math.floor(l.at); l.at += (l.dir * v.speed * (this.law('freight') ? LAW_FX.freight : 1) * (this.walks('rail') ? PATHS.rail.fx : 1) * pull * dt) / Math.max(0.5, Math.min(2, cost)); if (!v.rail && Math.floor(l.at) !== old) this.wear(next);
       const car = this.carAt(l); for (const o of this.villagers) if (o.ride === l.id) { o.x = car.x; o.y = car.y; }
-      if (l.dir > 0 ? l.at >= len : l.at <= 0) this.arrive(l); else this.ambush(l, car, dt);
+      if (l.dir > 0 ? l.at >= len : l.at <= 0) this.arrive(l); else if (!v.under) this.ambush(l, car, dt);
     }
   },
   /** Ray döşenen karedeki ağaç kesilir, çiçek ve iz silinir. */

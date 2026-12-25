@@ -1,6 +1,6 @@
 // Enerji ve makineler: üretilen güç direklerle taşınır, makineler köylü olmadan çalışır. Yöntemler World sınıfına eklenir (world.js sonu).
 // Hat = birbirine bağlı üreteç, direk, volan ve makineler. Kayda girmez, reindex sonrası yeniden kurulur. Binada kalanlar: b.pw (0–1 doyum), b.load (üretim), b.charge, b.vital, b.off.
-import { N, FOREST, STONE, WATER, BUILDINGS, CRAFT, GRID, MACHINE, SOURCE, TIME } from './data.js';
+import { MODERN, PATHS, N, FOREST, STONE, WATER, BUILDINGS, CRAFT, GRID, MACHINE, SOURCE, TIME } from './data.js';
 import { rectDist } from './path.js';
 import { dice } from './lore.js';
 
@@ -49,9 +49,11 @@ export const Machines = {
   /** Yıpranan makine yarım güçle çalışır. */
   fitness(b) { return b.hp < b.maxHp * GRID.worn ? 0.5 : 1; },
   /** Kaynağın şu an verebileceği en çok güç. */
-  outputOf(b) {
+  outputOf(b) { return this.rawOutput(b) * (this.walks('current') ? PATHS.current.fx : 1); },
+  rawOutput(b) {
     const s = SOURCE[b.type]; if (!s || !b.built || b.off || this.buildingCorrupted(b)) return 0;
     if (b.type === 'windmill') return s.make * this.wind * this.windAt(b) * this.fitness(b);
+    if (b.type === 'solar') return this.phase === 'day' ? s.make * (this.season.id === 'winter' ? 0.5 : 1) * this.fitness(b) : 0;
     if (b.type === 'mill') return s.make * this.millPower(b);
     if (b.type === 'engine') return b.hot === this.day ? s.make : 0;
     return this.fuelOf(b) ? s.make * this.fitness(b) : 0;
@@ -62,7 +64,7 @@ export const Machines = {
     return this.res.coal >= 1 ? 'coal' : this.res.wood >= 3 + GRID.woodLeft ? 'wood' : null;
   },
   burnFuel(b, l, dt) {
-    b.soot = (b.soot ?? 0) + (l * dt) / SOURCE[b.type].per; if (b.type === 'boiler') b.smoked = this.day;
+    b.soot = (b.soot ?? 0) + (l * dt) / SOURCE[b.type].per; if (b.type !== 'reactor') b.smoked = this.day;
     while (b.soot >= 1) { const f = this.fuelOf(b); b.soot--; if (!f) return; this.res[f] -= f === 'wood' ? 3 : 1; }
   },
 
@@ -80,7 +82,10 @@ export const Machines = {
     if (b.type === 'floodlight') return this.phase === 'day' ? 0 : use;
     if (b.type === 'heater') return this.season.heat ? use : 0;
     if (b.type === 'watertower') return use;
-    if (b.type === 'stop') return use;
+    if (b.type === 'stop' || b.type === 'coldstore' || b.type === 'skyscraper' || b.type === 'radio') return use;
+    if (b.type === 'cinema') return this.phase === 'night' ? 0 : use;
+    if (b.type === 'factory') return this.factoryBlock(b) ? 0 : use;
+    if (b.type === 'sunlamp') return this.phase !== 'day' || this.darkNear(b) >= 0 ? use : 0;
     if (b.type === 'coil') return this.enemies.some((e) => e.hp > 0 && !e.home && Math.hypot(e.x - b.x, e.y - b.y) < this.reachOf(b) + 4) ? use : 0;
     return 0;
   },
@@ -88,7 +93,7 @@ export const Machines = {
   watered(b) { return this.near2(b, MACHINE.pump.reach).filter((o) => o.type === 'farm' || o.type === 'garden'); },
   /** Kola bağlanan en yakın atölyeler. */
   armsOf(b) { return this.near2(b, MACHINE.automat.reach).filter((o) => CRAFT[o.type]).sort((p, q) => gap(b, p) - gap(b, q) || p.id - q.id).slice(0, MACHINE.automat.most); },
-  warmedBy(b) { return this.near2(b, MACHINE.heater.reach).filter((o) => o.type === 'house'); },
+  warmedBy(b) { return this.near2(b, MACHINE.heater.reach).filter((o) => this.isHome(o)); },
   tileNear(b, r, kind) {
     let best = -1, bd = Infinity, keep = kind === FOREST;
     for (let y = Math.max(0, b.y - r); y < Math.min(N, b.y + b.h + r); y++) for (let x = Math.max(0, b.x - r); x < Math.min(N, b.x + b.w + r); x++) {
@@ -131,7 +136,7 @@ export const Machines = {
       this.settleGrid(g, dt);
       for (const b of [...g.nodes]) {
         const k = (b.pw ?? 0) * this.fitness(b); if (b.type === 'coil') b.dim = !(b.pw > 0);
-        if (b.type === 'floodlight') { const on = b.pw >= 0.5; if (on !== !!b.shine) { b.shine = on; lamps = true; } }
+        if (b.type === 'floodlight' || b.type === 'sunlamp') { const on = b.pw >= 0.5; if (on !== !!b.shine) { b.shine = on; lamps = true; } }
         if (k > 0 || b.load > 0 && b.type !== 'mill' && b.type !== 'engine') b.hp = Math.max(Math.min(b.hp, b.maxHp * GRID.floor), b.hp - b.maxHp * GRID.wear * (b.push ? GRID.push.wear : 1) * dt / (TIME.day + TIME.dusk + TIME.night));
         if (k > 0) this.runMachine(b, k * dt * (b.push ? GRID.push.pace : 1));
       }
@@ -143,6 +148,7 @@ export const Machines = {
   runMachine(b, t) {
     const m = MACHINE[b.type], beat = () => { b.t = (b.t ?? 0) + t; if (b.t < m.time) return false; b.t = 0; return true; };
     if (b.type === 'pump') for (const o of this.watered(b)) { if (!(o.wet > this.now + 1)) { o.wet = this.now + 1; o.wetK = m.fx * Math.min(1, b.pw) * (b.push ? GRID.push.pace : 1); } o.pumped = this.now + 1; }
+    if (b.type === 'factory') return this.runFactory(b, t); if (b.type === 'sunlamp') return this.runSun(b, t);
     if (b.type === 'autosaw' && beat()) {
       const i = this.nextTree(b), n = Math.min(m.yield, this.amount[i]); this.amount[i] -= n; this.gain('wood', n); this.emit({ type: 'chop', x: (i % N) + 0.5, y: ((i / N) | 0) + 0.5 });
       if (!this.amount[i]) this.clearedTile(i);
@@ -164,10 +170,10 @@ export const Machines = {
   /** Güçlü ısı merkezinin çevresindeki evlerde odun yakmayan kişi sayısı. */
   heated() { const homes = new Set(); for (const b of this.buildings) if (b.type === 'heater' && b.pw >= 0.5) for (const o of this.warmedBy(b)) homes.add(o.id); return homes.size ? this.villagers.filter((v) => homes.has(v.home)).length : 0; },
   /** Projektörün aydınlattığı kareler: gece çalışılır, gölgeler görünür. refreshLight çağırır. */
-  shineLamps() { this.beam = new Uint8Array(N * N); for (const b of this.buildings) if (b.type === 'floodlight' && b.built && b.shine) this.eachTile(b.x, b.y, MACHINE.floodlight.reach, (i) => { this.beam[i] = 1; this.glow[i] = 1; }); },
+  shineLamps() { this.beam = new Uint8Array(N * N); for (const b of this.buildings) if ((b.type === 'floodlight' || b.type === 'sunlamp') && b.built && b.shine) this.eachTile(b.x, b.y, MACHINE[b.type].reach, (i) => { this.beam[i] = 1; this.glow[i] = 1; }); },
   /** Dün çalışan kazanların dibindeki evler dumandan yakınır. */
-  smokyHomes() { const s = this.buildings.filter((b) => b.type === 'boiler' && b.smoked >= this.day - 1); return s.length ? this.buildings.filter((h) => h.type === 'house' && h.built && s.some((b) => gap(b, h) <= GRID.smoke)).length : 0; },
-  gridDawn() { const n = this.smokyHomes(); if (!n) return; this.mood(-Math.min(GRID.cough, n)); if (!this.toldSmoke) { this.toldSmoke = true; this.say(`${n} ev kömür dumanında kaldı, moral düştü. Kazanı evlerden ${GRID.smoke} kare uzağa kur.`, 'warning', ...this.placeOf('boiler')); } },
+  smokyHomes() { const s = this.buildings.filter((b) => b.smoked >= this.day - 1); return s.length ? this.buildings.filter((h) => this.isHome(h) && h.built && s.some((b) => gap(b, h) <= GRID.smoke)).length : 0; },
+  gridDawn() { const n = this.smokyHomes(); if (!n) return; this.mood(-Math.min(GRID.cough, n)); if (!this.toldSmoke) { this.toldSmoke = true; this.say(`${n} ev kömür dumanında kaldı, moral düştü. Kazanı evlerden ${GRID.smoke} kare uzağa kur.`, 'warning', ...this.placeOf('boiler', 'powerplant')); } },
   /** Yıkılan reaktör patlar: düşmana da köye de vurur. */
   burst(b) {
     const [x, y] = mid(b), R = GRID.blast; this.emit({ type: 'blast', x, y, radius: R }); this.say('Mana Reaktörü patladı!', 'critical', x, y);
@@ -195,12 +201,12 @@ export const Machines = {
     else if (SOURCE[b.type]) {
       const o = this.outputOf(b);
       if (b.type === 'windmill') { const k = this.windAt(b); out.push(`Bugün rüzgâr ${this.windName}. Üretim ${n(o)} enerji.`); if (k < 0.85) out.push(`Çevredeki ağaçlar rüzgârı kesiyor: %${Math.round((1 - k) * 100)} kayıp.`); else if (k > 1) out.push('Tepede: rüzgârı bol.'); }
-      else if (SOURCE[b.type].per) { const f = this.fuelOf(b); out.push(!f ? `Yakıt yok. ${b.type === 'reactor' ? 'Mana' : 'Kömür ya da odun'} bekliyor.` : b.load > 0 ? `${n(b.load)}/${n(o)} enerji veriyor, ${res[f]} yakıyor.` : 'Hazır bekliyor. İhtiyaç olunca yakar.'); if (b.type === 'boiler' && this.smokyHomes()) out.push('Dumanı evlere geliyor, sabahları moral düşürür.'); }
+      else if (SOURCE[b.type].per) { const f = this.fuelOf(b); out.push(!f ? `Yakıt yok. ${b.type === 'reactor' ? 'Mana' : 'Kömür ya da odun'} bekliyor.` : b.load > 0 ? `${n(b.load)}/${n(o)} enerji veriyor, ${res[f]} yakıyor.` : 'Hazır bekliyor. İhtiyaç olunca yakar.'); if (b.type !== 'reactor' && this.smokyHomes()) out.push('Dumanı evlere geliyor, sabahları moral düşürür.'); }
       else if (g.nodes.length > 1) out.push(`Hatta ${n(o)} enerji veriyor.`);
     } else if (b.type === 'flywheel') out.push(`Dolu: %${Math.round(((b.charge ?? 0) / GRID.store) * 100)}`);
     else if (MACHINE[b.type]) {
       const need = this.needOf(b), s = b.type === 'drill' && this.drillSpot(b);
-      out.push(!need ? { pump: 'Yakınında tarla ya da bahçe yok, ya da mevsimi değil.', autosaw: this.res.wood >= this.cap ? 'Depo odun dolu, bekliyor.' : 'Yetiştiği yerde ağaç kalmadı.', drill: 'Kazacak yer kalmadı ya da depo dolu.', automat: this.armsOf(b).length ? 'Bağlı atölyelerin malzemesi yok ya da deposu dolu.' : `${MACHINE.automat.reach} kare yakınında atölye yok.`, floodlight: 'Akşam yanar.', heater: 'Soğukta çalışır.', coil: 'Düşman yaklaşınca çalışır.' }[b.type]
+      out.push(!need ? { factory: 'Seçilen işin malzemesi yok ya da deposu dolu.', sunlamp: 'Gündüz ve çevre temiz, bekliyor.', cinema: 'Gece kapalı.', pump: 'Yakınında tarla ya da bahçe yok, ya da mevsimi değil.', autosaw: this.res.wood >= this.cap ? 'Depo odun dolu, bekliyor.' : 'Yetiştiği yerde ağaç kalmadı.', drill: 'Kazacak yer kalmadı ya da depo dolu.', automat: this.armsOf(b).length ? 'Bağlı atölyelerin malzemesi yok ya da deposu dolu.' : `${MACHINE.automat.reach} kare yakınında atölye yok.`, floodlight: 'Akşam yanar.', heater: 'Soğukta çalışır.', coil: 'Düşman yaklaşınca çalışır.' }[b.type]
         : !(b.pw > 0) ? (g.nodes.some((q) => SOURCE[q.type]) ? 'Enerji yetmiyor, duruyor.' : 'Enerjisi yok. Bir üretece direkle bağla.') : b.pw < 0.99 ? `Enerji az: %${Math.round(b.pw * 100)} hızda çalışıyor.` : 'Tam güçle çalışıyor.');
       if (s) out.push(`Çıkardığı: ${res[s.type]}.`); if (b.type === 'pump') out.push(`Suladığı: ${this.watered(b).length} tarla ve bahçe.`); if (b.type === 'heater') out.push(`Isıttığı: ${this.warmedBy(b).length} ev.`);
       if (b.type === 'automat' && this.armsOf(b).length) out.push(`Çalıştırdığı: ${this.armsOf(b).map((o) => BUILDINGS[o.type].name).join(', ')}.`); if (b.vital) out.push('Güç önce buraya gider.');

@@ -39,7 +39,7 @@ export const LAWS = {
 };
 export const LAW_FX = { watch: 0.5, clean: 0.7, green: 1.5, industry: 1.15, levy: 1.35, study: 1.15, freight: 1.3, reserve: 1.15, fete: 4, grumble: 3 };
 // Belediye binalarının günlük altını
-export const UPKEEP = { theatre: 3, firehouse: 2, bath: 1, post: 1 };
+export const CARE = { theatre: 3, firehouse: 2, bath: 1, post: 1 };
 // İmar alanları: haritaya boyanır, köy gerisini kendi yapar
 export const ZONES = [null,
   { id: 'home', name: 'Konut alanı', color: '#f0b45a', text: 'Yer azalınca köylüler buraya kendileri ev kurar. Yola yakın ve değerli köşeler önce dolar.' },

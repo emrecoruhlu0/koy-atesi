@@ -1,5 +1,5 @@
 // Çağlar: hedefler, çağ atlama, seçilen yol ve araştırma sırası. Yöntemler World sınıfına eklenir (world.js sonu).
-import { AGES, AGE, PATHS, TECHS } from './data.js';
+import { AGES, AGE, PATHS, TECHS, SOURCE } from './data.js';
 
 /** Hedef türleri: köyün şu anki durumu. */
 const COUNT = {
@@ -10,6 +10,9 @@ const COUNT = {
   table: (w) => w.table?.kinds ?? 0,
   level: (w) => w.buildings.reduce((s, b) => s + (w.isBarrier(b.type) ? 0 : b.lv - 1), 0),
   core: (w) => w.cores.filter((c) => c.hp <= 0).length,
+  rank: (w) => w.city.rank,
+  power: (w) => Math.round(w.buildings.reduce((s, b) => s + (b.built ? SOURCE[b.type]?.make ?? 0 : 0), 0)),
+  line: (w) => w.lines.length,
   native: (w) => w.villagers.filter((v) => w.tree[v.id]?.p?.length).length,
 };
 

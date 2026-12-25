@@ -1,5 +1,5 @@
 // Şehirleşme: mahalle değeri, ev sınıfları, su şebekesi, yerleşim rütbesi, belediye kararları ve imar alanları. Yöntemler World sınıfına eklenir (world.js sonu).
-import { N, GRASS, FOREST, STONE, WATER, BUILDINGS, CLASSES, CITY, WORTH, RANKS_CITY, LAWS, LAW_FX, UPKEEP, ZONES, ZONE, GRID, BLOOMS, CRAFT } from './data.js';
+import { PATHS, N, GRASS, FOREST, STONE, WATER, BUILDINGS, CLASSES, CITY, WORTH, RANKS_CITY, LAWS, LAW_FX, CARE, ZONES, ZONE, GRID, BLOOMS, CRAFT } from './data.js';
 import { rectDist } from './path.js';
 import { dice } from './lore.js';
 
@@ -24,7 +24,7 @@ export const City = {
     for (const o of this.buildings) {
       const w = o.built && o !== b && WORTH[o.type]; if (!w) continue;
       const d = gap(o, b); if (d > w[1]) continue;
-      let k = w[0] * (1 - (0.6 * d) / w[1]);
+      let k = w[0] * (1 - (0.6 * d) / w[1]) * (w[0] > 0 && this.walks('garden') ? PATHS.garden.fx : 1);
       if (k < 0) k *= (this.law('industry') ? 2 : 1) * (this.zoneAt(o) === ZONE.work ? ZONE.calm : 1); else if (o.type === 'park' && this.law('green')) k *= LAW_FX.green;
       (by[o.type] ??= []).push(k);
     }
@@ -135,7 +135,7 @@ export const City = {
     c.laws.push(id); return { ok: true };
   },
   /** Günlük gider: { laws, care, sum }. */
-  cityBill() { const laws = this.city.laws.reduce((s, k) => s + LAWS[k].cost, 0), care = this.buildings.reduce((s, b) => s + (b.built ? UPKEEP[b.type] ?? 0 : 0), 0); return { laws, care, sum: laws + care }; },
+  cityBill() { const laws = this.city.laws.reduce((s, k) => s + LAWS[k].cost, 0), care = this.buildings.reduce((s, b) => s + (b.built ? CARE[b.type] ?? 0 : 0), 0); return { laws, care, sum: laws + care }; },
   cityDawn() {
     const c = this.city, bill = this.cityBill(); this.pipeCache = null;
     this.classDawn(); this.watchRank(); this.greenDawn();
@@ -145,7 +145,7 @@ export const City = {
     this.mood(Math.min(4, this.count('theatre') * 2) + Math.min(2, this.count('bath')));
     const gain = this.count('bank') ? Math.min(CITY.bankMost * this.count('bank'), Math.floor(this.res.gold * CITY.bank)) : 0; if (gain) { this.res.gold += gain; } c.interest = gain;
     if (this.count('post')) for (const a of this.allies) if (a.bond > 0) a.bond = Math.min(100, a.bond + 1);
-    this.crime();
+    this.modernDawn(); this.crime();
   },
   count(type) { return this.buildings.reduce((s, b) => s + (b.type === type && b.built ? 1 : 0), 0); },
   /** Büyük yerleşimde hırsız: hazineden bir pay çalar. */

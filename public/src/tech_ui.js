@@ -3,7 +3,7 @@ import { TECHS, BRANCHES, BUILDINGS, DEEDS, AGES, DEEP, LOST } from './sim/data.
 import { genitive } from './sim/ideas.js';
 import { icon } from './sprites.js';
 
-const SVG = 'http://www.w3.org/2000/svg', ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+const SVG = 'http://www.w3.org/2000/svg', ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'], COLS = 7;
 const TREE = {};
 /** Dalın yerleşimi: sütun kademe, satır akrabalık. İlk çocuk önkoşuluyla aynı satırda durur. */
 function layout(branch) {
@@ -44,8 +44,8 @@ export function techUi({ el, symbol, bar, costRow, nameLink, world, redraw, refr
   };
   function tree(branch) {
     const { ids, at, rows } = layout(branch), box = el('div', `tree branch ${branch}`), svg = document.createElementNS(SVG, 'svg'), w = W(); box.style.setProperty('--rows', rows);
-    for (let c = 1; c <= 5; c++) { const age = Math.max(0, c - 2), h = el('header', age > w.age ? 'off' : ''); h.style.gridColumn = c; h.append(el('b', '', ROMAN[c]), age ? AGES[age].name : 'Baştan açık'); box.append(h); }
-    svg.setAttribute('viewBox', `0 0 500 ${rows * 100}`); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
+    for (let c = 1; c <= COLS; c++) { const age = Math.max(0, c - 2), h = el('header', age > w.age ? 'off' : ''); h.style.gridColumn = c; h.append(el('b', '', ROMAN[c]), age ? AGES[age].name : 'Baştan açık'); box.append(h); }
+    svg.setAttribute('viewBox', `0 0 ${COLS * 100} ${rows * 100}`); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
     for (const id of ids) { const n = TECHS[id].needs; if (!n) continue;
       const a = at[n], b = at[id], x0 = a.col * 100 - 50, x1 = b.col * 100 - 100, y0 = a.row * 100 + 50, y1 = b.row * 100 + 50, p = document.createElementNS(SVG, 'path');
       const bend = a.col * 100 - 1; p.setAttribute('d', `M${x0} ${y0}H${bend}V${y1}H${x1 + 10}`); if (w.knows(n)) p.setAttribute('class', 'on'); svg.append(p); }

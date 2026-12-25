@@ -5,6 +5,7 @@ import { SAGA_ART } from './art_saga.js';
 import { GROW as BASE_GROW } from './grow.js';
 import { GOODS_ART, GOODS_GROW } from './art_goods.js';
 import { CITY_ART, CITY_FLAT } from './art_city.js';
+import { MODERN_ART, MODERN_FLAT } from './art_modern.js';
 const GROW = { ...BASE_GROW, ...GOODS_GROW };
 export const T = 16;
 const cache = new Map();
@@ -40,13 +41,13 @@ function snowcap(g, w, h) {
     break;
   }
 }
-const DRAW = { ...BUILD_ART, ...EXTRA_ART, ...SAGA_ART, ...GOODS_ART, ...CITY_ART, ...FOE_ART,
+const DRAW = { ...BUILD_ART, ...EXTRA_ART, ...SAGA_ART, ...GOODS_ART, ...CITY_ART, ...MODERN_ART, ...FOE_ART,
   hen: [8, 8, (p) => { p('#0003', 1, 7, 6, 1); p('#f0e6d0', 1, 3, 5, 3); p('#d9cbb0', 1, 5, 4, 1); p('#f0e6d0', 5, 1, 2, 3); p('#c8382b', 5, 0, 2, 1); p('#e8a03f', 7, 2, 1, 1); p('#cbb891', 0, 2, 1, 2); p('#e8a03f', 3, 6, 1, 1); }],
   sheep: [13, 10, (p) => { p('#0003', 1, 9, 11, 1); p('#3b3128', 3, 7, 1, 2); p('#3b3128', 8, 7, 1, 2); p('#e9e4d6', 1, 1, 9, 6); p('#f7f3e8', 2, 0, 7, 3); p('#cfc8b6', 1, 6, 9, 1); p('#4a4038', 9, 2, 3, 4); p('#e9e4d6', 9, 1, 2, 2); }],
   cow: [18, 12, (p) => { p('#0003', 1, 11, 15, 1); for (const x of [2, 4, 10, 12]) p('#cbbfa8', x, 8, 1, 3); p('#efe7d6', 1, 2, 13, 6); p('#5a3b26', 3, 2, 4, 3); p('#5a3b26', 9, 4, 4, 3); p('#efe7d6', 13, 1, 4, 5); p('#5a3b26', 13, 1, 2, 2); p('#e0a08c', 15, 4, 2, 2); p('#d8c9a6', 13, 0, 1, 1); p('#e0a08c', 8, 8, 2, 1); p('#5a3b26', 0, 3, 1, 4); }],
 };
 const AGED = new Set(['center', 'house']); // çağla değişen çizimler
-const FLAT = new Set([...CITY_FLAT, 'wirepost', 'passfloor', 'daisy', 'tulip', 'lavender', 'rose', 'sunflower', 'farm', 'garden', 'pen', 'trap', 'moat', 'sprung', 'road', 'site', 'dirt', 'deck', 'claypit', 'apiary', 'lode_ore', 'lode_coal', 'lode_salt', 'lode_gem', 'bridge', 'bridgeV', 'dam', 'damV']), JOINED = new Set(['passage', 'passageV', 'wall', 'rampart', 'gate']), GROUND = new Set([...FLAT, 'elder', 'spring', 'center', 'graveyard', 'flag']);
+const FLAT = new Set([...CITY_FLAT, ...MODERN_FLAT, 'wirepost', 'passfloor', 'daisy', 'tulip', 'lavender', 'rose', 'sunflower', 'farm', 'garden', 'pen', 'trap', 'moat', 'sprung', 'road', 'site', 'dirt', 'deck', 'claypit', 'apiary', 'lode_ore', 'lode_coal', 'lode_salt', 'lode_gem', 'bridge', 'bridgeV', 'dam', 'damV']), JOINED = new Set(['passage', 'passageV', 'wall', 'rampart', 'gate']), GROUND = new Set([...FLAT, 'elder', 'spring', 'center', 'graveyard', 'flag']);
 /** Yükselmiş binanın ham çizimi: ortasına yeni kat girer, üstüne seviyenin süsleri gelir. */
 function grown(name, f, g, p) {
   const [w, h, d] = DRAW[name], { cut, rep = 1, add, band, two, three } = GROW[name], k = add[f.lv], c = document.createElement('canvas');

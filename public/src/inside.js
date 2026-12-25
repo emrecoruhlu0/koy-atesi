@@ -89,7 +89,27 @@ const ROOMS = {
   heater: machine([['tank', 40, 80, '#8a3a2c'], ['tank', 214, 80, '#8a3a2c'], ['oven', 126, 74]], { fire: [[151, 72, 12]], steam: [[62, 26], [236, 26]] }),
   stop: { put: [['map', 116, 18], ['counter', 30, 98, 60], ['shelf', 38, 74, 44, 40, 'book'], ['bench', 116, 128, 70], ['bench', 116, 158, 70]], live: {}, stock: 'hold', work: [[128, 122], [150, 122], [172, 122], [128, 152], [150, 152], [172, 152], [104, 138], [196, 138]] },
 };
-for (const k of ['archer', 'ballista', 'catapult', 'cannon', 'frost', 'spark', 'lookout', 'light']) ROOMS[k] = { ...tower, live: k === 'light' ? { glow: [[150, 34, 16, '#ffe9a3']] } : k === 'spark' ? { glow: [[150, 34, 9, '#a9d8ff']] } : k === 'frost' ? { glow: [[150, 34, 9, '#d8f4ff']] } : {} };
+Object.assign(ROOMS, {
+  townhall: { skin: 'stone', put: [['shelf', 20, 74, 50, 56, 'book'], ['map', 120, 18], ['rug', 105, 112, 90, '#8f3527'], ['desk', 128, 104], ['bench', 36, 156, 60], ['bench', 200, 156, 60]], live: { fire: [[104, 74, 4], [196, 74, 4]] }, work: [[146, 100], [66, 150], [230, 150]] },
+  theatre: { put: [['hang', 20, 8, 260, '#8f2f38'], ['rug', 90, 78, 120, '#7a3f58'], ['bench', 40, 132, 80], ['bench', 180, 132, 80], ['bench', 40, 160, 80], ['bench', 180, 160, 80]], live: { fire: [[60, 74, 4], [240, 74, 4]] }, work: [[130, 100], [170, 100], [70, 128], [220, 128]] },
+  firehouse: shop([['barrels', 24, 100, 6], ['ladder', 236, 78], ['rack', 150, 74], ['bench', 110, 150, 70]]),
+  bath: { skin: 'stone', put: [['tank', 30, 80, '#5f97a0'], ['rug', 100, 100, 100, '#4a93ad'], ['bench', 40, 154, 60], ['bench', 200, 154, 60]], live: { steam: [[120, 100], [150, 104], [182, 100], [52, 26]] }, work: [[130, 118], [170, 118]] },
+  bank: { skin: 'stone', put: [['counter', 40, 104, 90], ['counter', 170, 104, 90], ['crates', 200, 78, 6], ['shelf', 30, 74, 60, 50, 'book']], live: { glow: [[150, 40, 8, '#ffe9a3']] }, work: [[80, 122], [210, 122]] },
+  post: shop([['counter', 40, 104, 110], ['shelf', 30, 74, 70, 54, 'book'], ['shelf', 190, 74, 70, 54, 'book'], ['sacks', 200, 140, 5]]),
+  powerplant: machine([['tank', 24, 80, '#8a3a2c'], ['tank', 90, 80, '#8a3a2c'], ['oven', 160, 74], ['ore', 236, 116]], { fire: [[185, 72, 15]], gear: [[250, 44, 20, 2, STEEL]], steam: [[46, 26], [112, 26]], glow: [[210, 30, 6, '#ffe08a']] }),
+  factory: machine([['sawbench', 40, 116], ['sawbench', 160, 116], ['crates', 30, 84, 6], ['tank', 230, 80]], { gear: [[110, 40, 18, 2, '#b8863f'], [140, 52, 11, -3, STEEL], [176, 40, 16, 2.4, STEEL]], steam: [[252, 26]] }),
+  university: { put: [['board', 114, 60], ['shelf', 20, 74, 60, 56, 'book'], ['shelf', 214, 74, 60, 56, 'book'], ['desk', 50, 122], ['desk', 134, 122], ['desk', 218, 122], ['desk', 92, 158], ['desk', 176, 158]], live: {}, work: [[150, 90], [66, 136], [150, 136], [234, 136]] },
+  hospital: { skin: 'stone', put: [['shelf', 116, 74, 60, 50, 'jar'], ['flasks', 126, 112]], beds: 8, live: { glow: [[150, 22, 8, '#e8f6ff']] }, work: [[150, 128], [120, 146], [180, 146]] },
+  apartment: { put: [['oven', 126, 74], ['shelf', 60, 74, 50, 50, 'jar'], ['table', 118, 150, 56], ['desk', 190, 84]], beds: 8, live: { fire: [[151, 72, 6]] }, home: true, work: [[104, 146], [186, 146], [146, 134]] },
+  precinct: { skin: 'stone', put: [['rack', 30, 74], ['desk', 134, 112], ['shield', 120, 60], ['shield', 170, 60], ['bench', 200, 150, 60]], live: { fire: [[104, 74, 3]] }, work: [[150, 108], [220, 146]] },
+  newsroom: shop([['sawbench', 100, 116], ['shelf', 24, 74, 56, 52, 'book'], ['desk', 214, 110], ['crates', 30, 154, 4]], { gear: [[130, 60, 12, 2, IRON], [154, 60, 12, -2, IRON]] }),
+  coldstore: { stock: true, skin: 'stone', put: [['tank', 240, 80, '#4a93ad'], ['ladder', 14, 76]], live: { glow: [[150, 30, 10, '#bfe8ff']] }, work: [[150, 150]] },
+  cinema: { put: [['hang', 20, 8, 260, '#7a3f58'], ['board', 114, 60], ['bench', 40, 126, 80], ['bench', 180, 126, 80], ['bench', 40, 156, 80], ['bench', 180, 156, 80]], live: { glow: [[148, 40, 18, '#e8f0ff']] }, work: [[70, 122], [220, 122], [80, 152], [210, 152]] },
+  radio: machine([['desk', 120, 112], ['shelf', 30, 74, 50, 50, 'tool'], ['tank', 220, 80, '#5a6a78']], { glow: [[150, 44, 9, '#ff9a8a'], [60, 34, 4, '#7fe0d6']] }),
+  skyscraper: { put: [['shelf', 40, 74, 60, 56, 'book'], ['map', 124, 18], ['desk', 200, 84], ['rug', 105, 112, 90, '#4b4590'], ['table', 118, 150, 56]], beds: 8, live: { glow: [[150, 20, 8, '#ffe9a3']] }, home: true, work: [[104, 146], [186, 146], [216, 104]] },
+  sunlamp: machine([['tank', 30, 80, '#b8863f'], ['tank', 226, 80, '#b8863f']], { glow: [[150, 50, 26, '#ffd76a'], [150, 50, 13, '#ffffff']] }),
+});
+for (const k of ['howitzer', 'archer', 'ballista', 'catapult', 'cannon', 'frost', 'spark', 'lookout', 'light']) ROOMS[k] = { ...tower, live: k === 'light' ? { glow: [[150, 34, 16, '#ffe9a3']] } : k === 'spark' ? { glow: [[150, 34, 9, '#a9d8ff']] } : k === 'frost' ? { glow: [[150, 34, 9, '#d8f4ff']] } : {} };
 /** İçine girilebilen tür mü? Köy Odası ayrı ekranda açılır. */
 export const hasInside = (type) => !!ROOMS[type];
 

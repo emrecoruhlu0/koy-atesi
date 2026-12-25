@@ -375,14 +375,15 @@ function aim() {
   t.at = (d.span && world.spanNear(h.x, h.y)) || { x: Math.round(h.x - d.w / 2), y: Math.round(h.y - d.h / 2) }; // köprü ve baraj nehre oturur
 }
 const chosen = {}; // bina türü -> oyuncunun seçtiği malzeme
-const toolbar = [], DEFENCE = new Set(['wall', 'rampart', 'gate', 'moat', 'trap', 'barracks', 'banner']), TOWERS = new Set(['archer', 'ballista', 'catapult', 'cauldron', 'frost', 'spark', 'lookout', 'light', 'cannon', 'balloon']), MAKING = new Set(['farm', 'garden', 'greenhouse', 'engine', 'pen', 'stable', 'kitchen', 'bakery', 'smokehouse', 'dryer', 'sawmill', 'mason']);
+const toolbar = [], DEFENCE = new Set(['wall', 'rampart', 'gate', 'moat', 'trap', 'barracks', 'banner']), TOWERS = new Set(['archer', 'ballista', 'catapult', 'cauldron', 'frost', 'spark', 'lookout', 'light', 'cannon', 'balloon', 'howitzer']), MAKING = new Set(['farm', 'garden', 'greenhouse', 'engine', 'pen', 'stable', 'kitchen', 'bakery', 'smokehouse', 'dryer', 'sawmill', 'mason']);
 const DECOR = new Set(['daisy', 'tulip', 'lavender', 'rose', 'sunflower', 'lantern', 'well', 'monument', 'graveyard']);
 const WATERS = new Set(['bridge', 'deck', 'dam', 'mill', 'dock', 'claypit']);
 const CLEVER = new Set(['workshop', 'device', 'magetower']);
 const WARES = new Set(['mine', 'charcoal', 'smelter', 'herbalist', 'apiary', 'weaver']);
 const WAYS = new Set(['road', 'stop', 'tunnel', 'passage']);
+const FRESH = new Set(['powerplant', 'solar', 'factory', 'university', 'hospital', 'precinct', 'newsroom', 'apartment', 'skyscraper', 'cinema', 'radio', 'sunlamp']);
 const TOWN = new Set(Object.keys(CITY_BUILDINGS));
-const tabOf = (id) => (TOWN.has(id) ? 'city' : WAYS.has(id) ? 'way' : BUILDINGS[id].grid && !['mill', 'engine', 'stop'].includes(id) ? 'power' : WARES.has(id) ? 'goods' : WONDERS[id] ? 'wonder' : CLEVER.has(id) ? 'craft' : WATERS.has(id) ? 'water' : DEFENCE.has(id) ? 'war' : TOWERS.has(id) ? 'tower' : MAKING.has(id) ? 'make' : DECOR.has(id) ? 'deco' : 'town');
+const tabOf = (id) => (FRESH.has(id) ? 'modern' : id === 'coldstore' ? 'goods' : TOWN.has(id) ? 'city' : WAYS.has(id) ? 'way' : BUILDINGS[id].grid && !['mill', 'engine', 'stop'].includes(id) ? 'power' : WARES.has(id) ? 'goods' : WONDERS[id] ? 'wonder' : CLEVER.has(id) ? 'craft' : WATERS.has(id) ? 'water' : DEFENCE.has(id) ? 'war' : TOWERS.has(id) ? 'tower' : MAKING.has(id) ? 'make' : DECOR.has(id) ? 'deco' : 'town');
 /** Alt çubuğun sekmesi: köy, üretim ya da savunma binaları. */
 let tabNow = 'town';
 const inBar = (tab) => toolbar.filter((q) => q.tab === tab), slotKey = (i) => (i < 9 ? String(i + 1) : i === 9 ? '0' : `⇧${i - 9}`);
@@ -898,7 +899,7 @@ const bar = (share) => { const m = el('span', 'meter'), i = el('i'); i.style.wid
 function goalGo(go) {
   if (go === 'tech') return openTechs('tech');
   if (!$('techs').hidden) closeTechs();
-  if (go === 'folk') return openFolk();
+  if (go === 'folk') return openFolk(); if (go === 'city') return openTechs('city');
   if (go !== 'level') return pickBuild(go);
   const b = world.buildings.filter((q) => q.built && !world.isBarrier(q.type) && BUILDINGS[q.type].up && q.up === undefined && q.lv < LEVELS.max).sort((p, q) => p.lv - q.lv)[0];
   if (!b) return message('Yükseltilecek bina kalmadı.', 'info');
@@ -1259,7 +1260,7 @@ function info() {
     if (o.grain) { const g = GRAINS[o.grain], k = Math.round(world.grainPace(o) * 100); lines.push(`${g.name} ekili. ${g.text}`, `Bu mevsim çiftçi hızı %${k}.${world.grains >= GRAIN.mix ? ` ${world.grains} çeşit tahıl ekili, bütün tarlalar %${Math.round((GRAIN.fx - 1) * 100)} hızlı.` : ` ${GRAIN.mix} çeşit ekersen bütün tarlalar hızlanır.`}`); }
     if (o.type === 'tavern' && o.built) lines.push(`${world.perk(o, 'seats')} kişi oturur.`, world.phase === 'day' ? 'Köylüler akşam olunca burada toplanır.' : `Şu an ${world.hallGuests(o).length} kişi içeride${o.eve?.theme ? `, konu: ${THEMES[o.eve.theme].name.toLocaleLowerCase('tr')}` : ''}.`);
     if (o.type === 'engine' && o.built) lines.push(o.off ? 'Durduruldu.' : o.hot === world.day ? `Yanıyor. ${ENGINE.reach} kare çevresindeki atölyeler %${Math.round(ENGINE.speed * 100)} hızlı.` : `Sönük. Her sabah ${ENGINE.heat} odun ister.`);
-    lines.push(...world.gridLines(o), ...world.cityLines(o));
+    lines.push(...world.gridLines(o), ...world.cityLines(o), ...world.modernLines(o));
     if (o.built && d.depot && o.type !== 'center' && world.isFar(o)) { const joined = o.type === 'stop' && world.hopsOf(o) < Infinity; lines.push(joined ? 'Buraya bırakılan malı araç köye taşır.' : `Köye uzak: bırakılan malın yarısı ulaşır.${o.type === 'stop' ? ' Köy durağına bağla.' : ''}`); }
     if (o.type === 'stop' && o.built && world.held(o) >= 1) lines.push(`Araç bekleyen mal: ${Object.entries(o.hold).filter(([, n]) => n >= 1).map(([k, n]) => `${Math.floor(n)} ${lowName(k)}`).join(', ')}.`);
     if (o.type === 'observatory' && o.built) lines.push(world.lord?.plan?.known ? 'Karanlığın Efendisi\'nin planı görüldü.' : 'Gökyüzünü izliyor.');
@@ -1379,7 +1380,7 @@ function info() {
   }
   else { title = ENEMIES[o.type].name; const d = ENEMIES[o.type]; lines = [o.type === 'warden' ? `Her vuruşta çevresindeki binalara ${WARDEN.building} hasar` : `Hasar ${d.dps}/sn`]; if (d.tell) lines.push(d.tell); if (o.slow > 0) lines.push('Tuzağa bastı, yavaşladı.'); }
   const ally = cur.camp && world.allies.find((a) => a.id === o.id);
-  const stamp = ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '';
+  const stamp = ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.make}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '';
   if (infoFor !== o || box.dataset.s !== stamp) {
     infoFor = o; box.dataset.s = stamp;
     const m = el('div', 'meter'); m.append(el('i'));
@@ -1458,6 +1459,7 @@ function info() {
     }
     if (cur.building && o.built && world.isHome(o)) { const q = city.home(o); if (q.length) box.append(...inTab('Mahalle', ...q)); }
     if (cur.building && o.built && BUILDINGS[o.type].housing) box.append(...inTab('Yaşayanlar', homeBox(o)));
+    if (cur.building && o.built && o.type === 'factory') { const row = el('div', 'row picks'); box.append(el('h3', '', 'Ne üretsin?'), row); for (const k of [null, ...Object.keys(CRAFT)]) { const q = el('button', (o.make ?? null) === k ? 'on' : ''); if (k) { q.append(symbol(CRAFT[k].make[0]), RES[CRAFT[k].make[0]][0]); q.title = `${[CRAFT[k].use, CRAFT[k].also].filter(Boolean).map(([g, n]) => `${n} ${lowName(g)}`).join(' ve ')} harcar.`; } else q.append('En az olan'); q.onclick = () => { world.setFactory(o, k); sound.play('click'); refresh(); }; row.append(q); } }
     if (cur.building && o.built && o.type === 'townhall') { const b = el('button', 'on', 'Şehir ekranını aç'); b.onclick = () => openTechs('city'); box.append(b, ' '); }
     if (cur.building && o.built && o.type === 'farm') {
       const row = el('div', 'aims grains'); row.append(el('span', 'dim', `Ne ekilsin? (${GRAIN.seed} tahıl tohum)`));
