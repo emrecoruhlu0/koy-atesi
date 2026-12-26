@@ -8,7 +8,7 @@ Rise to Ruins'ten esinlenen koloni + kule savunması oyunu. Gündüz köyünü b
 npm start
 ```
 
-Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekmez. Port `PORT` ortam değişkeniyle değişir.
+Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekmez. Port `PORT` ortam değişkeniyle değişir. `HOST=0.0.0.0` verirsen aynı ev ağındaki bilgisayarlar da oynar.
 
 ## Dosyalar
 
@@ -84,7 +84,7 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 - **Mahalleler ve muhtar (`sim/wards.js`, `sim/warddata.js`):** Mahalle `city.wards` içinde, evdeki kimliği `b.ward`. Kodda `hoods` diye okunur, çünkü `w.wards` büyü kalkanlarınındır. `wardDawn` `lordDawn`dan sonra çalışmalı, o eski kararları siler. Yeni şehir olayı için `TOWN_EVENTS` ve `wards.js` içindeki `TOWN` listesine birer satır eklenir.
 - **Sokak (`sim/street.js`, `STREET`):** `road` dizisinde 1 taş yol, 2 cadde. `wheels` köylünün o an bindiği aracı verir, `traffic` karedeki otomobil sayısıdır.
 - **Turizm (`sim/tourism.js`, `TOUR`, `SIGHTSEE`):** Turistler `city.guests` içinde, her sabah yenilenir. Yeni bir gezilecek yer için `SIGHTSEE` içine satır yeter.
-- **İki kopya:** Oynanan sürüm `main` dalı ve 3007. Geliştirme `gelistirme` dalında, `.claude/worktrees/gelistirme` içinde ve 3008'de yapılır. Testler geçince `git merge --ff-only gelistirme` ile `main`e alınır, oyuncu sayfayı yenileyince görür.
+- **İki kopya:** Oynanan sürüm `main` dalı ve 3007. Geliştirme `gelistirme` dalında, `.claude/worktrees/gelistirme` içinde ve 3008'de yapılır. `node yayinla.mjs` ile aktarılır, oyuncu sayfayı yenileyince görür.
 - **Hizmetler (`sim/services.js`, `BUDGET`, `SERVICES`, `TRASH`):** Bütçe `city.budget`, çöp `b.trash` içinde. `serves(id)` hazine yetmeyen gün 0 döner. `siteWatch` köy ateşinden ulaşılamayan şantiyeyi (`b.noway`) bir kez haber verir.
 - **Meslekler (`sim/scholars.js`, `DEGREES`, `STUDY`):** Bölüm `b.course`, öğrenci `v.study`, diploma `v.degree`. Sayılar her sabah `city.skilled` içine yazılır.
 - **Ticaret anlaşmaları (`sim/treaty.js`, `TREATY`):** Teklifler tohumdan gelir, anlaşma `a.treaty` içinde durur.
