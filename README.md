@@ -88,6 +88,7 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 - **Ticaret anlaşmaları (`sim/treaty.js`, `TREATY`):** Teklifler tohumdan gelir, anlaşma `a.treaty` içinde durur.
 - **Rütbe hedefi:** Ev sayısını değil, o sınıf evde oturan kişiyi sayar. Yoksa evini yükselten oyuncu cezalandırılıyordu.
 - **Şehir ölçümü:** `node test/sehir.js [tohum] [boyut] [saniye] [kayıt]` şehir kuran botu oynatır, evlerin eksiklerini sayar. Dosya adı `bot.js` ile bitmemeli, yoksa `bot.js` kendi ölçümünü de başlatır.
+- **Son uzun ölçüm (26 Aralık 2026, tohum 2/3/5, 300 sn, 26-29 gün):** Can kaybı ve yenilgi yok. Modern Çağ'a tohum 3 (20. gün) ve 5 (21. gün) ulaştı. Tohum 2 demirsiz kaldı: bot tek cevher madeni açtı, iki yatak boş duruyordu. 24. günde altın 102-1050. Botun hiç otomobili ve ticaret anlaşması olmadı, bu ikisi uzun oyunda ölçülmedi.
 - **Aynı ad tuzağı:** `data.js` öbür veri dosyalarını `export *` ile alır, aynı ad sessizce gölgelenir. `test/services.test.js` bunu denetler.
 - **Tükenen yataklar (`deepLode`, `MINE.deep`):** Küçük haritada toplam 780 cevher var, geç buluşlar tek başına 1160 demir ister. Derin Ocak buluşundan sonra biten cevher, kömür ve tuz yatağı az da olsa verir; mücevher yatağı biter.
 - **Zaferden sonrası (`sim/after.js`, `AFTER`):** `carryOn` oyunu sürdürür, `w.free` durumu tutar. Yarık, sönmüş çekirdeklerden birinin yeni yerde uyanmasıdır. Zorluk `warDay` ile yavaş artar.
