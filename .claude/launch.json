@@ -2,6 +2,6 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "oyun", "runtimeExecutable": "node", "runtimeArgs": ["server.js"], "port": 3007 },
-    { "name": "gelistirme", "runtimeExecutable": "node", "runtimeArgs": [".claude/worktrees/gelistirme/server.js"], "env": { "PORT": "3008" }, "port": 3008 }
+    { "name": "gelistirme", "runtimeExecutable": "node", "runtimeArgs": [".claude/worktrees/gelistirme/server.js"], "env": { "PORT": "3008", "CANLI": "1" }, "port": 3008 }
   ]
 }

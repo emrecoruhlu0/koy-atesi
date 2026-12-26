@@ -172,15 +172,31 @@ function menu() {
   const actions = [], saved = store.get();
   if (playing && !world.over) actions.push(['Oyuna dön', () => { $('overlay').hidden = true; setSpeed(lastSpeed || 1); }], ['Kaydet', () => { save(true); $('overlay').hidden = true; setSpeed(lastSpeed || 1); }]);
   if (saved && !playing) actions.push(['Devam et', () => {
-    try { start(World.load(saved)); guide.resume(); } catch (e) { console.error(e); store.clear(); menu(); message('Kayıt okunamadı, silindi.', 'critical'); }
+    try { start(World.load(saved)); guide.resume(); } catch (e) { console.error(e); playing = false; message('Kayıt okunamadı. Silinmedi, sayfayı yenileyip yeniden dene.', 'critical'); }
   }]);
   if (!saved && !playing && !guide.finished) actions.push(['Öğrenerek başla', learn]);
   const party = caravanStore();
   if (party && !(playing && !world.over)) actions.push(['Göçe devam et', () => newGame(party)]);
+  if (saved || (playing && !world.over)) actions.push(['Kaydı dosyaya indir', exportSave]);
+  actions.push(['Kayıt dosyası aç', importSave]);
   actions.push(['Yeni oyun', newGame], ['Yardım', () => help()]);
   const set = el('details'); set.append(el('summary', '', 'Ayarlar'), settings()); set.open = playing;
   card('Köy Ateşi', playing && !world.over ? `${world.day}. gün, ${world.level.name} zorluk.` : 'Gündüz köyünü büyüt. Gece karanlıktan gelenlere dayan. Sonra toprağı geri al.', null, actions, 'night');
   $('card').append(set);
+}
+/** Köyü başka bilgisayara taşımak için kayıt dosyası. */
+function exportSave() {
+  save(); const text = playing && !world.over && !testing ? world.save() : store.get(); if (!text) return message('İndirilecek kayıt yok.', 'warning');
+  const a = el('a'), url = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.href = url; a.download = `koy-atesi-${JSON.parse(text).day}-gun.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function importSave() {
+  const i = el('input'); i.type = 'file'; i.accept = '.json,application/json';
+  i.onchange = async () => {
+    const f = i.files[0]; if (!f) return; let text, w; try { text = await f.text(); w = World.load(text); if (!(w.day > 0)) throw new Error('gün yok'); } catch (e) { console.error(e); return message('Bu dosya bir Köy Ateşi kaydı değil.', 'critical'); }
+    const go = () => { start(w); save(); guide.resume(); message(`${w.day}. günden devam ediyorsun.`, 'good'); };
+    if (store.get() || playing) card('Kayıt dosyasını aç', `Dosyadaki köy ${w.day}. günde. Açarsan bu bilgisayardaki kayıtlı köyün yerine geçer.`, null, [['Aç', go], ['Vazgeç', menu]], 'night'); else go();
+  };
+  i.click();
 }
 // ---------- ayarlar ----------
 const LOOK_KEY = 'koyatesi.gorunum', looks = { text: 1, color: 90, night: 30, calm: r.calm };
@@ -1645,7 +1661,13 @@ function tick(seconds) { // simülasyonu ilerlet
   for (const m of world.log.splice(0)) message(m.text, m.level, m.who, m);
   if (world.day !== seenDay) { seenDay = world.day; report(world.report); save(); if (world.offer && $('overlay').hidden) openTechs('boons'); }
 }
+let faults = 0;
+/** Bir karede hata çıksa da oyun durmaz: kayıt alınır, sonraki kare yine çizilir. */
 function loop(now) {
+  requestAnimationFrame(loop);
+  try { frame(now); } catch (e) { if (faults++ < 5) console.error(e); if (faults === 1) { try { save(); } catch { /* kayıt da alınamadı */ } message('Çizimde bir hata oldu, oyun sürüyor. Bir gariplik görürsen sayfayı yenile.', 'warning'); } }
+}
+function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now; fadeNotes(dt);
   if (world) {
@@ -1661,7 +1683,6 @@ function loop(now) {
     if ((uiT += dt) > 0.15) { if (playing && !world.over && $('overlay').hidden) guide.update(uiT); uiT = 0; refresh(); }
     if (playing && world.over) gameOver();
   }
-  requestAnimationFrame(loop);
 }
 // Mesaj ve ipuçları, satır sayısı değişebilen alt çubuğun üstünde dursun.
 new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${$('bar').offsetHeight + 16}px`)).observe($('bar'));

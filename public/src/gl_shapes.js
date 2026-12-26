@@ -2,6 +2,7 @@
 const colors = new Map();
 /** '#rgb', '#rgba', '#rrggbb', '#rrggbbaa' ve 'rgba()' → [r, g, b, a]. Tanımadığını verilen 2D bağlama sorar. */
 export function parseColor(s, ink) {
+  if (typeof s !== 'string') s = '#000'; // tanımsız renk çizimi durdurmasın
   const old = colors.get(s); if (old) return old;
   let c;
   if (s[0] === '#') { const h = s.length < 6 ? [...s.slice(1)].map((q) => q + q).join('') : s.slice(1), n = (i) => parseInt(h.slice(i, i + 2), 16); c = [n(0), n(2), n(4), h.length > 6 ? n(6) / 255 : 1]; }

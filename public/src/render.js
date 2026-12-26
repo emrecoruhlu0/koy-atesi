@@ -901,7 +901,7 @@ export class Renderer {
       else if (e.type === 'slam' || e.type === 'warden') { const r = (e.radius ?? 5) * T; burst(16, r, '#a287a8', 3); g.globalAlpha = 1 - k; g.strokeStyle = '#d25a9c'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, Y + 4, r * k, r * k * 0.75, 0, 0, 7); g.stroke(); }
       else if (e.type === 'chop') burst(4, 9, '#c79a5e', 1.5, 4);
       else if (e.type === 'fish' || e.type === 'splash') burst(e.type === 'fish' ? 6 : 16, e.type === 'fish' ? 12 : 22, '#cfe9ee', 2, 7);
-      else if (e.type === 'craft') burst(4, 10, { sawmill: '#e0b983', mason: '#d5d9df', bakery: '#ffb35c', kitchen: '#d8d2c3', smokehouse: '#a9a59b' }[e.shop], 1.5, ['bakery', 'kitchen', 'smokehouse'].includes(e.shop) ? 14 : 3);
+      else if (e.type === 'craft') burst(4, 10, { sawmill: '#e0b983', mason: '#d5d9df', bakery: '#ffb35c', kitchen: '#d8d2c3', smokehouse: '#a9a59b', charcoal: '#ff9a4a', smelter: '#ffb04a', steelworks: '#ffd08a', weaver: '#d6a8c8' }[e.shop] ?? '#e0c48a', 1.5, ['bakery', 'kitchen', 'smokehouse'].includes(e.shop) ? 14 : 3);
       else if (e.type === 'birth') burst(14, 18, '#f4a3b4', 2, 12);
       else if (e.type === 'calm') burst(4, 9, '#f08aa0', 2, 12);
       else if (e.type === 'heal') burst(5, 12, '#9ccf60', 2, 10);

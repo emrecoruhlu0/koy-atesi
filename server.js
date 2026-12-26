@@ -1,10 +1,15 @@
 // Bağımlılıksız statik sunucu. Yalnızca public/ klasörünü yayınlar.
+// Oyun (3007): dosyalar açılışta belleğe alınır, sonradan yapılan değişiklik oynanan oyuna sızmaz; yeni sürüm sunucu yeniden başlayınca gelir.
+// Geliştirme (3008, CANLI=1): her istekte diskten okur.
+// HOST=0.0.0.0 yerel ağa açar. O zaman bile yalnız bu bilgisayar ve AG ile başlayan adresler (varsayılan 192.168.) girebilir.
 import { createServer } from 'node:http';
+import { readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { extname, resolve, sep } from 'node:path';
+import { networkInterfaces } from 'node:os';
+import { extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PORT = Number(process.env.PORT ?? 3007);
+const PORT = Number(process.env.PORT ?? 3007), HOST = process.env.HOST ?? '127.0.0.1', LIVE = process.env.CANLI === '1', LAN = process.env.AG ?? '192.168.';
 const ROOT = fileURLToPath(new URL('./public', import.meta.url));
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -12,13 +17,20 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
 };
+const shelf = new Map();
+if (!LIVE) for (const e of readdirSync(ROOT, { recursive: true, withFileTypes: true })) if (e.isFile()) { const f = join(e.parentPath ?? e.path, e.name); shelf.set(relative(ROOT, f), readFileSync(f)); }
+
+/** İstek bu bilgisayardan ya da ev ağından mı? */
+function welcome(address = '') { const a = address.replace(/^::ffff:/, ''); return a === '::1' || a.startsWith('127.') || a.startsWith(LAN); }
 
 createServer(async (req, res) => {
+  if (!welcome(req.socket.remoteAddress)) return res.writeHead(403).end('Yalnız yerel ağ');
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const file = resolve(ROOT, '.' + (path === '/' ? '/index.html' : path));
     if (!file.startsWith(ROOT + sep)) throw new Error('kök dışı');
-    const body = await readFile(file);
+    const body = LIVE ? await readFile(file) : shelf.get(relative(ROOT, file));
+    if (!body) throw new Error('yok');
     res.writeHead(200, {
       'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
       'Cache-Control': 'no-cache',
@@ -27,4 +39,7 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('Bulunamadı');
   }
-}).listen(PORT, '127.0.0.1', () => console.log(`Oyun hazır: http://localhost:${PORT}`));
+}).listen(PORT, HOST, () => {
+  console.log(`Oyun hazır: http://localhost:${PORT}${LIVE ? ' (geliştirme, dosyalar canlı okunur)' : ''}`);
+  if (HOST === '0.0.0.0') for (const l of Object.values(networkInterfaces())) for (const n of l) if (n.family === 'IPv4' && !n.internal && n.address.startsWith(LAN)) console.log(`Yerel ağdan: http://${n.address}:${PORT}`);
+});
