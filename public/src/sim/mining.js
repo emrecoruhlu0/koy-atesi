@@ -24,7 +24,7 @@ export const Mining = {
   basinTile(x, y) { const i = y * N + x; return x > 1 && y > 1 && x < N - 2 && y < N - 2 && this.terrain[i] === GRASS && !this.hill[i] && !this.reed[i] && !this.bmap[i] && !this.road[i] && !this.homeland?.has(i); },
   basinFits(x, y, tight = false) {
     if (!this.basinTile(x, y) || Math.hypot(x - N / 2, y - N / 2) < 9) return false;
-    return !this.lodes.some((q) => Math.hypot(q.x - x, q.y - y) < (tight ? 4 : q.tiles ? 8 : 4)) && !this.cores.some((q) => Math.hypot(q.x - x, q.y - y) < CORE.startRadius + (tight ? 1 : 4)) && !this.ruins.some((r) => rectDist(x, y, r) < (tight ? 2 : 4));
+    return !this.lodes.some((q) => Math.hypot(q.x - x, q.y - y) < (tight ? 4 : q.tiles ? 8 : 4)) && !this.cores.some((q) => Math.hypot(q.x - x, q.y - y) < CORE.startRadius + (tight ? 1 : 4)) && !this.ruins.some((r) => rectDist(x, y, r) < (tight ? 2 : 9));
   },
   /** Bir kareden başlayıp eğik bir şerit gibi büyür. */
   growBasin(x, y, size, k) {
