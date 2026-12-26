@@ -715,7 +715,7 @@ export class Renderer {
     }]);
   }
   building(b, time) {
-    const g = this.g, X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T, season = this.world.season.id, s = sprite(b.type === 'passage' ? (this.world.passRuns(b.x, b.y) ? 'passage' : 'passageV') : this.world.isSpan(b.type) ? this.spanArt(b.type, b.x, b.y) : b.type === 'trap' && b.built && b.hp < b.maxHp * TRAP.wear * 0.99 ? 'sprung' : b.type, { mat: b.mat, snow: season === 'winter', lit: this.night > 0.12, season, tone: b.id % 4, age: this.world.age, lv: b.lv, cls: b.cls, crop: b.grain, mask: b.type === 'deck' ? this.world.deckMask(b.x, b.y) : undefined });
+    const g = this.g, X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T, season = this.world.season.id, s = sprite(b.type === 'passage' ? (this.world.passRuns(b.x, b.y) ? 'passage' : 'passageV') : this.world.isSpan(b.type) ? this.spanArt(b.type, b.x, b.y) : b.type === 'trap' && b.built && b.hp < b.maxHp * TRAP.wear * 0.99 ? 'sprung' : b.type, { mat: b.mat, snow: season === 'winter', lit: this.night > 0.12, season, tone: b.id % 4, age: this.world.age, lv: b.lv, cls: b.cls, crop: b.grain, rust: b.blight > this.world.day, rich: b.strain ? Math.max(0, Math.min(2, (b.strain.g.crop[0] + b.strain.g.crop[1]) >> 1)) : 0, mask: b.type === 'deck' ? this.world.deckMask(b.x, b.y) : undefined });
     if (!b.built) {
       const st = this.world.stageOf(b), mask = b.type === 'deck' && this.world.deckMask(b.x, b.y), along = mask ? (mask & 5) && !(mask & 10) : b.type === 'dock' ? false : this.world.isSpan(b.type) && !this.world.runsDown(b.x, b.y);
       drawSite(g, b, st, s, costOf(b.type, b.mat), along);
@@ -749,13 +749,17 @@ export class Renderer {
   /** Ağıldaki hayvanlar: birkaç saniyede bir yer değiştirir, arada durup otlar. Geceleri ahırın önünde toplanır. */
   herd(b, time) {
     if (!b.herd) return;
-    const s = sprite(b.animal), n = Math.min(b.herd, 14), night = this.world.phase === 'night', out = [];
+    const s = sprite(b.animal), n = Math.min(b.herd, 14), flock = this.world.flockOf(b), night = this.world.phase === 'night', out = [];
     const spot = (i, k) => (night ? [4 + s.width / 2 + hash(i, b.id, 5) * (40 - s.width), 22 + s.height / 2 + hash(i, b.id, 6) * 8] : [3 + s.width / 2 + ((i * 0.618 + 0.35 * hash(i, b.id, k)) % 1) * (42 - s.width), 17 + s.height / 2 + ((i * 0.38 + 0.4 * hash(i, k, b.id)) % 1) * (28 - s.height)]);
     for (let i = 0; i < n; i++) {
       const t = (this.calm ? 0 : time) / 5 + hash(i, b.id, 9) * 7, k = Math.floor(t), f = night || this.calm ? 1 : Math.min(1, (t - k) * 2.5), [ax, ay] = spot(i, k), [bx, by] = spot(i, k + 1);
-      out.push([ax + (bx - ax) * f, ay + (by - ay) * f + (f < 1 ? Math.abs(Math.sin(time * 9 + i)) * -1 : 0), bx < ax ? -1 : 1]);
+      out.push([ax + (bx - ax) * f, ay + (by - ay) * f + (f < 1 ? Math.abs(Math.sin(time * 9 + i)) * -1 : 0), bx < ax ? -1 : 1, flock[i]]);
     }
-    for (const [x, y, face] of out.sort((p, q) => p[1] - q[1])) this.flip(s, b.x * T + x, b.y * T + y + s.height / 2, face);
+    const g = this.g;
+    for (const [x, y, face, a] of out.sort((p, q) => p[1] - q[1])) { // iri soy büyük görünür, damızlığın boynunda sarı kurdele var
+      const k = a ? Math.max(0.85, Math.min(1.35, 1 + 0.06 * (a.g.meat[0] + a.g.meat[1]))) : 1, X = b.x * T + x, Y = b.y * T + y + s.height / 2;
+      g.save(); g.translate(X, Y); g.scale(face * k, k); g.drawImage(s, -s.width / 2, -s.height); if (a?.keep) { g.fillStyle = '#ffd257'; g.fillRect(s.width / 2 - 5, -s.height + 3, 2, 3); } g.restore();
+    }
   }
   /** Enerjisi eksik makinenin üstünde şimşek: kırmızı durdu, turuncu yavaşladı. */
   boltOver(b, time) {

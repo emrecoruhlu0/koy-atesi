@@ -36,12 +36,6 @@ export const Folk = {
   armorOf(v) { return 1 - BLOODS.hide.armor * blood(v, 'hide'); },
   /** Yetişkinlerin gen ortalaması. */
   geneTally() { const a = this.adults; return Object.fromEntries(Object.keys(GENES).map((k) => [k, a.reduce((s, v) => s + gene(v, k), 0) / Math.max(1, a.length)])); },
-  /** Ağılda her doğum soyu biraz iyileştirebilir. */
-  improve(b) {
-    if ((b.line ?? 0) >= EVOLVING.lineMax || this.prand() >= EVOLVING.herd * (this.knows('breeding') ? 2 : 1)) return;
-    b.line = (b.line ?? 0) + 1;
-    this.say(`Ağılda daha verimli bir soy yetişti. Ürün %${Math.round(b.line * EVOLVING.line * 100)} arttı.`, 'good', b.x + 1, b.y + 1);
-  },
   lineOf(o) { return 1 + EVOLVING.line * (o.line ?? 0); },
   /** Sabah: yer ve yiyecek varken iki tok köpekten yavru doğabilir; iki ırkın da huyunu alır. */
   litter() {

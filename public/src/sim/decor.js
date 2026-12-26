@@ -28,7 +28,7 @@ export const Decor = {
   sow(b, k) {
     if (!GRAINS[k] || b.type !== 'farm' || b.grain === k) return { ok: false, reason: 'Bu tahıl zaten ekili' };
     if (this.res.food < GRAIN.seed) return { ok: false, reason: `Tohumluk ${GRAIN.seed} tahıl gerek` };
-    this.res.food -= GRAIN.seed; b.grain = k;
+    this.res.food -= GRAIN.seed; b.grain = k; b.strain = undefined; b.crumb = 0; b.blight = 0; this.strainOf(b);
     return { ok: true };
   },
   get grains() { return new Set(this.buildings.filter((b) => b.built && b.grain).map((b) => b.grain)).size; },

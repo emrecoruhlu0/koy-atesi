@@ -64,7 +64,7 @@ function grown(name, f, g, p) {
 export function sprite(name, o = {}) {
   if (name === 'house' && o.cls >= 2) name = `home${o.cls}`; // sınıf atlayan evin kendi çizimi var
   const [w, h, d] = DRAW[name], foe = FOE_ART[name], f = { lit: false, snow: false, season: 'autumn', tone: 0, step: 0, age: 0, ...o }, lv = GROW[name] && f.lv > 1 ? f.lv : 1, H = h + (lv > 1 ? GROW[name].add[lv] : 0);
-  const key = `${name}|${f.snow ? 's' : ''}${f.lit ? 'l' : ''}${name === 'farm' || name === 'elder' || name === 'park' ? f.season : ''}${name === 'house' ? f.tone : ''}${AGED.has(name) ? `ç${f.age}` : ''}${name === 'farm' ? f.crop ?? '' : ''}${name === 'center' ? `o${f.lv ?? 1}` : ''}${f.mat ? '|' + f.mat : ''}${name === 'deck' ? `k${f.mask ?? 10}` : ''}${foe ? f.step : ''}${lv > 1 ? `sv${lv}` : ''}`;
+  const key = `${name}|${f.snow ? 's' : ''}${f.lit ? 'l' : ''}${name === 'farm' || name === 'elder' || name === 'park' ? f.season : ''}${name === 'house' ? f.tone : ''}${AGED.has(name) ? `ç${f.age}` : ''}${name === 'farm' ? `${f.crop ?? ''}${f.rich ? `b${f.rich}` : ''}${f.rust ? 'p' : ''}` : ''}${name === 'center' ? `o${f.lv ?? 1}` : ''}${f.mat ? '|' + f.mat : ''}${name === 'deck' ? `k${f.mask ?? 10}` : ''}${foe ? f.step : ''}${lv > 1 ? `sv${lv}` : ''}`;
   return make(key, foe ? w + 2 : w, foe ? h + 2 : H, (p, g) => {
     if (foe) { d((c, x, y, a = 1, b = 1) => p(c, x + 1, y + 1, a, b), g, f); outline(g, w + 2, h + 2, h + 2, '#0a0510d0'); return; }
     if (lv > 1) grown(name, f, g, p); else d(p, g, f); if (name === 'center') hearth(p, f.lv ?? 1);

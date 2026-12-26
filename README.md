@@ -34,6 +34,7 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 | `public/src/sim/services.js` | Belediye bütçesi, çöp, yolu kapalı şantiye |
 | `public/src/sim/scholars.js` | Üniversite bölümleri, diplomalı meslekler |
 | `public/src/sim/treaty.js` | Komşularla ticaret anlaşmaları |
+| `public/src/sim/breeding.js`, `breeddata.js`, `public/src/breedview.js` | Hayvan ve bitki genleri, damızlık ve tohumluk seçimi, salgın, paneller |
 | `public/src/sim/mining.js`, `minedata.js`, `public/src/art_mine.js` | Havzalar, katmanlar, ocaklar, petrol, çelik ve çizimleri |
 | `public/src/sim/hall.js`, `talk.js`, `public/src/room.js` | Köy Odası: kim gelir, ne konuşulur, etkisi ve odanın içi |
 | `public/src/sim/goods.js`, `public/src/art_goods.js` | Maden yatakları ve özel mallar (cevher, kömür, tuz, mücevher, bal, ot, demir, kumaş), çizimleri |
@@ -91,6 +92,7 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 - **Şehir ölçümü:** `node test/sehir.js [tohum] [boyut] [saniye] [kayıt]` şehir kuran botu oynatır, evlerin eksiklerini sayar. Dosya adı `bot.js` ile bitmemeli, yoksa `bot.js` kendi ölçümünü de başlatır.
 - **Son uzun ölçüm (26 Aralık 2026, tohum 2/3/5, 300 sn, 26-29 gün):** Can kaybı ve yenilgi yok. Modern Çağ'a tohum 3 (20. gün) ve 5 (21. gün) ulaştı. Tohum 2 demirsiz kaldı: bot tek cevher madeni açtı, iki yatak boş duruyordu. 24. günde altın 102-1050. Botun hiç otomobili ve ticaret anlaşması olmadı, bu ikisi uzun oyunda ölçülmedi.
 - **Aynı ad tuzağı:** `data.js` öbür veri dosyalarını `export *` ile alır, aynı ad sessizce gölgelenir. `test/services.test.js` bunu denetler.
+- **Hayvan ve bitki genleri (`sim/breeding.js`, `sim/breeddata.js`, `breedview.js`):** Ağılda `b.flock` (hayvan başına `g`, `p` ana baba, `n` kuşak, `keep` damızlık), tarlada `b.strain`, atta `h.g`. `b.herd` sayısı durur, `flockOf(b)` listeyi ona uydurur; hayvan ekleyip çıkarırken `joinFlock` ve `slaughter` kullan. Seçim ağıl ve ahırda `b.aim`, tarlada `b.pick`. Atın `keep` alanı oyuncunun verdiği binicidir, damızlık `keepBlood` alanında durur. Kalıtımın zarı ayrıdır (`geneRoll`). Eski `line` puanı ilk açılışta verim genine döner, köpeklerde `line` sürer.
 - **Havzalar (`sim/mining.js`, `sim/minedata.js`, `art_mine.js`):** Havza da `lodes` içindedir, `tiles` ve üç katmanlı `lay` alanlarıyla ayrılır; `left` katmanların toplamıdır. Tanınma şartı `BASINS` içindeki `age`/`tech`. Ocağın indiği katman `BUILDINGS[..].depth`, en derini `deepmine` açar. Yeni maden için `BASINS`, `MINE_GOODS`, `PIT_PRICES`, `PIT_TEXT`, `GOODS_WORD`, `MINE.time/yield`, main.js `RES`, bir `SYMBOL` ve `VEIN_TINT` gerekir.
 - **Çağ bedelleri (`PIT_COSTS`):** Geç çağın bina, buluş ve araç bedelleri burada eski bedelin üstüne yazılır; moderndata.js içindeki sayı tek başına geçerli değildir.
 - **Maden ölçümü (`test/sehir.js`, 64 kare, 300 sn, tohum 2/3/5; havza yeri kalıntılardan uzaklaştırılmadan önceki sürüm):** Ölüm yok. Modern Çağ'a 3 numara 22., 5 numara 24. günde vardı; 2 numara 29. günde Sanayi Çağı'nda ve demirsizdi. Bot Petrol Kulesi'ne enerji hattı çekmez, bu yüzden petrol ve motorlu araç dengesi ölçülmedi.

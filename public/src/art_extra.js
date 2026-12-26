@@ -42,7 +42,7 @@ function farm(p, g, f) {
   const wide = k === 'corn' ? 6 : k === 'rice' ? 5 : 3, step = paddy ? 15 : k === 'corn' ? 14 : 7;
   for (let y = paddy ? 9 : k === 'corn' ? 14 : 11, n = 0; y < 47; y += paddy ? (n % 2 ? 9 : 6) : step, n++) for (let x = 3 + (n % 2) * (wide >> 1); x < 44; x += wide) {
     const r = rnd(x, y, 9);
-    if (s === 'w' && k !== 'barley') { if (r > 0.45) p(k === 'corn' ? '#b39a63' : '#c9a86a', x, y - 1, 1, k === 'corn' ? 4 : 3); p('#e8eff2', x - 1, y + 1, r > 0.4 ? 4 : 2, 1); } else { if (!paddy) p('#0003', x - 1, y + 2, 4, 1); PLANT[k](p, x, y, s, r); if (s === 'w') p('#eef4f6', x - 1, y + 2, 3, 1); }
+    if (s === 'w' && k !== 'barley') { if (r > 0.45) p(k === 'corn' ? '#b39a63' : '#c9a86a', x, y - 1, 1, k === 'corn' ? 4 : 3); p('#e8eff2', x - 1, y + 1, r > 0.4 ? 4 : 2, 1); } else { if (!paddy) p('#0003', x - 1, y + 2, 4, 1); PLANT[k](p, x, y, s, r); if (f.rust && r > 0.35) { p('#a2562a', x, y - 4, 2, 2); p('#6f3a1c', x + 1, y - 1, 1, 2); } else if (f.rich && s !== 'spring') { p('#ffe58a', x, y - 9, 2, 2); if (f.rich > 1) { p('#fff6c8', x, y - 9, 1, 3); p('#e8b93c', x + 2, y - 7, 1, 3); } } if (s === 'w') p('#eef4f6', x - 1, y + 2, 3, 1); }
   }
   if (s === 'w') for (let i = 0; i < 26; i++) p('#eef4f6', (rnd(i, 71) * 44) | 0, (rnd(i, 72) * 46) | 0, 4, 1);
   if (s === 'autumn' && !paddy) { p('#0003', 3, 45, 10, 1); p('#c9a03e', 3, 39, 9, 6); p('#ecd07a', 3, 39, 9, 2); p('#8f6d28', 7, 39, 1, 6); } // balya

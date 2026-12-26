@@ -1,6 +1,7 @@
 import { banner } from './banner.js';
 import { World, DT } from './sim/world.js';
 import { TRIBE, TRIBES, NIGHT, HEARTH, GRAINS, GRAIN, BLOOMS, BLOOM, SIGHTS, BLOCK, HILL, DAM, RIVER, BOONS, RIDE, COATS, STABLE_USE, REBUILD, AIMS, AGES, AGE, PATHS, ALLIES, ALLY, N, BUILDINGS, SPELLS, ENEMIES, JOB_KINDS, TIME, VILLAGER, TECHS, BRANCHES, DIFFICULTY, RANKS, TRADES, EVENTS, RUINS, SCOUT, LEVELS, WARDEN, LAYERS, RAW, REFINED, CRAFT, KEEPS, MAPS, SEASONS, SEASON_DAYS, LOT, PRICES, SHIP, TAX, SERVICE, FOODS, GROUPS, RATIONS, TABLE, ANIMALS, HERD, WILD, DOGS, DOG, GENES, SIZES, IDEA, DEEDS, GRAVES, BLOODS, GENE_USE, EVOLVING, MATERIALS, RECIPES, TRAITS, GOODS, HIDDEN, JOURNEY, FAMILY, GRASS, FOREST, STONE } from './sim/data.js';
+import { breedStamp, flockBox, studBox, seedBox, wildLine } from './breedview.js';
 import { gene, shows, carries, blood, appetite } from './sim/genes.js';
 import { villagerSprite, childSprite, lookOf } from './people.js';
 import { genitive } from './sim/ideas.js';
@@ -1337,7 +1338,7 @@ function info() {
     if (o.dim && o.type !== 'coil') lines.push(o.type === 'spark' ? 'Mana yok, ateş edemiyor.' : 'Mana yok, arındıramıyor.');
   } else if (cur.animal) {
     const d = WILD[o.type], dog = o.type === 'dog'; title = dog ? `Sahipsiz ${DOGS[o.breed].name}` : d.name; max = d.calm ?? 1; now = o.calm ?? 0;
-    lines = [d.text]; if (dog) lines.push(`${DOGS[o.breed].name}: ${DOGS[o.breed].text}`);
+    lines = [d.text]; if (!dog && !o.dead) lines.push(wildLine(world, o)); if (dog) lines.push(`${DOGS[o.breed].name}: ${DOGS[o.breed].text}`);
     const by = world.villagers.find((v) => v.job?.wild === o.id);
     if (by) lines.push(`${by.name} ${by.job.act === 'hunt' ? 'avlıyor' : o.lead ? `${o.type === 'horse' ? 'ahıra' : 'ağıla'} götürüyor` : 'ilgileniyor'}.`);
     else if (o.mark) { const c = o.mark === 'tame' && world.canTame(o); lines.push(!world.priority.herd ? 'Hayvan önceliği kapalı, kimse gitmez.' : c && !c.ok ? `${c.reason}.` : 'İşaretli, boşa çıkan ilk köylü gidecek.'); }
@@ -1388,7 +1389,7 @@ function info() {
   }
   else { title = ENEMIES[o.type].name; const d = ENEMIES[o.type]; lines = [o.type === 'warden' ? `Her vuruşta çevresindeki binalara ${WARDEN.building} hasar` : `Hasar ${d.dps}/sn`]; if (d.tell) lines.push(d.tell); if (o.slow > 0) lines.push('Tuzağa bastı, yavaşladı.'); }
   const ally = cur.camp && world.allies.find((a) => a.id === o.id);
-  const stamp = ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.make}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '';
+  const stamp = (cur.building && o.built ? breedStamp(world, o) : '') + (ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.make}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '');
   if (infoFor !== o || box.dataset.s !== stamp) {
     infoFor = o; box.dataset.s = stamp;
     const m = el('div', 'meter'); m.append(el('i'));
@@ -1477,7 +1478,9 @@ function info() {
     if (cur.building && o.built && BUILDINGS[o.type].lode) box.querySelector('.lines').after(strataBox(o));
     if (cur.building && o.type === 'university' && o.built) box.append(city.courses(o, () => { infoFor = null; refresh(); }));
     if (cur.building && o.type === 'graveyard') for (const q of world.graves.slice(-8).reverse()) { const p = el('p', 'kin'); p.append(q.id ? nameLink(q.id, q.n) : q.n, `, ${q.t}. ${q.d}. gün, ${q.by}.${q.w ? ` ${q.w} gece nöbet tuttu.` : ''}`); box.append(p); }
-    if (cur.building && o.type === 'pen' && o.built) box.append(...inTab('Sürü', penBox(o)));
+    if (cur.building && o.type === 'pen' && o.built) box.append(...inTab('Sürü', penBox(o)), ...inTab('Soy', flockBox(world, o, breedUi)));
+    if (cur.building && o.type === 'stable' && o.built) box.append(...inTab('Soy', studBox(world, o, breedUi)));
+    if (cur.building && o.built && world.isField(o)) box.append(...inTab('Tohum', seedBox(world, o, breedUi)));
     if (cur.building && o.type === 'light' && o.built && !o.gem && world.res.gem >= 1) { const b = el('button', '', `Mücevher tak (${USES.gem})`); b.onclick = () => { const c = world.setGem(o); if (c.ok) { sound.play('deal'); infoFor = null; } else { message(`${c.reason}.`, 'warning'); sound.play('no'); } refresh(); }; box.append(b, ' '); }
     if (cur.building && WONDERS[o.type] && o.built && (o.stage ?? 0) < WONDER.max) { const b = el('button', '', o.off ? 'Taşımayı başlat' : 'Taşımayı durdur'); b.onclick = () => { o.off = !o.off; sound.play('click'); infoFor = null; info(); }; box.append(b, ' '); }
     if (cur.building && world.canPush(o)) { const b = el('button', o.push ? 'on' : '', o.push ? 'Yoğunlaştırmayı bırak' : 'Yoğunlaştır'); b.title = MACHINE[o.type] ? `Makine %${Math.round((GRID.push.pace - 1) * 100)} hızlanır, %${Math.round((GRID.push.use - 1) * 100)} fazla enerji ister ve iki kat çabuk yıpranır.` : `Bir kişi fazla çalışır, köylüler önce buraya gelir ve iş %${Math.round((PUSH.pace - 1) * 100)} hızlanır. Uzun çalışan ertesi gün yorgun olur.`; b.onclick = () => { world.setPush(o, !o.push); sound.play('click'); infoFor = null; info(); }; box.append(b, ' '); }
@@ -1527,16 +1530,18 @@ function homeBox(b) {
   }
   return box;
 }
+/** Soy ve tohum düğmelerinin ortak sonu: ses, uyarı, yenileme. */
+const breedUi = { run(c, tone = 'click') { if (c.ok) sound.play(tone); else { if (c.reason) message(`${c.reason}.`, 'warning'); sound.play('no'); } refresh(); } };
 function penLines(b) {
   const a = ANIMALS[b.animal];
   const out0 = world.wild.filter((w) => w.type === b.animal && !w.dead).length, wild = WILD[b.animal].name.toLocaleLowerCase('tr');
   const src = !world.priority.herd ? 'Hayvan önceliği kapalı, çobanlar çalışmıyor.' : out0 ? `Çevrede ${out0} ${wild} var. Çobanlar ${WILD[b.animal].bait} tahılla evcilleştirip getirir.` : `Çevrede ${wild} kalmadı, birkaç günde yenisi gelir.`;
   if (!b.herd) return [`Ağıl boş, ${a.name.toLocaleLowerCase('tr')} için ayrıldı.`, src];
-  const out = [`${a.name}: ${b.herd}/${world.roomOf(b)}`, `Bekleyen ${RES[a.give][0].toLocaleLowerCase('tr')}: ${Math.floor(b.ready ?? 0)}. Her sabah ${num(b.herd * a.rate * world.lineOf(b))}${a.wool ? ` ve ${num(b.herd * a.wool * world.lineOf(b))} yün` : ''}.`, `Yem: her akşam ${num(world.fodderOf(b))} tahıl${S().id === 'winter' ? ', kışın otlak yok' : ''}.`];
-  out.push(b.line ? `Soy: ${b.line}/${EVOLVING.lineMax}, ürün %${Math.round(b.line * EVOLVING.line * 100)} fazla.` : 'Doğumlar arttıkça soy gelişebilir.');
+  const out = [`${a.name}: ${b.herd}/${world.roomOf(b)}`, `Bekleyen ${RES[a.give][0].toLocaleLowerCase('tr')}: ${Math.floor(b.ready ?? 0)}. Her sabah ${num(b.herd * a.rate * world.herdRate(b))}${a.wool ? ` ve ${num(b.herd * a.wool * world.herdRate(b))} yün` : ''}.`, `Yem: her akşam ${num(world.fodderOf(b))} tahıl${S().id === 'winter' ? ', kışın otlak yok' : ''}.`];
+  { const k = Math.round((world.flockFx(b, 'give') - 1) * 100); out.push(`Genleri ürünü ${k ? `%${Math.abs(k)} ${k > 0 ? 'artırıyor' : 'azaltıyor'}` : 'değiştirmiyor'}. ${b.aim ? 'Seçim sürüyor.' : 'Soy sayfasından damızlık seçebilirsin.'}`); }
   if ((b.fed ?? 1) < 1) out.push('Dün yem yetmedi, ürün azaldı.');
   if (b.herd < 2) out.push('Tek hayvan çoğalamaz.', src);
-  else if (b.herd >= world.roomOf(b)) out.push('Ağıl dolu, yeni doğanlar et olur.');
+  else if (b.herd >= world.roomOf(b)) out.push(`Ağıl dolu, her doğumda ${b.aim ? 'en zayıf' : 'en yaşlı'} hayvan et olur.`);
   return out;
 }
 /** Yaban hayvanı işaretleme düğmeleri. */

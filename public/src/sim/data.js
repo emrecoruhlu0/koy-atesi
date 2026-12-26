@@ -6,6 +6,8 @@ import { MODERN_AGES, DAWN_GOALS, MODERN_PATHS, MODERN_BUILDINGS, MODERN_SOURCE,
 export * from './moderndata.js';
 import { MINE_GOODS, PIT, PIT_BUILDINGS, PIT_CRAFT, PIT_MACHINE, PIT_WORTH, PIT_PRICES, PIT_TEXT, PIT_TECHS, PIT_DEEDS, PIT_COSTS, applyCosts } from './minedata.js';
 export * from './minedata.js';
+import { BREED_TECHS, BREED_DEEDS } from './breeddata.js';
+export * from './breeddata.js';
 export * from './warddata.js';
 export * from './techs.js';
 export * from './talk.js';
@@ -530,13 +532,13 @@ const BASE_TECHS = {
   herbs: { name: 'Şifalı Otlar', branch: 'life', cost: { wood: 30, food: 35 }, work: 60, desc: 'Hastalar iki kat hızlı iyileşir, hastalık %30 seyrekleşir.' },
   nets: { name: 'Ağ Örme', branch: 'life', cost: { wood: 50, food: 15 }, work: 60, desc: 'İskeleden her seferde 2 fazla balık çıkar.' },
   medic: { name: 'Hekimlik', branch: 'life', needs: 'herbs', cost: { wood: 80, food: 80 }, work: 130, desc: 'Bütün köylülerin canı %15 artar.' },
-  breeding: { name: 'Hayvan Islahı', branch: 'life', needs: 'nets', cost: { wood: 80, food: 90 }, work: 130, desc: 'Ağıl ürünü %20 artar, ağıl soyu iki kat hızlı gelişir.' },
+  breeding: { name: 'Hayvan Islahı', branch: 'life', needs: 'nets', cost: { wood: 80, food: 90 }, work: 130, desc: 'Ağıl ürünü %20 artar. Hayvan genlerinin tavanı bir basamak yükselir.' },
   brick: { name: 'Tuğla', branch: 'mind', cost: { wood: 40, stone: 30 }, work: 60, desc: 'Kerpiç binalar %30 sağlamlaşır ve yağmurdan aşınmaz. Yangın yarı zarar verir.' },
   script: { name: 'Yazı', branch: 'mind', cost: { wood: 50, mana: 15 }, work: 60, desc: 'Herkes %20 hızlı ustalaşır. Ölen usta, mesleğini öğreten bir kitap bırakır.' },
   kiln: { name: 'Ocak Ustalığı', branch: 'mind', needs: 'brick', cost: { wood: 70, stone: 90 }, work: 130, desc: 'Atölyeler %25 hızlı çalışır.' },
   school: { name: 'Okul', branch: 'mind', needs: 'script', cost: { wood: 110, mana: 40 }, work: 130, desc: 'Çocuklar ailelerinin mesleğini iki kat iyi öğrenir. Bilgeler %50 hızlı fikir üretir.' },
 };
-export const TECHS = { ...BASE_TECHS, ...MORE_TECHS, ...CITY_TECHS, ...MODERN_TECHS, ...PIT_TECHS, ...LOST_TECHS, ...DEEP_TECHS };
+export const TECHS = { ...BASE_TECHS, ...MORE_TECHS, ...CITY_TECHS, ...MODERN_TECHS, ...PIT_TECHS, ...BREED_TECHS, ...LOST_TECHS, ...DEEP_TECHS };
 applyCosts(TECHS, PIT_COSTS.techs); applyCosts(VEHICLES, PIT_COSTS.vehicles);
 for (const id in TECHS) TECHS[id].tier ??= TECHS[id].needs ? 2 : 1;
 // Çağlar. goals: bu çağdan çıkmak için hedefler (kind: ages.js COUNT, of: bina, go: arayüzde tıklanınca açılan şey), enough: kaç tanesi yeter,
@@ -642,7 +644,7 @@ export const TEMPERS = {
 // muse: bir fikir için düşünme emeği, max: bir buluşta en çok hazır pay.
 export const IDEA = { deed: 0.4, share: 0.2, sage: 0.6, muse: 40, max: 0.8 };
 // buluş: [iş, ne kadar, fikir doğunca söylenen, ekranda ipucu]
-export const DEEDS = { ...MORE_DEEDS, ...CITY_DEEDS, ...MODERN_DEEDS, ...PIT_DEEDS,
+export const DEEDS = { ...MORE_DEEDS, ...CITY_DEEDS, ...MODERN_DEEDS, ...PIT_DEEDS, ...BREED_DEEDS,
   tools: ['wood', 350, 'Kütük kütük odun taşırken', 'odun taşı'], carts: ['wood', 2000, 'Sırtında yük taşımaktan yorulunca', 'daha çok odun taşı'], masonry: ['stone', 250, 'Taşları üst üste dizerken', 'taş taşı'],
   water: ['food', 200, 'Tarlada kuruyan toprağa bakarken', 'tahıl topla'], cellar: ['food', 1200, 'Dolup taşan ambarı düşünürken', 'daha çok tahıl topla'],
   arrows: ['kill', 25, 'Kırılan okları toplarken', 'düşman öldür'], bows: ['kill', 120, 'Uzaktan gelen düşmanı izlerken', 'daha çok düşman öldür'], armor: ['watch', 30, 'Uzun nöbet gecelerinde', 'bekçilerle nöbet tut'],

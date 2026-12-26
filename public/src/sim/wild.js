@@ -160,14 +160,13 @@ export const Wildlife = {
       if (r !== 'there') return;
       this.wild = this.wild.filter((o) => o !== a);
       if (b.type === 'stable') {
-        const h = this.addHorse(b); h.coat = a.coat ?? a.id % 4;
+        const h = this.addHorse(b); h.coat = a.coat ?? a.id % 4; h.g = this.wildGenes(a);
         this.emit({ type: 'horse', x: b.x + 1.5, y: b.y + 1 }); this.mood(1);
         this.say(`${this.tag(v)} ahıra bir at getirdi. Adı ${h.name}.`, 'good', b.x + 1.5, b.y + 1);
         return this.dropJob(v);
       }
-      b.herd = (b.herd ?? 0) + 1;
+      this.joinFlock(b, this.wildGenes(a));
       this.emit({ type: b.animal, x: b.x + 1.5, y: b.y + 1.5 });
-      if (b.herd === 1) b.line = 0; // yabaniden yeniden başlayan sürü
       if (b.herd === 1) this.say(`${this.tag(v)} ağıla ilk hayvanı getirdi: ${WILD[a.type].name.toLocaleLowerCase('tr')}.`, 'good', b.x + 1, b.y + 1);
       return this.dropJob(v);
     }

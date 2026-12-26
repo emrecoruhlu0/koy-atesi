@@ -77,19 +77,18 @@ export const Horses = {
     h.in = true; h.path = null; h.goal = null; h.x = b.x + 1.5; h.y = b.y + 1.5;
   },
   /** Yeri kalmayan at kırlara döner; yeniden evcilleştirilebilir. */
-  freeHorse(h) {
+  freeHorse(h, by) {
     this.unassign(h);
     this.horses = this.horses.filter((q) => q !== h);
     const s = this.wildSpot() ?? { x: N / 2, y: N / 2 + 3 };
-    this.wild.push({ id: h.id, type: 'horse', x: s.x, y: s.y, home: { x: s.x, y: s.y }, wait: 0, face: 1, coat: h.coat, fed: true });
-    this.say(`Ahırsız kalan ${h.name} kırlara döndü.`, 'warning', h.x, h.y);
+    this.wild.push({ id: h.id, type: 'horse', x: s.x, y: s.y, home: { x: s.x, y: s.y }, wait: 0, face: 1, coat: h.coat, g: this.horseGenes(h), fed: true });
+    this.say(by ? `${h.name} kırlara salındı.` : `Ahırsız kalan ${h.name} kırlara döndü.`, 'warning', h.x, h.y);
   },
-  horseFodder(b) { return this.horsesOf(b).length * RIDE.eat * HERD.graze[this.season.id]; },
+  horseFodder(b) { return this.horsesOf(b).reduce((s, h) => s + this.horseEat(h), 0); },
   /** Akşam: atlar yer. Aç kalan at ölmez, ertesi gün binilmez. */
   feedHorses() {
-    const each = RIDE.eat * HERD.graze[this.season.id];
     let n = 0;
-    for (const h of this.horses) { h.hungry = this.res.food < each; if (h.hungry) n++; else this.res.food -= each; }
+    for (const h of this.horses) { const each = this.horseEat(h); h.hungry = this.res.food < each; if (h.hungry) n++; else this.res.food -= each; }
     if (n) this.say(`${n} ata yem yetmedi, yarın dinlenecekler.`, 'warning', ...this.placeOf('stable'));
   },
   /** Sabah: tok iki yetişkin atı olan ahırda tay doğabilir. */
@@ -100,7 +99,7 @@ export const Horses = {
       b.grow = (b.grow ?? 0) + n * RIDE.breed;
       if (b.grow < 1) continue;
       b.grow = 0;
-      const h = this.addHorse(b, this.day);
+      const kid = this.foalGenes(b), h = this.addHorse(b, this.day); Object.assign(h, kid);
       this.mood(2); this.say(`Ahırda bir tay doğdu: ${h.name}.`, 'good', b.x + 1.5, b.y + 1);
     }
   },

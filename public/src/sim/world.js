@@ -4,7 +4,7 @@ import {
   SPREAD, PURIFY, SPELLS, JOB_KINDS, DEFAULT_PRIORITY, NAMES, TECHS, TECH_FX, DIFFICULTY, SKILL, RANKS, TRADES,
   LEVELS, RAW, REFINED, CRAFT, BREAD_MOOD, FOODS, GROUPS, CROP, ANIMALS, HERD, WILD, DOGS, DOG, KIND_TRADES, TABLE, RATIONS, PLAN, TRAP, MOAT, LOOKOUT, BANNER, RIDE, RIVER, DAM, HILL, SIGHTS, AGES, WARDEN, EVENTS, EVENT, TRADES_OFFERED, RUINS, SCOUT,
   GENES, BLOODS, EVOLVING, MARCH, TRAITS, GOODS, BAZAAR, setSize, sizeOf, HEREDITY, FAMILY, MOURN, CLANS, HEALTH, CLEAR, EVENING, GRAVES, JOURNEY,
-  CLASSES, LAW_FX, ZONE, NIGHT, HEARTH, GRAINS, WELL, AGE, PATHS, ALLY, MAPS, SEASONS, SEASON_DAYS, COLD_MOOD, WITS, REGROW, LOT, PRICES, MARKET, SHIP, TAX, SERVICE,
+  BLIGHT, CLASSES, LAW_FX, ZONE, NIGHT, HEARTH, GRAINS, WELL, AGE, PATHS, ALLY, MAPS, SEASONS, SEASON_DAYS, COLD_MOOD, WITS, REGROW, LOT, PRICES, MARKET, SHIP, TAX, SERVICE,
 } from './data.js';
 import { generate } from './mapgen.js';
 import { blood, newGenes, inherit, gene, shows, appetite } from './genes.js';
@@ -47,6 +47,7 @@ import { Services } from './services.js';
 import { Scholars } from './scholars.js';
 import { Treaty } from './treaty.js';
 import { Mining, isPit } from './mining.js';
+import { Breeding } from './breeding.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Materials, matOf, recipeOf, costOf } from './build.js';
 import { findPath, flowField, flood, rectDist, DIRS } from './path.js';
@@ -55,7 +56,7 @@ export const SAVE_VERSION = 1;
 export const DT = 0.05;
 const DAY_LEN = TIME.day + TIME.dusk + TIME.night;
 const ARRAYS = ['terrain', 'amount', 'corrupt', 'road', 'hill', 'reed', 'fog', 'bloom', 'favor', 'tread', 'zone'];
-const PLAIN = ['basins', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
+const PLAIN = ['basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
   'nextId', 'morale', 'spawnQueue', 'forecast', 'stats', 'report', 'lastLosses', 'timers', 'over', 'tech', 'difficulty', 'event', 'lastEvent', 'ruins', 'seen', 'plans', 'map', 'market', 'tax', 'hired', 'table', 'ration', 'grng', 'tree', 'wish', 'graves', 'journey', 'haul', 'bedless', 'cold', 'wild', 'dogs', 'horses', 'lifts', 'rebuild', 'river', 'surges', 'places', 'sights', 'boons', 'boonDue', 'offer', 'nrng', 'prng', 'fair', 'irng', 'inv', 'lrng', 'lord', 'asks', 'relics', 'nomads', 'lastNomad', 'mrng', 'wards', 'golems', 'portals', 'strain', 'faith', 'karma', 'drng', 'pol', 'age', 'paths', 'told', 'orders', 'lastOrder', 'granted', 'allies', 'chron'];
 
 const at = (x, y) => y * N + x;
@@ -217,25 +218,25 @@ export class World {
   cropOf(b) { return b?.type === 'pen' ? ANIMALS[b.animal]?.give : b?.type === 'claypit' ? 'clay' : isPit(b?.type) ? this.lodeOf(b)?.type : b?.type === 'herbalist' ? 'herb' : CROP[b?.type]; }
   roomOf(b) { return Math.floor(this.perk(b, 'herd') / ANIMALS[b.animal].space); }
   /** Sürünün bu mevsimde bir günde yediği tahıl; otlak varken az, kışın çok. */
-  fodderOf(b) { return (b.herd ?? 0) * ANIMALS[b.animal ?? 'hen'].eat * HERD.graze[this.season.id]; }
+  fodderOf(b) { return (b.herd ?? 0) * ANIMALS[b.animal ?? 'hen'].eat * HERD.graze[this.season.id] * (b.herd ? this.flockEat(b) : 1); }
   get pens() { return this.buildings.filter((b) => b.type === 'pen' && b.built && b.herd > 0); }
   /** Yakındaki ağılın gübresi tarlaya yarar mı? */
   manured(b) { return this.buildings.some((p) => p.type === 'pen' && p.built && p.herd > 0 && b.x < p.x + p.w + HERD.near && b.x + b.w > p.x - HERD.near && b.y < p.y + p.h + HERD.near && b.y + b.h > p.y - HERD.near); }
-  herdRate(b) { return this.lineOf(b) * (this.knows('breeding') ? TECH_FX.herdYield : 1); }
-  bringHerd(b, animal, herd = 0) { Object.assign(b, { animal, herd, grow: 0, ready: 0, fed: 1, line: 0 }); }
+  herdRate(b) { return this.flockFx(b, 'give') * (this.knows('breeding') ? TECH_FX.herdYield : 1); }
+  bringHerd(b, animal, herd = 0) { Object.assign(b, { animal, herd, grow: 0, ready: 0, fed: 1, line: 0, flock: [], best: undefined }); this.flockOf(b); }
   /** Ağılı başka bir türe ayırır; eski sürü kesilir, çobanlar yenisini toplar. */
   stock(b, animal) {
     const a = ANIMALS[animal], no = (reason) => ({ ok: false, reason });
     if (this.over || b.type !== 'pen' || !b.built) return no('Ağıl hazır değil');
     if (b.animal === animal) return no(`Ağıl zaten ${a.name.toLocaleLowerCase('tr')} için`);
-    if (b.herd) this.gain('meat', b.herd * ANIMALS[b.animal].meat);
+    while (b.herd) this.slaughter(b);
     for (const v of this.villagers) if (v.job?.id === b.id || v.job?.pen === b.id) this.dropJob(v);
     this.bringHerd(b, animal);
     return { ok: true };
   }
-  butcher(b) {
+  butcher(b, a) {
     if (this.over || !(b.herd > 0)) return false;
-    b.herd--; this.gain('meat', ANIMALS[b.animal].meat);
+    this.slaughter(b, a);
     return true;
   }
   /** Akşam: insanlardan sonra hayvanlar yer. Yem yetmezse aç kalanların üçte biri kesilir. */
@@ -258,8 +259,8 @@ export class World {
       b.ready = Math.min(day * HERD.store, (b.ready ?? 0) + day * fed);
       if (a.wool) this.gain('wool', b.herd * a.wool * fed * this.herdRate(b));
       if (b.herd < 2) continue;
-      b.grow = (b.grow ?? 0) + b.herd * a.breed * fed;
-      for (; b.grow >= 1; b.grow--) { this.improve(b); this.deed('herd', 1, this.villagers.find((v) => v.trade === 'herder')); if (b.herd < this.roomOf(b)) b.herd++; else { surplus += a.meat; this.gain('meat', a.meat); } }
+      b.grow = (b.grow ?? 0) + b.herd * a.breed * fed * this.flockFx(b, 'fert');
+      for (; b.grow >= 1; b.grow--) { surplus += this.calve(b); this.deed('herd', 1, this.villagers.find((v) => v.trade === 'herder')); }
     }
     return surplus;
   }
@@ -301,9 +302,9 @@ export class World {
     const fish = kind === 'food' && type === 'dock', farm = kind === 'food' && !fish; // bahçe de toprak işidir
     const g = GATHER[kind === 'food' ? CROP[type] ?? 'food' : kind], rock = kind === 'wood' || kind === 'stone';
     const glass = type === 'greenhouse', rest = type === 'farm' && this.knows('rotation'); // sera mevsim tanımaz, nadas kışı ve kuraklığı yumuşatır
-    const k = (farm && !glass && !rest && this.happening('drought') && !GRAINS[b?.grain]?.hardy && !(b && (this.dampOf(b) >= RIVER.wet || b.pumped > this.now)) ? 0.5 : 1) * (kind === 'mana' && this.happening('surge') ? 2 : 1) * (farm ? (glass ? 1.25 : rest ? Math.max(LORE.winter, this.season.farm) : this.season.farm) * (b && this.manured(b) ? HERD.manure : 1) : fish ? this.season.fish : 1);
+    const k = (farm && !glass && !rest && this.happening('drought') && !GRAINS[b?.grain]?.hardy && !(b && (this.dampOf(b) >= RIVER.wet || b.pumped > this.now)) ? this.spared(this.seedFx(b, 'dry'), 0.5) : 1) * (kind === 'mana' && this.happening('surge') ? 2 : 1) * (farm ? (glass ? 1.25 : this.spared(this.seedFx(b, 'cold'), rest ? Math.max(LORE.winter, this.season.farm) : this.season.farm)) * (b && this.manured(b) ? HERD.manure : 1) : fish ? this.season.fish : 1);
     return {
-      workTime: g.workTime / (rock && this.knows('tools') ? TECH_FX.workSpeed : 1) / (farm ? 1 + this.loreFx('farm') : 1) / (farm && b ? this.soilOf(b) * this.grainPace(b) * (this.buzz(b) ? BEES.farm : 1) : 1) / (type === 'farm' && kind === 'food' && this.knows('plough') ? LORE.plough : 1),
+      workTime: g.workTime / (rock && this.knows('tools') ? TECH_FX.workSpeed : 1) / (farm ? 1 + this.loreFx('farm') : 1) / (farm && b ? (1 + this.seedFx(b, 'quick')) * (b.blight > this.day ? BLIGHT.pace : 1) * this.soilOf(b) * this.grainPace(b) * (this.buzz(b) ? BEES.farm : 1) : 1) / (type === 'farm' && kind === 'food' && this.knows('plough') ? LORE.plough : 1),
       yield: Math.max(1, Math.round(k * (g.yield + (farm ? this.loreFx('crop') : 0) + (rock && this.knows('carts') ? TECH_FX.haulYield : 0) + (farm && this.knows('water') ? TECH_FX.foodYield : 0) + (kind === 'food' && this.walks('harvest') ? PATHS.harvest.fx : 0) + (this.knows('orchard') && CROP[type] === 'veg' ? LORE.orchard : 0)
         + (fish && this.knows('nets') ? TECH_FX.fishYield : 0) + (kind === 'mana' && this.knows('prayer') ? TECH_FX.manaYield : 0)))),
     };
@@ -875,7 +876,7 @@ export class World {
       for (let lv = (b.kept ?? 1) + 1; lv <= b.lv; lv++) for (const [k, n] of Object.entries(this.levelCost(b.type, lv, matOf(b)))) paid[k] = (paid[k] ?? 0) + n;
       for (const [k, n] of Object.entries(paid)) this.gain(k, Math.floor(n * share));
       if (b.up !== undefined) for (const [k, n] of Object.entries(b.to ? this.convertCost(b, b.to) : this.upgradeCost(b))) this.gain(k, n); // süren yükseltme tam geri gelir
-      if (b.herd) this.gain('meat', b.herd * ANIMALS[b.animal].meat);
+      while (b.herd) this.slaughter(b);
       this.removeBuilding(b);
       return true;
     }
@@ -1003,11 +1004,11 @@ export class World {
     }
     if (!foe) return false;
     if (fd <= GUARD.reach) {
-      if (v.mount && v.run >= RIDE.run) { foe.hp -= RIDE.charge * (this.knows('saddlery') ? LORE.charge : 1) * this.boon('hooves') * this.furyOf(v); this.emit({ type: 'charge', x: foe.x, y: foe.y }); } // koşup gelen atlı ilk vuruşta ezer
+      if (v.mount && v.run >= RIDE.run) { foe.hp -= RIDE.charge * this.mountFx(v, 'might') * (this.knows('saddlery') ? LORE.charge : 1) * this.boon('hooves') * this.furyOf(v); this.emit({ type: 'charge', x: foe.x, y: foe.y }); } // koşup gelen atlı ilk vuruşta ezer
       v.run = 0;
       v.swing = (v.swing ?? 0) + dt;
       if (v.swing > 0.6) { v.swing = 0; this.emit({ type: 'clash', x: v.x, y: v.y }); }
-      foe.hp -= (v.guard ? this.guardDps * this.armedFx(v) : SCOUT.dps) * (this.rallied(v) ? BANNER.fury : 1) * (v.mount ? RIDE.dps : 1) * this.furyOf(v) * (0.7 + this.morale / 200) * (1 + SKILL.perLevel * this.rank(v, 'guard')) * dt;
+      foe.hp -= (v.guard ? this.guardDps * this.armedFx(v) : SCOUT.dps) * (this.rallied(v) ? BANNER.fury : 1) * (v.mount ? RIDE.dps * this.mountFx(v, 'might') : 1) * this.furyOf(v) * (0.7 + this.morale / 200) * (1 + SKILL.perLevel * this.rank(v, 'guard')) * dt;
       this.train(v, 'guard', dt * SKILL.fightXp);
       v.working = true; v.face = foe.x < v.x ? -1 : 1; v.path = null;
       return true;
@@ -1027,7 +1028,7 @@ export class World {
   person(id) { return id ? this.villagers.find((v) => v.id === id) : undefined; }
   mourns(v) { return v.grief >= this.day; }
   get elderFx() { return this.knows('longlife') ? 1 : FAMILY.elderPace; }
-  paceOf(v) { return this.wheelPace(v) * (v.lift > this.now ? v.liftK : 1) * (1 + this.loreFx('pace')) * (v.mount ? RIDE.pace * this.boon('hooves') * (this.knows('saddlery') ? LORE.saddle : 1) : 1) * (1 + HEREDITY.step * gene(v, 'swift')) * (this.isElder(v) ? this.elderFx : 1) * (this.phase === 'day' && shows(v, 'gloom') ? HEREDITY.gloomDay : 1); }
+  paceOf(v) { return this.wheelPace(v) * (v.lift > this.now ? v.liftK : 1) * (1 + this.loreFx('pace')) * (v.mount ? RIDE.pace * this.mountFx(v, 'swift') * this.boon('hooves') * (this.knows('saddlery') ? LORE.saddle : 1) : 1) * (1 + HEREDITY.step * gene(v, 'swift')) * (this.isElder(v) ? this.elderFx : 1) * (this.phase === 'day' && shows(v, 'gloom') ? HEREDITY.gloomDay : 1); }
   /** Bu işe yarayan gen. */
   talent(v, kind) { return kind === 'wood' || kind === 'stone' || kind === 'build' ? gene(v, 'might') : kind === 'lore' ? gene(v, 'wit') : kind === 'herd' ? gene(v, 'swift') : 0; }
   furyOf(v) { return this.serviceFx('order') * (this.law('reserve') ? LAW_FX.reserve : 1) * this.trait(v, 'fight', 1) * (1 + HEREDITY.step * gene(v, 'brave')) * (this.phase !== 'day' && shows(v, 'gloom') ? HEREDITY.gloomNight : 1) * (this.mourns(v) ? MOURN.rage : 1); }
@@ -1543,6 +1544,7 @@ export class World {
       b.ready -= n;
       this.emit({ type: b.animal, x: b.x + b.w / 2, y: b.y + b.h / 2 });
     }
+    if (b && !this.buildingCorrupted(b)) n = this.reap(b, n);
     if (j.tile !== undefined) {
       n = Math.min(n, this.amount[j.tile]);
       if (j.kind === 'stone' && this.knows('goldvein') && this.prand() < LORE.gold) this.res.gold++;
@@ -1903,7 +1905,7 @@ export class World {
     this.greatDawn();
     for (const v of this.villagers) if (v.guard) { this.train(v, 'guard', SKILL.nightXp); v.nights = (v.nights ?? 0) + 1; this.deed('watch', 1, v); }
     this.spoil();
-    const culled = this.tendHerds();
+    this.murrain(); const culled = this.tendHerds(); this.seedDawn();
     this.wildDawn(); this.foalDawn(); this.landDawn();
     this.outbreak();
     const born = this.families();
@@ -2242,5 +2244,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Breeding]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);
