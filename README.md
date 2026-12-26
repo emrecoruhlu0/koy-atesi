@@ -7,11 +7,13 @@
 Tarayıcıda çalışan koloni, şehir kurma ve kule savunması oyunu.<br>
 Oyun motoru yok, bağımlılık yok, görsel ya da ses dosyası yok: hepsi kodla üretiliyor.
 
+### [▶ Hemen oyna](https://emrecoruhlu0.github.io/koy-atesi/)
+
 ![Sonbaharda hasat zamanı köy](docs/gorsel/koy.gif)
 
 </div>
 
-> **In English:** *Köy Ateşi* ("Village Fire") is a browser colony sim, city builder and tower defense game written in plain JavaScript, with no engine, no dependencies and no asset files. Grow your village by day, hold the line by night, and push back the living darkness. The interface is in Turkish.
+> **In English:** *Köy Ateşi* ("Village Fire") is a browser colony sim, city builder and tower defense game written in plain JavaScript, with no engine, no dependencies and no asset files. Grow your village by day, hold the line by night, and push back the living darkness. The interface is in Turkish. [Play it in your browser](https://emrecoruhlu0.github.io/koy-atesi/).
 
 ## Oyun
 
@@ -51,7 +53,9 @@ Dayanırsan birkaç çadır, zamanla fabrikaları ve parkları olan bir şehre d
 
 ## Çalıştırma
 
-[Node.js](https://nodejs.org) 20 ya da üstü yeterli, `npm install` gerekmez.
+Kurulum istemeden oynamak için: **<https://emrecoruhlu0.github.io/koy-atesi/>**. Bilgisayarda klavye ve fareyle oynanır.
+
+Kendi bilgisayarında çalıştırmak için [Node.js](https://nodejs.org) 20 ya da üstü yeterli, `npm install` gerekmez.
 
 ```sh
 npm start
