@@ -125,7 +125,7 @@ export const Routes = {
       if (cost === Infinity) { this.reroute(l, a, b, dt); continue; } l.stuck = 0;
       const pull = this.drive(l); if (pull <= 0.1) continue;
       if (v.coal) { l.steam = (l.steam ?? 0) - dt; if (l.steam <= 0) { l.steam = v.coal; if (this.res.coal >= 1) this.res.coal--; else this.res.wood = Math.max(0, this.res.wood - 3); } }
-      const old = Math.floor(l.at); l.at += (l.dir * v.speed * (this.law('freight') ? LAW_FX.freight : 1) * (this.walks('rail') ? PATHS.rail.fx : 1) * pull * dt) / Math.max(0.5, Math.min(2, cost)); if (!v.rail && Math.floor(l.at) !== old) this.wear(next);
+      const old = Math.floor(l.at); l.at += (l.dir * v.speed * this.serviceFx('roads') * (this.law('freight') ? LAW_FX.freight : 1) * (this.walks('rail') ? PATHS.rail.fx : 1) * pull * dt) / Math.max(0.5, Math.min(2, cost)); if (!v.rail && Math.floor(l.at) !== old) this.wear(next);
       const car = this.carAt(l); for (const o of this.villagers) if (o.ride === l.id) { o.x = car.x; o.y = car.y; }
       if (l.dir > 0 ? l.at >= len : l.at <= 0) this.arrive(l); else if (!v.under) this.ambush(l, car, dt);
     }

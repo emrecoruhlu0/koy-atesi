@@ -1,5 +1,5 @@
 // Şehir ekranı: yerleşim rütbesi, ev sınıfları, kararlar, bütçe ve imar alanları. Ayrıca evin panelindeki "sınıf atlamak için" kutusu.
-import { SIGHTSEE, BUILDINGS, WARD_KINDS, PLATFORMS, FUNDS, RANKS_CITY, CLASSES, LAWS, ZONES } from './sim/data.js';
+import { SERVICES, BUDGET, SIGHTSEE, BUILDINGS, WARD_KINDS, PLATFORMS, FUNDS, RANKS_CITY, CLASSES, LAWS, ZONES } from './sim/data.js';
 
 export function cityUi(c) {
   const { el, symbol, bar } = c, W = () => c.world(), n1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -50,8 +50,17 @@ export function cityUi(c) {
     const w = W(), bill = w.cityBill(), tax = w.has('market') ? w.taxOf() : 0, row = el('div', 'paths laws'); box.append(el('h2', '', 'Kararlar'));
     box.append(el('p', 'dim', w.civic ? `${w.city.laws.length}/${w.lawSlots} hak kullanılıyor. Rütbe yükseldikçe hak artar.` : 'Karar almak için Belediye gerekli.'));
     for (const [id, l] of Object.entries(LAWS)) { const on = w.city.laws.includes(id), b = el('button', on ? 'on' : ''), t = el('strong'); t.append(symbol(l.icon), l.name); b.append(t, el('span', '', l.text), el('span', 'fee', l.cost ? `Günde ${w.lawCost(id)} altın` : 'Ücretsiz')); b.setAttribute('aria-pressed', on); b.disabled = !w.civic || (!on && w.city.laws.length >= w.lawSlots); b.onclick = () => { const r = w.setLaw(id); c.sound(r.ok ? 'place' : 'no'); c.redraw(); c.refresh(); }; row.append(b); }
-    const p = el('p', 'budget'); p.append(symbol('gold'), `Hazinede ${Math.floor(w.res.gold)}. Yarın sabah: vergi +${tax}, kararlar −${bill.laws}, binalar −${bill.care}. `, el('b', tax >= bill.sum ? 'plus' : 'flaw', `Fark ${tax >= bill.sum ? '+' : '−'}${Math.abs(tax - bill.sum)}`)); box.append(row, p);
+    const p = el('p', 'budget'); p.append(symbol('gold'), `Hazinede ${Math.floor(w.res.gold)}. Yarın sabah: vergi +${tax}, kararlar −${bill.laws}, binalar −${bill.care}, hizmetler −${bill.svc}. `, el('b', tax >= bill.sum ? 'plus' : 'flaw', `Fark ${tax >= bill.sum ? '+' : '−'}${Math.abs(tax - bill.sum)}`)); box.append(row, p);
     if (w.city.poor === w.day) box.append(el('p', 'flaw', 'Bu sabah altın yetmedi, bugün kararlar işlemiyor.'));
+  }
+  function services(box) {
+    const w = W(), most = w.serviceMost, row = el('div', 'paths laws services'); box.append(el('h2', '', 'Belediye bütçesi'), el('p', 'dim', w.civic ? `Hizmetlere her gün altın ayır. Rütben en çok ${most}. düzeye izin veriyor. Toplam günde ${w.servicesCost()} altın.` : 'Bütçe için Belediye gerekli.'));
+    for (const [id, s] of Object.entries(SERVICES)) {
+      const lv = w.city.budget?.[id] ?? 0, d = el('div', lv ? 'on' : ''), t = el('strong'), set = (n) => () => { const r = w.setService(id, n); c.sound(r.ok ? 'place' : 'no'); c.redraw(); c.refresh(); }, step = el('div', 'steps'); t.append(symbol(s.icon), s.name);
+      for (let k = 0; k <= BUDGET.most; k++) { const b = el('button', k === lv ? 'on' : '', k ? String(k) : 'Yok'); b.disabled = !w.civic || k > most; b.setAttribute('aria-pressed', k === lv); b.setAttribute('aria-label', `${s.name}: ${k ? `${k}. düzey` : 'yok'}`); b.onclick = set(k); step.append(b); }
+      d.append(t, el('span', '', s.text), step, el('span', 'fee', lv ? `Günde ${w.serviceCost(id)} altın` : `Düzeyi günde ${w.serviceCost(id, 1)} altın`)); row.append(d);
+    } box.append(row);
+    if (w.litters) { const h = w.homes, dirty = h.filter((b) => b.trash >= 2).length; box.append(el('p', dirty > h.length / 4 ? 'flaw' : 'dim', dirty ? `${dirty} evin önünde çöp var. Bu sabah ocaklar ${Math.round(w.city.took ?? 0)} birim topladı.` : 'Sokaklar temiz.')); }
   }
   function funds(box) {
     const w = W(), row = el('div', 'paths laws'); box.append(el('h2', '', 'Yatırımlar'), el('p', 'dim', 'Biriken altını bir seferlik işlere harca. Her alışta bedel artar.'));
@@ -62,7 +71,7 @@ export function cityUi(c) {
     ZONES.forEach((z, i) => { if (!z) return; const b = el('button', can.ok ? 'ready' : ''), t = el('strong'), s = el('i', 'swatch'); s.style.background = z.color; t.append(s, z.name); b.append(t, el('span', '', z.text), el('span', 'fee', `${w.zoneTiles[i].length} kare boyalı`)); b.disabled = !can.ok; b.onclick = () => c.paint(i); row.append(b); }); box.append(row);
   }
   return {
-    box() { const box = el('div', 'page city'); ranks(box); wards(box); mayor(box); homes(box); tourism(box); laws(box); funds(box); zones(box); return box; },
+    box() { const box = el('div', 'page city'); ranks(box); wards(box); mayor(box); homes(box); tourism(box); services(box); laws(box); funds(box); zones(box); return box; },
     /** Evin paneli: şimdiki sınıf, sıradaki sınıfın istekleri, mahalle değerinin dökümü. */
     home(b) {
       const w = W(), k = w.classOf(b), worth = w.worthOf(b), box = el('div', 'homeclass'), next = CLASSES[k + 1];

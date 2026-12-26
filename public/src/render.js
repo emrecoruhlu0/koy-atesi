@@ -696,6 +696,7 @@ export class Renderer {
         g.fillStyle = '#6a4a2c'; g.fillRect(X + 13, Y - 26, 2, 30); g.fillStyle = q.lost ? '#4a3a50' : c; const f = this.calm ? 0 : Math.sin(time * 3 + q.x) > 0 ? 1 : 0; g.fillRect(X + 15, Y - 26, 11, 7); g.fillRect(X + 26, Y - 25 + f, 3, 5); g.fillStyle = '#fff5'; g.fillRect(X + 15, Y - 26, 11, 1); g.fillStyle = '#e2c05a'; g.fillRect(X + 13, Y - 28, 2, 2);
       }]);
     }
+    if (w.litters) for (const b of w.homes) if (b.trash >= 2 && seen(b)) list.push([(b.y + b.h) * T + 1, () => { for (let k = 0; k < Math.min(3, Math.ceil(b.trash / 4)); k++) g.drawImage(sprite('trash', { snow: winter }), (b.x + b.w) * T - 12 - k * 11, (b.y + b.h) * T - 9 + (k % 2) * 3); }]);
     for (const p of w.tourists) if (!p.hide && seen(p)) list.push([p.y * T, () => {
       const step = p.path?.length && !p.busy ? Math.floor(time * 8 + p.id) % 4 : 0, X = Math.round(p.x * T), Y = p.y * T + 6, c = ['#e2604f', '#5aa9d6', '#f0c04a', '#7fbf6a'][p.id % 4];
       this.flip(villagerSprite(lookOf(p), { pose: step, carry: 'pack', cold: winter }), X, Y, p.face); g.fillStyle = c; g.fillRect(X - 5, Y - 19, 10, 2); g.fillRect(X - 3, Y - 22, 6, 3); g.fillStyle = '#fff6'; g.fillRect(X - 3, Y - 22, 6, 1);

@@ -13,16 +13,16 @@ export const CITY = { up: 2, down: 3, same: 2, worth: [0, 2, 5, 9, 13], pipe: 70
 // Mahalle değeri: [değer, etki alanı]. Yaklaştıkça artar. Eksi olanlar gürültü, koku ve duman.
 export const WORTH = {
   well: [1, 9], market: [1.5, 14], monument: [1.5, 9], tavern: [1.5, 12], infirmary: [1, 14], school: [1.5, 14], library: [1, 12], shrine: [1, 10], lantern: [0.5, 5], forum: [4, 20], lifetree: [4, 20], sunspire: [3, 18], greatwheel: [2, 16], citadel: [2, 16],
-  townhall: [2, 18], park: [3.5, 10], theatre: [2.5, 16], bath: [2, 14], streetlamp: [0.8, 5], firehouse: [1, 16], bank: [1.5, 14], post: [1, 14], barracks: [0.5, 10], observatory: [1.5, 12],
+  townhall: [2, 18], park: [3.5, 10], theatre: [2.5, 16], bath: [2, 14], streetlamp: [0.8, 5], firehouse: [1, 16], cleaner: [-1, 5], bank: [1.5, 14], post: [1, 14], barracks: [0.5, 10], observatory: [1.5, 12],
   boiler: [-4, 9], smelter: [-3.5, 9], charcoal: [-3, 8], smokehouse: [-2, 6], mine: [-2, 7], claypit: [-1.5, 6], pen: [-1.5, 6], sawmill: [-1.5, 6], autosaw: [-2, 7], drill: [-2.5, 7], engine: [-2.5, 8], dryer: [-1, 5], graveyard: [-1, 6], reactor: [-4, 10], mason: [-1.5, 6], trap: [-0.5, 3],
 };
-// Yerleşim rütbesi. homes: [en az sınıf, kaç ev], has: gereken binalar. Rütbe düşmez.
+// Yerleşim rütbesi. homes: [en az sınıf, orada oturan kaç kişi], has: gereken binalar. Rütbe düşmez.
 export const RANKS_CITY = [
   { name: 'Oba', text: 'Ateşin çevresinde birkaç çadır.' },
   { name: 'Köy', pop: 12, has: ['library'], text: 'Komşular burayı artık haritaya yazıyor.' },
-  { name: 'Kasaba', pop: 26, has: ['townhall', 'market'], homes: [1, 4], text: 'Belediye bir karar daha alabilir. Her sabah bir göçmen fazla gelir.' },
-  { name: 'Şehir', pop: 45, has: ['theatre', 'firehouse', 'watertower'], homes: [2, 6], text: 'İki karar hakkı, daha çok göçmen. Kalabalık, yangın ve hırsız da getirir.' },
-  { name: 'Büyükşehir', pop: 70, has: ['bank', 'bath', 'school'], homes: [3, 7], text: 'Üç karar hakkı. Komşular seni başkent sayar.' },
+  { name: 'Kasaba', pop: 26, has: ['townhall', 'market'], homes: [1, 12], text: 'Belediye bir karar daha alabilir. Her sabah bir göçmen fazla gelir.' },
+  { name: 'Şehir', pop: 45, has: ['theatre', 'firehouse', 'watertower'], homes: [2, 24], text: 'İki karar hakkı, daha çok göçmen. Kalabalık, yangın ve hırsız da getirir.' },
+  { name: 'Büyükşehir', pop: 70, has: ['bank', 'bath', 'school'], homes: [3, 30], text: 'Üç karar hakkı. Komşular seni başkent sayar.' },
 ];
 // Belediye kararları. cost: günlük altın. Altın yetmezse o gün hiçbiri işlemez.
 export const LAWS = {
@@ -46,9 +46,21 @@ export const FUNDS = {
   plant: { name: 'Ağaçlandırma', icon: 'veg', cost: 90, rank: 2, text: 'Evlerin çevresine 24 ağaç ve çiçek dikilir.' },
   fair: { name: 'Dünya Fuarı', icon: 'mood', cost: 260, rank: 3, text: 'Üç sabah boyunca ikişer göçmen fazla gelir, moral 6 artar.' },
 };
+// Belediye bütçesi: her hizmet 0-3 düzey. cost: kişi başı günlük altın, düzeyle çarpılır; look: kaç saniyede bir şantiye yoklanır
+export const BUDGET = { most: 3, cost: 0.35, look: 12 };
+export const SERVICES = {
+  learn: { name: 'Eğitim', icon: 'lore', fx: 0.06, text: 'Düzey başına araştırma %6 hızlanır.' },
+  health: { name: 'Sağlık', icon: 'herb', fx: -0.15, text: 'Düzey başına hastalık %15 azalır.' },
+  clean: { name: 'Temizlik', icon: 'veg', fx: 0, text: 'Sokaklardaki çöp her sabah biraz toplanır.' },
+  roads: { name: 'Yol bakımı', icon: 'haul', fx: 0.04, text: 'Düzey başına yolda yürüyenler ve hatlar %4 hızlanır.' },
+  order: { name: 'Savunma', icon: 'threat', fx: 0.04, text: 'Düzey başına kuleler ve bekçiler %4 sert vurur.' },
+  culture: { name: 'Kültür', icon: 'mood', fx: 1, text: 'Düzey başına her sabah moral 1 artar.' },
+};
+// Çöp. rank: başladığı rütbe, each: kişi başı günlük, sweep: temizlik bütçesinin düzey başına aldığı, load: Temizlik Ocağının günlük yükü, reach: menzili, worth: değere etkisi, most: en çok, stink: köylünün yakındığı yer, reuse: geri dönüşen pay
+export const TRASH = { rank: 2, each: 0.25, sweep: 0.45, load: 24, reach: 18, worth: 0.45, most: 4, risk: 0.05, full: 12, stink: 5, reuse: 0.3 };
 export const LAW_FX = { watch: 0.5, clean: 0.7, green: 1.5, industry: 1.15, levy: 1.35, study: 1.15, freight: 1.3, reserve: 1.15, fete: 4, grumble: 3 };
 // Belediye binalarının günlük altını
-export const CARE = { theatre: 3, firehouse: 2, bath: 1, post: 1, hotel: 1, airport: 5 };
+export const CARE = { theatre: 3, firehouse: 2, bath: 1, post: 1, hotel: 1, airport: 5, cleaner: 2 };
 // İmar alanları: haritaya boyanır, köy gerisini kendi yapar
 export const ZONES = [null,
   { id: 'home', name: 'Konut alanı', color: '#f0b45a', text: 'Yer azalınca köylüler buraya kendileri ev kurar. Yola yakın ve değerli köşeler önce dolar.' },
@@ -64,6 +76,8 @@ export const CITY_BUILDINGS = {
     desc: 'Her sabah uçakla 6 turist daha gelir, yatağın varsa. Pazarda satılan mal %10 fazla altın getirir.' },
   avenue: { name: 'Cadde', w: 1, h: 1, hp: 0, cost: { block: 1, coal: 1 }, build: 0, drag: true, tech: 'asphalt',
     desc: 'Asfalt yol. Taş yolun üstüne de çekilir. Köylüler yoldan %25 hızlı gider, otomobiller yalnız burada kullanılır.' },
+  cleaner: { name: 'Temizlik Ocağı', w: 2, h: 2, hp: 220, cost: { wood: 45, stone: 30 }, build: 11, tech: 'sanitation',
+    desc: 'Kasabada evler çöp çıkarır. Her sabah 18 kare içindeki evlerden toplar, yükseldikçe daha çok taşır. Günde 2 altın harcar.' },
   townhall: { name: 'Belediye', w: 3, h: 3, hp: 420, cost: { wood: 70, stone: 60 }, build: 16, tech: 'council',
     desc: 'Şehirleşmeyi başlatır: evler çevrelerine göre sınıf atlar, köy kasabaya ve şehre dönüşür. Kararlar buradan alınır.' },
   park: { name: 'Park', w: 3, h: 3, hp: 120, cost: { wood: 25, stone: 20 }, build: 8, tech: 'parks',
@@ -90,6 +104,9 @@ export const CITY_TECHS = {
   asphalt: { name: 'Asfalt', branch: 'city', tier: 6, needs: 'paving', also: 'concrete', cost: { block: 80, coal: 80 }, work: 1500, opens: 'avenue', desc: 'Cadde açılır: yoldan %25 hızlıdır, bakan evlerin değerini artırır.' },
   automobile: { name: 'Otomobil', branch: 'land', tier: 7, needs: 'motor', also: 'asphalt', cost: { iron: 90, plank: 40 }, work: 2600, desc: 'Konakta ve daha iyisinde oturanlar caddede otomobil kullanır, iki kata yakın hızlı gider. Her sabah kömür harcar.' },
   council: { name: 'Köy Meclisi', branch: 'city', cost: { wood: 50, stone: 30 }, work: T1, opens: 'townhall', desc: 'Belediye açılır. Evler çevrelerine göre sınıf atlamaya, köy de şehre dönüşmeye başlar.' },
+  sanitation: { name: 'Temizlik İşçileri', branch: 'city', tier: 3, needs: 'council', cost: { wood: 90, stone: 60 }, work: T3, opens: 'cleaner', desc: 'Temizlik Ocağı açılır: Kasabadan sonra biriken çöpü toplar.' },
+  recycling: { name: 'Geri Dönüşüm', branch: 'city', tier: 6, needs: 'sanitation', also: 'sewer', cost: { iron: 40, plank: 60 }, work: 1500, desc: 'Toplanan çöpün üçte biri odun ve demir olarak depoya döner.' },
+  flax: { name: 'Keten', branch: 'land', tier: 3, needs: 'cellar', cost: { wood: 70, food: 90 }, work: T3, desc: 'Yün yokken Dokuma Evi fazla tahılın sapından kumaş dokur. Depo payının yarısına dokunmaz.' },
   parks: { name: 'Bahçe Düzeni', branch: 'city', tier: 2, needs: 'council', cost: { wood: 70, stone: 40 }, work: T2, opens: 'park', desc: 'Park açılır. Çiçeklerin mahalleye kattığı değer iki katına çıkar.' },
   zoning: { name: 'İmar Planı', branch: 'city', tier: 2, needs: 'council', cost: { wood: 80, stone: 50 }, work: T2, desc: 'Haritaya konut, sanayi ve yeşil alan boyarsın. Köylüler evleri kendileri kurar.' },
   firemen: { name: 'Tulumbacılar', branch: 'city', tier: 3, needs: 'council', cost: { wood: 90, stone: 70 }, work: T3, opens: 'firehouse', desc: 'Tulumbacı Ocağı açılır, yangın kendiliğinden söner.' },
@@ -102,6 +119,7 @@ export const CITY_TECHS = {
   postal: { name: 'Posta', branch: 'city', tier: 4, needs: 'council', also: 'carts', cost: { wood: 120, stone: 60 }, work: T4, opens: 'post', desc: 'Postane açılır, komşularla dostluk her gün büyür.' },
 };
 export const CITY_DEEDS = {
+  sanitation: ['cure', 5, 'Hastaların hep aynı sokaktan geldiğini görünce', 'daha çok hasta iyileştir'], recycling: ['craft', 700, 'Çöpten çıkan çiviyi doğrulturken', 'atölyeleri çalıştır'], flax: ['food', 1500, 'Tarla kenarındaki mavi çiçeğin sapını soyarken', 'daha çok tahıl topla'],
   inns: ['food', 1800, 'Yolda kalan bir gezgine yatak açarken', 'daha çok tahıl topla'], aviation: ['craft', 1000, 'Balondan kuşların kanadını izlerken', 'atölyeleri çalıştır'],
   bicycle: ['craft', 380, 'Yokuştan yuvarlanan bir tekerleğin peşinden koşarken', 'atölyeleri çalıştır'], asphalt: ['stone', 6500, 'Güneşte eriyip katılaşan zifti görünce', 'daha çok taş taşı'], automobile: ['craft', 950, 'Atsız giden arabayı düşlerken', 'atölyeleri çalıştır'],
   council: ['craft', 14, 'Köy ateşinin başında tartışırken', 'atölyeleri çalıştır'], parks: ['food', 900, 'Çocuklar tarlanın kenarında oynarken', 'daha çok tahıl topla'], zoning: ['wood', 900, 'Evlerin üst üste bindiğini görünce', 'daha çok odun taşı'],

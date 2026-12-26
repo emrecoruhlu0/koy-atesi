@@ -15,7 +15,7 @@ export const Street = {
   nearLine(h) { if (this.lineAt !== this.day * 1000 + this.lines.length) { this.lineAt = this.day * 1000 + this.lines.length; this.lineHomes = new Set(); for (const l of this.lines) for (const id of [l.a, l.b]) { const s = this.byId.get(id); if (s) for (const b of this.homes) if (Math.hypot(b.x - s.x, b.y - s.y) <= STREET.transit) this.lineHomes.add(b.id); } } return this.lineHomes.has(h.id); },
   /** Şu an üstünde gittiği araç: otomobil yalnız caddede, bisiklet her yolda. */
   wheels(v) { const r = this.road[tileOf(v)]; if (!r || v.working || v.inside || v.ride || v.tun) return null; const k = this.ownsWheels(v); return k === 'car' ? (r === 2 ? 'car' : this.knows('bicycle') ? 'bike' : null) : k; },
-  wheelPace(v) { if (!this.city?.wheels || !this.road[tileOf(v)]) return 1; const k = this.wheels(v); return k === 'bike' ? STREET.bike : k === 'car' ? STREET.car / (1 + STREET.jam * Math.max(0, (this.traffic?.get(tileOf(v)) ?? 1) - 1)) : 1; },
+  wheelPace(v) { if (!this.road[tileOf(v)]) return 1; const care = this.city ? this.serviceFx('roads') : 1; if (!this.city?.wheels) return care; const k = this.wheels(v); return care * (k === 'bike' ? STREET.bike : k === 'car' ? STREET.car / (1 + STREET.jam * Math.max(0, (this.traffic?.get(tileOf(v)) ?? 1) - 1)) : 1); },
   /** Saniyede bir: hangi karede kaç otomobil var. */
   streetTick() {
     this.city.wheels = this.knows('bicycle') || this.knows('automobile'); this.traffic = new Map(); this.carsOut = 0; if (!this.city.wheels) return;

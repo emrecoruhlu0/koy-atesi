@@ -133,7 +133,7 @@ export const RAW = ['wood', 'stone', 'clay', 'food', 'fish', 'veg', 'milk', 'egg
 export const CRAFT = {
   charcoal: { use: ['wood', 3], make: ['coal', 2], time: 6, keep: 0.4 },
   smelter: { use: ['ore', 2], also: ['coal', 1], make: ['iron', 2], time: 7, keep: 0 },
-  weaver: { use: ['wool', 2], make: ['cloth', 1], time: 6, keep: 0 },
+  weaver: { use: ['wool', 2], make: ['cloth', 1], time: 6, keep: 0, alt: { use: ['food', 6], make: ['cloth', 1], time: 7, tech: 'flax', keep: 0.5 } },
   sawmill: { use: ['wood', 3], make: ['plank', 2], time: 5, keep: 0.4 },
   mason: { use: ['stone', 3], make: ['block', 2], time: 6, keep: 0.4 },
   bakery: { use: ['food', 4], make: ['bread', 2], time: 5, keep: 0.1 },

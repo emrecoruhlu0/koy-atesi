@@ -43,6 +43,7 @@ import { After } from './after.js';
 import { Wards } from './wards.js';
 import { Street, isWay } from './street.js';
 import { Tourism } from './tourism.js';
+import { Services } from './services.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Materials, matOf, recipeOf, costOf } from './build.js';
 import { findPath, flowField, flood, rectDist, DIRS } from './path.js';
@@ -179,7 +180,7 @@ export class World {
   isBarrier(type) { return type === 'wall' || type === 'rampart' || type === 'gate'; }
   isWall(type) { return type === 'wall' || type === 'rampart'; }
   hpOf(type, lv = 1, mat) { return Math.round(BUILDINGS[type].hp * (recipeOf(type, mat)?.hp ?? 1) * (1 + this.loreFx('tough')) * (mat === 'clay' && this.knows('brick') ? TECH_FX.clayHp : 1) * (1 + (BUILDINGS[type].up?.tough ?? LEVELS.hp) * (lv - 1)) * (this.knows('masonry') && TECH_FX.tough.includes(type) ? TECH_FX.toughHp : 1) * (this.walks('fort') && TECH_FX.tough.includes(type) ? PATHS.fort.fx : 1)) + (type === 'center' ? AGE.hp * this.age : 0); }
-  damageOf(type, lv = 1) { return BUILDINGS[type].damage * (1 + (BUILDINGS[type].up?.damage ?? 0) * (lv - 1)) * (this.knows('arrows') && this.isTower(type) ? TECH_FX.towerDamage : 1) * (this.walks('watch') && this.isTower(type) ? PATHS.watch.fx : 1) * (type === 'coil' ? 1 + this.loreFx('coil') : 1) * (this.city?.arms === this.day && this.isTower(type) ? FUND.arms : 1) * (this.isTower(type) && this.ledBy('guard') ? MAYOR.guard : 1) * (this.isTower(type) ? 1 + this.loreFx('tower') : type === 'center' && this.knows('ember') ? LORE.ember : 1) * (BUILDINGS[type].damage ? this.ironFx : 1); }
+  damageOf(type, lv = 1) { return BUILDINGS[type].damage * (1 + (BUILDINGS[type].up?.damage ?? 0) * (lv - 1)) * (this.knows('arrows') && this.isTower(type) ? TECH_FX.towerDamage : 1) * (this.city && this.isTower(type) ? this.serviceFx('order') : 1) * (this.walks('watch') && this.isTower(type) ? PATHS.watch.fx : 1) * (type === 'coil' ? 1 + this.loreFx('coil') : 1) * (this.city?.arms === this.day && this.isTower(type) ? FUND.arms : 1) * (this.isTower(type) && this.ledBy('guard') ? MAYOR.guard : 1) * (this.isTower(type) ? 1 + this.loreFx('tower') : type === 'center' && this.knows('ember') ? LORE.ember : 1) * (BUILDINGS[type].damage ? this.ironFx : 1); }
   /** Kule menzili ya da ışık yarıçapı; ikisi de yoksa undefined. */
   rangeOf(type, lv = 1, mat) {
     const d = BUILDINGS[type];
@@ -1026,7 +1027,7 @@ export class World {
   paceOf(v) { return this.wheelPace(v) * (v.lift > this.now ? v.liftK : 1) * (1 + this.loreFx('pace')) * (v.mount ? RIDE.pace * this.boon('hooves') * (this.knows('saddlery') ? LORE.saddle : 1) : 1) * (1 + HEREDITY.step * gene(v, 'swift')) * (this.isElder(v) ? this.elderFx : 1) * (this.phase === 'day' && shows(v, 'gloom') ? HEREDITY.gloomDay : 1); }
   /** Bu işe yarayan gen. */
   talent(v, kind) { return kind === 'wood' || kind === 'stone' || kind === 'build' ? gene(v, 'might') : kind === 'lore' ? gene(v, 'wit') : kind === 'herd' ? gene(v, 'swift') : 0; }
-  furyOf(v) { return (this.law('reserve') ? LAW_FX.reserve : 1) * this.trait(v, 'fight', 1) * (1 + HEREDITY.step * gene(v, 'brave')) * (this.phase !== 'day' && shows(v, 'gloom') ? HEREDITY.gloomNight : 1) * (this.mourns(v) ? MOURN.rage : 1); }
+  furyOf(v) { return this.serviceFx('order') * (this.law('reserve') ? LAW_FX.reserve : 1) * this.trait(v, 'fight', 1) * (1 + HEREDITY.step * gene(v, 'brave')) * (this.phase !== 'day' && shows(v, 'gloom') ? HEREDITY.gloomNight : 1) * (this.mourns(v) ? MOURN.rage : 1); }
   /** Dışarıdan gelen köylüye soy, yaş ve gen verir. */
   settle(v) {
     v.genes = newGenes(this.grand);
@@ -2238,5 +2239,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

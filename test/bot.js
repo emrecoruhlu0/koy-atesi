@@ -9,11 +9,13 @@ export function placeNear(w, type, x, y, max = 14, min = 0) {
   const lo = (c) => Math.max(0, Math.floor(c - max - 3)), hi = (c) => Math.min(N, Math.ceil(c + max + 3)); // büyük haritada yalnız menzil taranır
   for (let ty = lo(y); ty < hi(y); ty++) for (let tx = lo(x); tx < hi(x); tx++) {
     const k = Math.hypot(tx + d.w / 2 - x, ty + d.h / 2 - y);
-    if (k < bd && k <= max && k >= min && w.canPlace(type, tx, ty).ok) { bd = k; best = [tx, ty]; }
+    if (k < bd && k <= max && k >= min && w.canPlace(type, tx, ty).ok && (!bot.gap || airy(w, d, tx, ty))) { bd = k; best = [tx, ty]; }
   }
   if (best && bot.mats) for (const m of Object.keys(RECIPES[type] ?? {}).reverse()) if (Object.entries(RECIPES[type][m].cost).every(([k, n]) => w.res[k] >= n + (m === 'stone' ? w.cap * 0.5 : 0))) return w.place(type, ...best, m).ok; // bol malzemeden sağlamını kurar
   return best && w.place(type, ...best).ok;
 }
+/** Bitişiğinde başka bina yok mu? Şehir ölçümünde sokak bırakılır (bot.gap). */
+function airy(w, d, x, y) { if (d.w * d.h < 2 || d.drag) return true; for (let j = y - 1; j <= y + d.h; j++) for (let i = x - 1; i <= x + d.w; i++) if (i >= 0 && j >= 0 && i < N && j < N && w.bmap[j * N + i]) return false; return true; }
 export const bot = { tunnel: true, saga: true, hills: true, water: true, boons: true, defence: true, horses: true, barracks: true, tech: true, explore: true, levels: true, craft: true, trade: true, herd: true, paths: ['toil', 'fort', 'dawn'] }; // paths: çağ atlarken seçilen yollar, boşsa çağ atlamaz
 const ORDER = ['tools', 'arrows', 'prayer', 'masonry', 'bows', 'lens', 'carts', 'armor', 'dawnfire', 'water', 'cellar', 'storm', 'script', 'gears', 'herbs', 'crane', 'mirror', 'numbers', 'glass', 'brick', 'kiln', 'traps', 'nets', 'medic', 'clean', 'forestry', 'drill', 'condense', 'debate', 'welcome', 'school', 'breeding', 'salt', 'rotation', 'orchard',
   'shadowbane', 'dimstar', 'stonesong', 'ember', 'echo', 'rootpath', 'dreamweave', 'goldvein', 'lockshot', 'pulse', 'powder', 'press', 'starmap', 'militia', 'surgery', 'deepmine', 'glasshouse', 'ritual', 'saddlery', 'seal', 'steam', 'steel', 'assembly', 'flight', 'longlife', 'deepwar', 'deeplight', 'deepmind', 'deepland', 'deeplife'];

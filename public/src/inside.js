@@ -100,6 +100,7 @@ Object.assign(ROOMS, {
   factory: machine([['sawbench', 40, 116], ['sawbench', 160, 116], ['crates', 30, 84, 6], ['tank', 230, 80]], { gear: [[110, 40, 18, 2, '#b8863f'], [140, 52, 11, -3, STEEL], [176, 40, 16, 2.4, STEEL]], steam: [[252, 26]] }),
   university: { put: [['board', 114, 60], ['shelf', 20, 74, 60, 56, 'book'], ['shelf', 214, 74, 60, 56, 'book'], ['desk', 50, 122], ['desk', 134, 122], ['desk', 218, 122], ['desk', 92, 158], ['desk', 176, 158]], live: {}, work: [[150, 90], [66, 136], [150, 136], [234, 136]] },
   hospital: { skin: 'stone', put: [['shelf', 116, 74, 60, 50, 'jar'], ['flasks', 126, 112]], beds: 8, live: { glow: [[150, 22, 8, '#e8f6ff']] }, work: [[150, 128], [120, 146], [180, 146]] },
+  cleaner: shop([['barrels', 24, 100, 6], ['crates', 222, 100, 5], ['rack', 120, 74], ['bench', 110, 150, 70]]),
   hotel: { put: [['counter', 116, 96, 70], ['shelf', 124, 74, 54, 22, 'book'], ['rug', 105, 122, 90, '#8a3f4a'], ['table', 118, 158, 56]], beds: 8, live: { glow: [[150, 22, 8, '#ffe9a3']] }, work: [[150, 92]] },
   airport: { skin: 'stone', put: [['map', 116, 18], ['counter', 60, 98, 70], ['counter', 170, 98, 60], ['bench', 40, 134, 70], ['bench', 130, 134, 70], ['bench', 130, 162, 70], ['crates', 230, 150, 4]], live: { glow: [[150, 16, 8, '#e8f6ff']] }, work: [[90, 94], [200, 94]] },
   apartment: { put: [['oven', 126, 74], ['shelf', 60, 74, 50, 50, 'jar'], ['table', 118, 150, 56], ['desk', 190, 84]], beds: 8, live: { fire: [[151, 72, 6]] }, home: true, work: [[104, 146], [186, 146], [146, 134]] },

@@ -1288,6 +1288,8 @@ function info() {
     }
     if (o.type === 'banner' && o.built) lines.push(`Şu an etkilediği bekçi: ${world.villagers.filter((v) => world.onDuty(v) && Math.hypot(o.x + 0.5 - v.x, o.y + 0.5 - v.y) <= world.rangeOf('banner', o.lv)).length}`);
     if (d.slots) lines.push(`Çalışan: ${world.villagers.filter((v) => v.job?.id === o.id).length}/${world.perk(o, 'slots')}`);
+    if (o.noway && !o.built) lines.push('Köylüler buraya ulaşamıyor: çevresi kapalı. Yanında boşluk aç ya da Geçit kur.');
+    if (o.type === 'cleaner' && o.built) lines.push(world.litters ? `Bu sabah ${Math.round(o.took ?? 0)}/${world.binsOf(o)} birim çöp topladı.` : 'Yerleşim Kasaba olunca evler çöp çıkarmaya başlar.');
     if (o.type === 'tunnel' && o.built) { const m = world.mateOf(o); lines.push(m ? `Öbür ağza bağlı, ${Math.round(Math.hypot(m.x - o.x, m.y - o.y))} kare. Ağızlardan biri yıkılırsa tünel kapanır.` : `Eşi yok. En çok ${TUNNEL.reach} kare uzağa bir ağız daha kur.`); }
     if (WONDERS[o.type] && o.built) {
       const n = o.stage ?? 0, t = WONDERS[o.type].text, need = world.wonderNeed(o);

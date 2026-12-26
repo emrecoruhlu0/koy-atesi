@@ -33,13 +33,13 @@ export const Night = {
   /** Atölyenin şimdi işleyeceği tarif. Sergi eti, et yoksa sebzeyi kurutur. */
   shopRecipe(b) {
     const c = CRAFT[b.type];
-    if (!c.alt) return c;
+    if (!c.alt || (c.alt.tech && !this.knows(c.alt.tech))) return c;
     return [c, c.alt].find((q) => !this.recipeBlock(b, q)) ?? c;
   },
   recipeBlock(b, c) {
     if ((this.res[c.make[0]] ?? 0) >= this.cap) return 'full';
     if (c.make[0] === 'coal' && !b.push && !b.first && this.res.coal >= USES.stock * 2) return 'ample'; // odunu boşuna yakmasın
-    return [c.use, c.also].some((u) => u && this.res[u[0]] < u[1] + this.keepOf(b)) ? 'poor' : null;
+    return [c.use, c.also].some((u) => u && this.res[u[0]] < u[1] + Math.max(this.keepOf(b), (c.keep ?? 0) * (c.tech ? this.cap : 0))) ? 'poor' : null;
   },
   nightPace(kind, b) { return this.phase === 'night' ? (b && NIGHT.shop[b.type]) || NIGHT.pace : 1; },
 

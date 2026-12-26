@@ -34,7 +34,7 @@ export const City = {
     for (let y = b.y - 5; y < b.y + b.h + 5; y++) for (let x = b.x - 5; x < b.x + b.w + 5; x++) if (inside(x, y)) { const i = y * N + x; if (this.bloom[i]) bloom++; if (this.terrain[i] === FOREST) trees++; else if (this.terrain[i] === WATER) sea++; if (this.corrupt[i]) dark++; }
     ring(b, (i) => { if (this.road[i]) road = true; });
     add('Çiçekler', Math.min(3, bloom / 6) * (this.knows('parks') ? 1 : 0.5) * (this.law('green') ? LAW_FX.green : 1)); add('Ağaçlar', Math.min(1.5, trees / 16)); add('Su kıyısı', Math.min(1, sea / 20)); add('Bozuk toprak', -Math.min(6, dark / 2)); if (road) add('Yola bakıyor', this.knows('paving') ? 1.5 : 0.5);
-    for (const [t, n] of [...this.wardWorth(b), ...this.avenueWorth(b)]) add(t, n);
+    for (const [t, n] of [...this.wardWorth(b), ...this.avenueWorth(b)]) add(t, n); add('Çöp', this.trashWorth(b));
     list.sort((p, q) => q[1] - p[1]); return { v, list };
   },
   /** Katman için bütün haritanın değeri: -1 kötü, 1 çok değerli. */
@@ -106,8 +106,8 @@ export const City = {
   /** Oturduğu evin işe katkısı. */
   homeFx(v) { const h = v.home && this.byId.get(v.home); return h?.cls || BUILDINGS[h?.type]?.home ? 1 + CLASSES[this.classOf(h)].work : 1; },
   cityRisk(v) {
-    const h = v.home && this.byId.get(v.home); if (!h) return this.law('clean') ? LAW_FX.clean : 1;
-    return (this.law('clean') ? LAW_FX.clean : 1) * (this.close(h, ['bath'], 14) ? 0.7 : 1) * (this.city.rank && this.piped(h) ? (this.knows('sewer') ? 0.5 : 0.8) : 1);
+    const h = v.home && this.byId.get(v.home); if (!h) return (this.law('clean') ? LAW_FX.clean : 1) * this.serviceFx('health');
+    return (this.law('clean') ? LAW_FX.clean : 1) * this.serviceFx('health') * this.trashRisk(h) * (this.close(h, ['bath'], 14) ? 0.7 : 1) * (this.city.rank && this.piped(h) ? (this.knows('sewer') ? 0.5 : 0.8) : 1);
   },
 
   // ---------- rütbe ----------
@@ -116,7 +116,7 @@ export const City = {
     const r = RANKS_CITY[this.city.rank + 1]; if (!r) return null; const out = [];
     out.push({ text: 'Köylü', now: this.villagers.length, need: r.pop, go: 'house' });
     for (const t of r.has ?? []) out.push({ text: BUILDINGS[t].name, now: this.has(t) ? 1 : 0, need: 1, go: t });
-    if (r.homes) out.push({ text: `${CLASSES[r.homes[0]].name}${r.homes[0] < 3 ? ' ya da üstü' : ''}`, now: this.homes.filter((b) => this.classOf(b) >= r.homes[0] && this.residents(b).length).length, need: r.homes[1], go: 'class' });
+    if (r.homes) out.push({ text: `${CLASSES[r.homes[0]].name}nde${r.homes[0] < 3 ? ' ya da iyisinde' : ''} oturan`.replace('Konaknde', 'Konakta'), now: this.homes.reduce((n, b) => n + (this.classOf(b) >= r.homes[0] ? this.residents(b).length : 0), 0), need: r.homes[1], go: 'class' });
     for (const g of out) g.done = g.now >= g.need; return out;
   },
   get rankName() { return RANKS_CITY[this.city.rank].name; },
@@ -153,15 +153,15 @@ export const City = {
   },
   /** Boş kareye ağaç ya da çiçek diker; dikildiyse true. */
   plantAt(i, tree, k) { if (this.terrain[i] !== GRASS || this.bmap[i] || this.road[i] || this.bloom[i] || this.corrupt[i] || this.rails?.[i]) return false; if (tree) { this.terrain[i] = FOREST; this.amount[i] = 8; } else this.bloom[i] = 1 + Math.floor(dice(this.seed, this.day * 43 + k, 322) * (BLOOMS.length - 1)); return true; },
-  /** Günlük gider: { laws, care, sum }. */
-  cityBill() { const laws = this.city.laws.reduce((s, k) => s + this.lawCost(k), 0), care = this.buildings.reduce((s, b) => s + (b.built ? CARE[b.type] ?? 0 : 0), 0); return { laws, care, sum: laws + care }; },
+  /** Günlük gider: { laws, care, svc, sum }. */
+  cityBill() { const laws = this.city.laws.reduce((s, k) => s + this.lawCost(k), 0), care = this.buildings.reduce((s, b) => s + (b.built ? CARE[b.type] ?? 0 : 0), 0), svc = this.servicesCost(); return { laws, care, svc, sum: laws + care + svc }; },
   cityDawn() {
     const c = this.city, bill = this.cityBill(); this.pipeCache = null;
-    this.classDawn(); this.watchRank(); this.greenDawn();
+    this.trashDawn(); this.classDawn(); this.watchRank(); this.greenDawn();
     c.spent = Math.min(bill.sum, Math.floor(this.res.gold)); this.res.gold -= c.spent;
-    if (c.spent < bill.sum) { if (c.poor < this.day - 1) this.say('Hazine giderlere yetmedi: bugün kararlar işlemiyor, tiyatro ve hamam kapalı.', 'warning', ...this.placeOf('townhall')); c.poor = this.day; return; }
+    if (c.spent < bill.sum) { if (c.poor < this.day - 1) this.say('Hazine giderlere yetmedi: bugün kararlar ve hizmetler işlemiyor, tiyatro ve hamam kapalı.', 'warning', ...this.placeOf('townhall')); c.poor = this.day; return; }
     if (this.law('fete')) this.mood(LAW_FX.fete); if (this.law('levy')) this.mood(-LAW_FX.grumble);
-    this.mood(Math.min(4, this.count('theatre') * 2) + Math.min(2, this.count('bath')));
+    this.mood(Math.min(4, this.count('theatre') * 2) + Math.min(2, this.count('bath')) + this.serves('culture'));
     const gain = this.count('bank') ? Math.min(CITY.bankMost * this.count('bank'), Math.floor(this.res.gold * CITY.bank)) : 0; if (gain) { this.res.gold += gain; } c.interest = gain;
     if (this.count('post')) for (const a of this.allies) if (a.bond > 0) a.bond = Math.min(100, a.bond + 1);
     this.modernDawn(); this.crime(); this.streetDawn();
@@ -176,7 +176,7 @@ export const City = {
 
   // ---------- yangın ve su, saniyede bir ----------
   cityTick() {
-    this.streetTick(); const sec = Math.floor(this.now), houses = this.buildings.some((b) => b.type === 'firehouse' && b.built);
+    this.streetTick(); this.siteWatch(); const sec = Math.floor(this.now), houses = this.buildings.some((b) => b.type === 'firehouse' && b.built);
     if (houses) for (const b of this.buildings) if (b.fire > 0 && this.close(b, ['firehouse'], CITY.cover)) { b.fire -= 1.5; if (!(b.fire > 0)) { delete b.fire; delete b.leapt; this.say('Tulumbacılar yangını söndürdü.', 'good', b.x, b.y); } }
     if (this.city.rank >= 2 && this.phase === 'day' && sec % 60 === 30 && !this.fireDay(this.day)) {
       this.city.blaze = this.day; if (dice(this.seed, this.day, 301) < CITY.fire * (this.law('watch') ? LAW_FX.watch : 1)) { const list = this.buildings.filter((b) => this.burns(b) && !this.isBarrier(b.type) && !this.close(b, ['firehouse'], CITY.cover)); if (list.length) this.ignite(list[Math.floor(dice(this.seed, this.day, 302) * list.length)]); }
