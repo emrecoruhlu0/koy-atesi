@@ -106,8 +106,8 @@ export const City = {
   /** Oturduğu evin işe katkısı. */
   homeFx(v) { const h = v.home && this.byId.get(v.home); return h?.cls || BUILDINGS[h?.type]?.home ? 1 + CLASSES[this.classOf(h)].work : 1; },
   cityRisk(v) {
-    const h = v.home && this.byId.get(v.home); if (!h) return (this.law('clean') ? LAW_FX.clean : 1) * this.serviceFx('health');
-    return (this.law('clean') ? LAW_FX.clean : 1) * this.serviceFx('health') * this.trashRisk(h) * (this.close(h, ['bath'], 14) ? 0.7 : 1) * (this.city.rank && this.piped(h) ? (this.knows('sewer') ? 0.5 : 0.8) : 1);
+    const h = v.home && this.byId.get(v.home); const cure = this.serviceFx('health') * this.degreeFx('doctor'); if (!h) return (this.law('clean') ? LAW_FX.clean : 1) * cure;
+    return (this.law('clean') ? LAW_FX.clean : 1) * cure * this.trashRisk(h) * (this.close(h, ['bath'], 14) ? 0.7 : 1) * (this.city.rank && this.piped(h) ? (this.knows('sewer') ? 0.5 : 0.8) : 1);
   },
 
   // ---------- rütbe ----------
@@ -153,8 +153,8 @@ export const City = {
   },
   /** Boş kareye ağaç ya da çiçek diker; dikildiyse true. */
   plantAt(i, tree, k) { if (this.terrain[i] !== GRASS || this.bmap[i] || this.road[i] || this.bloom[i] || this.corrupt[i] || this.rails?.[i]) return false; if (tree) { this.terrain[i] = FOREST; this.amount[i] = 8; } else this.bloom[i] = 1 + Math.floor(dice(this.seed, this.day * 43 + k, 322) * (BLOOMS.length - 1)); return true; },
-  /** Günlük gider: { laws, care, svc, sum }. */
-  cityBill() { const laws = this.city.laws.reduce((s, k) => s + this.lawCost(k), 0), care = this.buildings.reduce((s, b) => s + (b.built ? CARE[b.type] ?? 0 : 0), 0), svc = this.servicesCost(); return { laws, care, svc, sum: laws + care + svc }; },
+  /** Günlük gider: { laws, care, svc, pay, sum }. */
+  cityBill() { const laws = this.city.laws.reduce((s, k) => s + this.lawCost(k), 0), care = this.buildings.reduce((s, b) => s + (b.built ? CARE[b.type] ?? 0 : 0), 0), svc = this.servicesCost(), pay = this.wages(); return { laws, care, svc, pay, sum: laws + care + svc + pay }; },
   cityDawn() {
     const c = this.city, bill = this.cityBill(); this.pipeCache = null;
     this.trashDawn(); this.classDawn(); this.watchRank(); this.greenDawn();

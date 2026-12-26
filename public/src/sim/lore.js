@@ -52,7 +52,7 @@ export const Lore = {
   techGate(d) { return d.tech && !this.knows(d.tech) ? `${TECHS[d.tech].name} buluşu gerekli` : null; },
   /** Yanan buhar makinelerinden gelen hız payı. */
   steamAt(b, share = ENGINE.speed) { return this.knows('steam') && this.buildings.some((m) => m.type === 'engine' && m.built && m.hot === this.day && rectDist(m.x, m.y, b) <= ENGINE.reach + 1) ? share : 0; },
-  lorePace() { return (1 + this.loreFx('lore')) * this.wardLore() * this.serviceFx('learn') * (this.law('study') ? LAW_FX.study : 1) * (this.has('university') ? 1 + MODERN.study : 1) * (this.walks('science') ? PATHS.science.fx : 1) * (this.knows('starmap') && this.has('observatory') ? 1 + OBSERVATORY.lore : 1); },
+  lorePace() { return (1 + this.loreFx('lore')) * this.wardLore() * this.serviceFx('learn') * this.degreeFx('teacher') * (this.law('study') ? LAW_FX.study : 1) * (this.has('university') ? 1 + MODERN.study : 1) * (this.walks('science') ? PATHS.science.fx : 1) * (this.knows('starmap') && this.has('observatory') ? 1 + OBSERVATORY.lore : 1); },
 
   // ---------- savaş ----------
   /** Kule vuruşunun buluşlardan gelen katsayısı; yakan oku da işler. */

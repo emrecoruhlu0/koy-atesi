@@ -11,7 +11,7 @@ import { useGPU } from './gl.js';
 import { gainsOf } from './gains.js';
 import { sagaUi } from './saga_ui.js';
 import { cityUi } from './city_ui.js';
-import { CITY_BUILDINGS, ZONES } from './sim/data.js';
+import { CITY_BUILDINGS, ZONES, DEGREES } from './sim/data.js';
 import { techUi } from './tech_ui.js';
 import { roomUi } from './room.js';
 import { insideUi, hasInside } from './inside.js';
@@ -960,6 +960,8 @@ function allyCard(a, redraw, pol = null) { // pol: siyaset bölümü ayrı kutuy
       const ok = act === 'invite' ? world.canInvite(a) : world.canDeal(a, act), b = el('button', 'deed'); b.append(el('strong', '', name), el('span', '', ok.ok ? what : `${what}. ${ok.reason}.`)); b.disabled = !ok.ok;
       b.onclick = () => { if ((act === 'invite' ? world.invite(a) : world.dealWith(a, act)).ok) sound.play('deal'); redraw(); refresh(); }; c.append(b);
     }
+    const deals = el('div', 'treaties'); deals.append(el('strong', '', 'Ticaret anlaşması'), el('span', 'dim', `Her sabah kendiliğinden değişim. ${world.treaties.length}/${world.treatyMost} anlaşma sürüyor.`));
+    world.treatiesOf(a).forEach((t, i) => { const on = a.treaty?.i === i, can = world.canTreaty(a, i), b = el('button', `deed${on ? ' on' : ''}`), line = el('strong'); line.append(symbol(t.give), `${t.a} ${low(t.give)} → `, symbol(t.get), `${t.b} ${low(t.get)}`); b.append(line, el('span', '', on ? `${a.treaty.n} gündür sürüyor. Bitirmek için tıkla.` : can.ok ? 'Anlaşma yap' : `${can.reason}.`)); b.disabled = !on && !can.ok; b.onclick = () => { if ((on ? world.endTreaty(a) : world.signTreaty(a, i)).ok) sound.play('deal'); redraw(); refresh(); }; deals.append(b); }); c.append(deals);
     saga.politics(pol ?? c, a, redraw); return c;
   }
 }
@@ -1264,7 +1266,7 @@ function info() {
     if (o.grain) { const g = GRAINS[o.grain], k = Math.round(world.grainPace(o) * 100); lines.push(`${g.name} ekili. ${g.text}`, `Bu mevsim çiftçi hızı %${k}.${world.grains >= GRAIN.mix ? ` ${world.grains} çeşit tahıl ekili, bütün tarlalar %${Math.round((GRAIN.fx - 1) * 100)} hızlı.` : ` ${GRAIN.mix} çeşit ekersen bütün tarlalar hızlanır.`}`); }
     if (o.type === 'tavern' && o.built) lines.push(`${world.perk(o, 'seats')} kişi oturur.`, world.phase === 'day' ? 'Köylüler akşam olunca burada toplanır.' : `Şu an ${world.hallGuests(o).length} kişi içeride${o.eve?.theme ? `, konu: ${THEMES[o.eve.theme].name.toLocaleLowerCase('tr')}` : ''}.`);
     if (o.type === 'engine' && o.built) lines.push(o.off ? 'Durduruldu.' : o.hot === world.day ? `Yanıyor. ${ENGINE.reach} kare çevresindeki atölyeler %${Math.round(ENGINE.speed * 100)} hızlı.` : `Sönük. Her sabah ${ENGINE.heat} odun ister.`);
-    lines.push(...world.gridLines(o), ...world.cityLines(o), ...world.modernLines(o), ...world.tourLines(o));
+    lines.push(...world.gridLines(o), ...world.cityLines(o), ...world.modernLines(o), ...world.tourLines(o), ...world.scholarLines(o));
     if (o.built && d.depot && o.type !== 'center' && world.isFar(o)) { const joined = o.type === 'stop' && world.hopsOf(o) < Infinity; lines.push(joined ? 'Buraya bırakılan malı araç köye taşır.' : `Köye uzak: bırakılan malın yarısı ulaşır.${o.type === 'stop' ? ' Köy durağına bağla.' : ''}`); }
     if (o.type === 'stop' && o.built && world.held(o) >= 1) lines.push(`Araç bekleyen mal: ${Object.entries(o.hold).filter(([, n]) => n >= 1).map(([k, n]) => `${Math.floor(n)} ${lowName(k)}`).join(', ')}.`);
     if (o.type === 'observatory' && o.built) lines.push(world.lord?.plan?.known ? 'Karanlığın Efendisi\'nin planı görüldü.' : 'Gökyüzünü izliyor.');
@@ -1472,6 +1474,7 @@ function info() {
       for (const [k, d] of Object.entries(GRAINS)) { const b = el('button', o.grain === k ? 'on' : '', d.name); b.title = d.text; b.onclick = () => { const c = world.sow(o, k); if (c.ok) sound.play('place'); else { message(`${c.reason}.`, 'warning'); sound.play('no'); } refresh(); }; row.append(b); }
       box.append(row);
     }
+    if (cur.building && o.type === 'university' && o.built) box.append(city.courses(o, () => { infoFor = null; refresh(); }));
     if (cur.building && o.type === 'graveyard') for (const q of world.graves.slice(-8).reverse()) { const p = el('p', 'kin'); p.append(q.id ? nameLink(q.id, q.n) : q.n, `, ${q.t}. ${q.d}. gün, ${q.by}.${q.w ? ` ${q.w} gece nöbet tuttu.` : ''}`); box.append(p); }
     if (cur.building && o.type === 'pen' && o.built) box.append(...inTab('Sürü', penBox(o)));
     if (cur.building && o.type === 'light' && o.built && !o.gem && world.res.gem >= 1) { const b = el('button', '', `Mücevher tak (${USES.gem})`); b.onclick = () => { const c = world.setGem(o); if (c.ok) { sound.play('deal'); infoFor = null; } else { message(`${c.reason}.`, 'warning'); sound.play('no'); } refresh(); }; box.append(b, ' '); }
@@ -1589,6 +1592,7 @@ function personBox(v) {
   box.append(grid);
   for (const k in HIDDEN) if (shows(v, k)) box.append(el('p', k, `${HIDDEN[k].name}: ${HIDDEN[k].text}`)); else if (carries(v, k)) box.append(el('p', 'dim', `${HIDDEN[k].name} taşıyor. Eşi de taşırsa çocuğunda görünebilir.`));
   for (const k in BLOODS) if (blood(v, k)) box.append(el('p', 'blood', `${BLOODS[k].name}${blood(v, k) > 1 ? ' (çift)' : ''}: ${BLOODS[k].text} %${Math.round(blood(v, k) * (BLOODS[k].work ?? BLOODS[k].armor) * 100)}`));
+  if (v.degree) box.append(el('p', 'blood', `${DEGREES[v.degree].name}: ${DEGREES[v.degree].text}`)); else if (v.study) box.append(el('p', 'dim', `Üniversitede ${DEGREES[v.study.k].school.toLocaleLowerCase('tr')} okuyor, ${v.study.left} gün kaldı.`));
   if (v.knack) box.append(el('p', 'blood', `Soy mesleği ${TRADES[v.knack.k]}, ${v.knack.lv + 1}. kuşak: %${Math.round(v.knack.lv * EVOLVING.knack * 100)} hızlı ustalaşır.`));
   if (eat > 1) box.append(el('p', 'dim', `Güçlü genleri yüzünden %${Math.round((eat - 1) * 100)} fazla yer.`));
   for (const [g, label] of [['mate', 'Eşi'], ['parents', 'Ana babası'], ['siblings', 'Kardeşleri'], ['kids', 'Çocukları']]) if (kin[g].length) {

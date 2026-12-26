@@ -31,7 +31,9 @@ function city() {
     if (placeNear(w, k, at.x, at.y, spot === 'far' ? 9 : 22, spot === 'work' && WORTH[k]?.[0] < 0 ? 5 : 1)) { pave(w.buildings.at(-1)); return; }
   }
   lines(); for (const b of w.homes) if (!b.paved) { b.paved = 1; pave(b); }
-  for (const id of ['study', 'clean', 'watch']) if (!w.city.laws.includes(id)) w.setLaw(id); if (w.tech.active) w.fund('scholar'); w.fund('plant'); const pay = ['clean', 'learn', 'culture', 'health', 'roads', 'order'], spare = w.res.gold - w.cityBill().sum * 3; for (const s of pay) { const lv = w.city.budget?.[s] ?? 0; if (spare > 200 && lv < w.serviceMost) { w.setService(s, lv + 1); break; } if (w.res.gold < w.cityBill().sum && lv) { w.setService(s, lv - 1); break; } }
+  for (const id of ['study', 'clean', 'watch']) if (!w.city.laws.includes(id)) w.setLaw(id); if (w.tech.active) w.fund('scholar'); w.fund('plant'); for (const [i, b] of w.buildings.filter((b) => b.type === 'university' && b.built).entries()) if (!b.course || t % 24000 === 0) w.setCourse(b, ['engineer', 'doctor', 'economist', 'teacher', 'officer'][(i + w.day) % 5]);
+  for (const a of w.allies) if (!a.treaty) { const i = w.treatiesOf(a).findIndex((q) => w.res[q.give] > w.cap * 0.5 && w.res[q.get] < w.cap * 0.4); if (i >= 0 && w.signTreaty(a, i).ok) mark('anlaşma'); }
+  const pay = ['clean', 'learn', 'culture', 'health', 'roads', 'order'], spare = w.res.gold - w.cityBill().sum * 3; for (const s of pay) { const lv = w.city.budget?.[s] ?? 0; if (spare > 200 && lv < w.serviceMost) { w.setService(s, lv + 1); break; } if (w.res.gold < w.cityBill().sum && lv) { w.setService(s, lv - 1); break; } }
 }
 const order = Object.keys(TECHS).filter((k) => !TECHS[k].lost && !TECHS[k].deep).sort((a, b) => TECHS[a].tier - TECHS[b].tier); let steps = 0, t = 0, day = 0;
 while (performance.now() - t0 < +lim * 1000) {
@@ -42,7 +44,7 @@ while (performance.now() - t0 < +lim * 1000) {
   if (w.over) { if (!w.over.won) break; w.carryOn(); mark('zafer'); }
   if (w.day !== day) {
     day = w.day; mark('çağ' + w.age); mark('rütbe' + w.city.rank); if (w.report) lost.push(w.report.lost.length);
-    if (day % 6 === 0) out.push(`g${day}: nüfus ${w.villagers.length}/${w.housing} buluş ${w.tech.done.length} moral ${w.morale | 0} altın ${w.res.gold | 0} demir ${w.res.iron | 0} kumaş ${w.res.cloth | 0} kömür ${w.res.coal | 0} sınıf ${[0, 1, 2, 3, 4].map((k) => w.homes.filter((b) => w.classOf(b) === k).length)} mahalle ${w.hoods.map((q) => (q.kind ?? '-') + Math.round(q.joy)).join(' ')} turist ${w.tourists.length}/${w.beds()} (${w.city.wasEarn ?? 0} altın, ün ${w.fame | 0}) düşman ${w.forecast?.list.length}`);
+    if (day % 6 === 0) out.push(`g${day}: nüfus ${w.villagers.length}/${w.housing} buluş ${w.tech.done.length} moral ${w.morale | 0} altın ${w.res.gold | 0} demir ${w.res.iron | 0} kumaş ${w.res.cloth | 0} kömür ${w.res.coal | 0} sınıf ${[0, 1, 2, 3, 4].map((k) => w.homes.filter((b) => w.classOf(b) === k).length)} mahalle ${w.hoods.map((q) => (q.kind ?? '-') + Math.round(q.joy)).join(' ')} turist ${w.tourists.length}/${w.beds()} (${w.city.wasEarn ?? 0} altın, ün ${w.fame | 0}) diploma ${JSON.stringify(w.city.skilled ?? {})} bütçe ${Object.values(w.city.budget ?? {}).join('')} çöp ${w.homes.reduce((s, b) => s + (b.trash ?? 0), 0) | 0} düşman ${w.forecast?.list.length}`);
   }
 }
 const why = {}; for (const b of w.homes) if (w.residents(b).length) { const k = w.classOf(b); if (k < 4) for (const q of w.homeNeeds(b, k + 1)) if (!q.ok) { const s = `${k + 1}: ${q.text.replace(/ \(şimdi.*/, '')}`; why[s] = (why[s] ?? 0) + 1; } }

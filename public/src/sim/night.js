@@ -97,7 +97,7 @@ export const Night = {
   /** Okul: sırası olan çocuk her gün ders alır, büyüyünce işe hazır başlar. */
   lessons() {
     let desks = this.buildings.reduce((s, b) => s + (b.type === 'school' && b.built ? this.perk(b, 'desks') : 0), 0);
-    for (const v of this.villagers) if (desks > 0 && this.isChild(v)) { desks--; v.lessons = (v.lessons ?? 0) + 1; }
+    for (const v of this.villagers) if (desks > 0 && this.isChild(v)) { desks--; v.lessons = (v.lessons ?? 0) + (this.skilled('teacher') ? 2 : 1); }
   },
   graduate(v) {
     if (!v.lessons) return;
