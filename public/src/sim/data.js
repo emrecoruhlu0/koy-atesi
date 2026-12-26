@@ -4,6 +4,8 @@ export * from './citydata.js';
 import { WORTH, CARE } from './citydata.js';
 import { MODERN_AGES, DAWN_GOALS, MODERN_PATHS, MODERN_BUILDINGS, MODERN_SOURCE, MODERN_MACHINE, MODERN_WORTH, MODERN_UPKEEP, MODERN_VEHICLES, MODERN_TECHS, MODERN_DEEDS } from './moderndata.js';
 export * from './moderndata.js';
+import { MINE_GOODS, PIT, PIT_BUILDINGS, PIT_CRAFT, PIT_MACHINE, PIT_WORTH, PIT_PRICES, PIT_TEXT, PIT_TECHS, PIT_DEEDS, PIT_COSTS, applyCosts } from './minedata.js';
+export * from './minedata.js';
 export * from './warddata.js';
 export * from './techs.js';
 export * from './talk.js';
@@ -68,7 +70,7 @@ export const REGROW = { tries: 60, max: 10, amount: 12 }; // ilkbaharda her saba
 export const LOT = 20;
 // Tüccar: depo full oranına gelince satar, keep payı kalır. every: iki satış arası saniye, days/coldDays: yemek satmak için gereken tok gün, wood: soğukta kişi başı bırakılan odun.
 export const MERCHANT = { glut: 0.93, floor: 0.2, full: 0.9, keep: 0.7, every: 5, days: 4, coldDays: 7, wood: 5 };
-export const PRICES = { wood: 8, stone: 12, clay: 9, food: 8, fish: 9, veg: 9, mana: 18, ore: 14, coal: 13, salt: 15, gem: 90, honey: 24, herb: 16, iron: 34, cloth: 48, plank: 18, block: 26, bread: 16, stew: 19, smoked: 17, jerky: 19, dried: 16, milk: 9, egg: 10, meat: 13, wool: 20 };
+export const PRICES = { wood: 8, stone: 12, clay: 9, food: 8, fish: 9, veg: 9, mana: 18, ore: 14, coal: 13, salt: 15, gem: 90, honey: 24, herb: 16, iron: 34, cloth: 48, plank: 18, block: 26, bread: 16, stew: 19, smoked: 17, jerky: 19, dried: 16, milk: 9, egg: 10, meat: 13, wool: 20, ...PIT_PRICES };
 export const MARKET = { sell: 0.8, buy: 1.25, step: 1.08, min: 0.5, max: 2, pull: 0.35, jitter: 0.08 };
 export const SHIP = { every: 3, sell: 0.95, buy: 1.05 }; // gemi günlerinde daha iyi fiyat
 export const TAX = [{ name: 'Yok', rate: 0, mood: 0 }, { name: 'Düşük', rate: 0.5, mood: -2 }, { name: 'Yüksek', rate: 1, mood: -7 }];
@@ -140,22 +142,23 @@ export const CRAFT = {
   kitchen: { use: ['food', 3], also: ['veg', 2], make: ['stew', 3], time: 6, keep: 0.05 },
   smokehouse: { use: ['fish', 4], make: ['smoked', 2], time: 5, keep: 0.05 },
   dryer: { use: ['meat', 3], make: ['jerky', 3], time: 6, keep: 0, alt: { use: ['veg', 3], make: ['dried', 2], time: 6 } },
+  ...PIT_CRAFT,
 };
 // Yoğunlaştırma: pace: işin hızı, slots: fazladan çalışan, limit: orada bundan uzun çalışan ertesi gün yorgundur. of: binanın işi (ağılın ürünü sürüye bağlı, yoğunlaşmaz)
-export const PUSH = { pace: 1.3, slots: 1, limit: 69, of: { farm: 'food', garden: 'food', greenhouse: 'food', dock: 'food', claypit: 'stone', mine: 'stone', herbalist: 'food', shrine: 'mana', library: 'lore', ...Object.fromEntries(Object.keys(CRAFT).map((k) => [k, 'craft'])) } };
+export const PUSH = { pace: 1.3, slots: 1, limit: 69, of: { farm: 'food', garden: 'food', greenhouse: 'food', dock: 'food', claypit: 'stone', ...Object.fromEntries(PIT.types.map((k) => [k, 'stone'])), herbalist: 'food', shrine: 'mana', library: 'lore', ...Object.fromEntries(Object.keys(CRAFT).map((k) => [k, 'craft'])) } };
 // Özel mallar. near: ilk yatağın köye uzaklığı, left: içindeki mal, count: küçük haritadaki yatak sayısı.
-export const EXTRA = ['ore', 'coal', 'salt', 'gem', 'honey', 'herb', 'iron', 'cloth'];
+export const EXTRA = ['ore', 'coal', 'salt', 'gem', 'honey', 'herb', 'iron', 'cloth', ...MINE_GOODS];
 export const LODES = {
   ore: { name: 'Cevher yatağı', near: [9, 15], left: 260, count: 3 }, coal: { name: 'Kömür yatağı', near: [9, 16], left: 260, count: 2 },
   salt: { name: 'Tuz yatağı', near: [9, 16], left: 200, count: 2 }, gem: { name: 'Mücevher yatağı', near: [13, 19], left: 40, count: 2 },
 };
-export const MINE = { reach: 2, deep: 0.4, time: { ore: 5.5, coal: 5, salt: 5, gem: 12 }, yield: { ore: 3, coal: 3, salt: 3, gem: 1 } };
+export const MINE = { reach: 2, deep: 0.4, time: { ore: 5.5, coal: 5, salt: 5, gem: 12, copper: 6, sulfur: 6, oil: 5, quartz: 8 }, yield: { ore: 3, coal: 3, salt: 3, gem: 1, copper: 3, sulfur: 3, oil: 3, quartz: 2 } };
 export const HERBS = { reach: 4, least: 6, full: 14, time: 6, yield: 2 }; // full: bu kadar ağaçta tam hız
 export const BEES = { reach: 6, base: 1, flower: 0.4, most: 8, farm: 1.1 }; // farm: arılı tarlanın hızı
 // iron: gecelik demir (kişi ve kule başına), arms: demirli vuruş, warm: bir kömürün ısıttığı kişi, salt: bir tuzun koruduğu yemek, kept: tuzla kurtulan pay,
 // honey: bir balın yettiği kişi, sweet: ballı sofranın morali, herb: hasta başına ot, cure: otla iyileşme hızı, wear: giysi kaç gün gider, snug: giysinin hastalık çarpanı, stock: işçilerin kendiliğinden topladığı miktar
 export const USES = { iron: 0.25, arms: 1.2, towers: ['archer', 'ballista', 'catapult', 'cannon'], warm: 3, salt: 5, kept: 0.7, honey: 8, sweet: 2, herb: 2, cure: 1.6, wear: 8, snug: 0.6, gem: 3, glow: 1.5, stock: 60,
-  text: { ore: 'Dökümhanede kömürle demir olur.', coal: 'Dökümhaneyi ve buhar makinesini çalıştırır. Kışın odundan önce yanar, bir kömür 3 kişiyi ısıtır.', salt: 'Her sabah bozulacak yemeğin çoğunu kurtarır.', gem: '3 tanesi bir Işık Kulesine takılır: karanlığı %50 hızlı yakar. Pazarda da çok para eder.', honey: 'Sofraya konur, her akşam moral +2.', herb: 'Hastalar her sabah içer: can kaybetmez, şifahanede çabuk iyileşir.', iron: 'Her akşam bekçileri ve okçu, balista, mancınık, top kulelerini donatır: %20 sert vururlar.', cloth: 'Sonbahar ve kışta giysi olur: giyen için yakacak gerekmez, daha az hastalanır.' } };
+  text: { ...PIT_TEXT, ore: 'Dökümhanede kömürle demir olur.', coal: 'Dökümhaneyi ve buhar makinesini çalıştırır. Kışın odundan önce yanar, bir kömür 3 kişiyi ısıtır.', salt: 'Her sabah bozulacak yemeğin çoğunu kurtarır.', gem: '3 tanesi bir Işık Kulesine takılır: karanlığı %50 hızlı yakar. Pazarda da çok para eder.', honey: 'Sofraya konur, her akşam moral +2.', herb: 'Hastalar her sabah içer: can kaybetmez, şifahanede çabuk iyileşir.', iron: 'Her akşam bekçileri ve okçu, balista, mancınık, top kulelerini donatır: %20 sert vururlar.', cloth: 'Sonbahar ve kışta giysi olur: giyen için yakacak gerekmez, daha az hastalanır.' } };
 // Büyük eserler. cost: malın tabanı, grow: aşamaların çarpanı, fx: 0–3 bitmiş aşamanın gücü. 3'ten sonrası görkem: her biri gücü glory kadar artırır, bedeli more kadar büyür.
 export const WONDER = { max: 13, glory: 0.05, more: 0.6, grow: [0.4, 0.8, 1.2], load: 12, crew: 4, keep: 0.35, days: 3, joy: 12, purse: 30, raw: ['wood', 'stone', 'clay', 'mana'] };
 export const WONDERS = {
@@ -260,8 +263,8 @@ export const BUILDINGS = {
     desc: 'Ölüm acısını yarıya indirir. Tıklayınca köyün kaybettiklerini anlatır.' },
   claypit: { name: 'Kil Ocağı', w: 2, h: 2, hp: 120, cost: { wood: 25 }, build: 7, slots: 2, up: { slots: 1 }, wet: true,
     desc: 'Suya en çok 3 kare uzağa kurulur. Taşçılar burada kil çıkarır. Kil, kerpiç ev, depo, kule ve duvar yapar.' },
-  mine: { name: 'Maden', w: 2, h: 2, hp: 170, cost: { wood: 40, stone: 10 }, build: 9, slots: 2, up: { slots: 1 }, lode: true, gives: ['ore', 'coal', 'salt', 'gem'],
-    desc: 'Haritadaki bir maden yatağının en çok 2 kare yanına kurulur. Yatağına göre cevher, kömür, tuz ya da mücevher çıkarır.' },
+  mine: { name: 'Maden', w: 2, h: 2, hp: 170, cost: { wood: 40, stone: 10 }, build: 9, slots: 2, up: { slots: 1 }, lode: true, gives: ['ore', 'coal', 'salt', 'gem', 'copper', 'sulfur', 'quartz'],
+    desc: 'Bir maden yatağının ya da havzanın en çok 2 kare yanına kurulur, orada ne varsa onu çıkarır. Havzaların yalnız üst katmanına ulaşır.' },
   charcoal: { name: 'Kömürcü Ocağı', w: 2, h: 2, hp: 130, cost: { wood: 30, stone: 10 }, build: 7, slots: 1, up: { slots: 1 }, gives: ['coal'],
     desc: '3 odundan 2 kömür yakar. Yakında kömür yatağı yoksa işe yarar.' },
   smelter: { name: 'Dökümhane', w: 2, h: 2, hp: 220, cost: { wood: 40, stone: 45 }, build: 13, slots: 1, up: { slots: 1 }, age: 1, gives: ['iron'],
@@ -386,8 +389,9 @@ export const BUILDINGS = {
   road: { name: 'Yol', w: 1, h: 1, hp: 0, cost: { stone: 1 }, build: 0, drag: true,
     desc: 'Köylüler iki kat hızlı yürür. Düşman da yolu sever.' },
 };
-for (const [id, d] of Object.entries({ ...CITY_BUILDINGS, ...MODERN_BUILDINGS })) BUILDINGS[id] = d;
-Object.assign(WORTH, MODERN_WORTH); Object.assign(CARE, MODERN_UPKEEP);
+for (const [id, d] of Object.entries({ ...CITY_BUILDINGS, ...MODERN_BUILDINGS, ...PIT_BUILDINGS })) BUILDINGS[id] = d;
+applyCosts(BUILDINGS, PIT_COSTS.buildings);
+Object.assign(WORTH, MODERN_WORTH, PIT_WORTH); Object.assign(CARE, MODERN_UPKEEP);
 BUILDINGS.house.home = 0; // home: ev sayılır, en az bu sınıftan başlar
 
 // Bina seviyeleri: up = seviye başına artış (damage oran, gerisi sayı). cost[i] = i. seviyeye geçişte ilk maliyetin katı.
@@ -450,7 +454,7 @@ export const GRID = { span: 9, reach: 5, tick: 0.5, least: 0.12, wind: { spring:
 // make: en çok üretim, per: bir birim yakıtın verdiği enerji (güç × sn); yakıtsız kaynakta yoktur
 export const SOURCE = { windmill: { make: 9 }, mill: { make: 7 }, engine: { make: 18 }, boiler: { make: 13, per: 360 }, reactor: { make: 30, per: 180 }, ...MODERN_SOURCE };
 // use: istediği güç, time/yield: bir işin süresi ve ürünü, reach: yetiştiği yer
-export const MACHINE = { pump: { fast: true, use: 3, reach: 7, water: 3, fx: 0.35 }, autosaw: { fast: true, use: 4, reach: 6, time: 5, yield: 2 }, floodlight: { use: 2, reach: 9 }, drill: { fast: true, use: 6, reach: 5, time: 6, yield: 2 }, automat: { fast: true, use: 5, reach: 3, most: 2, pace: 0.9 }, heater: { use: 6, reach: 8 }, coil: { fast: true, use: 7 }, stop: { use: 0 }, watertower: { use: 4 }, ...MODERN_MACHINE }; // stop: tramvayın gücü, useOf hesaplar
+export const MACHINE = { ...PIT_MACHINE, pump: { fast: true, use: 3, reach: 7, water: 3, fx: 0.35 }, autosaw: { fast: true, use: 4, reach: 6, time: 5, yield: 2 }, floodlight: { use: 2, reach: 9 }, drill: { fast: true, use: 6, reach: 5, time: 6, yield: 2 }, automat: { fast: true, use: 5, reach: 3, most: 2, pace: 0.9 }, heater: { use: 6, reach: 8 }, coil: { fast: true, use: 7 }, stop: { use: 0 }, watertower: { use: 4 }, ...MODERN_MACHINE }; // stop: tramvayın gücü, useOf hesaplar
 // Ulaşım. from: uzak depo kuralının geçerli olduğu en küçük harita, local: köyden bu kadar uzağı "uzak" sayılır, lone: hatsız uzak depodan ulaşan pay, hold: durakta bekleyebilen mal,
 // ride: bundan kısa yolda araca binilmez, load: durakta bekleme, lay: saniyede döşenen ray, bite/fix/hp: düşman hasarı ve onarım, gives/takes/spare/warm: komşuyla günlük takas, rich: uzak yatağın zenginliği.
 export const ROUTE = { post: 1.15, from: 128, local: 26, lone: 0.5, hold: 300, ride: 18, load: 4, lay: 2.5, most: 4, patience: 45, hp: 60, bite: 14, fix: 45, trust: 10, gives: 10, spare: 30, takes: { cart: 16, steam: 28, tram: 36, lorry: 30, metro: 44 }, warm: 2, rich: 3 };
@@ -532,7 +536,8 @@ const BASE_TECHS = {
   kiln: { name: 'Ocak Ustalığı', branch: 'mind', needs: 'brick', cost: { wood: 70, stone: 90 }, work: 130, desc: 'Atölyeler %25 hızlı çalışır.' },
   school: { name: 'Okul', branch: 'mind', needs: 'script', cost: { wood: 110, mana: 40 }, work: 130, desc: 'Çocuklar ailelerinin mesleğini iki kat iyi öğrenir. Bilgeler %50 hızlı fikir üretir.' },
 };
-export const TECHS = { ...BASE_TECHS, ...MORE_TECHS, ...CITY_TECHS, ...MODERN_TECHS, ...LOST_TECHS, ...DEEP_TECHS };
+export const TECHS = { ...BASE_TECHS, ...MORE_TECHS, ...CITY_TECHS, ...MODERN_TECHS, ...PIT_TECHS, ...LOST_TECHS, ...DEEP_TECHS };
+applyCosts(TECHS, PIT_COSTS.techs); applyCosts(VEHICLES, PIT_COSTS.vehicles);
 for (const id in TECHS) TECHS[id].tier ??= TECHS[id].needs ? 2 : 1;
 // Çağlar. goals: bu çağdan çıkmak için hedefler (kind: ages.js COUNT, of: bina, go: arayüzde tıklanınca açılan şey), enough: kaç tanesi yeter,
 // gift: çağa girince gelen hediye. Her çağ Köy Ateşi'ne room kişilik yer ve hp can katar, moral mood artar.
@@ -637,7 +642,7 @@ export const TEMPERS = {
 // muse: bir fikir için düşünme emeği, max: bir buluşta en çok hazır pay.
 export const IDEA = { deed: 0.4, share: 0.2, sage: 0.6, muse: 40, max: 0.8 };
 // buluş: [iş, ne kadar, fikir doğunca söylenen, ekranda ipucu]
-export const DEEDS = { ...MORE_DEEDS, ...CITY_DEEDS, ...MODERN_DEEDS,
+export const DEEDS = { ...MORE_DEEDS, ...CITY_DEEDS, ...MODERN_DEEDS, ...PIT_DEEDS,
   tools: ['wood', 350, 'Kütük kütük odun taşırken', 'odun taşı'], carts: ['wood', 2000, 'Sırtında yük taşımaktan yorulunca', 'daha çok odun taşı'], masonry: ['stone', 250, 'Taşları üst üste dizerken', 'taş taşı'],
   water: ['food', 200, 'Tarlada kuruyan toprağa bakarken', 'tahıl topla'], cellar: ['food', 1200, 'Dolup taşan ambarı düşünürken', 'daha çok tahıl topla'],
   arrows: ['kill', 25, 'Kırılan okları toplarken', 'düşman öldür'], bows: ['kill', 120, 'Uzaktan gelen düşmanı izlerken', 'daha çok düşman öldür'], armor: ['watch', 30, 'Uzun nöbet gecelerinde', 'bekçilerle nöbet tut'],

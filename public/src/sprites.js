@@ -6,7 +6,8 @@ import { GROW as BASE_GROW } from './grow.js';
 import { GOODS_ART, GOODS_GROW } from './art_goods.js';
 import { CITY_ART, CITY_FLAT } from './art_city.js';
 import { MODERN_ART, MODERN_FLAT } from './art_modern.js';
-const GROW = { ...BASE_GROW, ...GOODS_GROW };
+import { MINE_ART, MINE_FLAT, MINE_GROW } from './art_mine.js';
+const GROW = { ...BASE_GROW, ...GOODS_GROW, ...MINE_GROW };
 export const T = 16;
 const cache = new Map();
 
@@ -41,13 +42,13 @@ function snowcap(g, w, h) {
     break;
   }
 }
-const DRAW = { ...BUILD_ART, ...EXTRA_ART, ...SAGA_ART, ...GOODS_ART, ...CITY_ART, ...MODERN_ART, ...FOE_ART,
+const DRAW = { ...BUILD_ART, ...EXTRA_ART, ...SAGA_ART, ...GOODS_ART, ...CITY_ART, ...MODERN_ART, ...MINE_ART, ...FOE_ART,
   hen: [8, 8, (p) => { p('#0003', 1, 7, 6, 1); p('#f0e6d0', 1, 3, 5, 3); p('#d9cbb0', 1, 5, 4, 1); p('#f0e6d0', 5, 1, 2, 3); p('#c8382b', 5, 0, 2, 1); p('#e8a03f', 7, 2, 1, 1); p('#cbb891', 0, 2, 1, 2); p('#e8a03f', 3, 6, 1, 1); }],
   sheep: [13, 10, (p) => { p('#0003', 1, 9, 11, 1); p('#3b3128', 3, 7, 1, 2); p('#3b3128', 8, 7, 1, 2); p('#e9e4d6', 1, 1, 9, 6); p('#f7f3e8', 2, 0, 7, 3); p('#cfc8b6', 1, 6, 9, 1); p('#4a4038', 9, 2, 3, 4); p('#e9e4d6', 9, 1, 2, 2); }],
   cow: [18, 12, (p) => { p('#0003', 1, 11, 15, 1); for (const x of [2, 4, 10, 12]) p('#cbbfa8', x, 8, 1, 3); p('#efe7d6', 1, 2, 13, 6); p('#5a3b26', 3, 2, 4, 3); p('#5a3b26', 9, 4, 4, 3); p('#efe7d6', 13, 1, 4, 5); p('#5a3b26', 13, 1, 2, 2); p('#e0a08c', 15, 4, 2, 2); p('#d8c9a6', 13, 0, 1, 1); p('#e0a08c', 8, 8, 2, 1); p('#5a3b26', 0, 3, 1, 4); }],
 };
 const AGED = new Set(['center', 'house']); // çağla değişen çizimler
-const FLAT = new Set([...CITY_FLAT, ...MODERN_FLAT, 'wirepost', 'passfloor', 'daisy', 'tulip', 'lavender', 'rose', 'sunflower', 'farm', 'garden', 'pen', 'trap', 'moat', 'sprung', 'road', 'site', 'dirt', 'deck', 'claypit', 'apiary', 'lode_ore', 'lode_coal', 'lode_salt', 'lode_gem', 'bridge', 'bridgeV', 'dam', 'damV']), JOINED = new Set(['passage', 'passageV', 'wall', 'rampart', 'gate']), GROUND = new Set([...FLAT, 'elder', 'spring', 'center', 'graveyard', 'flag']);
+const FLAT = new Set([...CITY_FLAT, ...MODERN_FLAT, ...MINE_FLAT, 'wirepost', 'passfloor', 'daisy', 'tulip', 'lavender', 'rose', 'sunflower', 'farm', 'garden', 'pen', 'trap', 'moat', 'sprung', 'road', 'site', 'dirt', 'deck', 'claypit', 'apiary', 'lode_ore', 'lode_coal', 'lode_salt', 'lode_gem', 'bridge', 'bridgeV', 'dam', 'damV']), JOINED = new Set(['passage', 'passageV', 'wall', 'rampart', 'gate']), GROUND = new Set([...FLAT, 'elder', 'spring', 'center', 'graveyard', 'flag']);
 /** Yükselmiş binanın ham çizimi: ortasına yeni kat girer, üstüne seviyenin süsleri gelir. */
 function grown(name, f, g, p) {
   const [w, h, d] = DRAW[name], { cut, rep = 1, add, band, two, three } = GROW[name], k = add[f.lv], c = document.createElement('canvas');
@@ -121,6 +122,11 @@ SYMBOL.gem = (p) => { p('#b0407c', 1, 3, 10, 3); p('#b0407c', 2, 6, 8, 2); p('#b
 SYMBOL.honey = (p) => { p('#8a5a34', 3, 0, 6, 2); p('#e2a02f', 2, 2, 8, 9); p('#f7cf62', 2, 3, 3, 6); p('#fff0b8', 3, 4, 1, 3); p('#f4ecd8', 4, 6, 5, 2); };
 SYMBOL.herb = (p) => { p('#4f7a34', 5, 3, 2, 9); for (const [x, y] of [[1, 2], [7, 1], [1, 6], [7, 5]]) { p('#6fa044', x, y, 4, 3); p('#a8d870', x, y, 2, 1); } p('#d8a0f0', 5, 0, 2, 3); };
 SYMBOL.iron = (p) => { p('#5d636b', 0, 7, 12, 4); p('#8f979d', 1, 6, 10, 3); p('#dfe5ea', 1, 6, 10, 1); p('#5d636b', 3, 3, 7, 3); p('#a9b1b8', 3, 2, 7, 2); p('#eef2f5', 3, 2, 7, 1); };
+SYMBOL.copper = (p) => { p('#7a3a1e', 1, 7, 10, 4); p('#c8703c', 1, 6, 10, 3); p('#f0a878', 1, 6, 10, 1); p('#7a3a1e', 3, 3, 7, 3); p('#d8834c', 3, 2, 7, 2); p('#ffc8a0', 3, 2, 7, 1); p('#3f9a86', 8, 8, 2, 2); };
+SYMBOL.sulfur = (p) => { p('#9a8418', 1, 8, 10, 3); p('#d8c02e', 2, 5, 8, 4); p('#f7e85a', 3, 3, 5, 3); p('#fffbb0', 4, 3, 2, 1); p('#9a8418', 7, 7, 2, 1); };
+SYMBOL.oil = (p) => { p('#1c1a24', 2, 1, 8, 10); p('#3a3550', 3, 1, 2, 10); p('#c0453a', 2, 4, 8, 3); p('#e8685a', 3, 4, 2, 3); p('#6a6580', 2, 1, 8, 1); p('#0d0c12', 2, 10, 8, 1); };
+SYMBOL.quartz = (p) => { p('#8a78b8', 4, 1, 4, 10); p('#d8ccf2', 4, 1, 2, 10); p('#ffffff', 5, 1, 1, 7); p('#8a78b8', 1, 5, 3, 6); p('#c0b0e4', 1, 5, 1, 6); p('#a090cc', 8, 4, 3, 7); p('#e8def8', 8, 4, 1, 7); };
+SYMBOL.steel = (p) => { p('#2f4a60', 0, 2, 12, 2); p('#a8c4d8', 0, 1, 12, 2); p('#e8f4ff', 0, 1, 12, 1); p('#5a7a92', 4, 4, 4, 4); p('#8fb0c6', 4, 4, 1, 4); p('#2f4a60', 0, 10, 12, 1); p('#a8c4d8', 0, 8, 12, 2); };
 SYMBOL.cloth = (p) => { p('#4f7fb0', 1, 2, 10, 9); p('#7fabd6', 1, 2, 10, 2); p('#f2d9b0', 1, 5, 10, 1); p('#f2d9b0', 1, 8, 10, 1); p('#2f5a84', 9, 2, 2, 9); };
 SYMBOL.goods = (p) => { p('#8a5a34', 0, 5, 12, 7); p('#b98350', 0, 5, 12, 1); p('#5f3d22', 5, 5, 2, 7); p('#dfe5ea', 1, 2, 3, 3); p('#ff9ad0', 5, 1, 3, 4); p('#f7cf62', 8, 2, 3, 3); };
 SYMBOL.gold = (p) => { p('#b57f1e', 3, 1, 6, 10); p('#b57f1e', 1, 3, 10, 6); p('#f7cf62', 3, 2, 6, 8); p('#f7cf62', 2, 3, 8, 6); p('#fff0b0', 3, 3, 2, 3); p('#b57f1e', 5, 4, 2, 4); };

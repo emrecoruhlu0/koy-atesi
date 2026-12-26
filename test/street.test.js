@@ -15,7 +15,7 @@ test('konakta oturan caddede otomobil, yolda bisiklet kullanır; köylü evi kul
   const { w, v, h, i } = town(); assert.equal(w.wheels(v), null); w.road[i] = 1; assert.equal(w.wheels(v), 'bike'); w.road[i] = 2; assert.equal(w.wheels(v), 'car'); w.streetTick(); assert.ok(w.wheelPace(v) > STREET.bike); h.cls = 1; assert.equal(w.wheels(v), 'bike'); h.cls = 0; assert.equal(w.wheels(v), null);
 });
 test('trafik yavaşlatır, yakıt bitince otomobil garajda kalır', () => {
-  const { w, v, h, i } = town(); w.road[i] = 2; w.streetTick(); const free = w.wheelPace(v), more = w.villagers.filter((o) => o !== v && !w.isChild(o)).slice(0, 3); for (const o of more) { o.home = h.id; o.guard = false; o.x = v.x; o.y = v.y; } w.streetTick(); assert.ok(w.wheelPace(v) < free);
+  const { w, v, h, i } = town(); w.road[i] = 2; w.streetTick(); const free = w.wheelPace(v), more = w.villagers.filter((o) => o !== v && !w.isChild(o)).slice(0, 3); for (const o of more) { o.home = h.id; o.guard = false; o.x = v.x; o.y = v.y; } w.streetTick(); assert.ok(w.wheelPace(v) < free); w.res.oil = 0;
   const coal = w.res.coal; w.streetDawn(); assert.ok(w.res.coal < coal); w.res.coal = 0; w.streetDawn(); assert.equal(w.ownsWheels(v), 'bike');
 });
 test('caddeye bakan ev değerlenir', () => { const { w, h } = town(), a = w.worthOf(h).v; w.road[(h.y + h.h) * w.size + h.x] = 2; assert.ok(w.worthOf(h).v >= a + STREET.worth - 0.01); });

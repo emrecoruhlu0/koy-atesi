@@ -2,6 +2,7 @@
 import { ROUTE, N, GRASS, FOREST, LODES, MINE, HERBS, BEES, USES, CORE, BUILDINGS, sizeOf } from './data.js';
 import { rectDist } from './path.js';
 import { dice } from './lore.js';
+import { isPit } from './mining.js';
 
 export const Goods = {
   /** Yatakları haritaya serpiştirir. Kendi zarını kullanır, haritanın kalanı değişmez. */
@@ -22,23 +23,23 @@ export const Goods = {
     if (this.lodes.some((q) => Math.hypot(q.x - x, q.y - y) < 4) || this.cores.some((q) => Math.hypot(q.x - x, q.y - y) < CORE.startRadius + 3) || this.ruins.some((r) => rectDist(x, y, r) < 3)) return false;
     return this.fromFire({ x, y, w: 1, h: 1 });
   },
-  lodeAt(x, y) { return this.lodes.find((q) => q.x === x && q.y === y && q.left > 0); },
+  lodeAt(x, y) { return this.lodes.find((q) => q.left > 0 && (q.tiles ? q.tiles.includes(y * N + x) && this.seesLode(q) : q.x === x && q.y === y)); },
   /** Derin Ocak buluşuyla tükenmiş cevher, kömür ve tuz yatağının dibi kazılır: az verir ama bitmez. */
   deepLode(q) { return q.left <= 0 && q.type !== 'gem' && this.knows('deepmine'); },
   /** Madenin kazdığı yatak: menzildeki en yakını. Demir damarı da cevher verir ve tükenmez. */
   lodeOf(b) {
     let best = null, bd = Infinity;
-    for (const q of this.lodes) { const d = rectDist(q.x, q.y, b); if (q.left > 0 && d <= MINE.reach && d < bd) { best = q; bd = d; } }
-    if (best) return best;
-    const s = this.sights.find((q) => q.type === 'iron' && rectDist(q.x, q.y, b) <= MINE.reach); if (s) return { type: 'ore', name: s.name, endless: true, x: s.x, y: s.y };
-    const old = this.lodes.find((q) => rectDist(q.x, q.y, b) <= MINE.reach && this.deepLode(q)); return old ? { type: old.type, name: old.name, endless: true, deep: true, x: old.x, y: old.y } : null;
+    for (const q of this.lodes) if (this.canDig(q, b)) { const d = this.lodeDist(q, b); if (d <= MINE.reach && d < bd) { best = q; bd = d; } }
+    if (best) return best; if (b.type === 'derrick' && !this.lodes.some((q) => q.type === 'oil')) return null;
+    const s = b.type !== 'derrick' && this.sights.find((q) => q.type === 'iron' && rectDist(q.x, q.y, b) <= MINE.reach); if (s) return { type: 'ore', name: s.name, endless: true, x: s.x, y: s.y };
+    const old = this.lodes.find((q) => (q.type === 'oil') === (b.type === 'derrick') && this.lodeDist(q, b) <= MINE.reach && this.deepLode(q)); return old ? { type: old.type, name: old.name, endless: true, deep: true, x: old.x, y: old.y } : null;
   },
   treesBy(b) { let n = 0; for (let y = b.y - HERBS.reach; y < b.y + b.h + HERBS.reach; y++) for (let x = b.x - HERBS.reach; x < b.x + b.w + HERBS.reach; x++) if (x >= 0 && y >= 0 && x < N && y < N && this.terrain[y * N + x] === FOREST) n++; return n; },
   flowersBy(b) { let n = 0; for (let y = b.y - BEES.reach; y < b.y + b.h + BEES.reach; y++) for (let x = b.x - BEES.reach; x < b.x + b.w + BEES.reach; x++) if (x >= 0 && y >= 0 && x < N && y < N && this.bloom[y * N + x]) n++; return n; },
   /** Özel malların kurulum şartı; uygunsa null. */
   goodsIssue(d, x, y) {
-    const r = { x, y, w: d.w, h: d.h };
-    if (d.lode && !this.lodeOf(r)) return `Bir maden yatağına en çok ${MINE.reach} kare uzağa kurulur`;
+    const r = { x, y, w: d.w, h: d.h, type: Object.keys(BUILDINGS).find((k) => BUILDINGS[k] === d) };
+    if (d.lode && !this.lodeOf(r)) { const near = this.lodes.find((q) => q.tiles && this.lodeDist(q, r) <= MINE.reach); return near && !this.knowsLode(near) ? `Bu damarı köy henüz tanımıyor. ${this.lodeHint(near).replace(/\.$/, '')}` : r.type === 'derrick' ? `Petrol sahasına en çok ${MINE.reach} kare uzağa kurulur` : d.basin ? `Büyük bir havzaya en çok ${MINE.reach} kare uzağa kurulur` : `Bir maden yatağına en çok ${MINE.reach} kare uzağa kurulur`; }
     if (d.wonder && this.buildings.some((b) => BUILDINGS[b.type] === d)) return 'Köyde zaten bir tane var';
     if (d.woods && this.treesBy(r) < HERBS.least) return `${HERBS.reach} kare çevresinde en az ${HERBS.least} ağaç olmalı`;
     return null;
@@ -47,15 +48,15 @@ export const Goods = {
   honeyOf(b) { return this.season.id === 'winter' ? 0 : Math.round(Math.min(BEES.most, BEES.base + this.flowersBy(b) * BEES.flower) * (1 + 0.5 * (b.lv - 1)) * (this.season.id === 'autumn' ? 0.5 : 1)); },
   buzz(b) { return this.season.id !== 'winter' && this.buildings.some((q) => q.type === 'apiary' && q.built && rectDist(q.x, q.y, b) <= BEES.reach); },
   goodsWork(type, b) {
-    if (type === 'mine') { const k = this.lodeOf(b)?.type ?? 'ore'; return { workTime: MINE.time[k] / (this.knows('tools') ? 1.3 : 1), yield: MINE.yield[k] }; }
+    if (isPit(type)) { const k = this.lodeOf(b)?.type ?? 'ore'; return { workTime: MINE.time[k] / (this.knows('tools') ? 1.3 : 1) / this.pitPace(b), yield: MINE.yield[k] }; }
     return { workTime: HERBS.time / Math.max(0.4, Math.min(1.3, this.treesBy(b) / HERBS.full)) * (this.season.id === 'winter' ? 2 : 1), yield: HERBS.yield };
   },
   /** Taşçı madene, bahçıvan otacıya gitsin mi? Az kalan ya da oyuncunun öne aldığı yer seçilir. */
   goodsJob(kind, v, ok, safe, load) {
-    const type = kind === 'stone' ? 'mine' : 'herbalist';
+    const fits = (b) => (kind === 'stone' ? isPit(b.type) && !(b.shut > this.day) : b.type === 'herbalist');
     if (kind === 'food' && this.meals < this.dinner * 1.5) return null; // önce karın doysun
     const b = this.nearest(v, this.buildings.filter((b) => {
-      if (b.type !== type || !b.built || !safe(b.x, b.y) || !ok('b' + b.id) || this.buildingCorrupted(b) || load(b.id) >= this.perk(b, 'slots')) return false;
+      if (!fits(b) || !b.built || !safe(b.x, b.y) || !ok('b' + b.id) || this.buildingCorrupted(b) || load(b.id) >= this.perk(b, 'slots')) return false;
       const k = this.cropOf(b); return !!k && this.res[k] < this.cap && (b.first || b.push || this.res[k] < Math.min(USES.stock, this.cap * 0.4) || (kind === 'stone' && this.res.stone >= this.cap)) && this.canReach(v, b);
     }), this.pull);
     return b && { kind, id: b.id };
@@ -63,7 +64,7 @@ export const Goods = {
   /** Kazılan mal yataktan düşer; yatak bitince haber verir. */
   digLode(j, b, n) {
     const q = this.lodeOf(b); if (!q) return 0;
-    j.ore = q.type; if (q.deep) return Math.max(1, Math.round(n * MINE.deep)); if (q.endless) return n;
+    j.ore = q.type; if (q.deep) return Math.max(1, Math.round(n * MINE.deep)); if (q.endless) return n; if (q.tiles) return this.digBasin(q, b, n);
     n = Math.min(n, q.left); q.left -= n;
     if (q.left <= 0) this.say(`${q.name} tükendi.${this.lodeOf(b)?.deep ? ' Derin Ocak sayesinde az da olsa kazılıyor.' : this.lodeOf(b) ? '' : ' Maden boş kaldı.'}`, 'warning', b.x, b.y);
     return n;

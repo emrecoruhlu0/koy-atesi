@@ -1,5 +1,5 @@
 // Öncelikli kaynak yerleri, sağlam köprü, kurulma adımları ve köylünün yolculuğu. Yöntemler World sınıfına eklenir (world.js sonu).
-import { MACHINE, N, FOREST, STONE, WATER, BUILDINGS, CROP, CRAFT, BUILD, VILLAGER, PUSH, WITS } from './data.js';
+import { PIT, MACHINE, N, FOREST, STONE, WATER, BUILDINGS, CROP, CRAFT, BUILD, VILLAGER, PUSH, WITS } from './data.js';
 
 const at = (x, y) => y * N + x, inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
 const SIDES = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8]];
@@ -12,7 +12,7 @@ export const Works = {
   /** Biten kaynağın işareti kalkar; yeniden büyüyen ağaç işaretsiz doğar. */
   unfavor(i) { if (this.favor[i]) { this.favor[i] = 0; this.favs = this.favs.filter((q) => q !== i); } },
   /** Öncelik verilebilen bina: şantiye, tarla, iskele, tapınak, kil ocağı ve atölyeler. */
-  canFavor(b) { return b.type !== 'center' && (!b.built || !!CROP[b.type] || !!CRAFT[b.type] || b.type === 'shrine' || b.type === 'claypit' || b.type === 'mine' || b.type === 'herbalist'); },
+  canFavor(b) { return b.type !== 'center' && (!b.built || !!CROP[b.type] || !!CRAFT[b.type] || b.type === 'shrine' || b.type === 'claypit' || PIT.types.includes(b.type) || b.type === 'herbalist'); },
   /** Alandaki işaretlenebilir ağaç, kaya ve binalar. */
   favorIn(x0, y0, x1, y1) {
     const tiles = [], builds = new Set();

@@ -11,7 +11,7 @@ import { useGPU } from './gl.js';
 import { gainsOf } from './gains.js';
 import { sagaUi } from './saga_ui.js';
 import { cityUi } from './city_ui.js';
-import { CITY_BUILDINGS, ZONES, DEGREES } from './sim/data.js';
+import { CITY_BUILDINGS, ZONES, DEGREES, PIT, STRATA } from './sim/data.js';
 import { techUi } from './tech_ui.js';
 import { roomUi } from './room.js';
 import { insideUi, hasInside } from './inside.js';
@@ -26,11 +26,11 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const resName = (k) => (k === 'faith' ? 'İnanç' : RES[k][0]), have = (k) => (k === 'faith' ? world.faith : world.res[k]);
 const SYMS = { power: 'Enerji', pop: 'Nüfus', mood: 'Moral', lore: 'Bilim', faith: 'İnanç', light: 'Işık', haul: 'Depo', defence: 'Savunma', threat: 'Hasar', gear: 'İş gücü', coin: 'Akçe', goods: 'Mallar', event: 'Olay', dark: 'Karanlık' };
 const SAVE_KEY = 'koyatesi.save';
-const RES = { wood: ['Odun'], stone: ['Taş'], clay: ['Kil'], food: ['Tahıl'], fish: ['Balık'], veg: ['Sebze'], milk: ['Süt'], egg: ['Yumurta'], meat: ['Et'], mana: ['Mana'], plank: ['Tahta'], block: ['Kesme taş'], bread: ['Ekmek'], stew: ['Yahni'], smoked: ['Tütsülü balık'], jerky: ['Kurutulmuş et'], dried: ['Kuru sebze'], wool: ['Yün'], gold: ['Altın'], ore: ['Cevher'], coal: ['Kömür'], salt: ['Tuz'], gem: ['Mücevher'], honey: ['Bal'], herb: ['Şifalı ot'], iron: ['Demir'], cloth: ['Kumaş'] };
+const RES = { wood: ['Odun'], stone: ['Taş'], clay: ['Kil'], food: ['Tahıl'], fish: ['Balık'], veg: ['Sebze'], milk: ['Süt'], egg: ['Yumurta'], meat: ['Et'], mana: ['Mana'], plank: ['Tahta'], block: ['Kesme taş'], bread: ['Ekmek'], stew: ['Yahni'], smoked: ['Tütsülü balık'], jerky: ['Kurutulmuş et'], dried: ['Kuru sebze'], wool: ['Yün'], gold: ['Altın'], ore: ['Cevher'], coal: ['Kömür'], salt: ['Tuz'], gem: ['Mücevher'], honey: ['Bal'], herb: ['Şifalı ot'], iron: ['Demir'], cloth: ['Kumaş'], copper: ['Bakır'], sulfur: ['Kükürt'], oil: ['Petrol'], quartz: ['Kuvars'], steel: ['Çelik'] };
 const JOB_NAMES = { build: 'İnşaat', food: 'Yemek', wood: 'Odun', stone: 'Taş', mana: 'Mana', lore: 'Araştırma', craft: 'Zanaat', heal: 'Şifa', herd: 'Hayvan' };
 const JOB_DOING = { build: 'İnşa ediyor', food: 'Yemek topluyor', wood: 'Ağaç kesiyor', stone: 'Taş kırıyor', mana: 'Dua ediyor', lore: 'Araştırıyor', craft: 'Atölyede çalışıyor', heal: 'Hastalara bakıyor', invent: 'İcat üstünde çalışıyor', scout: 'Keşifte', barter: 'Alışverişte' };
 const TRADE_DOING = { fisher: 'Balık tutuyor', gardener: 'Bahçeyle uğraşıyor', food: 'Tarlada çalışıyor', herder: 'Hayvanlara bakıyor', hunter: 'Avlanıyor' };
-const doingOf = (j) => (j.haul ? 'Esere malzeme taşıyor' : j.kind === 'invent' ? JOB_DOING.invent : j.kind === 'lore' && !world.tech.active ? 'Fikir arıyor' : j.act === 'tame' ? 'Evcilleştiriyor' : world.byId.get(j.id)?.type === 'mine' ? 'Madende kazıyor' : world.byId.get(j.id)?.type === 'herbalist' ? 'Ot topluyor' : j.kind === 'stone' && j.id ? 'Kil çıkarıyor' : j.kind === 'build' && world.byId.get(j.id)?.fire > 0 ? 'Yangın söndürüyor' : TRADE_DOING[world.tradeOf(j)] ?? JOB_DOING[j.kind]);
+const doingOf = (j) => (j.haul ? 'Esere malzeme taşıyor' : j.kind === 'invent' ? JOB_DOING.invent : j.kind === 'lore' && !world.tech.active ? 'Fikir arıyor' : j.act === 'tame' ? 'Evcilleştiriyor' : PIT.types.includes(world.byId.get(j.id)?.type) ? 'Madende kazıyor' : world.byId.get(j.id)?.type === 'herbalist' ? 'Ot topluyor' : j.kind === 'stone' && j.id ? 'Kil çıkarıyor' : j.kind === 'build' && world.byId.get(j.id)?.fire > 0 ? 'Yangın söndürüyor' : TRADE_DOING[world.tradeOf(j)] ?? JOB_DOING[j.kind]);
 
 const canvas = $('game'), view = { tool: null, hover: null, selected: null, layer: null, planning: false };
 const r = new Renderer(canvas, $('minimap'), !/[?&]cizim=2d/.test(location.search)), sound = new Sound();
@@ -381,11 +381,11 @@ const toolbar = [], DEFENCE = new Set(['wall', 'rampart', 'gate', 'moat', 'trap'
 const DECOR = new Set(['daisy', 'tulip', 'lavender', 'rose', 'sunflower', 'lantern', 'well', 'monument', 'graveyard']);
 const WATERS = new Set(['bridge', 'deck', 'dam', 'mill', 'dock', 'claypit']);
 const CLEVER = new Set(['workshop', 'device', 'magetower']);
-const WARES = new Set(['mine', 'charcoal', 'smelter', 'herbalist', 'apiary', 'weaver']);
+const WARES = new Set(['mine', 'openpit', 'shaft', 'derrick', 'steelworks', 'charcoal', 'smelter', 'herbalist', 'apiary', 'weaver']);
 const WAYS = new Set(['road', 'stop', 'tunnel', 'passage', 'airport']);
 const FRESH = new Set(['powerplant', 'solar', 'factory', 'university', 'hospital', 'precinct', 'newsroom', 'apartment', 'skyscraper', 'cinema', 'radio', 'sunlamp']);
 const TOWN = new Set(Object.keys(CITY_BUILDINGS));
-const tabOf = (id) => (FRESH.has(id) ? 'modern' : id === 'coldstore' ? 'goods' : WAYS.has(id) ? 'way' : TOWN.has(id) ? 'city' : BUILDINGS[id].grid && !['mill', 'engine', 'stop'].includes(id) ? 'power' : WARES.has(id) ? 'goods' : WONDERS[id] ? 'wonder' : CLEVER.has(id) ? 'craft' : WATERS.has(id) ? 'water' : DEFENCE.has(id) ? 'war' : TOWERS.has(id) ? 'tower' : MAKING.has(id) ? 'make' : DECOR.has(id) ? 'deco' : 'town');
+const tabOf = (id) => (FRESH.has(id) ? 'modern' : id === 'coldstore' || WARES.has(id) ? 'goods' : WAYS.has(id) ? 'way' : TOWN.has(id) ? 'city' : BUILDINGS[id].grid && !['mill', 'engine', 'stop'].includes(id) ? 'power' : WONDERS[id] ? 'wonder' : CLEVER.has(id) ? 'craft' : WATERS.has(id) ? 'water' : DEFENCE.has(id) ? 'war' : TOWERS.has(id) ? 'tower' : MAKING.has(id) ? 'make' : DECOR.has(id) ? 'deco' : 'town');
 /** Alt çubuğun sekmesi: köy, üretim ya da savunma binaları. */
 let tabNow = 'town';
 const inBar = (tab) => toolbar.filter((q) => q.tab === tab), slotKey = (i) => (i < 9 ? String(i + 1) : i === 9 ? '0' : `⇧${i - 9}`);
@@ -682,7 +682,7 @@ function select() {
   const plan = !unit && !building && !ruin && world.planAt(Math.floor(h.x), Math.floor(h.y));
   const core = !unit && !building && !plan && world.cores.find((c) => c.hp > 0 && Math.hypot(c.x + 0.5 - h.x, c.y - h.y) < 1.4);
   view.selected = unit ? { unit } : ruin ? { ruin } : building ? { building } : plan ? { plan } : core ? { core } : null;
-  if (!view.selected) { const s = world.sightAt(tx, ty) ?? world.sights.find((q) => q.type === 'elder' && Math.abs(q.x + 0.5 - h.x) < 1.4 && h.y < q.y + 1 && h.y > q.y - 2.6); if (s) view.selected = { sight: s }; const q = !s && world.lodeAt(tx, ty); if (q) message(`${q.name}: ${q.left} birim ${RES[q.type][0].toLocaleLowerCase('tr')}. ${USES.text[q.type]} Yanına Maden kur.`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); }
+  if (!view.selected) { const s = world.sightAt(tx, ty) ?? world.sights.find((q) => q.type === 'elder' && Math.abs(q.x + 0.5 - h.x) < 1.4 && h.y < q.y + 1 && h.y > q.y - 2.6); if (s) view.selected = { sight: s }; const q = !s && world.lodeAt(tx, ty); if (q?.tiles && !world.knowsLode(q)) message(`Bilinmeyen damar. ${world.lodeHint(q)}`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); else if (q?.tiles) message(`${q.name}: ${q.lay.map((n, k) => `${STRATA[k].toLocaleLowerCase('tr')} ${n}`).join(', ')}. ${USES.text[q.type]} ${q.type === 'oil' ? 'Petrol Kulesi kur.' : 'Üstü için Maden ya da Açık Ocak, altı için Kuyu Ocağı kur.'}`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); else if (q) message(`${q.name}: ${q.left} birim ${RES[q.type][0].toLocaleLowerCase('tr')}. ${USES.text[q.type]} Yanına Maden kur.`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); }
   info();
 }
 
@@ -1299,7 +1299,7 @@ function info() {
       if (n < WONDER.max) { lines.push(`${n < 3 ? `${n + 1}. aşama` : `${n - 2}. görkem`}${o.off ? ' (durduruldu)' : ''}: ${Object.entries(need).map(([k, m]) => `${RES[k][0].toLocaleLowerCase('tr')} ${Math.min(m, o.given?.[k] ?? 0)}/${m}`).join(', ')}.`, n < 3 ? `Bitince: ${t[n + 1]}` : 'Bitince: gücü %5 artar.');
         const short = Object.keys(need).filter((k) => (o.given?.[k] ?? 0) < need[k] && world.wonderSpare(k) < 1); if (short.length) lines.push(`Bekleniyor: ${short.map((k) => RES[k][0].toLocaleLowerCase('tr')).join(', ')}. Köyün payına dokunulmaz.`); }
     }
-    if (o.type === 'mine' && o.built) { const q = world.lodeOf(o); lines.push(!q ? 'Yakındaki yatak tükendi. Başka bir yatağın yanına yenisini kur ya da Derin Ocak buluşunu yap.' : q.deep ? `${q.name}: tükendi, derinden az mal çıkıyor.` : q.endless ? `${q.name}: cevher çıkarıyor, tükenmez.` : `${q.name}: ${q.left} birim kaldı.`); }
+    if (BUILDINGS[o.type]?.lode && o.built) lines.push(...world.pitLines(o));
     if (o.type === 'herbalist' && o.built) { const n = world.treesBy(o); lines.push(`Çevresinde ${n} ağaçlık kare var${n < HERBS.full ? `, ${HERBS.full} olursa en hızlı toplar` : ''}.`); }
     if (o.type === 'apiary' && o.built) lines.push(`Çevresinde ${world.flowersBy(o)} çiçek var. Yarın sabah ${world.honeyOf(o)} bal.`, 'Yakınına çiçek dikersen bal artar.');
     if (o.type === 'light' && o.gem) lines.push('Mücevher takılı: karanlığı %50 hızlı yakar.');
@@ -1474,6 +1474,7 @@ function info() {
       for (const [k, d] of Object.entries(GRAINS)) { const b = el('button', o.grain === k ? 'on' : '', d.name); b.title = d.text; b.onclick = () => { const c = world.sow(o, k); if (c.ok) sound.play('place'); else { message(`${c.reason}.`, 'warning'); sound.play('no'); } refresh(); }; row.append(b); }
       box.append(row);
     }
+    if (cur.building && o.built && BUILDINGS[o.type].lode) box.querySelector('.lines').after(strataBox(o));
     if (cur.building && o.type === 'university' && o.built) box.append(city.courses(o, () => { infoFor = null; refresh(); }));
     if (cur.building && o.type === 'graveyard') for (const q of world.graves.slice(-8).reverse()) { const p = el('p', 'kin'); p.append(q.id ? nameLink(q.id, q.n) : q.n, `, ${q.t}. ${q.d}. gün, ${q.by}.${q.w ? ` ${q.w} gece nöbet tuttu.` : ''}`); box.append(p); }
     if (cur.building && o.type === 'pen' && o.built) box.append(...inTab('Sürü', penBox(o)));
@@ -1489,12 +1490,18 @@ function info() {
   }
   const fb = box.querySelector('.follow'); if (fb) { const on = view.follow === o; put(fb, on ? 'Kamerayla izlemeyi bırak' : 'Kamerayla izle'); fb.classList.toggle('on', on); }
   box.querySelector('.meter i').style.width = `${Math.max(0, (now / max) * 100)}%`;
-  for (const t of box.querySelectorAll('.trade')) t.update(); box.querySelector('.herds')?.update(); box.querySelector('.wildbox')?.update(); box.querySelector('.power')?.update(); box.querySelector('.routes')?.update(); box.querySelector('.portrait')?.update();
+  for (const t of box.querySelectorAll('.trade')) t.update(); box.querySelector('.herds')?.update(); box.querySelector('.wildbox')?.update(); box.querySelector('.power')?.update(); box.querySelector('.routes')?.update(); box.querySelector('.portrait')?.update(); box.querySelector('.strata')?.update();
   for (const m of box.querySelectorAll('.raise .mat')) m.classList.toggle('no', world.res[m.dataset.k] < Number(m.dataset.n));
   if (trip) box.querySelector('.send').disabled = !trip.ok;
   const text = lines.join('\n'), l = box.querySelector('.lines');
   if (l.dataset.t !== text) { l.dataset.t = text; l.replaceChildren(...lines.map((t) => el('p', '', t))); }
   fitInfo(box, o);
+}
+/** Havzanın katmanları: doluluk çubuğu, ocağın inemediği katman soluk. */
+function strataBox(b) {
+  const d = el('div', 'strata'), rows = STRATA.map((name) => { const r = el('div', 'stratum'), i = el('i'), bar = el('span', 'bar'), t = el('b'); bar.append(i); r.append(el('span', '', name), bar, t); d.append(r); return { r, i, t }; });
+  d.update = () => { const q = world.lodes.filter((l) => l.tiles && (l.type === 'oil') === (b.type === 'derrick') && world.knowsLode(l) && world.lodeDist(l, b) <= 2).sort((p, k) => world.canDig(k, b) - world.canDig(p, b))[0]; d.hidden = !q; if (!q) return; const deep = world.reachDepth(b), now = world.layerOf(q, b); rows.forEach((o, k) => { o.i.style.width = `${(q.lay[k] / q.full[k]) * 100}%`; put(o.t, String(q.lay[k])); o.r.classList.toggle('far', k >= deep); o.r.classList.toggle('on', k === now); o.r.title = k >= deep ? 'Bu ocak buraya inemez.' : ''; }); };
+  d.update(); return d;
 }
 /** Köylünün yolculuğu: nereye, ne kadar kaldı, sonra ne yapacak. */
 function wayLines(v, e) {

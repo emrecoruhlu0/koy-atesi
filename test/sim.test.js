@@ -610,7 +610,7 @@ test('katmanlar geçerli değer verir ve oyunun gidişini değiştirmez', () => 
 
 test('atölyeler ham malzemeyi işler, yedeği korur, durdurulabilir', () => {
   for (const [type, c] of Object.entries(CRAFT)) {
-    const w = flat(); w.age = Math.max(w.age, BUILDINGS[type].age ?? 0); const b = instant(w, type, 28, 26), [raw, n] = c.use, [out, m] = c.make;
+    const w = flat(); w.age = Math.max(w.age, BUILDINGS[type].age ?? 0); if (BUILDINGS[type].tech) { w.tech.done.push(BUILDINGS[type].tech); w.res.iron = w.res.block = 200; } const b = instant(w, type, 28, 26), [raw, n] = c.use, [out, m] = c.make;
     w.priority = { build: 0, food: 0, wood: 0, stone: 0, mana: 0, lore: 0, craft: 1 };
     if (c.alt) w.res[c.alt.use[0]] = 0; if (c.also) w.res[c.also[0]] = 200;
     w.res[raw] = w.keepOf(b) + n * 2 + 1;

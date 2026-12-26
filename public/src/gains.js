@@ -2,6 +2,7 @@
 import { BUILDINGS, CRAFT, SOURCE, MACHINE, TRAP, MILL, ENGINE, GRID, MAGE } from './sim/data.js';
 
 const WORDS = { // [sembol, kutudaki kısa yazı, bilgi kutusundaki açıklama]
+  derrick: ['oil', 'petrol', 'Köylüsüz petrol çeker'],
   farm: ['food', 'tahıl', 'Tahıl yetiştirir'], garden: ['veg', 'sebze', 'Sebze yetiştirir'], greenhouse: ['veg', 'sebze', 'Her mevsim sebze verir'], dock: ['fish', 'balık', 'Balık tutulur'], shrine: ['mana', 'mana', 'Mana üretir'], claypit: ['clay', 'kil', 'Kil çıkarır'],
   library: ['lore', 'buluş', 'Buluş araştırır'], observatory: ['lore', '+%15', 'Araştırma %15 hızlanır'], school: ['lore', 'eğitim', 'Çocuklar mesleğine usta başlar'], market: ['gold', 'ticaret', 'Alım satım ve vergi'], tavern: ['mood', 'moral', 'Her sabah moral verir'],
   infirmary: ['herb', 'şifa', 'Yaralı ve hastaları iyileştirir'], well: ['herb', 'sağlık', 'Yakındaki evlerde hastalık %40 azalır'], graveyard: ['mood', 'yas yarı', 'Ölüm acısını yarıya indirir'], monument: ['mood', 'moral', 'Her sabah biraz moral verir'],
@@ -21,7 +22,7 @@ export function gainsOf(id, world, name = (k) => k) {
   if (d.housing) add('pop', `+${d.housing}`, `${d.housing} kişilik yer açar`);
   if (d.cap) add('haul', `+${d.cap}`, `Depo sınırı ${d.cap} artar`);
   if (c) { for (const u of [c.use, c.also]) if (u) add(u[0], String(u[1]), `${u[1]} ${name(u[0])} harcar`); add(c.make[0], `→${c.make[1]}`, `${c.make[1]} ${name(c.make[0])} yapar`); }
-  if (id === 'mine') for (const k of d.gives) add(k, '', `Yatağına göre ${name(k)} çıkarır`);
+  if (d.lode && id !== 'derrick') for (const k of d.gives) add(k, '', `Yatağına göre ${name(k)} çıkarır`);
   if (id === 'pen') for (const [k, t] of [['milk', 'süt'], ['egg', 'yumurta'], ['wool', 'yün'], ['meat', 'et']]) add(k, '', `Hayvanına göre ${t} verir`);
   if (d.damage) add('threat', n(world ? world.damageOf(id) : d.damage), 'Her atışta verdiği hasar');
   if (id === 'trap') add('threat', String(TRAP.damage), 'Üstüne basan düşmana verdiği hasar');

@@ -5,7 +5,7 @@ const SKIN = [['#f0c9a4', '#cf9d78'], ['#e0b088', '#b98660'], ['#c58f63', '#9a6a
 const HAIR = [['#33241a', '#57402f'], ['#5b3a20', '#7f5633'], ['#8a5a2c', '#b07c44'], ['#c79a4e', '#e6c27a'], ['#9b4524', '#c4663a'], ['#22201f', '#474341']];
 const GREY = ['#b9b5ac', '#e2dfd6'];
 export const CLOTH = [['#a8503a', '#c9694f', '#7d3828'], ['#3f6d86', '#5a8ca7', '#2c5067'], ['#7a8a3c', '#9aab54', '#59662a'], ['#b0823a', '#cfa254', '#836028'], ['#79507f', '#99709f', '#59385e'], ['#4d7a63', '#6a9a81', '#365a48']];
-const LOAD = { ore: '#a8552f', coal: '#34353c', salt: '#eef2f4', gem: '#d0609c', herb: '#7fae4a', clay: '#b86c40', wood: '#7a5230', stone: '#a29d92', food: '#e2c05a', fish: '#9fc4cf', veg: '#8abf50', milk: '#f5f6f4', egg: '#f0dcb8', meat: '#c04f42' };
+const LOAD = { copper: '#c8703c', sulfur: '#e8d23a', oil: '#1c1a24', quartz: '#d8ccf2', ore: '#a8552f', coal: '#34353c', salt: '#eef2f4', gem: '#d0609c', herb: '#7fae4a', clay: '#b86c40', wood: '#7a5230', stone: '#a29d92', food: '#e2c05a', fish: '#9fc4cf', veg: '#8abf50', milk: '#f5f6f4', egg: '#f0dcb8', meat: '#c04f42' };
 const WOOD = '#8a6238', IRON = '#c3c9cf', DARK = '#3a3f45';
 
 /** Köylünün değişmeyen görünümü. Ten ve kıyafet rengi aileden, saç ve sakal kişiden gelir. */

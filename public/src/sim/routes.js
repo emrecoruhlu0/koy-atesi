@@ -107,7 +107,7 @@ export const Routes = {
   /** 0–1: aracın şu anki gücü. */
   drive(l) {
     const v = VEHICLES[l.kind]; if (v.power) return this.feeder(l)?.pw ?? 0;
-    if (v.coal) return (l.steam ?? 0) > 0 || this.res.coal >= 1 || this.res.wood >= 3 ? 1 : 0; return 1;
+    if (v.coal) return (l.steam ?? 0) > 0 || (l.kind === 'lorry' && this.res.oil >= 1) || this.res.coal >= 1 || this.res.wood >= 3 ? 1 : 0; return 1;
   },
   /** Hat yolcu ve mal taşıyabiliyor mu? */
   running(l) { return !(l.hurt > 0) && !l.stuck && (!VEHICLES[l.kind].rail || l.laid >= l.path.length) && this.drive(l) > 0.1 && !(this.phase === 'night' && !VEHICLES[l.kind].night); },
@@ -124,7 +124,7 @@ export const Routes = {
       const len = l.path.length - 1, next = l.path[Math.max(0, Math.min(len, l.dir > 0 ? Math.floor(l.at) + 1 : Math.ceil(l.at) - 1))], cost = v.rail ? 1 : this.walkCost(next);
       if (cost === Infinity) { this.reroute(l, a, b, dt); continue; } l.stuck = 0;
       const pull = this.drive(l); if (pull <= 0.1) continue;
-      if (v.coal) { l.steam = (l.steam ?? 0) - dt; if (l.steam <= 0) { l.steam = v.coal; if (this.res.coal >= 1) this.res.coal--; else this.res.wood = Math.max(0, this.res.wood - 3); } }
+      if (v.coal) { l.steam = (l.steam ?? 0) - dt; if (l.steam <= 0) { l.steam = v.coal; if (l.kind === 'lorry' && this.motorFuel(1)); else if (this.res.coal >= 1) this.res.coal--; else this.res.wood = Math.max(0, this.res.wood - 3); } }
       const old = Math.floor(l.at); l.at += (l.dir * v.speed * this.serviceFx('roads') * (this.law('freight') ? LAW_FX.freight : 1) * (this.walks('rail') ? PATHS.rail.fx : 1) * pull * dt) / Math.max(0.5, Math.min(2, cost)); if (!v.rail && Math.floor(l.at) !== old) this.wear(next);
       const car = this.carAt(l); for (const o of this.villagers) if (o.ride === l.id) { o.x = car.x; o.y = car.y; }
       if (l.dir > 0 ? l.at >= len : l.at <= 0) this.arrive(l); else if (!v.under) this.ambush(l, car, dt);

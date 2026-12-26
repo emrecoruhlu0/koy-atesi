@@ -72,7 +72,7 @@ test('köy buluşları: orman büyür, kaya geç tükenir, evden taş atılır, 
   { const w = flat(); w.learn('echo'); for (let i = 0; i < 3; i++) w.cast('purify', 20, 20); assert.equal(200 - w.res.mana, 2 * w.spellOf('purify').mana); }
 });
 test('buluşla açılan binalar: buluşsuz kurulmaz, işini yapar', () => {
-  for (const [type, d] of Object.entries(BUILDINGS)) if (d.tech) { const w = flat(); for (const k in w.res) w.res[k] = 200; assert.match(w.canPlace(type, 20, 20).reason, /gerekli/); assert.match(w.canPlan(type, 20, 20).reason, /gerekli/); w.tech.done.push(d.tech); assert.ok(w.canPlace(type, 20, 20).ok, type); }
+  for (const [type, d] of Object.entries(BUILDINGS)) if (d.tech) { const w = flat(); for (const k in w.res) w.res[k] = 200; assert.match(w.canPlace(type, 20, 20).reason, /gerekli/); assert.match(w.canPlan(type, 20, 20).reason, /gerekli/); w.tech.done.push(d.tech); if (d.basin) w.lodes = [{ type: type === 'derrick' ? 'oil' : 'ore', x: 20, y: 23, tiles: [23 * N + 20], lay: [9, 9, 9], left: 27, name: 'Havza' }]; assert.ok(w.canPlace(type, 20, 20).ok, `${type} ${w.canPlace(type, 20, 20).reason}`); }
   const w = flat(); w.res.coal = 0; w.learn('steam'); const m = add(w, 'engine', 20, 20), s = add(w, 'sawmill', 24, 20), wood = w.res.wood; assert.equal(w.steamAt(s), 0); w.loreDawn(); assert.equal(wood - w.res.wood, ENGINE.heat); assert.equal(w.steamAt(s), ENGINE.speed); w.res.wood = 0; w.loreDawn(); assert.equal(w.steamAt(s), 0); assert.ok(m);
   const g = flatWinter(); assert.ok(g.gatherOf('food', 'greenhouse').yield > g.gatherOf('food', 'garden').yield);
 });

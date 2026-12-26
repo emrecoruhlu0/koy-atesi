@@ -7,15 +7,15 @@ export const MODERN = {
 // Zaferden sonrası. rest: yarıklar arasındaki rahat gün, far: yarığın köye en çok uzaklığı, gap: binalara en az uzaklık, grow: her yarığın can artışı, pace: gün başına zorluk artışı, gold/more: ödül
 export const AFTER = { rest: 4, far: 60, gap: 9, grow: 0.2, pace: 0.4, gold: 40, more: 15 };
 export const MODERN_AGES = [
-  { id: 'industry', name: 'Sanayi Çağı', text: 'Bacalar tütüyor, kazanlar durmuyor, köy şehre dönüşüyor.', gift: { plank: 80, block: 80, iron: 30, coal: 40 }, enough: 5, goals: [
+  { id: 'industry', name: 'Sanayi Çağı', text: 'Bacalar tütüyor, kazanlar durmuyor, köy şehre dönüşüyor.', gift: { plank: 80, block: 80, iron: 30, coal: 40, copper: 30 }, enough: 5, goals: [
     { kind: 'tech', need: 45, text: 'Buluş', go: 'tech' }, { kind: 'pop', need: 70, text: 'Köylü', go: 'house' }, { kind: 'rank', need: 3, text: 'Yerleşim rütbesi: Şehir', go: 'city' }, { kind: 'power', need: 60, text: 'Kurulu enerji', go: 'powerplant' },
-    { kind: 'has', of: 'factory', need: 2, text: 'Fabrika', go: 'factory' }, { kind: 'has', of: 'university|hospital', need: 2, text: 'Üniversite ve Hastane', go: 'university' }, { kind: 'line', need: 3, text: 'Ulaşım hattı', go: 'stop' }] },
-  { id: 'modern', name: 'Modern Çağ', text: 'Yerin altında trenler, göğe uzanan evler, hiç sönmeyen ışıklar.', gift: { plank: 120, block: 120, iron: 60, mana: 120 } },
+    { kind: 'has', of: 'factory', need: 2, text: 'Fabrika', go: 'factory' }, { kind: 'has', of: 'university|hospital', need: 2, text: 'Üniversite ve Hastane', go: 'university' }, { kind: 'line', need: 3, text: 'Ulaşım hattı', go: 'stop' }, { kind: 'has', of: 'steelworks', need: 1, text: 'Çelikhane', go: 'steelworks' }] },
+  { id: 'modern', name: 'Modern Çağ', text: 'Yerin altında trenler, göğe uzanan evler, hiç sönmeyen ışıklar.', gift: { plank: 120, block: 120, iron: 60, steel: 40, mana: 120 } },
 ];
 /** Aydınlanma Çağından Sanayi Çağına geçişin hedefleri. */
 export const DAWN_GOALS = { enough: 5, goals: [
   { kind: 'tech', need: 24, text: 'Buluş', go: 'tech' }, { kind: 'pop', need: 46, text: 'Köylü', go: 'house' }, { kind: 'rank', need: 2, text: 'Yerleşim rütbesi: Kasaba', go: 'city' }, { kind: 'power', need: 25, text: 'Kurulu enerji', go: 'windmill' },
-  { kind: 'level', need: 14, text: 'Bina yükseltmesi', go: 'level' }, { kind: 'has', of: 'smelter', need: 1, text: 'Dökümhane', go: 'smelter' }, { kind: 'core', need: 2, text: 'Sönen çekirdek', go: 'light' }] };
+  { kind: 'level', need: 14, text: 'Bina yükseltmesi', go: 'level' }, { kind: 'has', of: 'smelter', need: 1, text: 'Dökümhane', go: 'smelter' }, { kind: 'core', need: 2, text: 'Sönen çekirdek', go: 'light' }, { kind: 'has', of: 'openpit|shaft', need: 1, text: 'Açık Ocak ya da Kuyu Ocağı', go: 'openpit' }] };
 export const MODERN_PATHS = {
   factory: { age: 4, name: 'Seri Üretim', icon: 'gear', fx: MODERN.craft, text: 'Atölyelerde çalışanlar %25 hızlanır.' },
   rail: { age: 4, name: 'Demir Yol', icon: 'haul', fx: MODERN.speed, text: 'Bütün hatlarda araçlar %30 hızlı gider.' },
@@ -26,7 +26,7 @@ export const MODERN_PATHS = {
 };
 export const MODERN_BUILDINGS = {
   powerplant: { name: 'Santral', w: 3, h: 3, hp: 480, cost: { block: 70, iron: 30, plank: 30 }, build: 24, tech: 'dynamo', grid: true,
-    desc: 'Çok büyük kazan: 45 enerji verir, kömür bitince odun yakar. Dumanı yakındaki evleri rahatsız eder.' },
+    desc: 'Çok büyük kazan: 45 enerji verir, kömür bitince odun yakar. Rafineri buluşundan sonra önce petrol yakar. Dumanı yakındaki evleri rahatsız eder.' },
   factory: { name: 'Fabrika', w: 3, h: 2, hp: 380, cost: { block: 50, iron: 25, plank: 40 }, build: 22, tech: 'assemblyline', grid: true,
     desc: 'Köylüsüz üretir. Ne yapacağını panelinden seçersin, seçmezsen köyde en az olanı yapar.' },
   university: { name: 'Üniversite', w: 3, h: 3, hp: 380, cost: { block: 60, plank: 60, gold: 80 }, build: 22, tech: 'academy',
@@ -62,7 +62,7 @@ export const MODERN_WORTH = {
 };
 export const MODERN_UPKEEP = { university: 4, hospital: 4, precinct: 2, newsroom: 1, cinema: 2, radio: 2 };
 export const MODERN_VEHICLES = {
-  lorry: { name: 'Kamyon', tech: 'motor', needs: 'İçten Yanmalı Motor', cost: { iron: 18, plank: 15 }, speed: 6.5, cargo: 90, seats: 8, coal: 60, night: true, text: 'Ray istemez, gece de gider. Taş yolda iki kat hızlıdır, kömür ya da odun yakar.' },
+  lorry: { name: 'Kamyon', tech: 'motor', needs: 'İçten Yanmalı Motor', cost: { iron: 18, plank: 15 }, speed: 6.5, cargo: 90, seats: 8, coal: 60, night: true, text: 'Ray istemez, gece de gider. Taş yolda iki kat hızlıdır, petrol yakar, yoksa kömür ya da odun.' },
   metro: { name: 'Metro', tech: 'metro', needs: 'Metro', cost: { plank: 20, iron: 20 }, rail: { block: 1, iron: 0.25 }, speed: 16, cargo: 220, seats: 30, power: 7, night: true, under: true, text: 'Yerin altından dümdüz gider: evlerin, suyun ve kayaların altından geçer, düşman dokunamaz. Durağı enerji hattına bağlanır.' },
 };
 const T6 = 1500, T7 = 2600, t = (name, branch, tier, needs, also, cost, desc, more) => ({ name, branch, tier, needs, ...(also ? { also } : {}), cost, work: tier === 6 ? T6 : T7, desc, ...more });
@@ -73,7 +73,7 @@ export const MODERN_TECHS = {
   tesla: t('Yüksek Gerilim', 'war', 7, 'autoload', 'dynamo', { iron: 60, mana: 120 }, 'Yıldırım Bobini %60 sert vurur.', { fx: { coil: 0.6 } }),
   dynamo: t('Santral', 'land', 6, 'steam', 'electric', { block: 70, iron: 40 }, 'Santral açılır: tek başına 45 enerji verir.', { opens: 'powerplant' }),
   tractor: t('Traktör', 'land', 6, 'steam', 'plough|orchard', { iron: 40, plank: 50 }, 'Tarlalarda iş %35 hızlanır.', { fx: { farm: 0.35 } }),
-  motor: t('İçten Yanmalı Motor', 'land', 6, 'electric', null, { iron: 45, coal: 50 }, 'Hatlarda Kamyon çalışır: ray istemez, gece de gider.'),
+  motor: t('İçten Yanmalı Motor', 'land', 6, 'electric', 'petroleum', { iron: 45, coal: 50 }, 'Hatlarda Kamyon çalışır: ray istemez, gece de gider.'),
   photon: t('Güneş Paneli', 'land', 7, 'dynamo', 'starmap', { iron: 60, gem: 3 }, 'Güneş Tarlası açılır: yakıtsız ve dumansız enerji.', { opens: 'solar' }),
   fertilizer: t('Yapay Gübre', 'land', 7, 'tractor', 'academy', { coal: 80, salt: 40 }, 'Tarla ve bahçelerden her seferde 2 fazla ürün çıkar.', { fx: { crop: 2 } }),
   metro: t('Metro', 'land', 7, 'motor', 'concrete', { block: 120, iron: 80 }, 'Hatlarda Metro çalışır: yerin altından dümdüz gider.'),

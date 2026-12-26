@@ -1,6 +1,6 @@
 // Enerji ve makineler: üretilen güç direklerle taşınır, makineler köylü olmadan çalışır. Yöntemler World sınıfına eklenir (world.js sonu).
 // Hat = birbirine bağlı üreteç, direk, volan ve makineler. Kayda girmez, reindex sonrası yeniden kurulur. Binada kalanlar: b.pw (0–1 doyum), b.load (üretim), b.charge, b.vital, b.off.
-import { MODERN, PATHS, N, FOREST, STONE, WATER, BUILDINGS, CRAFT, GRID, MACHINE, SOURCE, TIME } from './data.js';
+import { FUEL, GOODS_WORD, MODERN, PATHS, N, FOREST, STONE, WATER, BUILDINGS, CRAFT, GRID, MACHINE, SOURCE, TIME } from './data.js';
 import { rectDist } from './path.js';
 import { dice } from './lore.js';
 
@@ -61,11 +61,12 @@ export const Machines = {
   /** Kazanın şimdi yakacağı şey. Kömür bitince, köyün payına dokunmadan odun. */
   fuelOf(b) {
     if (b.type === 'reactor') return this.res.mana >= 1 + GRID.manaLeft ? 'mana' : null;
+    if (this.res.oil >= 1 && this.knows('cracking')) return 'oil';
     return this.res.coal >= 1 ? 'coal' : this.res.wood >= 3 + GRID.woodLeft ? 'wood' : null;
   },
   burnFuel(b, l, dt) {
     b.soot = (b.soot ?? 0) + (l * dt) / SOURCE[b.type].per; if (b.type !== 'reactor') b.smoked = this.day;
-    while (b.soot >= 1) { const f = this.fuelOf(b); b.soot--; if (!f) return; this.res[f] -= f === 'wood' ? 3 : 1; }
+    while (b.soot >= 1) { const f = this.fuelOf(b); b.soot--; if (!f) return; this.res[f] -= f === 'wood' ? 3 : f === 'oil' ? 1 / FUEL.oil : 1; }
   },
 
   // ---------- tüketim ----------
@@ -78,6 +79,8 @@ export const Machines = {
     if (b.type === 'pump') return this.season.farm > 0 && this.watered(b).length ? use : 0;
     if (b.type === 'autosaw') return this.res.wood < this.cap && this.nextTree(b) >= 0 ? use : 0;
     if (b.type === 'drill') return this.drillSpot(b) ? use : 0;
+    if (b.type === 'derrick') return this.res.oil < this.cap && this.lodeOf(b) ? use : 0;
+    if (b.type === 'shaft') return !(b.shut > this.day) && this.villagers.some((v) => v.job?.id === b.id) ? use : 0;
     if (b.type === 'automat') return this.armsOf(b).some((o) => !this.craftBlock(o)) ? use : 0;
     if (b.type === 'floodlight') return this.phase === 'day' ? 0 : use;
     if (b.type === 'heater') return this.season.heat ? use : 0;
@@ -148,7 +151,7 @@ export const Machines = {
   runMachine(b, t) {
     const m = MACHINE[b.type], beat = () => { b.t = (b.t ?? 0) + t; if (b.t < m.time) return false; b.t = 0; return true; };
     if (b.type === 'pump') for (const o of this.watered(b)) { if (!(o.wet > this.now + 1)) { o.wet = this.now + 1; o.wetK = m.fx * Math.min(1, b.pw) * (b.push ? GRID.push.pace : 1); } o.pumped = this.now + 1; }
-    if (b.type === 'factory') return this.runFactory(b, t); if (b.type === 'sunlamp') return this.runSun(b, t);
+    if (b.type === 'derrick') return this.runDerrick(b, t); if (b.type === 'factory') return this.runFactory(b, t); if (b.type === 'sunlamp') return this.runSun(b, t);
     if (b.type === 'autosaw' && beat()) {
       const i = this.nextTree(b), n = Math.min(m.yield, this.amount[i]); this.amount[i] -= n; this.gain('wood', n); this.emit({ type: 'chop', x: (i % N) + 0.5, y: ((i / N) | 0) + 0.5 });
       if (!this.amount[i]) this.clearedTile(i);
@@ -196,7 +199,7 @@ export const Machines = {
   },
   gridLines(b) {
     if (!b.built || !this.isNode(b) || (b.type === 'stop' && !this.tramNeed(b))) return [];
-    const g = this.gridOf(b), n = (v) => String(Math.round(v * 10) / 10).replace('.', ','), out = [], res = { wood: 'odun', stone: 'taş', ore: 'cevher', coal: 'kömür', salt: 'tuz', gem: 'mücevher', mana: 'mana' };
+    const g = this.gridOf(b), n = (v) => String(Math.round(v * 10) / 10).replace('.', ','), out = [], res = GOODS_WORD;
     if (b.off && b.type !== 'engine') out.push('Durduruldu.');
     else if (SOURCE[b.type]) {
       const o = this.outputOf(b);

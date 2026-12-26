@@ -25,7 +25,7 @@ export const Street = {
   /** Sabah: otomobiller kömürden yapılan yakıtı içer. */
   streetDawn() {
     if (!this.knows('automobile')) return; const was = this.city.dry; this.city.dry = 0; const cars = this.carOwners, need = Math.ceil(cars / STREET.fuel); if (!need) return;
-    if (this.res.coal >= need) { this.res.coal -= need; return; } this.city.dry = this.day; if (was !== this.day - 1) this.say(`Yakıt bitti, ${cars} otomobil garajda kaldı. Otomobiller her sabah kömür harcar.`, 'warning', ...this.placeOf());
+    if (this.motorFuel(need)) return; this.city.dry = this.day; if (was !== this.day - 1) this.say(`Yakıt bitti, ${cars} otomobil garajda kaldı. Otomobiller her sabah petrol, yoksa kömür harcar.`, 'warning', ...this.placeOf());
   },
   /** Caddeye bakan evin değeri: prestij getirir, trafik götürür. */
   avenueWorth(b) {

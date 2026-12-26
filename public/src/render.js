@@ -4,6 +4,7 @@ import { makeNoise } from './sim/mapgen.js';
 import { MAGIC, DIVINE, POWERS, ZONES } from './sim/data.js';
 import { T, hash, symbol, sprite, shadowOf, treeSprite, glowSprite } from './sprites.js';
 import { bloomArt } from './art_extra.js';
+import { VEIN_TINT } from './art_mine.js';
 import { drawSite, scaffold } from './site.js';
 import { costOf } from './sim/build.js';
 import { openGL, touch } from './gl.js';
@@ -266,8 +267,9 @@ export class Renderer {
     const w = this.world, g = this.g, size = (13 * this.dpr) / z, tint = { river: '#bfe6ee', ford: '#bfe6ee', lake: '#bfe6ee', forest: '#cfe6a8', hill: '#f0dcae' };
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = `600 ${size}px "Segoe UI", system-ui, sans-serif`;
     for (const q of [...w.places, ...w.sights, ...w.lodes.filter((l) => l.left > 0)]) {
-      const x = q.x + (q.w ?? 1) / 2, y = q.y + (q.w ? -0.9 : 0.5), i = Math.min(N - 1, q.y) * N + Math.min(N - 1, q.x); if (w.fog[i]) continue;
-      g.lineWidth = size * 0.3; g.strokeStyle = '#17130fd0'; g.strokeText(q.name, x * T, y * T); g.fillStyle = tint[q.kind] ?? '#ffe2a0'; g.fillText(q.name, x * T, y * T);
+      const vein = q.tiles, title = vein ? w.lodeName(q) : q.name;
+      const x = q.x + (q.w ?? 1) / 2, y = q.y + (q.w ? -0.9 : 0.5), i = Math.min(N - 1, q.y) * N + Math.min(N - 1, q.x); if (vein ? !w.seesLode(q) : w.fog[i]) continue;
+      g.lineWidth = size * 0.3; g.strokeStyle = '#17130fd0'; g.strokeText(title, x * T, y * T); g.fillStyle = tint[q.kind] ?? '#ffe2a0'; g.fillText(title, x * T, y * T);
     }
   }
   /** Sığ geçit: açık renk su ve basılacak taşlar. */
@@ -461,7 +463,10 @@ export class Renderer {
     for (const b of w.buildings) if (near(b, 7)) list.push([b.type === 'farm' || b.type === 'garden' || b.type === 'pen' || b.type === 'trap' || b.type === 'moat' || w.isSpan(b.type) ? b.y * T : (b.y + b.h) * T, () => this.building(b, time)]);
     for (const b of w.buildings) if (b.type === 'passage' && b.built) list.push([b.y * T - 1, () => this.g.drawImage(sprite('passfloor'), b.x * T, b.y * T)]);
     for (const b of w.buildings) if (b.post) list.push([b.post.y * T + 4, () => { const s = sprite('flag'); this.g.drawImage(s, b.post.x * T - 4, b.post.y * T + 5 - s.height); }]);
-    for (const q of w.lodes) if ((q.left > 0 || w.deepLode(q)) && !w.fog[q.y * N + q.x] && !w.bmap[q.y * N + q.x]) list.push([q.y * T + 6, () => this.g.drawImage(sprite(`lode_${q.type}`), q.x * T, q.y * T + 1)]);
+    for (const q of w.lodes) if (q.tiles && near(q, 9)) { // havza: zemine yayılan damar, arada yüzeye çıkan kayalar
+      const kind = w.knowsLode(q) ? q.type : 'unknown'; q.tiles.forEach((i, n) => { const x = i % N, y = (i / N) | 0; if (w.fog[i] || w.bmap[i] || w.road[i]) return; list.push([-1, () => this.g.drawImage(sprite(`vein_${kind}${n % 2}`), x * T, y * T)]); if (n % 4 === 0 && q.left > 0) list.push([y * T + 6, () => this.g.drawImage(sprite(`lode_${kind}`), x * T, y * T + 1)]); });
+    }
+    for (const q of w.lodes) if (!q.tiles && (q.left > 0 || w.deepLode(q)) && !w.fog[q.y * N + q.x] && !w.bmap[q.y * N + q.x]) list.push([q.y * T + 6, () => this.g.drawImage(sprite(`lode_${q.type}`), q.x * T, q.y * T + 1)]);
     for (const q of w.sights) if (q.type === 'elder' || q.type === 'spring') list.push([(q.y + q.h) * T, () => {
       const s = sprite(q.type, { season: w.season.id, snow: w.season.id === 'winter' }), X = (q.x + q.w / 2) * T, Y = (q.y + q.h) * T; g.drawImage(s, X - s.width / 2, Y - s.height + 1);
       if (q.type === 'spring') { g.fillStyle = '#f2fbfb'; for (let n = 0; n < 5; n++) { const t = this.calm ? n / 5 : (time * 0.22 + n / 5) % 1; g.globalAlpha = 0.32 * Math.sin(t * Math.PI); g.beginPath(); g.ellipse(X - 8 + n * 4 + Math.sin(time * 0.8 + n) * 3, Y - 16 - t * 22, 4 + t * 4, 3 + t * 2, 0, 0, 7); g.fill(); } g.globalAlpha = 1; }
@@ -957,7 +962,8 @@ export class Renderer {
     }
     if (!tool || !hover) return;
     if (tool.kind === 'build' && BUILDINGS[tool.id].grid && tool.at) { const d = BUILDINGS[tool.id]; g.strokeStyle = '#ffe08a'; g.lineWidth = 1.5; for (const b of w.linksFor(tool.id, tool.at.x, tool.at.y).slice(0, 6)) { g.beginPath(); g.moveTo((tool.at.x + d.w / 2) * T, (tool.at.y + d.h / 2) * T); g.lineTo((b.x + b.w / 2) * T, (b.y + b.h / 2) * T); g.stroke(); } }
-    if (tool.kind === 'build' && tool.id === 'mine') for (const q of [...w.lodes, ...w.sights.filter((s) => s.type === 'iron' && s.found)]) if ((q.left !== 0 || w.deepLode(q)) && !w.fog[q.y * N + q.x]) ring(q.x + 0.5, q.y + 0.5, 1.3, '#ffe2a8');
+    if (tool.kind === 'build' && BUILDINGS[tool.id].lode) for (const q of w.lodes) if (q.tiles && w.seesLode(q) && (w.canDig(q, { type: tool.id }) || !w.knowsLode(q))) { g.fillStyle = w.knowsLode(q) ? '#ffe2a838' : '#c9c5ba28'; for (const i of q.tiles) g.fillRect((i % N) * T, ((i / N) | 0) * T, T, T); }
+    if (tool.kind === 'build' && tool.id === 'mine') for (const q of [...w.lodes.filter((l) => !l.tiles), ...w.sights.filter((s) => s.type === 'iron' && s.found)]) if ((q.left !== 0 || w.deepLode(q)) && !w.fog[q.y * N + q.x]) ring(q.x + 0.5, q.y + 0.5, 1.3, '#ffe2a8');
     if (tool.kind === 'build' && tool.id === 'passage') { if (this.now0 !== (time * 2 | 0)) { this.now0 = time * 2 | 0; this.spots = w.passSpots(); } for (const b of this.spots) ring(b.x + 0.5, b.y + 0.5, 0.9, '#ff7a5c'); }
     if (tool.kind === 'link') { for (const q of w.camps) if (!q.lost && !w.fog[q.y * N + q.x]) ring(q.x + 0.5, q.y + 0.5, 5.6, TRIBES[q.id].color); return; }
     if (tool.kind === 'match') return ring(hover.x, hover.y, 0.7, '#f4a3b4');
@@ -1066,6 +1072,7 @@ export class Renderer {
     }
     const land = w.forecast?.landing ?? -1;
     if (warn && land >= 0) { m.strokeStyle = '#ffcf6b'; m.lineWidth = 2; m.strokeRect((land % N) * k - 6, ((land / N) | 0) * k - 6, 14, 14); }
+    for (const q of w.lodes) if (q.tiles && q.left > 0 && w.seesLode(q)) { m.fillStyle = '#17130f'; m.fillRect(q.x * k - 3, q.y * k - 3, 7, 7); m.fillStyle = VEIN_TINT[w.knowsLode(q) ? q.type : 'unknown'][1]; m.fillRect(q.x * k - 2, q.y * k - 2, 5, 5); }
     for (const q of w.ruins) if (!w.fog[q.y * N + q.x]) { m.fillStyle = '#17130f'; m.fillRect(q.x * k - 1, q.y * k - 1, 7, 7); m.fillStyle = '#ffd96b'; m.fillRect(q.x * k, q.y * k, 5, 5); }
     for (const q of w.camps ?? []) if (!w.fog[q.y * N + q.x]) { m.fillStyle = '#17130f'; m.fillRect(q.x * k - 5, q.y * k - 5, 10, 10); m.fillStyle = q.lost ? '#6a5a70' : TRIBES[q.id].color; m.fillRect(q.x * k - 4, q.y * k - 4, 8, 8); }
     m.fillStyle = '#fff'; for (const p of w.kinfolk ?? []) if (p.way) m.fillRect(p.x * k - 1, p.y * k - 1, 3, 3);
