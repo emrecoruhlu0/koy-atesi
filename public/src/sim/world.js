@@ -49,6 +49,7 @@ import { Treaty } from './treaty.js';
 import { Mining, isPit } from './mining.js';
 import { Breeding } from './breeding.js';
 import { Bloodlines } from './bloodlines.js';
+import { Feats } from './feats.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Materials, matOf, recipeOf, costOf } from './build.js';
 import { findPath, flowField, flood, rectDist, DIRS } from './path.js';
@@ -57,7 +58,7 @@ export const SAVE_VERSION = 1;
 export const DT = 0.05;
 const DAY_LEN = TIME.day + TIME.dusk + TIME.night;
 const ARRAYS = ['terrain', 'amount', 'corrupt', 'road', 'hill', 'reed', 'fog', 'bloom', 'favor', 'tread', 'zone'];
-const PLAIN = ['breeds', 'markSeen', 'markBits', 'dogAim', 'beastDay', 'show', 'showLast', 'trophies', 'basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
+const PLAIN = ['featPick', 'featNo', 'featTold', 'featNag', 'breeds', 'markSeen', 'markBits', 'dogAim', 'beastDay', 'show', 'showLast', 'trophies', 'basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
   'nextId', 'morale', 'spawnQueue', 'forecast', 'stats', 'report', 'lastLosses', 'timers', 'over', 'tech', 'difficulty', 'event', 'lastEvent', 'ruins', 'seen', 'plans', 'map', 'market', 'tax', 'hired', 'table', 'ration', 'grng', 'tree', 'wish', 'graves', 'journey', 'haul', 'bedless', 'cold', 'wild', 'dogs', 'horses', 'lifts', 'rebuild', 'river', 'surges', 'places', 'sights', 'boons', 'boonDue', 'offer', 'nrng', 'prng', 'fair', 'irng', 'inv', 'lrng', 'lord', 'asks', 'relics', 'nomads', 'lastNomad', 'mrng', 'wards', 'golems', 'portals', 'strain', 'faith', 'karma', 'drng', 'pol', 'age', 'paths', 'told', 'orders', 'lastOrder', 'granted', 'allies', 'chron'];
 
 const at = (x, y) => y * N + x;
@@ -291,6 +292,7 @@ export class World {
     const max = this.hpOf(b.type, b.lv, b.mat);
     b.hp *= max / b.maxHp; b.maxHp = max;
     if (grew && BUILDINGS[b.type].guards) b.want++;
+    if (grew) this.featUp(b);
     this.refreshLight();
     this.emit({ type: 'upgrade', x: b.x + b.w / 2, y: b.y + b.h / 2 });
   }
@@ -905,6 +907,7 @@ export class World {
     if (!(b.hit > 0)) this.emit({ type: 'bash', x: b.x + b.w / 2, y: b.y + b.h / 2, stone: b.type !== 'farm' && b.type !== 'house' });
     b.hit = 0.3;
     if (b.hp > 0) return;
+    if (b.type === 'center' && this.phoenix(b)) return;
     if (b.type === 'dam' && b.level > DAM.ebb) this.surge(b, b.level); // yıkılan baraj selini boşaltır
     if (b.herd) this.say(`Ağıl yıkıldı, ${b.herd} ${ANIMALS[b.animal].name.toLocaleLowerCase('tr')} telef oldu.`, 'critical', b.x + 1, b.y + 1);
     this.emit({ type: 'collapse', x: b.x + b.w / 2, y: b.y + b.h / 2, size: b.w });
@@ -1011,6 +1014,7 @@ export class World {
       v.swing = (v.swing ?? 0) + dt;
       if (v.swing > 0.6) { v.swing = 0; this.emit({ type: 'clash', x: v.x, y: v.y }); }
       foe.hp -= (v.guard ? this.guardDps * this.armedFx(v) : SCOUT.dps) * (this.rallied(v) ? BANNER.fury : 1) * (v.mount ? RIDE.dps * this.mountFx(v, 'might') : 1) * this.furyOf(v) * (0.7 + this.morale / 200) * (1 + SKILL.perLevel * this.rank(v, 'guard')) * dt;
+      if (v.guard) this.torched(v, foe);
       this.train(v, 'guard', dt * SKILL.fightXp);
       v.working = true; v.face = foe.x < v.x ? -1 : 1; v.path = null;
       return true;
@@ -1527,8 +1531,8 @@ export class World {
       j.t += work * (1 + this.millBoost(b) + this.steamAt(b));
       if (Math.floor(j.t / 0.9) !== beat) this.emit({ type: 'craft', x: b.x + b.w / 2, y: b.y + b.h / 2, shop: b.type });
       if (j.t < c.time) return;
-      for (const u of [c.use, c.also]) if (u) this.res[u[0]] -= u[1];
-      this.gain(...c.make); this.deed('craft', 1, v); if (this.knows('glass') && (b.made = (b.made ?? 0) + 1) % LORE.glass === 0) this.gain(...c.make);
+      if (!this.featSaves(b)) for (const u of [c.use, c.also]) if (u) this.res[u[0]] -= u[1];
+      this.gain(...c.make); this.featDone(b); this.deed('craft', 1, v); if (this.knows('glass') && (b.made = (b.made ?? 0) + 1) % LORE.glass === 0) this.gain(...c.make);
       return this.dropJob(v);
     }
     const g = this.gatherOf(j.kind, b?.type, b);
@@ -1537,7 +1541,7 @@ export class World {
     if (j.tile !== undefined && Math.floor(j.t / 0.9) !== beat) this.emit({ type: j.kind === 'wood' ? 'chop' : 'pick', x: (j.tile % N) + 0.5, y: ((j.tile / N) | 0) + 0.5 });
     if (j.t < g.workTime) return;
     j.t = 0;
-    if (j.kind === 'mana') { this.gain('mana', g.yield); this.deed('mana', g.yield, v); this.emit({ type: 'mana', x: v.x, y: v.y }); return this.dropJob(v); }
+    if (j.kind === 'mana') { this.gain('mana', g.yield); this.deed('mana', g.yield, v); this.featDone(b); this.emit({ type: 'mana', x: v.x, y: v.y }); return this.dropJob(v); }
     let n = g.yield, spent = false;
     if (isPit(b?.type)) { n = this.digLode(j, b, n); if (!n) return this.dropJob(v); }
     if (b?.type === 'pen') {
@@ -1546,7 +1550,7 @@ export class World {
       b.ready -= n;
       this.emit({ type: b.animal, x: b.x + b.w / 2, y: b.y + b.h / 2 });
     }
-    if (b && !this.buildingCorrupted(b)) n = this.reap(b, n);
+    if (b && !this.buildingCorrupted(b)) { n = this.reap(b, n); this.featDone(b); }
     if (j.tile !== undefined) {
       n = Math.min(n, this.amount[j.tile]);
       if (j.kind === 'stone' && this.knows('goldvein') && this.prand() < LORE.gold) this.res.gold++;
@@ -1642,6 +1646,7 @@ export class World {
   updateEnemy(e, dt) {
     const d = ENEMIES[e.type], speed = d.speed * (e.slow > 0 ? TRAP.slowTo : 1) * (this.lit[tileOf(e)] && this.knows('veil') ? LORE.veil : 1) * (this.inMoat(e) ? MOAT.pace : 1) * (this.reed[tileOf(e)] ? SIGHTS.reeds.slow : 1) * (this.season.slow ?? 1) * (N > 64 && !e.home && Math.hypot(e.x - N / 2, e.y - N / 2) > MARCH.from ? MARCH.speed : 1);
     e.attacking = false;
+    if (this.featFoe(e, dt)) return;
     if (e.slow > 0) e.slow -= dt;
     if (this.phase === 'day' && !e.guard && !e.home) e.hp -= dt * (6 + e.maxHp * 0.12); // gün ışığı yakar
     if (e.type === 'corruptor') {
@@ -1698,7 +1703,7 @@ export class World {
     if (d.range) {
       e.t += dt;
       if (e.t >= 1.5) { e.t = 0; this.emit({ type: 'spit', x: e.x, y: e.y, tx: px, ty: py }); this.hurtBuilding(prey, d.dps * 1.5); }
-    } else this.hurtBuilding(prey, d.dps * dt);
+    } else { this.featThorn(prey, e, dt); this.hurtBuilding(prey, d.dps * dt); }
     e.next = -1;
   }
   /** Çekirdek bekçisi: yakınında bina ya da köylü varsa durup çevresine vurur. */
@@ -1730,7 +1735,7 @@ export class World {
   visible(e) { return e.type !== 'shade' || this.knows('shadowbane') || e.attacking || !!this.lit[tileOf(e)] || !!this.beam[tileOf(e)]; }
   inMoat(e) { const b = this.byId.get(this.bmap[tileOf(e)]); return b?.type === 'moat' && b.built; }
   /** Kulenin vuruşu; devirdiği düşmanı kuleye yazar. */
-  strike(b, e, dmg) { const alive = e.hp > 0; e.hp -= dmg * this.armedFx(b) * this.powderFx(b) * this.loreHit(b, e, dmg) * (b.charm >= this.day ? b.charmK : 1) * (e.hp >= e.maxHp ? this.boon('volley') : 1); if (alive && e.hp <= 0) b.kills = (b.kills ?? 0) + 1; }
+  strike(b, e, dmg) { const alive = e.hp > 0; e.hp -= dmg * this.frailK(e) * this.armedFx(b) * this.powderFx(b) * this.loreHit(b, e, dmg) * (b.charm >= this.day ? b.charmK : 1) * (e.hp >= e.maxHp ? this.boon('volley') : 1); if (alive && b.lv > 1) this.featHit(b, e, dmg); if (alive && e.hp <= 0) b.kills = (b.kills ?? 0) + 1; }
   aimOf(b) { return b.aim ?? (b.type === 'ballista' ? 'strong' : 'front'); }
   /** Bu gecenin saldırı planı: tür -> sayı. */
   raidTally() { const n = {}; for (const t of this.forecast?.list ?? []) n[t] = (n[t] ?? 0) + 1; return n; }
@@ -1779,10 +1784,11 @@ export class World {
         t = crowd[0];
         for (const e of crowd) { this.strike(b, e, damage); if (d.slow) e.slow = Math.max(e.slow ?? 0, d.slow); }
       } else this.strike(b, t = this.pickTarget(b, targets, f), damage);
+      if (b.lv > 1) this.featShot(b, d, t, targets, damage);
     } else {
       const core = !d.around && !d.slow && !d.chain && this.cores.find((c) => c.hp > 0 && Math.hypot(c.x + 0.5 - cx, c.y + 0.5 - cy) <= range);
       if (!core) { b.cool = 0.15; return; }
-      this.hurtCore(core, damage * 0.4);
+      this.hurtCore(core, damage * 0.4 * (1 + (b.lv > 2 ? this.feat(b, 'core') : 0)));
       t = { x: core.x + 0.5, y: core.y + 0.5 };
     }
     b.cool = d.cooldown;
@@ -1796,7 +1802,7 @@ export class World {
   updateLight(b, dt) {
     const R = this.rangeOf('light', b.lv), every = PURIFY.every / (this.knows('dawnfire') ? TECH_FX.purifySpeed : 1) / (1 + this.loreFx('purify')) / (b.gem ? USES.glow : 1) / (this.walks('lantern') ? PATHS.lantern.fx : 1);
     b.cool -= dt;
-    b.dim = this.res.mana < PURIFY.mana;
+    const free = b.lv > 2 && this.feat(b, 'free'); b.dim = !free && this.res.mana < PURIFY.mana;
     if (b.cool > 0) return;
     b.cool = every;
     let best = -1, bd = Infinity;
@@ -1806,7 +1812,7 @@ export class World {
     });
     const core = this.cores.find((c) => c.hp > 0 && Math.hypot(c.x - b.x, c.y - b.y) <= R);
     if ((best < 0 && !core) || b.dim) return;
-    this.res.mana -= PURIFY.mana * (this.knows('condense') ? LORE.thrift : 1);
+    if (!free) this.res.mana -= PURIFY.mana * (this.knows('condense') ? LORE.thrift : 1);
     if (best >= 0) {
       this.corrupt[best] = 0;
       this.emit({ type: 'cleanse', x: (best % N) + 0.5, y: ((best / N) | 0) + 0.5 });
@@ -1890,7 +1896,7 @@ export class World {
     }
     if (this.isGreat()) this.emit({ type: 'great' });
     this.say(`${this.isGreat() ? 'Büyük gece başlıyor' : 'Akşam oluyor'}. ${!this.forecast.from.length ? 'Bu gece sakin' : 'Saldırı yönü: '}${this.forecast.from.map((id) => this.approach(this.cores.find((c) => c.id === id))).join(', ')}${this.forecast.landing >= 0 ? ' ve deniz' : ''}.`, 'warning', ...((c) => (c ? [c.x, c.y] : this.placeOf()))(this.cores.find((c) => c.id === this.forecast.from[0])));
-    this.goodsDusk(); this.powderDusk(); this.hallDusk(); this.nomadDusk(); this.alliesArrive();
+    this.goodsDusk(); this.powderDusk(); this.featDusk(); this.hallDusk(); this.nomadDusk(); this.alliesArrive();
   }
   direction(c) {
     const a = Math.atan2(c.y - N / 2, c.x - N / 2);
@@ -1907,7 +1913,7 @@ export class World {
     this.greatDawn();
     for (const v of this.villagers) if (v.guard) { this.train(v, 'guard', SKILL.nightXp); v.nights = (v.nights ?? 0) + 1; this.deed('watch', 1, v); }
     this.spoil();
-    this.murrain(); const culled = this.tendHerds(); this.bloodDawn(); this.seedDawn();
+    this.murrain(); const culled = this.tendHerds(); this.bloodDawn(); this.seedDawn(); this.featDawn();
     this.wildDawn(); this.foalDawn(); this.landDawn();
     this.outbreak();
     const born = this.families();
@@ -2015,7 +2021,7 @@ export class World {
   }
   turn(v) { return (this.isChild(v) ? 0 : v.guard ? 1 : 2) - (v.hungry ? 0.5 : 0); }
   spoil() {
-    const k = (this.season.spoil ?? 1) * (this.knows('cellar') ? 0.5 : 1) * (this.knows('salt') ? LORE.salt : 1) * (this.live('coldstore') ? MODERN.cold : 1) * this.cool();
+    const k = (this.season.spoil ?? 1) * (this.knows('cellar') ? 0.5 : 1) * (this.knows('salt') ? LORE.salt : 1) * (this.live('coldstore') ? MODERN.cold : 1) * this.cool() * this.coolFeat();
     const salt = this.salted(Object.keys(FOODS).reduce((s, f) => s + (this.res[f] ?? 0) * FOODS[f].spoil * k, 0));
     for (const f in FOODS) if (FOODS[f].spoil && this.res[f]) this.res[f] *= 1 - FOODS[f].spoil * k * salt;
   }
@@ -2167,7 +2173,7 @@ export class World {
     this.timers.grid = (this.timers.grid ?? 0) + dt;
     if (this.timers.grid >= GRID.tick) { this.timers.grid = 0; this.gridTick(); }
     this.timers.muster = (this.timers.muster ?? 0) + dt;
-    if (this.timers.muster >= 1) { this.timers.muster = 0; this.musterGuards(); if (this.horses.length) this.assignHorses(); this.kinTick(); this.watchAge(); this.lookAround(); this.runQueue(); this.checkOrders(); this.expireAsks(); this.mageTick(); this.loreTick(); this.cityTick(); this.hallTick(); this.merchantTick(); }
+    if (this.timers.muster >= 1) { this.timers.muster = 0; this.musterGuards(); if (this.horses.length) this.assignHorses(); this.kinTick(); this.watchAge(); this.lookAround(); this.runQueue(); this.checkOrders(); this.expireAsks(); this.mageTick(); this.loreTick(); this.featTick(); this.cityTick(); this.hallTick(); this.merchantTick(); }
     for (const v of this.villagers) this.updateVillager(v, dt);
     if (this.lines.length) this.updateLines(dt);
     for (const a of this.wild) this.updateWild(a, dt);
@@ -2246,5 +2252,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Breeding, Bloodlines]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Breeding, Bloodlines, Feats]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

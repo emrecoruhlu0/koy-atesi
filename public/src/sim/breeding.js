@@ -56,7 +56,7 @@ export const Breeding = {
   calve(b, pair) {
     const l = this.flockOf(b); if (l.length < 2) return 0;
     const [p, q] = pair ?? this.pickPair(l, b.aim), room = this.roomOf(b), young = () => this.bear(p, q, b.aim, ['hardy', 'fert'], b.animal), join = () => { let k = young(); if (pair && b.aim) for (let i = 1; i < PAIR.tries; i++) { const o = young(); if (worth(o.g, b.aim) > worth(k.g, b.aim)) k = o; } const { g, ...more } = k; this.joinFlock(b, g, more); };
-    const twin = 1 - (1 - this.markSum(p, b.animal, 'twin')) * (1 - this.markSum(q, b.animal, 'twin')); join(); if (twin && this.geneRoll() < twin) join();
+    const twin = 1 - (1 - this.feat(b, 'brood')) * (1 - this.markSum(p, b.animal, 'twin')) * (1 - this.markSum(q, b.animal, 'twin')); join(); if (twin && this.geneRoll() < twin) join();
     if (b.aim) { const m = Math.floor(b.aim === 'all' ? mean(l.map((a) => worth(a.g, 'all'))) : this.flockMean(b, b.aim)); if (m > (b.best ?? 0)) { b.best = m; this.say(`Seçim işe yarıyor: ${ANIMALS[b.animal].name.toLocaleLowerCase('tr')} sürüsünde ${b.aim === 'all' ? 'gen toplamı' : STOCK_GENES[b.aim].name.toLocaleLowerCase('tr')} ortalaması +${m} oldu.`, 'good', b.x + 1, b.y + 1); } }
     let n = 0; while (b.herd > room) n += this.slaughter(b); return n;
   },
@@ -66,7 +66,7 @@ export const Breeding = {
   murrain() {
     if (this.day < MURRAIN.from) return;
     for (const b of this.pens) {
-      const l = this.flockOf(b); if (l.length <= MURRAIN.least || this.geneRoll() >= MURRAIN.risk * Math.min(1, l.length / this.roomOf(b))) continue;
+      const l = this.flockOf(b); if (l.length <= MURRAIN.least || this.feat(b, 'vet') || this.geneRoll() >= MURRAIN.risk * Math.min(1, l.length / this.roomOf(b))) continue;
       const vet = this.has('infirmary') ? MURRAIN.vet : 1, dead = l.filter((a) => !this.markSum(a, b.animal, 'immune') && this.geneRoll() < vet * Math.max(MURRAIN.low, MURRAIN.die - STOCK_GENES.hardy.step * sumOf(a.g, 'hardy'))).slice(0, l.length - MURRAIN.least);
       if (!dead.length) { this.say('Ağılda hastalık görüldü, dayanıklı sürü kayıp vermeden atlattı.', 'good', b.x + 1, b.y + 1); continue; }
       b.flock = l.filter((a) => !dead.includes(a)); b.herd = b.flock.length;
@@ -131,7 +131,7 @@ export const Breeding = {
     const total = Object.values(by).reduce((s, l) => s + l.length, 0);
     for (const [k, l] of Object.entries(by)) {
       if (l.length < 2 || this.geneRoll() >= BLIGHT.base + (BLIGHT.share * l.length) / total) continue;
-      const hit = l.filter((b) => this.geneRoll() < Math.max(BLIGHT.low, BLIGHT.hit - this.seedFx(b, 'pest'))); for (const b of hit) b.blight = this.day + BLIGHT.days;
+      const hit = l.filter((b) => !this.feat(b, 'clean') && this.geneRoll() < Math.max(BLIGHT.low, BLIGHT.hit - this.seedFx(b, 'pest'))); for (const b of hit) b.blight = this.day + BLIGHT.days;
       const b = hit[0] ?? l[0]; this.say(hit.length ? `Pas hastalığı: ${l.length} ${this.seedName(k).toLocaleLowerCase('tr')} tarlasının ${hit.length} tanesi iki gün yavaşlayacak.` : `Pas hastalığı geldi, dayanıklı ${this.seedName(k).toLocaleLowerCase('tr')} tohumu hiç etkilenmedi.`, hit.length ? 'warning' : 'good', b.x + 1, b.y + 1);
     }
   },

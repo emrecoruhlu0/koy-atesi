@@ -65,7 +65,7 @@ export const Goods = {
   digLode(j, b, n) {
     const q = this.lodeOf(b); if (!q) return 0;
     j.ore = q.type; if (q.deep) return Math.max(1, Math.round(n * MINE.deep)); if (q.endless) return n; if (q.tiles) return this.digBasin(q, b, n);
-    n = Math.min(n, q.left); q.left -= n;
+    n = Math.min(n, q.left); if (!(b.lv > 2 && this.featRoll() < this.feat(b, 'spare'))) q.left -= n;
     if (q.left <= 0) this.say(`${q.name} tükendi.${this.lodeOf(b)?.deep ? ' Derin Ocak sayesinde az da olsa kazılıyor.' : this.lodeOf(b) ? '' : ' Maden boş kaldı.'}`, 'warning', b.x, b.y);
     return n;
   },

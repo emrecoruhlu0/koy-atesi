@@ -82,7 +82,7 @@ export const Lords = {
     const L = this.lord, p = L.plan; L.trace = null; if (!p || p.off || !this.forecast.list.length) return;
     const d = PLANS[p.kind]; if (!p.known) this.say(`${L.name}: ${d.taunt}`, 'critical', ...this.placeOf());
     if (p.kind === 'arson') { const list = this.buildings.filter((b) => this.burns(b) && !this.isBarrier(b.type) && !(b.fire > 0)); for (let k = 0; k < (p.ambush ? 1 : 2) && list.length; k++) this.ignite(list.splice(Math.floor(this.lrand() * list.length), 1)[0]); }
-    if (p.kind === 'poison') { const n = Math.floor(this.res.food * (p.ambush ? 0.08 : 0.2)); this.res.food -= n; if (n) this.say(`Ambara zehir atılmış, ${n} tahıl çöpe gitti.`, 'warning', ...this.placeOf('storage')); }
+    if (p.kind === 'poison') { const n = Math.floor(this.res.food * (p.ambush ? 0.08 : 0.2) * this.exposed()); this.res.food -= n; if (n) this.say(`Ambara zehir atılmış, ${n} tahıl çöpe gitti.`, 'warning', ...this.placeOf('storage')); }
     if (p.kind === 'sabotage') { const b = this.devices().sort((q, r) => (r.kills ?? 0) - (q.kills ?? 0))[0]; if (b) { b.hp *= p.ambush ? 0.7 : 0.35; this.say(`Karanlıkta biri ${this.inventOf(b)?.name ?? 'makinen'} makineni baltaladı.`, 'warning', b.x, b.y); this.emit({ type: 'bash', x: b.x + 1, y: b.y + 1 }); } }
   },
 

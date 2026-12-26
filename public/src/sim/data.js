@@ -9,6 +9,7 @@ export * from './minedata.js';
 import { BREED_TECHS, BREED_DEEDS } from './breeddata.js';
 export * from './breeddata.js';
 export * from './blooddata.js';
+export * from './featdata.js';
 export * from './warddata.js';
 export * from './techs.js';
 export * from './talk.js';

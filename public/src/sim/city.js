@@ -171,7 +171,7 @@ export const City = {
   crime() {
     if (this.city.rank < 3 || this.res.gold < 40) return;
     const p = CITY.theft * (this.law('watch') ? LAW_FX.watch : 1) * (this.law('open') ? 1.5 : 1) * (this.has('bank') ? 1.3 : 1) * (this.morale > 70 ? 0.6 : this.morale < 35 ? 1.6 : 1) * (this.has('precinct') ? 0.35 : 1);
-    if (dice(this.seed, this.day, 311) >= p) return; const n = Math.round(this.res.gold * (0.08 + dice(this.seed, this.day, 312) * 0.1)); this.res.gold -= n; this.say(`Gece hırsızlar hazineden ${n} altın çaldı.`, 'warning', ...this.placeOf('bank', 'market'));
+    if (dice(this.seed, this.day, 311) >= p) return; const n = Math.round(this.res.gold * (0.08 + dice(this.seed, this.day, 312) * 0.1) * this.exposed()); this.res.gold -= n; this.say(`Gece hırsızlar hazineden ${n} altın çaldı.`, 'warning', ...this.placeOf('bank', 'market'));
   },
 
   // ---------- yangın ve su, saniyede bir ----------

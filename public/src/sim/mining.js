@@ -57,7 +57,7 @@ export const Mining = {
   digBasin(q, b, n) {
     const i = this.layerOf(q, b); if (i < 0) return 0; n = Math.min(n, q.lay[i]);
     if (b.type === 'shaft' && this.shaftTrouble(b, q, i)) return 0;
-    q.lay[i] -= n; q.left = sum(q.lay); const by = BASINS[q.type].by;
+    if (!(b.lv > 2 && this.featRoll() < this.feat(b, 'spare'))) q.lay[i] -= n; q.left = sum(q.lay); const by = BASINS[q.type].by;
     if (i > 0 && by && this.knowsLode({ type: by[0], tiles: BASINS[by[0]] && 1 }) && dice(this.seed, q.left + this.day * 7, 176) < by[1]) this.gain(by[0], 1);
     if (!q.lay[i]) { const more = this.layerOf(q, b); this.say(more >= 0 ? `${q.name}: ${STRATA[i].toLocaleLowerCase('tr')} bitti, ocak ${STRATA[more].toLocaleLowerCase('tr')}a indi.` : `${q.name}: ${BUILDINGS[b.type].name} inebildiği yeri bitirdi.${q.left ? ' Altında daha var, Kuyu Ocağı ya da Derin Ocak buluşu ister.' : ''}`, more >= 0 ? 'good' : 'warning', b.x, b.y); }
     return n;

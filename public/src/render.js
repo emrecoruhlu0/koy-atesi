@@ -539,7 +539,7 @@ export class Renderer {
     list.sort((a, b) => a[0] - b[0]);
     for (const [, draw] of list) draw();
 
-    this.machines(time);
+    this.machines(time); this.feats(time);
     this.effects(dt, false);
     this.smoke(time);
     this.life(time);
@@ -766,6 +766,15 @@ export class Renderer {
   boltOver(b, time) {
     const g = this.g, X = (b.x + b.w / 2) * T, Y = (b.y + b.h) * T - sprite(b.type, { lv: b.lv }).height - 8 + (this.calm ? 0 : Math.sin(time * 4) * 1.5), off = !(b.pw > 0);
     g.fillStyle = '#17130fd8'; g.beginPath(); g.arc(X, Y, 7.5, 0, 7); g.fill(); g.fillStyle = off ? '#ff5b45' : '#ffb347'; for (const [x, y, w, h] of [[0, -5, 3, 3], [-2, -2, 4, 2], [-3, 0, 6, 1], [-1, 1, 3, 2], [-2, 3, 2, 2]]) g.fillRect(X + x, Y + y, w, h);
+  }
+  /** Yanan ve buz tutan yerler, uzmanlık bekleyen binaların yıldızı. */
+  feats(time) {
+    const g = this.g, w = this.world, t = this.calm ? 0 : time;
+    for (const p of w.pools ?? []) {
+      const X = p.x * T, Y = p.y * T; if (p.kind === 'ice') { g.fillStyle = '#bfe9ff70'; g.beginPath(); g.arc(X, Y, 18, 0, 7); g.fill(); g.fillStyle = '#ffffffb0'; for (const [x, y] of [[-9, -4], [5, -8], [8, 6], [-4, 8]]) g.fillRect(X + x, Y + y, 3, 1); }
+      else { g.fillStyle = '#2a120a60'; g.beginPath(); g.arc(X, Y, 17, 0, 7); g.fill(); for (const [x, y, r] of [[-9, 2, 4], [2, -5, 5], [10, 4, 4], [-1, 8, 4]]) this.flame(X + x, Y + y, r, t + x); }
+    }
+    for (const b of w.buildings) if (b.lv > 2 && w.needsPick(b) && !w.isBarrier(b.type)) { const X = (b.x + b.w / 2) * T, Y = b.y * T - 10 + Math.sin(t * 3 + b.id) * 2; g.fillStyle = '#17130fd8'; g.beginPath(); g.arc(X, Y, 7.5, 0, 7); g.fill(); g.fillStyle = '#ffd257'; for (const [x, y, a, h] of [[-1, -5, 2, 10], [-5, -2, 10, 2], [-3, 0, 6, 2], [-4, 2, 2, 3], [2, 2, 2, 3]]) g.fillRect(X + x, Y + y, a, h); }
   }
   /** Teller, dönen parçalar ve araç eldeyken kurulacak bağlantılar. */
   machines(time) {

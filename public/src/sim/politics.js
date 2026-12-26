@@ -70,7 +70,7 @@ export const Politics = {
   },
   raidDawn() {
     const left = this.enemies.filter((e) => e.type === 'raider' && e.hp > 0); if (this.pol.raid) { const a = this.allyOf(this.pol.raid); if (a) a.bond = Math.min(0, a.bond + 12); this.pol.raid = null; } // hırsı biraz diner
-    if (!left.length) return; this.enemies = this.enemies.filter((e) => e.type !== 'raider'); const f = Math.min(Math.floor(this.res.food), left.length * 9), w = Math.min(Math.floor(this.res.wood), left.length * 7); this.res.food -= f; this.res.wood -= w; this.say(`Akıncılar ${f} tahıl ve ${w} odunla kaçtı.`, 'critical', ...this.placeOf('storage'));
+    if (!left.length) return; this.enemies = this.enemies.filter((e) => e.type !== 'raider'); const f = Math.floor(Math.min(this.res.food, left.length * 9) * this.exposed()), w = Math.floor(Math.min(this.res.wood, left.length * 7) * this.exposed()); this.res.food -= f; this.res.wood -= w; this.say(`Akıncılar ${f} tahıl ve ${w} odunla kaçtı.`, 'critical', ...this.placeOf('storage'));
   },
 
   // ---------- icat ticareti ----------

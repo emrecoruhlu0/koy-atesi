@@ -88,6 +88,7 @@ export const Lore = {
   },
   /** Ölümcül yara alan köylü şifahane sayesinde kurtulabilir. */
   saveDying(v) {
+    if (this.lastStand(v)) return true;
     if (!this.knows('surgery') || !this.has('infirmary') || dice(this.seed, v.id, this.day) >= LORE.saved || v.saved === this.day) return false;
     v.saved = this.day; v.hp = this.maxHp(v) * 0.25; v.rest = true; v.scare = this.now + 12;
     this.remember(v, 'Ölümden döndü'); this.say(`${this.tag(v)} ağır yaralandı ama cerrahlar yetişti.`, 'good', v.x, v.y); this.emit({ type: 'heal', x: v.x, y: v.y });

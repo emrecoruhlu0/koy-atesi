@@ -78,7 +78,7 @@ Sonra <http://localhost:3007> adresini aç ve **Öğrenerek başla**'yı seç. P
 
 - **Saf JavaScript.** Oyun kuralları (`public/src/sim/`) tarayıcıdan bağımsızdır, Node'da da çalışır.
 - **Görseller kodla çizilir**, ekran kartında WebGL2 ile gösterilir. Müzik ve efektler Web Audio ile üretilir.
-- **381 otomatik test** kuralları denetler (`npm test`). Dengeyi, oyunu baştan sona oynayan botlar ölçer.
+- **389 otomatik test** kuralları denetler (`npm test`). Dengeyi, oyunu baştan sona oynayan botlar ölçer.
 
 Kodun haritası ve denge ölçümleri: [geliştirme notları](docs/gelistirme.md). Sıradaki fikirler: [fikirler](docs/fikirler.md).
 
