@@ -43,4 +43,4 @@ export const STUDBOOK = {
 // Hayvan satışı: damızlık bedelinin payı, gen puanı ve nişan başına artış, ırk çarpanı; günde bir hayvan. again: satın alınan hayvanın geri satış payı.
 export const SALE = { share: 0.5, gene: 0.12, mark: 0.4, breed: 1.4, again: 0.6, dog: 14 };
 // Hayvan panayırı. every: kaç günde bir, ahead: kaç gün önce duyurulur. Puan: yarışılan gen ×2, ötekiler ×0,3, nişan ve ırk birer puan.
-export const SHOW = { every: 6, ahead: 2, from: 6, gold: [50, 25, 10], mood: [5, 3, 1], rivals: ['Çayırbaşı', 'Taşpınar', 'Kuzey obası'], base: 1.5, rise: 0.35, top: 13, spread: 4 };
+export const SHOW = { every: 6, ahead: 2, from: 6, gold: [50, 25, 10], mood: [5, 3, 1], rivals: ['Çayırbaşı', 'Taşpınar', 'Kuzey obası'], base: 1, rise: 0.2, top: 10, spread: 4 };
