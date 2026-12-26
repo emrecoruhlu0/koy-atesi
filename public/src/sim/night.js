@@ -38,6 +38,7 @@ export const Night = {
   },
   recipeBlock(b, c) {
     if ((this.res[c.make[0]] ?? 0) >= this.cap) return 'full';
+    if (c.most && !b.push && !b.first && this.res[c.make[0]] >= c.most) return 'ample'; // keten yalnız ihtiyaca yeter
     if (c.make[0] === 'coal' && !b.push && !b.first && this.res.coal >= USES.stock * 2) return 'ample'; // odunu boşuna yakmasın
     return [c.use, c.also].some((u) => u && this.res[u[0]] < u[1] + Math.max(this.keepOf(b), (c.keep ?? 0) * (c.tech ? this.cap : 0))) ? 'poor' : null;
   },

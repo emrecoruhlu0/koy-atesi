@@ -13,12 +13,12 @@ export const Merchant = {
     const cold = this.season.id === 'winter' || this.season.id === 'autumn', fed = this.meals >= this.villagers.length * (cold ? MERCHANT.coldDays : MERCHANT.days);
     return Object.keys(PRICES).filter((k) => this.res[k] >= this.cap * MERCHANT.full && this.res[k] - LOT >= this.stockKept(k) && (!FOODS[k] || fed)).sort((a, b) => this.res[b] - this.res[a] || PRICES[b] - PRICES[a]);
   },
-  /** Saniyede bir: gündüz her pazar MERCHANT.every saniyede bir parti satar. */
+  /** Saniyede bir: gündüz her pazar MERCHANT.every saniyede bir parti satar. Aynı gün satılan her parti pazarı doyurur, sonraki ucuzlar. */
   merchantTick() {
     if (!this.autosell || this.phase !== 'day' || !this.canTrade || this.now < (this.nextSale ?? 0)) return;
     if (this.wonderBuy()) return;
     const k = this.surplus()[0]; if (!k) return;
-    const p = this.price(k).sell, t = (this.sold ??= { gold: 0, of: {} }); this.res[k] -= LOT; this.res.gold += p; this.market[k] = Math.max(MARKET.min, (this.market[k] ?? 1) / MARKET.step);
+    const t = (this.sold ??= { gold: 0, of: {} }), lots = Object.values(t.of).reduce((s, n) => s + n, 0) / LOT, p = Math.max(1, Math.round(this.price(k).sell * Math.max(MERCHANT.floor, MERCHANT.glut ** lots))); this.res[k] -= LOT; this.res.gold += p; this.market[k] = Math.max(MARKET.min, (this.market[k] ?? 1) / MARKET.step);
     t.gold += p; t.of[k] = (t.of[k] ?? 0) + LOT; this.nextSale = this.now + MERCHANT.every / Math.max(1, this.buildings.filter((b) => b.type === 'market' && b.built).length);
     if (!this.soldOnce) { this.soldOnce = true; this.say('Depo doldu, tüccarlar fazlasını satmaya başladı. Pazardan kapatabilirsin.', 'good', ...this.placeOf(this.has('market') ? 'market' : 'dock')); }
   },

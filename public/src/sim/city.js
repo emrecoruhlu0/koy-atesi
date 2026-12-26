@@ -212,7 +212,22 @@ export const City = {
   zoneBuild() {
     if (!this.zoneTiles[ZONE.home].length || this.villagers.length < this.housing - 3 || this.buildings.some((b) => !b.built && this.isHome(b)) || this.meals < this.villagers.length) return;
     const type = this.knows('apartment') && this.city.rank >= 3 && this.res.block >= 60 && this.res.iron >= 20 && BUILDINGS.apartment ? 'apartment' : 'house', q = Object.entries(BUILDINGS[type].cost); if (q.some(([k, n]) => this.res[k] < n + (k === 'wood' ? CITY.spare : 0))) return;
-    const s = this.zoneSpot(type); if (s && this.place(type, s.x, s.y).ok && !this.city.told.zone) { this.city.told.zone = 1; this.say('Köylüler konut alanına kendileri ev kurmaya başladı.', 'good', s.x, s.y); }
+    const s = this.zoneSpot(type); if (!s) return type === 'apartment' ? this.zoneRenew() || this.zoneRise() : this.zoneRise(); if (this.place(type, s.x, s.y).ok && !this.city.told.zone) { this.city.told.zone = 1; this.say('Köylüler konut alanına kendileri ev kurmaya başladı.', 'good', s.x, s.y); }
+  },
+  /** Konut alanı dolunca en değerli yerdeki evin katı çıkılır. */
+  zoneRise() {
+    const list = this.homes.filter((b) => this.zoneAt(b) === ZONE.home && this.canUpgrade(b).ok && Object.entries(this.upgradeCost(b)).every(([k, n]) => this.res[k] >= n + CITY.spare)); if (!list.length || this.buildings.some((b) => b.up !== undefined && this.isHome(b))) return false;
+    const b = list.map((b) => [b, this.worthOf(b).v - b.lv * 2]).sort((p, q) => q[1] - p[1] || p[0].id - q[0].id)[0][0]; this.upgrade(b);
+    if (!this.city.told.rise) { this.city.told.rise = 1; this.say('Konut alanında yer kalmadı, köylüler evlerine kat çıkıyor.', 'good', b.x + 1, b.y + 1); } return true;
+  },
+  /** Kentsel dönüşüm: çevresi boş, küçük bir evin yerine apartman kurulur. Oturanlar bitene dek başka eve geçer. */
+  zoneRenew() {
+    const d = BUILDINGS.apartment, free = (h, x, y) => { for (let ty = y; ty < y + d.h; ty++) for (let tx = x; tx < x + d.w; tx++) { const i = ty * N + tx; if (!inside(tx, ty) || this.zone[i] !== ZONE.home || (this.bmap[i] && this.bmap[i] !== h.id) || this.road[i] || this.terrain[i] !== GRASS || this.corrupt[i] || this.fog[i]) return false; } return true; };
+    for (const h of this.homes.filter((b) => b.type === 'house' && b.up === undefined && this.zoneAt(b) === ZONE.home).sort((a, b) => a.lv - b.lv || a.id - b.id)) for (const [x, y] of [[h.x, h.y], [h.x - 1, h.y], [h.x, h.y - 1], [h.x - 1, h.y - 1]]) if (free(h, x, y)) {
+      const old = { ...h }; this.removeBuilding(h); if (!this.place('apartment', x, y).ok) { Object.assign(this.addBuilding('house', old.x, old.y, true), { lv: old.lv, cls: old.cls, mat: old.mat, hp: old.hp }); continue; }
+      this.say('Kentsel dönüşüm: eski bir evin yerine apartman yükseliyor.', 'good', x + 1, y + 1); return true;
+    }
+    return false;
   },
   /** Yeşil alan: her sabah boş karelere fidan ve çiçek. */
   greenDawn() {

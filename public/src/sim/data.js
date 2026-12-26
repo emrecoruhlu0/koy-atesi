@@ -67,7 +67,7 @@ export const REGROW = { tries: 60, max: 10, amount: 12 }; // ilkbaharda her saba
 // Pazar. PRICES: 20 birimin altın değeri. step: her alışverişte fiyatın kayması.
 export const LOT = 20;
 // Tüccar: depo full oranına gelince satar, keep payı kalır. every: iki satış arası saniye, days/coldDays: yemek satmak için gereken tok gün, wood: soğukta kişi başı bırakılan odun.
-export const MERCHANT = { full: 0.9, keep: 0.7, every: 5, days: 4, coldDays: 7, wood: 5 };
+export const MERCHANT = { glut: 0.93, floor: 0.2, full: 0.9, keep: 0.7, every: 5, days: 4, coldDays: 7, wood: 5 };
 export const PRICES = { wood: 8, stone: 12, clay: 9, food: 8, fish: 9, veg: 9, mana: 18, ore: 14, coal: 13, salt: 15, gem: 90, honey: 24, herb: 16, iron: 34, cloth: 48, plank: 18, block: 26, bread: 16, stew: 19, smoked: 17, jerky: 19, dried: 16, milk: 9, egg: 10, meat: 13, wool: 20 };
 export const MARKET = { sell: 0.8, buy: 1.25, step: 1.08, min: 0.5, max: 2, pull: 0.35, jitter: 0.08 };
 export const SHIP = { every: 3, sell: 0.95, buy: 1.05 }; // gemi günlerinde daha iyi fiyat
@@ -133,7 +133,7 @@ export const RAW = ['wood', 'stone', 'clay', 'food', 'fish', 'veg', 'milk', 'egg
 export const CRAFT = {
   charcoal: { use: ['wood', 3], make: ['coal', 2], time: 6, keep: 0.4 },
   smelter: { use: ['ore', 2], also: ['coal', 1], make: ['iron', 2], time: 7, keep: 0 },
-  weaver: { use: ['wool', 2], make: ['cloth', 1], time: 6, keep: 0, alt: { use: ['food', 6], make: ['cloth', 1], time: 7, tech: 'flax', keep: 0.5 } },
+  weaver: { use: ['wool', 2], make: ['cloth', 1], time: 6, keep: 0, alt: { use: ['food', 6], make: ['cloth', 1], time: 7, tech: 'flax', keep: 0.5, most: 60 } },
   sawmill: { use: ['wood', 3], make: ['plank', 2], time: 5, keep: 0.4 },
   mason: { use: ['stone', 3], make: ['block', 2], time: 6, keep: 0.4 },
   bakery: { use: ['food', 4], make: ['bread', 2], time: 5, keep: 0.1 },

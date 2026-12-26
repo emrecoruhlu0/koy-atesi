@@ -53,8 +53,8 @@ export const Tourism = {
   },
   hotelOf(t) { const list = this.buildings.filter((b) => b.built && b.type === 'hotel'); return list.length ? list[t.id % list.length] : null; },
   payTourist(t, b) {
-    const n = Math.round(SIGHTSEE[b.type][1] * (0.7 + this.fame / 100) * (this.wardOf(b)?.kind === 'trade' ? 1.2 : 1)); t.seen.push(b.id); t.to = null; t.busy = false; t.t = 0; t.paid += n; this.city.earn = (this.city.earn ?? 0) + n; if (n) { this.gain('gold', n); this.emit({ type: 'coin', x: t.x, y: t.y }); }
-    if (b.type === 'market') { const k = Object.keys(TOUR.gifts).find((g) => (this.res[g] ?? 0) > this.cap * TOUR.spare); if (k) { this.res[k] -= 1; this.gain('gold', TOUR.gifts[k]); t.paid += TOUR.gifts[k]; this.city.earn += TOUR.gifts[k]; } }
+    const n = Math.min(Math.max(0, TOUR.purse - t.paid), Math.round(SIGHTSEE[b.type][1] * (0.7 + this.fame / 100) * (this.wardOf(b)?.kind === 'trade' ? 1.2 : 1))); t.seen.push(b.id); t.to = null; t.busy = false; t.t = 0; t.paid += n; this.city.earn = (this.city.earn ?? 0) + n; if (n) { this.gain('gold', n); this.emit({ type: 'coin', x: t.x, y: t.y }); }
+    if (b.type === 'market' && t.paid < TOUR.purse) { const k = Object.keys(TOUR.gifts).find((g) => (this.res[g] ?? 0) > this.cap * TOUR.spare); if (k) { this.res[k] -= 1; this.gain('gold', TOUR.gifts[k]); t.paid += TOUR.gifts[k]; this.city.earn += TOUR.gifts[k]; } }
   },
   tourLines(b) { if (!b.built) return []; if (b.type === 'hotel') return [`${this.tourists.length}/${this.beds()} yatak dolu.`, `Turistler bugün ${this.city.earn ?? 0} altın bıraktı.`]; if (b.type === 'airport') return [`Her sabah ${TOUR.air} turist daha getirir.`]; return SIGHTSEE[b.type] ? [`Turistler ${BUILDINGS[b.type].name.toLocaleLowerCase('tr')} gezmek için uğrar, kişi başı yaklaşık ${SIGHTSEE[b.type][1]} altın bırakır.`] : []; },
 };

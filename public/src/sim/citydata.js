@@ -63,7 +63,7 @@ export const LAW_FX = { watch: 0.5, clean: 0.7, green: 1.5, industry: 1.15, levy
 export const CARE = { theatre: 3, firehouse: 2, bath: 1, post: 1, hotel: 1, airport: 5, cleaner: 2 };
 // İmar alanları: haritaya boyanır, köy gerisini kendi yapar
 export const ZONES = [null,
-  { id: 'home', name: 'Konut alanı', color: '#f0b45a', text: 'Yer azalınca köylüler buraya kendileri ev kurar. Yola yakın ve değerli köşeler önce dolar.' },
+  { id: 'home', name: 'Konut alanı', color: '#f0b45a', text: 'Yer azalınca köylüler buraya kendileri ev kurar. Alan dolunca evlere kat çıkar, Apartman buluşundan sonra eski evleri yeniler.' },
   { id: 'work', name: 'Sanayi alanı', color: '#8fb4d8', text: 'Buradaki atölyeler %10 hızlı çalışır, mahalleye verdikleri zarar yarıya iner.' },
   { id: 'green', name: 'Yeşil alan', color: '#7fd06a', text: 'Buradaki ağaçlar kesilmez. Her sabah boş karelere ağaç ve çiçek dikilir.' },
 ];

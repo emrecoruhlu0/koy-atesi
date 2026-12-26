@@ -34,3 +34,12 @@ test('veri dosyalarında aynı ad iki kez tanımlanmaz', async () => {
   const files = ['data.js', ...[...main.matchAll(/export \* from '\.\/(.+?)'/g)].map((m) => m[1])]; assert.ok(files.length > 3 && files.every((f) => readdirSync(dir).includes(f)));
   for (const f of files) for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/^export const (\w+)/gm)) { assert.ok(!seen[m[1]], `${m[1]}: ${seen[m[1]]} ve ${f}`); seen[m[1]] = f; }
 });
+test('dolan konut alanında evlere kat çıkılır, apartmanla kentsel dönüşüm olur', () => {
+  const { w, h } = town(3); w.tech.done.push('zoning'); for (const k of Object.keys(w.res)) w.res[k] = 1000; w.zone.fill(0); for (let y = h.y - 1; y < h.y + 3; y++) for (let x = h.x - 1; x < h.x + 3; x++) w.zone[y * w.size + x] = 1; w.zoned = null; while (w.villagers.length < w.housing) w.addVillager();
+  w.zoneBuild(); assert.equal(h.up, 0, 'kat çıkıyor'); delete h.up; w.tech.done.push('apartment'); w.zoneBuild(); assert.ok(!w.buildings.includes(h)); const a = w.buildings.at(-1); assert.equal(a.type, 'apartment'); assert.ok(!a.built); assert.ok(w.villagers.every((v) => v.home !== h.id || !w.byId.get(h.id)));
+});
+test('keten ihtiyaca yetince durur; aynı gün satılan parti gittikçe ucuzlar', async () => {
+  const { CRAFT, LOT } = await import('../public/src/sim/data.js'), { w, c } = town(), b = w.addBuilding('weaver', c.x + 10, c.y + 6, true); w.tech.done.push('flax'); w.res.wool = 0; w.res.food = w.cap; w.res.cloth = CRAFT.weaver.alt.most; assert.ok(w.craftBlock(b)); w.res.cloth = 0; assert.equal(w.craftBlock(b), null);
+  w.addBuilding('market', c.x + 6, c.y + 6, true); w.phase = 'day'; w.autosell = true; const got = []; for (let i = 0; i < 12; i++) { for (const k of Object.keys(w.res)) if (k !== 'gold') w.res[k] = 0; w.res.stone = w.cap; w.market = {}; w.nextSale = 0; const g = w.res.gold; w.merchantTick(); got.push(w.res.gold - g); } assert.ok(got[0] > 0 && got.at(-1) < got[0] * 0.7 && got.at(-1) >= 1, String(got)); assert.ok(LOT > 0);
+});
+test('turistin parası sınırlıdır', async () => { const { TOUR } = await import('../public/src/sim/data.js'), { w, c } = town(), p = w.addBuilding('theatre', c.x + 8, c.y + 8, true), t = { id: 1, x: 5, y: 5, seen: [], paid: 0 }; for (let i = 0; i < 12; i++) w.payTourist(t, p); assert.equal(t.paid, TOUR.purse); });
