@@ -48,6 +48,7 @@ import { Scholars } from './scholars.js';
 import { Treaty } from './treaty.js';
 import { Mining, isPit } from './mining.js';
 import { Breeding } from './breeding.js';
+import { Bloodlines } from './bloodlines.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Materials, matOf, recipeOf, costOf } from './build.js';
 import { findPath, flowField, flood, rectDist, DIRS } from './path.js';
@@ -56,7 +57,7 @@ export const SAVE_VERSION = 1;
 export const DT = 0.05;
 const DAY_LEN = TIME.day + TIME.dusk + TIME.night;
 const ARRAYS = ['terrain', 'amount', 'corrupt', 'road', 'hill', 'reed', 'fog', 'bloom', 'favor', 'tread', 'zone'];
-const PLAIN = ['basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
+const PLAIN = ['breeds', 'markSeen', 'markBits', 'dogAim', 'beastDay', 'show', 'showLast', 'trophies', 'basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
   'nextId', 'morale', 'spawnQueue', 'forecast', 'stats', 'report', 'lastLosses', 'timers', 'over', 'tech', 'difficulty', 'event', 'lastEvent', 'ruins', 'seen', 'plans', 'map', 'market', 'tax', 'hired', 'table', 'ration', 'grng', 'tree', 'wish', 'graves', 'journey', 'haul', 'bedless', 'cold', 'wild', 'dogs', 'horses', 'lifts', 'rebuild', 'river', 'surges', 'places', 'sights', 'boons', 'boonDue', 'offer', 'nrng', 'prng', 'fair', 'irng', 'inv', 'lrng', 'lord', 'asks', 'relics', 'nomads', 'lastNomad', 'mrng', 'wards', 'golems', 'portals', 'strain', 'faith', 'karma', 'drng', 'pol', 'age', 'paths', 'told', 'orders', 'lastOrder', 'granted', 'allies', 'chron'];
 
 const at = (x, y) => y * N + x;
@@ -127,7 +128,7 @@ export class World {
     this.placeRuins();
     this.markLairs();
     this.makeForecast();
-    for (const q of party?.dogs ?? []) this.addDog(q.breed, N / 2 + 0.5, N / 2 + 2.5, q.name, { mix: q.mix, line: q.line });
+    for (const q of party?.dogs ?? []) this.addDog(q.breed, N / 2 + 0.5, N / 2 + 2.5, q.name, { mix: q.mix, line: q.line, ...(q.g ? { g: q.g, m: q.m, n: q.n } : {}) });
     this.horses = []; this.lifts = []; this.rebuild = 'walls'; this.boons = []; this.boonDue = 0; this.offer = null; this.populate(); this.placeCamps(); this.placeLodes(); this.placeBasins();
     this.chronicle(party ? `${party.journey}. göçün yolcuları yeni bir köy kurdu.` : `${this.villagers.map((v) => v.name).slice(0, 3).join(', ')} ve arkadaşları köy ateşini yaktı.`, 'summer');
   }
@@ -223,7 +224,7 @@ export class World {
   /** Yakındaki ağılın gübresi tarlaya yarar mı? */
   manured(b) { return this.buildings.some((p) => p.type === 'pen' && p.built && p.herd > 0 && b.x < p.x + p.w + HERD.near && b.x + b.w > p.x - HERD.near && b.y < p.y + p.h + HERD.near && b.y + b.h > p.y - HERD.near); }
   herdRate(b) { return this.flockFx(b, 'give') * (this.knows('breeding') ? TECH_FX.herdYield : 1); }
-  bringHerd(b, animal, herd = 0) { Object.assign(b, { animal, herd, grow: 0, ready: 0, fed: 1, line: 0, flock: [], best: undefined }); this.flockOf(b); }
+  bringHerd(b, animal, herd = 0) { Object.assign(b, { animal, herd, grow: 0, ready: 0, fed: 1, line: 0, flock: [], best: undefined, mate: undefined }); this.flockOf(b); }
   /** Ağılı başka bir türe ayırır; eski sürü kesilir, çobanlar yenisini toplar. */
   stock(b, animal) {
     const a = ANIMALS[animal], no = (reason) => ({ ok: false, reason });
@@ -257,8 +258,9 @@ export class World {
       if (this.buildingCorrupted(b)) continue;
       const a = ANIMALS[b.animal], dog = this.collieOf(b), help = dog && !dog.hungry ? DOG.herd : 1, fed = (b.fed ?? 1) * help, day = b.herd * a.rate * this.herdRate(b);
       b.ready = Math.min(day * HERD.store, (b.ready ?? 0) + day * fed);
-      if (a.wool) this.gain('wool', b.herd * a.wool * fed * this.herdRate(b));
+      if (a.wool) this.gain('wool', b.herd * a.wool * fed * this.herdRate(b) * this.markFx(b, 'wool'));
       if (b.herd < 2) continue;
+      surplus += this.planned(b);
       b.grow = (b.grow ?? 0) + b.herd * a.breed * fed * this.flockFx(b, 'fert');
       for (; b.grow >= 1; b.grow--) { surplus += this.calve(b); this.deed('herd', 1, this.villagers.find((v) => v.trade === 'herder')); }
     }
@@ -1905,7 +1907,7 @@ export class World {
     this.greatDawn();
     for (const v of this.villagers) if (v.guard) { this.train(v, 'guard', SKILL.nightXp); v.nights = (v.nights ?? 0) + 1; this.deed('watch', 1, v); }
     this.spoil();
-    this.murrain(); const culled = this.tendHerds(); this.seedDawn();
+    this.murrain(); const culled = this.tendHerds(); this.bloodDawn(); this.seedDawn();
     this.wildDawn(); this.foalDawn(); this.landDawn();
     this.outbreak();
     const born = this.families();
@@ -1971,7 +1973,7 @@ export class World {
       id: no.get(v.id), name: v.name, clan: v.clan, genes: v.genes, skill: v.skill, trait: v.trait, gift: v.gift, knack: v.knack, rose: v.rose, coin: v.coin, own: v.own, ware: v.ware, born: v.born - shift, mate: ids.includes(v.mate) ? no.get(v.mate) : 0, nights: v.nights ?? 0,
       mem: [...(v.mem ?? []).map((m) => ({ ...m, day: 0, who: m.who?.filter(([, , id]) => no.has(id)).map(([a, n, id]) => [a, n, no.get(id)]) })), { day: 1, text: 'Eski köyünden göçtü' }].slice(-MOURN.memories),
     }));
-    return { folk, tree, dogs: this.dogs.map(({ breed, name, mix, line }) => ({ breed, name, mix, line })), journey: this.journey + 1 };
+    return { folk, tree, dogs: this.dogs.map(({ breed, name, mix, line, g, m, n }) => ({ breed, name, mix, line, g, m, n })), journey: this.journey + 1 };
   }
   /** Köylünün bugünkü çalışma gücü: tokluk ve sofra. */
   vigor(v, kind) {
@@ -2244,5 +2246,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Breeding]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Breeding, Bloodlines]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

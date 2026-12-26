@@ -1,6 +1,6 @@
 // Atlar, ahır ve binicilik. Yöntemler World sınıfına eklenir (world.js sonu).
 // At: { id, name, coat, home: ahır, rider: köylü, keep: oyuncu verdi, up: üstünde biri var, in: ahırda, born, hungry }. Binen köylüde v.mount = at numarası.
-import { N, RIDE, HORSE_NAMES, HERD } from './data.js';
+import { N, RIDE, HORSE_NAMES, HERD, PAIR } from './data.js';
 
 const tileRect = (u) => ({ x: Math.floor(u.x), y: Math.floor(u.y), w: 1, h: 1 });
 
@@ -81,7 +81,7 @@ export const Horses = {
     this.unassign(h);
     this.horses = this.horses.filter((q) => q !== h);
     const s = this.wildSpot() ?? { x: N / 2, y: N / 2 + 3 };
-    this.wild.push({ id: h.id, type: 'horse', x: s.x, y: s.y, home: { x: s.x, y: s.y }, wait: 0, face: 1, coat: h.coat, g: this.horseGenes(h), fed: true });
+    this.wild.push({ id: h.id, type: 'horse', x: s.x, y: s.y, home: { x: s.x, y: s.y }, wait: 0, face: 1, coat: h.coat, g: this.horseGenes(h), m: this.marksOf(h, 'horse'), br: h.br, fed: true });
     this.say(by ? `${h.name} kırlara salındı.` : `Ahırsız kalan ${h.name} kırlara döndü.`, 'warning', h.x, h.y);
   },
   horseFodder(b) { return this.horsesOf(b).reduce((s, h) => s + this.horseEat(h), 0); },
@@ -96,10 +96,11 @@ export const Horses = {
     for (const b of this.buildings) if (b.type === 'stable' && b.built && !this.buildingCorrupted(b)) {
       const n = this.horsesOf(b).filter((h) => this.canRide(h)).length;
       if (n < 2 || this.stableRoom(b) <= 0) continue;
-      b.grow = (b.grow ?? 0) + n * RIDE.breed;
+      const pair = this.matesOf(b).filter((h) => this.canRide(h)).length === 2 && this.res.food >= PAIR.feed.horse; if (pair) this.res.food -= PAIR.feed.horse;
+      b.grow = (b.grow ?? 0) + n * RIDE.breed + (pair ? PAIR.foal : 0);
       if (b.grow < 1) continue;
       b.grow = 0;
-      const kid = this.foalGenes(b), h = this.addHorse(b, this.day); Object.assign(h, kid);
+      const kid = this.foalGenes(b), h = this.addHorse(b, this.day); Object.assign(h, kid); this.noteMarks(h, 'horse', b.x + 1.5, b.y + 1);
       this.mood(2); this.say(`Ahırda bir tay doğdu: ${h.name}.`, 'good', b.x + 1.5, b.y + 1);
     }
   },

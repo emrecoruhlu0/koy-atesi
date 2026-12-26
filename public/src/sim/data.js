@@ -8,6 +8,7 @@ import { MINE_GOODS, PIT, PIT_BUILDINGS, PIT_CRAFT, PIT_MACHINE, PIT_WORTH, PIT_
 export * from './minedata.js';
 import { BREED_TECHS, BREED_DEEDS } from './breeddata.js';
 export * from './breeddata.js';
+export * from './blooddata.js';
 export * from './warddata.js';
 export * from './techs.js';
 export * from './talk.js';
