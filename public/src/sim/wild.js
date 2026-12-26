@@ -160,12 +160,12 @@ export const Wildlife = {
       if (r !== 'there') return;
       this.wild = this.wild.filter((o) => o !== a);
       if (b.type === 'stable') {
-        const h = this.addHorse(b); h.coat = a.coat ?? a.id % 4; h.g = this.wildGenes(a);
+        const h = this.addHorse(b); h.coat = a.coat ?? a.id % 4; h.g = this.wildGenes(a); h.m = this.marksOf(a, 'horse'); if (a.br) h.br = a.br; this.noteMarks(h, 'horse', b.x + 1, b.y + 1);
         this.emit({ type: 'horse', x: b.x + 1.5, y: b.y + 1 }); this.mood(1);
         this.say(`${this.tag(v)} ahıra bir at getirdi. Adı ${h.name}.`, 'good', b.x + 1.5, b.y + 1);
         return this.dropJob(v);
       }
-      this.joinFlock(b, this.wildGenes(a));
+      this.joinFlock(b, this.wildGenes(a), { m: this.marksOf(a, a.type) });
       this.emit({ type: b.animal, x: b.x + 1.5, y: b.y + 1.5 });
       if (b.herd === 1) this.say(`${this.tag(v)} ağıla ilk hayvanı getirdi: ${WILD[a.type].name.toLocaleLowerCase('tr')}.`, 'good', b.x + 1, b.y + 1);
       return this.dropJob(v);
@@ -198,10 +198,10 @@ export const Wildlife = {
   },
 
   // ---------- köpekler ----------
-  addDog(breed, x, y, name, { mix, line = 0 } = {}) {
-    const free = DOG_NAMES.filter((n) => !this.dogs.some((o) => o.name === n)), d = DOGS[breed], hp = Math.round(Math.max(d.hp, mix ? DOGS[mix].hp : 0) * this.lineOf({ line }));
-    const o = { id: this.nextId++, breed, name: name ?? free[Math.floor(this.nrand() * free.length)] ?? 'Karabaş', x, y, hp, maxHp: hp, line, ...(mix ? { mix } : {}), face: 1, path: null, goal: null, wait: 0, hungry: 0, since: this.day };
-    this.dogs.push(o);
+  addDog(breed, x, y, name, { mix, line = 0, ...born } = {}) {
+    const free = DOG_NAMES.filter((n) => !this.dogs.some((o) => o.name === n)), d = DOGS[breed], b = { id: this.nextId++, ...born }, hp = Math.round(Math.max(d.hp, mix ? DOGS[mix].hp : 0) * this.lineOf({ line }) * this.dogFx(b, 'tough'));
+    const o = { ...b, breed, name: name ?? free[Math.floor(this.nrand() * free.length)] ?? 'Karabaş', x, y, hp, maxHp: hp, line, ...(mix ? { mix } : {}), face: 1, path: null, goal: null, wait: 0, hungry: 0, since: this.day };
+    this.dogs.push(o); this.noteMarks(o, 'dog', x, y);
     this.emit({ type: 'bark', x, y });
     return o;
   },
@@ -219,7 +219,7 @@ export const Wildlife = {
     return { x: N / 2, y: N / 2 };
   },
   updateDog(o, dt) {
-    const d = DOGS[o.breed], m = DOGS[o.mix], dps = Math.max(d.dps, m?.dps ?? 0) * this.lineOf(o), leash = Math.max(d.leash ?? 0, m?.leash ?? 0), post = this.dogPost(o), speed = d.speed * (o.hungry ? 0.8 : 1);
+    const d = DOGS[o.breed], m = DOGS[o.mix], dps = Math.max(d.dps, m?.dps ?? 0) * this.lineOf(o) * this.dogFx(o, 'bite'), leash = Math.max(d.leash ?? 0, m?.leash ?? 0), post = this.dogPost(o), speed = d.speed * this.dogFx(o, 'pace') * (o.hungry ? 0.8 : 1);
     o.biting = false; o.moving = false;
     if (o.hp < o.maxHp * DOG.flee) o.rest = true; else if (o.hp > o.maxHp * 0.75) o.rest = false;
     let foe = null, fd = Infinity;

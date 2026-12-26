@@ -41,8 +41,8 @@ export const Folk = {
   litter() {
     const ok = this.dogs.filter((o) => !o.hungry && this.day - o.since >= 3);
     if (ok.length < 2 || this.dogs.length >= DOG.max || this.meals < this.dinner * 1.5 || this.prand() >= EVOLVING.pup) return;
-    const a = ok.splice(Math.floor(this.prand() * ok.length), 1)[0], b = ok[Math.floor(this.prand() * ok.length)], line = Math.min(EVOLVING.lineMax, Math.max(a.line ?? 0, b.line ?? 0) + (this.prand() < EVOLVING.pupUp ? 1 : 0));
-    const o = this.addDog(a.breed, a.x, a.y, undefined, { line, mix: b.breed !== a.breed ? b.breed : b.mix && b.mix !== a.breed ? b.mix : a.mix });
+    for (const o of ok) this.dogGenes(o); const [a, b] = this.pickPair(ok, this.dogAim), kid = this.bear(a, b, this.dogAim, ['tough', 'pace'], 'dog'), line = Math.min(EVOLVING.lineMax, Math.max(a.line ?? 0, b.line ?? 0) + (this.prand() < EVOLVING.pupUp ? 1 : 0));
+    const o = this.addDog(a.breed, a.x, a.y, undefined, { line, mix: b.breed !== a.breed ? b.breed : b.mix && b.mix !== a.breed ? b.mix : a.mix, ...kid });
     this.say(`${a.name} ile ${b.name} yavruladı. Adı ${o.name}, ${this.dogKind(o)}.`, 'good', o.x, o.y);
     return o;
   },

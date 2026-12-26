@@ -1050,9 +1050,9 @@ test('köylüler akşam da çalışır, gece başlamadan eve döner', () => {
   run(w, 5); assert.ok(w.villagers.every((v) => v.guard || !v.working));
 });
 
-const penAt = (w, x, y, animal, herd) => { const b = w.addBuilding('pen', x, y, true); w.bringHerd(b, animal, herd ?? 4); for (const a of b.flock) for (const k in a.g) a.g[k] = [0, 0]; return b; }; // genler sıfır: sayılar kurala uysun
+const penAt = (w, x, y, animal, herd) => { const b = w.addBuilding('pen', x, y, true); w.bringHerd(b, animal, herd ?? 4); for (const a of b.flock) { for (const k in a.g) a.g[k] = [0, 0]; a.m = {}; } return b; }; // genler sıfır: sayılar kurala uysun
 test('ağıl: sürü ürer, yer dolunca fazlası et olur, süt bir köylünün işidir', () => {
-  const w = flat(), b = penAt(w, 26, 26, 'sheep', 4); w.res.food = 500; w.res.meat = 0; w.res.milk = 0; w.res.wool = 0;
+  const w = flat(), b = penAt(w, 26, 26, 'sheep', 4); w.geneRoll = () => 0.5; w.res.food = 500; w.res.meat = 0; w.res.milk = 0; w.res.wool = 0; // gen değişmesin
   w.tendHerds(); assert.ok(Math.abs(b.ready - 5.6) < 1e-9); assert.ok(Math.abs(w.res.wool - 1.6) < 1e-9);
   for (let i = 0; i < 12; i++) w.tendHerds();
   assert.equal(b.herd, 8); assert.ok(w.res.meat > 0); assert.ok(b.ready <= 8 * 1.4 * HERD.store * w.lineOf(b) + 1e-9);
@@ -1278,7 +1278,7 @@ test('evrim: ustalık soy özelliğine dönüşür, işi hızlandırır, hasarı
 test('evrim: ağıl soyu doğumla gelişir, köpekler yavrular ve kırma iki ırkın işini yapar', () => {
   const w = flat(), b = penAt(w, 26, 26, 'sheep', 6); w.prand = () => 0; for (let i = 0; i < 12; i++) w.tendHerds(); assert.ok(b.flock.length === b.herd && b.flock.some((a) => a.n > 1));
   w.stock(b, 'hen'); assert.equal(b.flock.length, 0);
-  w.dogs = []; w.day = 9; w.addDog('kangal', 30, 30); w.addDog('spitz', 31, 30); w.day = 13; w.res.food = 900; const o = w.litter(); assert.ok(o.mix && o.mix !== o.breed); assert.equal(o.line, 1); assert.equal(o.hp, Math.round(DOGS.kangal.hp * 1.1));
+  w.dogs = []; w.day = 9; w.geneRoll = () => 0.99; const plain = () => ({ g: { bite: [0, 0], tough: [0, 0], pace: [0, 0] }, m: {} }); w.addDog('kangal', 30, 30, 'A', plain()); w.addDog('spitz', 31, 30, 'B', plain()); w.day = 13; w.res.food = 900; const o = w.litter(); assert.ok(o.mix && o.mix !== o.breed); assert.equal(o.line, 1); assert.equal(o.hp, Math.round(DOGS.kangal.hp * 1.1));
   w.dogs = [o]; assert.ok(w.dogHelps('kangal') && w.dogHelps('spitz')); assert.equal(w.litter(), undefined);
   while (w.dogs.length < DOG.max) w.addDog('hound', 30, 30); w.day = 20; assert.equal(w.litter(), undefined);
 });

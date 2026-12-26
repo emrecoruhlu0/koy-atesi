@@ -9,6 +9,7 @@ import { drawSite, scaffold } from './site.js';
 import { costOf } from './sim/build.js';
 import { openGL, touch } from './gl.js';
 import { villagerSprite, childSprite, beastSprite, lookOf } from './people.js';
+import { marked, markSize } from './art_marks.js';
 
 // Mevsime göre çayır tonları (koyudan açığa), otlar, çiçekler ve orman altı
 const LOOK = {
@@ -506,7 +507,7 @@ export class Renderer {
     for (const b of w.buildings) if (b.type === 'stable' && b.built) w.horsesOf(b).filter((h) => h.in).forEach((h, i) => list.push([(b.y + b.h) * T + 1 - (i >> 2) * 0.5, () => this.horse(h, b.x * T + 11 + (i % 4) * 9 + (i >> 2) * 3, (b.y + b.h) * T - 3 - (i >> 2) * 6, 0, (h.id + i) % 3 ? 1 : -1)]));
     for (const h of w.horses) if (!h.up && !h.in) list.push([h.y * T, () => this.horse(h, h.x * T, h.y * T + 6, h.moving ? Math.floor(time * 9 + h.id) % 2 : 0, h.face)]);
     for (const a of w.wild) list.push([a.y * T, () => {
-      const s = beastSprite(a.type === 'dog' ? a.breed : a.type === 'horse' ? `horse${a.coat ?? a.id % 4}` : a.type, a.moving ? Math.floor(time * 6 + a.id) % 2 : 0), X = a.x * T, Y = a.y * T + 5;
+      const s = marked(beastSprite(a.type === 'dog' ? a.breed : a.type === 'horse' ? `horse${a.coat ?? a.id % 4}` : a.type, a.moving ? Math.floor(time * 6 + a.id) % 2 : 0), w, a, a.type), X = a.x * T, Y = a.y * T + 5;
       g.fillStyle = '#0004'; g.fillRect(X - s.width / 2 + 2, Y - 1, s.width - 4, 2);
       if (a.dead) { g.save(); g.translate(X, Y); g.scale(1, -1); g.drawImage(s, -s.width / 2, 0); g.restore(); return; }
       this.flip(s, X, Y, a.face);
@@ -518,7 +519,7 @@ export class Renderer {
       }
     }]);
     for (const o of w.dogs) list.push([o.y * T, () => {
-      const s = beastSprite(o.breed, o.moving || o.biting ? Math.floor(time * (o.biting ? 12 : 9) + o.id) % 2 : 0), X = o.x * T, Y = o.y * T + 5;
+      const s = marked(beastSprite(o.breed, o.moving || o.biting ? Math.floor(time * (o.biting ? 12 : 9) + o.id) % 2 : 0), w, o, 'dog'), X = o.x * T, Y = o.y * T + 5;
       g.fillStyle = '#0004'; g.fillRect(X - s.width / 2 + 2, Y - 1, s.width - 4, 2);
       this.flip(s, X + (o.biting ? Math.sin(time * 14) * 1.5 : 0), Y, o.face);
       if (o.hp < o.maxHp * 0.97) this.bar(X, Y - s.height - 3, 10, o.hp / o.maxHp);
@@ -619,7 +620,7 @@ export class Renderer {
     return villagerSprite(lookOf(v), { trade: w.tradeLook(v), pose, carry: v.carry?.res, old: w.isElder(v), cold: w.season.id === 'winter' });
   }
   horse(h, x, y, step, face) {
-    const g = this.g, s = beastSprite(`horse${h.coat}${h.rider ? 'e' : ''}`, step), k = this.world.isFoal(h) ? 0.65 : 1;
+    const g = this.g, s = marked(beastSprite(`horse${h.coat}${h.rider ? 'e' : ''}`, step), this.world, h, 'horse'), k = this.world.isFoal(h) ? 0.65 : 1;
     g.fillStyle = '#0004'; g.fillRect(x - 10 * k, y - 1, 20 * k, 2);
     g.save(); g.translate(x, y); g.scale(face === -1 ? -k : k, k); g.drawImage(s, -s.width / 2, -s.height); g.restore();
   }
@@ -757,8 +758,8 @@ export class Renderer {
     }
     const g = this.g;
     for (const [x, y, face, a] of out.sort((p, q) => p[1] - q[1])) { // iri soy büyük görünür, damızlığın boynunda sarı kurdele var
-      const k = a ? Math.max(0.85, Math.min(1.35, 1 + 0.06 * (a.g.meat[0] + a.g.meat[1]))) : 1, X = b.x * T + x, Y = b.y * T + y + s.height / 2;
-      g.save(); g.translate(X, Y); g.scale(face * k, k); g.drawImage(s, -s.width / 2, -s.height); if (a?.keep) { g.fillStyle = '#ffd257'; g.fillRect(s.width / 2 - 5, -s.height + 3, 2, 3); } g.restore();
+      const k = a ? Math.max(0.85, Math.min(1.35, 1 + 0.06 * (a.g.meat[0] + a.g.meat[1]))) * markSize(this.world, a, b.animal) : 1, X = b.x * T + x, Y = b.y * T + y + s.height / 2;
+      g.save(); g.translate(X, Y); g.scale(face * k, k); g.drawImage(a ? marked(s, this.world, a, b.animal) : s, -s.width / 2, -s.height); if (a?.keep) { g.fillStyle = '#ffd257'; g.fillRect(s.width / 2 - 5, -s.height + 3, 2, 3); } g.restore();
     }
   }
   /** Enerjisi eksik makinenin üstünde şimşek: kırmızı durdu, turuncu yavaşladı. */
