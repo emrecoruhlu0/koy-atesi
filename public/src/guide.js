@@ -24,7 +24,7 @@ export const STEPS = [
 const day = (w) => w.phase === 'day';
 /** Bir durumla ilk karşılaşınca çıkar. "Şimdi ne yapmalıyım?" ekranı da aynı listeyi kullanır. act: [düğme, iş]. */
 export const TIPS = [
-  { id: 'trash', title: 'Sokaklarda çöp birikiyor', when: (w) => day(w) && w.litters && w.homes.filter((b) => b.trash >= 4).length > 2, text: 'Çöp evlerin değerini düşürür, hastalığı artırır. Temizlik Ocağı toplar.', act: ['Ocağı seç', (c) => c.pick('cleaner')] },
+  { id: 'trash', title: 'Sokaklarda çöp birikiyor', when: (w) => day(w) && w.litters && !w.buildings.some((b) => b.type === 'cleaner') && w.homes.filter((b) => b.trash >= 4).length > 2, text: 'Çöp evlerin değerini düşürür, hastalığı artırır. Temizlik Ocağı toplar.', act: ['Ocağı seç', (c) => c.pick('cleaner')] },
   { id: 'course', title: 'Üniversitede bölüm seçilmedi', when: (w) => day(w) && w.buildings.some((b) => b.type === 'university' && b.built && !b.course) && w.res.gold >= 40, text: 'Üniversiteye tıkla ve bir bölüm seç. Köylüler diploma alıp hekim, mühendis ya da öğretmen olur.' },
   { id: 'inn', title: 'Güzel yerleşimi gezmeye gelirler', when: (w) => day(w) && w.knows('inns') && !w.buildings.some((b) => b.type === 'hotel'), text: 'Otel kurarsan turistler gelir, gezdikleri yerlerde altın bırakır.', act: ['Oteli seç', (c) => c.pick('hotel')] },
   { id: 'angry', title: 'Bir mahalle küsmek üzere', when: (w) => day(w) && w.hoods.some((q) => q.joy < 40 && q.strike < w.day), text: 'Gelişim ekranındaki Şehir sayfasında mahallenin derdi yazar. Düzeltmezsen iş bırakabilirler.' },
