@@ -66,8 +66,9 @@ export const ZONES = [null,
   { id: 'home', name: 'Konut alanı', color: '#f0b45a', text: 'Yer azalınca köylüler buraya kendileri ev kurar. Alan dolunca evlere kat çıkar, Apartman buluşundan sonra eski evleri yeniler.' },
   { id: 'work', name: 'Sanayi alanı', color: '#8fb4d8', text: 'Buradaki atölyeler %10 hızlı çalışır, mahalleye verdikleri zarar yarıya iner.' },
   { id: 'green', name: 'Yeşil alan', color: '#7fd06a', text: 'Buradaki ağaçlar kesilmez. Her sabah boş karelere ağaç ve çiçek dikilir.' },
+  { id: 'keep', name: 'Buraya dokunmayın', color: '#d9d2c0', text: 'Köylüler buraya kendi başlarına hiçbir şey kurmaz. Senin kurduklarına engel olmaz.' },
 ];
-export const ZONE = { home: 1, work: 2, green: 3, pace: 1.1, calm: 0.5, plant: 3 };
+export const ZONE = { home: 1, work: 2, green: 3, keep: 4, pace: 1.1, calm: 0.5, plant: 3 };
 
 export const CITY_BUILDINGS = {
   hotel: { name: 'Otel', w: 2, h: 2, hp: 260, cost: { wood: 70, stone: 40 }, build: 14, tech: 'inns', up: { beds: 1 },

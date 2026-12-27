@@ -1,3 +1,4 @@
+import { circleUi } from './circle_ui.js';
 import { banner } from './banner.js';
 import { World, DT } from './sim/world.js';
 import { TRIBE, TRIBES, NIGHT, HEARTH, GRAINS, GRAIN, BLOOMS, BLOOM, SIGHTS, BLOCK, HILL, DAM, RIVER, BOONS, RIDE, COATS, STABLE_USE, REBUILD, AIMS, AGES, AGE, PATHS, ALLIES, ALLY, N, BUILDINGS, SPELLS, ENEMIES, JOB_KINDS, TIME, VILLAGER, TECHS, BRANCHES, DIFFICULTY, RANKS, TRADES, EVENTS, RUINS, SCOUT, LEVELS, WARDEN, LAYERS, RAW, REFINED, CRAFT, KEEPS, MAPS, SEASONS, SEASON_DAYS, LOT, PRICES, SHIP, TAX, SERVICE, FOODS, GROUPS, RATIONS, TABLE, ANIMALS, HERD, WILD, DOGS, DOG, GENES, SIZES, IDEA, DEEDS, GRAVES, BLOODS, GENE_USE, EVOLVING, MATERIALS, RECIPES, TRAITS, GOODS, HIDDEN, JOURNEY, FAMILY, GRASS, FOREST, STONE } from './sim/data.js';
@@ -824,6 +825,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   const k = e.code.replace(/^(Key|Digit|Numpad)/, '');
   if (k === 'T') return openTechs();
+  if (k === 'N') return openTechs('circle');
   if (k === 'P') return setPlanning(!view.planning);
   if (k === 'L') { const ids = [null, ...Object.keys(LAYERS)]; return setLayer(ids[(ids.indexOf(view.layer) + 1) % ids.length]); }
   if (k === 'G') return nextOf();
@@ -944,7 +946,8 @@ function lineBox(b) {
 function enterRoom(b) { setTool(null); view.follow = null; (b.type === 'tavern' ? room : hasFloor(b.type) ? mineView : inner).open(b); if (!speed) setSpeed(1); }
 const city = cityUi({ el, symbol, resName, openWorth: { on: false }, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), goal: (g) => goalGo(g), look: (x, y) => { closeTechs(); setTool(null); look(x, y); refresh(); }, nameLink: (id, n) => nameLink(id, n), show: (b) => { closeTechs(); setTool(null); view.selected = { building: b }; look(b.x + b.w / 2, b.y + b.h / 2); refresh(); }, showLayer: (id) => { closeTechs(); setLayer(id); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone${i}`, zone: i }); } });
 const saga = sagaUi({ el, symbol, icon, resName, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), refresh: () => refresh(), redraw: () => drawTechs(), look: (x, y) => look(x, y), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, build: (key) => { closeTechs(); setTool({ kind: 'build', id: 'device' }); chooseDevice(key); } });
-const SCREENS = { ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox] };
+const circle = circleUi({ el, symbol, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, nameLink: (id, n) => nameLink(id, n), look: (x, y) => { closeTechs(); setTool(null); look(x, y); refresh(); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone-${i}`, zone: i }); } });
+const SCREENS = { circle: ['Meclis', () => circle.box()], ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox] };
 const idleLore = () => world.has('library') && !world.tech.active && Object.keys(TECHS).some((id) => world.canResearch(id).ok);
 function openTechs(tab) {
   if (!playing) return;
@@ -959,7 +962,7 @@ function drawTechs() {
   x.onclick = closeTechs;
   for (const [id, [name]] of Object.entries(SCREENS)) {
     const b = el('button', id === screenTab ? 'on' : '', name); b.setAttribute('aria-pressed', id === screenTab);
-    if (id !== screenTab && (id === 'ages' ? world.canAdvance().ok : id === 'boons' ? !!world.offer : id === 'tech' && idleLore())) b.classList.add('call');
+    if (id !== screenTab && (id === 'ages' ? world.canAdvance().ok : id === 'boons' ? !!world.offer : id === 'circle' ? world.circle.works.some((w) => w.state === 'ask') : id === 'tech' && idleLore())) b.classList.add('call');
     b.onclick = () => { screenTab = id; drawTechs(); $('techCard').querySelector('.screens .on').focus(); }; tabs.append(b);
   }
   head.append(tabs, x);
@@ -1071,7 +1074,8 @@ function goalPanel() {
     const p = el('p', 'dim', `${next.name} için ${c.done}/${c.need} hedef`); box.append(p, bar(c.done / c.need));
     for (const g of goals.filter((q) => !q.done).slice(0, 4)) { const b = el('button', 'goal'); b.append(el('span', '', g.text), el('b', '', `${g.now}/${g.need}`)); b.title = 'Tıklayınca nereden yapılacağı açılır'; b.onclick = () => { goalGo(g.go); b.blur(); }; box.append(b); }
   }
-  $('orders').replaceChildren(...(world.orders.length ? [el('h2', '', 'İstekler')] : []), ...world.orders.map((o, i) => {
+  const asks = world.circle.works.filter((w) => w.state === 'ask'), busy = world.circle.works.filter((w) => w.state === 'build' || w.state === 'wait'), hall = el('button', 'wide', asks.length ? `Meclis: ${asks.length} soru` : busy.length ? `Meclis: ${busy.map((w) => w.name).join(', ')}` : 'Meclis'); hall.title = 'Köylüler ne konuşuyor, ne kuruyor? (N)'; hall.onclick = () => openTechs('circle');
+  $('orders').replaceChildren(hall, ...asks.map((w) => circle.work(w)), ...(world.orders.length ? [el('h2', '', 'İstekler')] : []), ...world.orders.map((o, i) => {
     const d = el('div', 'order'), q = state[i], v = world.person(o.who), p = el('p'), foot = el('div', 'foot'), left = o.ends - world.day; if (v) p.append(nameLink(v.id, v.name), ': '); p.append(o.text);
     const gift = el('span', 'mat', 'Ödül '); for (const [k, n] of Object.entries(o.gift ?? {})) gift.append(symbol(k), `${n} `); if (o.idea) gift.append(symbol('lore'), 'fikir ');
     gift.append(symbol('mood')); gift.title = 'Köyün morali de artar'; d.append(p, gift, foot);
@@ -1456,7 +1460,7 @@ function info() {
     title = world.fullName(o) + (o.guard ? ' (bekçi)' : ''); max = world.maxHp(o);
     const doing = o.under && !o.under.out ? (o.carry ? `Yer altında, ${RES[o.carry.res][0].toLocaleLowerCase('tr')} taşıyor` : o.working ? 'Yer altında kazıyor' : 'Yer altında yürüyor') : o.job?.tub ? 'Ocak arabasını sürüyor' : o.job?.lay ? 'Ray döşüyor' : o.job?.piece ? 'Alet yapıyor' : o.ride ? 'Araçta gidiyor' : o.board ? 'Durakta araç bekliyor' : o.tun ? 'Tünelden geçiyor' : world.onDuty(o) ? (o.working ? 'Dövüşüyor' : 'Nöbette') : o.scare > world.now ? 'Kaçıyor' : o.rest ? (o.inside ? 'Dinleniyor' : 'Dinlenmeye gidiyor') : o.inside ? 'Sığınakta' : o.carry && !o.job ? `${RES[o.carry.res][0]} taşıyor` : o.job ? doingOf(o.job) : world.isChild(o) ? 'Oynuyor' : 'Boşta', why = world.reason(o), way = world.errand(o), off = way && !way.here && o.job && !o.carry;
     lines = [`${doing}${off ? ' (yolda)' : ''}${why ? `: ${why}` : ''}`, ...wayLines(o, way)];
-    if (world.clad(o)) lines.push('Üstünde kışlık giysi var.');
+    lines.push(...world.mindLines(o)); if (world.clad(o)) lines.push('Üstünde kışlık giysi var.');
     if (o.tired) lines.push('Dün çok çalıştı, bugün yorgun: işi yavaş.');
     const t = world.title(o); if (!world.isChild(o)) lines.push(`${ageText(o)}${t !== 'acemi' ? `, ${t}` : ''}`); else lines.push(ageText(o));
     const other = Object.keys(o.skill).filter((k) => world.rank(o, k) && k !== world.bestSkill(o).kind).map((k) => `${RANKS[world.rank(o, k)]} ${TRADES[k]}`);

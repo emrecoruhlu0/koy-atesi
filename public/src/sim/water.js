@@ -40,7 +40,7 @@ export const Waters = {
     }
     const wet = this.season.id === 'spring' || this.season.id === 'autumn'; let have = 0;
     for (const b of this.buildings) if (FLOW.hold[b.type] && b.built) { const hold = this.holdOf(b); b.water = Math.min(hold, (b.water ?? hold) + (dry ? FLOW.dry[b.type] : b.type === 'barrel' && !wet ? 2 : FLOW.rain[b.type])); have += b.water; }
-    if (dry) { let need = Math.ceil(this.villagers.length / FLOW.sip); for (const b of this.buildings) if (need > 0 && b.water > 0 && FLOW.hold[b.type]) { const n = Math.min(need, b.water); b.water -= n; need -= n; } const c = this.center; if (need > 0 && !this.shoreBy(c.x, c.y)) { this.mood(-FLOW.thirst); this.say('Kuyu ve fıçılar boş, köy susuz kaldı. Çeşme ve Yağmur Fıçısı kur.', 'warning', ...this.placeOf()); } }
+    if (dry) { let need = Math.ceil(this.villagers.length / FLOW.sip); for (const b of this.buildings) if (need > 0 && b.water > 0 && FLOW.hold[b.type]) { const n = Math.min(need, b.water); b.water -= n; need -= n; } const c = this.center; if (need > 0 && !this.shoreBy(c.x, c.y)) { this.mood(-FLOW.thirst); for (const v of this.adults) this.suffer(v, 'thirst', 1.5, c.x, c.y); this.say('Kuyu ve fıçılar boş, köy susuz kaldı. Çeşme ve Yağmur Fıçısı kur.', 'warning', ...this.placeOf()); } }
     for (const b of this.buildings) if (b.steampump) { b.steamed = this.res.coal >= FLOW.coal; if (b.steamed) this.res.coal -= FLOW.coal; }
   },
   holdOf(b) { return (FLOW.hold[b.type] ?? 0) * (b.type === 'well' && this.knows('water') ? 2 : 1); },
@@ -71,7 +71,7 @@ export const Waters = {
   /** Günde dolan pay: damarlar, mevsim, kuraklık ve derinlik. */
   leakOf(b, f) { return this.springsIn(b, f) * FLOW.leak * (1 + 0.25 * f.lay) * (this.season.id === 'spring' ? 1.4 : 1) * (this.happening('drought') ? 0.4 : 1); },
   waterTick(dt) {
-    if ((this.dripT = (this.dripT ?? 0) + dt) < 1) return; const s = this.dripT; this.dripT = 0;
+    if ((this.circle.drip = (this.circle.drip ?? 0) + dt) < 1) return; const s = this.circle.drip; this.circle.drip = 0;
     for (const b of this.buildings) if (b.floors) { const f = this.floorOf(b, false); if (!f) continue; const was = f.wet ?? 0; f.wet = Math.max(0, Math.min(1, was + ((this.leakOf(b, f) - (b.steampump && b.steamed ? FLOW.drain : 0)) * s) / DAYLEN)); if (was < FLOW.full && f.wet >= FLOW.full) this.say(`Ocağı su bastı, kazı durdu. ${b.handpump ? 'Madenciler tulumbaya geçti.' : 'Madenciler kovayla boşaltıyor, Tulumba üç kat hızlı.'}`, 'warning', b.x, b.y); }
   },
   /** Ocaktaki su işi: kim boşaltmalı? Su yarıya gelince biri, taşınca herkes. */

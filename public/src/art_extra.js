@@ -67,6 +67,13 @@ export function bloomArt(p, kind, seed = 0, winter = false) {
     if (winter) { p('#7a6a52', a + 1, b + 3, 1, 3); p('#e8f0f3', a, b + 6, 3, 1); } else { p('#0003', a, b + (kind === 5 ? 10 : 6), 3, 1); HEAD[kind](p, a, b, r); }
   });
 }
+/** Köylülerin derme çatma işleri: basamak taşı, çakıl, çaput, bank. */
+export function rigArt(p, kind, seed = 0) {
+  if (kind === 1) for (const [x, y, w] of [[2, 2 + (seed % 2), 5], [9, 5, 5], [3, 10, 6], [10, 11 - (seed % 2), 4]]) { p('#2f6f8c80', x - 1, y + 2, w + 2, 3); p('#8f8a80', x, y, w, 4); p('#bdb7aa', x, y, w, 2); p('#dcd6c8', x + 1, y, w - 3, 1); }
+  else if (kind === 2) { p('#9a8f7a60', 1, 1, 14, 14); for (let k = 0; k < 16; k++) { const h = Math.imul(seed * 31 + k + 7, 2654435761) >>> 0; p(['#b5ac98', '#8f8672', '#cfc7b4'][k % 3], 1 + (h % 13), 1 + ((h >> 8) % 13), 1 + (h >> 16) % 2, 1); } }
+  else if (kind === 3) { p('#0003', 6, 14, 5, 1); p('#6d4a2c', 7, 1, 2, 14); p('#8f6a44', 7, 1, 1, 14); p('#b5362c', 9, 2, 5, 4); p('#d9574a', 9, 2, 4, 1); p('#b5362c', 9, 6, 3, 2); p('#8a2820', 12, 5, 2, 1); }
+  else if (kind === 4) { p('#0003', 1, 12, 14, 2); p('#5b3b24', 2, 9, 2, 4); p('#5b3b24', 12, 9, 2, 4); p('#a67a4c', 1, 7, 14, 3); p('#c89a63', 1, 7, 14, 1); p('#8a5f3a', 1, 3, 14, 2); p('#a67a4c', 1, 3, 14, 1); p('#5b3b24', 2, 5, 1, 2); p('#5b3b24', 13, 5, 1, 2); }
+}
 /** Arık ve set. near: aynı türden komşular (kuzey, doğu, güney, batı). */
 export function ditchArt(p, kind, near, fed = true, seed = 0) {
   const arm = (c, a, b) => { p(c, a, a, 16 - 2 * a, 16 - 2 * a); if (near & 1) p(c, b, 0, 16 - 2 * b, a); if (near & 2) p(c, 16 - a, b, a, 16 - 2 * b); if (near & 4) p(c, b, 16 - a, 16 - 2 * b, a); if (near & 8) p(c, 0, b, a, 16 - 2 * b); };

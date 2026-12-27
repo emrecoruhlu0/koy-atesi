@@ -417,6 +417,8 @@ export const BUILDINGS = {
     desc: 'Dereden ya da gölden başlat, tarlaya kadar çiz: çevresini nemli tutar, kuraklıkta da akar. Seli de keser. Üstünden yürünür.' },
   levee: { name: 'Set', w: 1, h: 1, hp: 0, cost: { stone: 2 }, build: 0, drag: true, ditch: 2,
     desc: 'Dere boyuna çizilen toprak yığını. Sel onu aşamaz, arkasındaki tarla ve evler kuru kalır. Üstünden yürünür.' },
+  leanto: { name: 'Sundurma', w: 1, h: 1, hp: 70, cost: { wood: 14 }, build: 3, depot: true, cap: 15,
+    desc: 'Küçük yük bırakma yeri. Uzak ormanın ya da kayalığın dibine kur: köylü yükü buraya bırakıp hemen işine döner.' },
   barrel: { name: 'Yağmur Fıçısı', w: 1, h: 1, hp: 60, cost: { wood: 12 }, build: 2,
     desc: 'İlkbahar ve sonbaharda dolar, 8 kova su tutar. Kuraklıkta köy buradan içer, tarlaya buradan su taşınır. 5 kare içindeki yangını çabuk söndürür.' },
   road: { name: 'Yol', w: 1, h: 1, hp: 0, cost: { stone: 1 }, build: 0, drag: true,

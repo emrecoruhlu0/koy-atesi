@@ -60,7 +60,7 @@ export const Grove = {
   /** Oduncu bir kareyi bitirdi: orman azaldıysa yerine fidan diker. */
   replant(i, v) {
     const n = this.woodsLeft(); if (n <= GROVE.last && !(this.groveTold & 2)) { this.groveTold |= 2; this.say(`Köyün çevresinde ${n ? `yalnız ${n} ağaçlık kare` : 'kesilecek ağaç'} kal${n ? '' : 'ma'}dı. Fidanlık kurarsan orman geri gelir.`, 'warning', i % N, (i / N) | 0); }
-    if (n + this.saplings.filter((s) => s.kind === 'wood').length >= GROVE.low || this.season.id === 'winter' || !this.plotFree(i)) return false;
+    if ((n + this.saplings.filter((s) => s.kind === 'wood').length >= GROVE.low && !(this.custom('replant') && this.crand() < 0.33)) || this.season.id === 'winter' || !this.plotFree(i)) return false;
     this.sowTree(i, 'wood', true); if (!(this.groveTold & 1)) { this.groveTold |= 1; this.say(`Orman seyreldi. ${this.tag(v, true)} kestiği ağacın yerine fidan dikti, öbür oduncular da öyle yapacak.`, 'good', i % N, (i / N) | 0); }
     return true;
   },

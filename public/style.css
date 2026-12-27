@@ -432,3 +432,10 @@ ol.ages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns
 .forge h3 { margin: 8px 0 5px; } .forge .row { flex-wrap: wrap; margin-bottom: 6px; }
 .forge .piece { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; }
 .panel.mine { width: min(calc(1500px * var(--fs)), calc(100vw - 24px)) !important; } .mine .stage canvas { cursor: crosshair; } .mine .stage p { margin: 8px 0 0; } .mine aside .talk { max-height: calc(150px * var(--fs)) !important; } .fits { display: grid; gap: 6px; } .fit { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; text-align: left; padding: 7px 10px; } .fit small { flex-basis: 100%; color: var(--dim); white-space: normal; }
+/* Meclis */
+.circle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; align-items: start; } .circle section { margin-bottom: 14px; } .circle h2 { margin: 6px 0; } .circle p { margin: 4px 0; } @media (max-width: 760px) { .circle { grid-template-columns: 1fr; } }
+.circle .steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.cwork { border-left: 3px solid #8d7a5c; background: #ffffff0d; padding: 6px 10px; margin: 6px 0; } .cwork.good { border-color: #7fb35a; } .cwork.bad, .cwork.undone { border-color: #a5563f; } .cwork.ask { border-color: #f0c45a; } .cwork p { margin: 2px 0; } .cwork .foot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; } .cwork .tag { font-size: calc(12px * var(--fs)); opacity: 0.8; margin-left: 4px; }
+.circle .woe { display: grid; grid-template-columns: auto auto 1fr 90px; gap: 8px; align-items: center; width: 100%; text-align: left; margin: 4px 0; } .circle .woe .meter { margin: 0; }
+.circle .posts { list-style: none; margin: 0; padding: 0; } .circle .posts li { margin: 3px 0; } .circle .posts em { color: #f0c45a; font-style: normal; }
+.circle details { margin: 4px 0; } .circle summary { cursor: pointer; padding: 3px 0; } .circle details p { padding-left: 10px; border-left: 2px solid #ffffff20; } .circle details .yes { border-color: #7fb35a; } .circle details .nay { border-color: #c06a4c; }

@@ -47,6 +47,7 @@ export const Materials = {
     if (!this.burns(b) || b.fire > 0) return false;
     b.fire = FIRE.time; b.leapt = !first;
     if (first) this.say(`${BUILDINGS[b.type].name} tutuştu! Komşular söndürmeye koşuyor.`, 'warning', b.x, b.y);
+    if (first && !this.buildings.some((q) => q.built && (q.type === 'well' || q.type === 'barrel') && rectDist(b.x, b.y, q) <= 6)) for (const v of this.adults.slice(0, 3)) this.suffer(v, 'fire', 4, b.x + 1, b.y + 1);
     this.emit({ type: 'ignite', x: b.x + b.w / 2, y: b.y + b.h / 2 });
     const near = this.adults.filter((v) => !v.inside && !v.carry && !v.rest && this.phase === 'day' && v.job?.kind !== 'scout' && !v.job?.wild && this.canReach(v, b)).map((v) => [Math.hypot(v.x - b.x, v.y - b.y), v]).sort((p, q) => p[0] - q[0]);
     for (const [, v] of near.slice(0, FIRE.helpers)) { this.dropJob(v); v.job = { kind: 'build', id: b.id, t: 0 }; v.path = null; v.goal = null; }

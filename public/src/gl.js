@@ -198,6 +198,7 @@ class GL2D {
   }
 
   // ---------- yazı ----------
+  measureText(t) { this.meas ??= document.createElement('canvas').getContext('2d'); this.meas.font = this.font; return this.meas.measureText(t); }
   fillText(t, x, y) { this.text(t, x, y, this.fillStyle, 0); }
   strokeText(t, x, y) { this.text(t, x, y, this.strokeStyle, this._width); }
   /** Yazı bir kez Canvas ile çizilir, sonra resim gibi basılır. Yalnız ortalı yazı desteklenir. */

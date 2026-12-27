@@ -3,7 +3,7 @@ import { shows } from './sim/genes.js';
 import { makeNoise } from './sim/mapgen.js';
 import { MAGIC, DIVINE, POWERS, ZONES } from './sim/data.js';
 import { T, hash, symbol, sprite, shadowOf, treeSprite, glowSprite } from './sprites.js';
-import { bloomArt, ditchArt } from './art_extra.js';
+import { bloomArt, ditchArt, rigArt } from './art_extra.js';
 import { VEIN_TINT } from './art_mine.js';
 import { drawSite, scaffold } from './site.js';
 import { costOf } from './sim/build.js';
@@ -111,7 +111,7 @@ export class Renderer {
       const key = (t & 3) | (w.corrupt[i] << 2) | (w.road[i] ? 8 : 0) | (edge(w.corrupt, 1) << 4) | ((wet(x, y - 1) | (wet(x + 1, y) << 1) | (wet(x, y + 1) << 2) | (wet(x - 1, y) << 3)) << 8) | ((w.amount[i] > 12 ? 1 : 0) << 12) | (edge(w.terrain, STONE) << 13) | (season << 17) | (w.open[i] << 19) | ((way1(x, y - 1) | (way1(x + 1, y) << 1) | (way1(x, y + 1) << 2) | (way1(x - 1, y) << 3)) << 20) | (w.road[i] === 2 ? 1 << 29 : 0) | (w.ford[i] << 24) | (w.hill[i] << 25) | (w.reed[i] << 27) | (t === BLOCK && !w.hill[i] ? 1 << 28 : 0);
       const lv = w.trailOf(i), way = (a, b) => a >= 0 && b >= 0 && a < N && b < N && (w.trailOf(b * N + a) || w.road[b * N + a]) ? 1 : 0;
       const dug = (a, b) => (a >= 0 && b >= 0 && a < N && b < N && (w.ditch[b * N + a] === w.ditch[i] || (w.ditch[i] === 1 && w.terrain[b * N + a] === WATER)) ? 1 : 0), dq = w.ditch[i] ? (w.ditch[i] << 13) | (dug(x, y - 1) << 15) | (dug(x + 1, y) << 16) | (dug(x, y + 1) << 17) | (dug(x - 1, y) << 18) | (w.fed?.has(i) ? 1 << 19 : 0) : 0;
-      const top = dq | (this.soaked?.has(i) ? 1 << 20 : 0) | w.bloom[i] | (lv && ((lv << 3) | (way(x, y - 1) << 5) | (way(x + 1, y) << 6) | (way(x, y + 1) << 7) | (way(x - 1, y) << 8))); // üst örtü: çiçek ya da patika
+      const top = dq | (this.soaked?.has(i) ? 1 << 20 : 0) | (w.rig[i] << 21) | w.bloom[i] | (lv && ((lv << 3) | (way(x, y - 1) << 5) | (way(x + 1, y) << 6) | (way(x, y + 1) << 7) | (way(x - 1, y) << 8))); // üst örtü: çiçek ya da patika
       if (old !== key || this.bk[i] !== top) {
         if (old >= 0 && this.bk[i] === top && !((old ^ key) & ~(3 << 17)) && Math.random() > 0.2) continue; // yalnızca mevsim değiştiyse araziye yavaşça yayılsın
         if (old < 0 && (++n & 63) === 0 && performance.now() > late) return; // çok kare birden açıldıysa kalanı sonraki kareye
@@ -221,7 +221,7 @@ export class Renderer {
     if (w.reed[i] && !rot) this.reeds(p, h, winter);
     if (w.bloom[i]) bloomArt(p, w.bloom[i], i, winter);
     if ((this.bk[i] >> 3) & 3) this.trail(p, h, (this.bk[i] >> 3) & 3, (this.bk[i] >> 5) & 15, winter);
-    if (w.ditch[i]) ditchArt(p, w.ditch[i], (this.bk[i] >> 15) & 15, w.fed?.has(i), i); if (this.soaked?.has(i)) { p('#4a86a8a0', 0, 0, 16, 16); for (let n = 0; n < 4; n++) p('#a9d8e8b0', (h(n + 60) * 12) | 0, (h(n + 64) * 15) | 0, 4, 1); }
+    if (w.rig[i]) rigArt(p, w.rig[i], i); if (w.ditch[i]) ditchArt(p, w.ditch[i], (this.bk[i] >> 15) & 15, w.fed?.has(i), i); if (this.soaked?.has(i)) { p('#4a86a8a0', 0, 0, 16, 16); for (let n = 0; n < 4; n++) p('#a9d8e8b0', (h(n + 60) * 12) | 0, (h(n + 64) * 15) | 0, 4, 1); }
     if (w.road[i] === 2) this.avenue(p, h, (k >> 20) & 15, winter); else if (w.road[i]) this.road(p, h, (k >> 20) & 15, winter);
     if (t === FOREST) {
       if (!rot) p(L.floor, 0, 0, 16, 16);
@@ -1023,8 +1023,14 @@ export class Renderer {
       const f = 13 / z; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = `600 ${f}px "Segoe UI", system-ui, sans-serif`; g.lineWidth = f * 0.3; g.strokeStyle = '#17130f'; const tx = X - ux * q * 2.3, ty = Y - uy * q * 2, n = `${Math.round(d)}`; g.strokeText(n, tx, ty); g.fillStyle = '#ffe9a8'; g.fillText(n, tx, ty);
     }
   }
+  /** Köylünün başının üstündeki söz. */
+  words() {
+    const g = this.g, w = this.world, z = this.cam.zoom; if (z < 1.6) return; const f = Math.max(5, 11 / z); let n = 0; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const v of w.villagers) { const q = v.words; if (!q || q.until < w.now || v.inside || v.under || n > 5) continue; n++; g.font = `600 ${f}px "Segoe UI", system-ui, sans-serif`; const L = g.measureText(q.t).width + f * 1.2, X = v.x * T, Y = v.y * T - 26 - f; g.fillStyle = q.up > 0 ? '#e6f3d2f0' : q.up < 0 ? '#f6dccff0' : '#f7ecd2f0'; g.fillRect(X - L / 2, Y - f * 0.85, L, f * 1.7); g.fillRect(X - 1.5, Y + f * 0.85, 3, 3); g.fillStyle = '#2a2018'; g.fillText(q.t, X, Y); }
+    for (const q of w.circle.works) if (q.cure && (q.state === 'ask' || q.state === 'wait')) for (const t of q.tiles?.map((i) => ({ x: i % N, y: (i / N) | 0, w: 1, h: 1 })) ?? q.parts?.map((p) => ({ ...p, w: BUILDINGS[p.type].w, h: BUILDINGS[p.type].h })) ?? []) { g.strokeStyle = q.state === 'ask' ? '#fff3d8' : '#fff3d870'; g.lineWidth = 1; g.setLineDash([3, 3]); g.strokeRect(t.x * T + 1, t.y * T + 1, t.w * T - 2, t.h * T - 2); g.setLineDash([]); }
+  }
   overlay({ tool, hover, selected, planning, ping: pg, peek }, time) {
-    const g = this.g, w = this.world; this.show = peek ?? (tool?.kind === 'build' ? tool.id : tool?.kind === 'link' ? 'stop' : null); if (this.show && this.show !== 'road') this.spotlight(this.show, time);
+    this.words(); const g = this.g, w = this.world; this.show = peek ?? (tool?.kind === 'build' ? tool.id : tool?.kind === 'link' ? 'stop' : null); if (this.show && this.show !== 'road') this.spotlight(this.show, time);
     const ring = (x, y, r, c) => { g.strokeStyle = c; g.lineWidth = 1; g.setLineDash([4, 3]); g.lineDashOffset = -time * 6; g.beginPath(); g.arc(x * T, y * T, r * T, 0, 7); g.stroke(); g.setLineDash([]); };
     const reach = (type, x, y, lv, mat) => { const d = BUILDINGS[type], r = w.rangeOf(type, lv, mat) + w.highGround(type, x, y); if (r) ring(x + d.w / 2, y + d.h / 2, r, d.light ? '#ffe9a3' : '#f0b25f'); };
     for (const id of w.lifts) { const b = w.byId.get(id); if (b) this.chevron(b, '#f0b25f'); }

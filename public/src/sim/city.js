@@ -190,12 +190,12 @@ export const City = {
   canZone() { return this.knows('zoning') ? { ok: true } : { ok: false, reason: 'İmar Planı buluşu gerekli' }; },
   /** Dikdörtgeni boyar; hepsi zaten o türdeyse siler. */
   paintZone(kind, x0, y0, x1, y1) {
-    const c = this.canZone(); if (!c.ok) return c; const list = [];
+    const c = kind === ZONE.keep ? { ok: true } : this.canZone(); if (!c.ok) return c; const list = [];
     for (let y = Math.max(0, y0); y <= Math.min(N - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(N - 1, x1); x++) { const i = y * N + x; if (!this.fog[i] && this.terrain[i] !== WATER) list.push(i); }
     if (!list.length) return { ok: false, reason: 'Burası boyanamaz' }; const off = list.every((i) => this.zone[i] === kind);
     for (const i of list) this.zone[i] = off ? 0 : kind; this.zoned = null; return { ok: true, off, n: list.length };
   },
-  get zoneTiles() { if (!this.zoned) { this.zoned = [null, [], [], []]; for (let i = 0; i < N * N; i++) if (this.zone[i]) this.zoned[this.zone[i]].push(i); } return this.zoned; },
+  get zoneTiles() { if (!this.zoned) { this.zoned = [null, [], [], [], []]; for (let i = 0; i < N * N; i++) if (this.zone[i]) this.zoned[this.zone[i]].push(i); } return this.zoned; },
   /** Konut alanında en iyi boş ev yeri; yoksa null. */
   zoneSpot(type = 'house') {
     const d = BUILDINGS[type], tiles = this.zoneTiles[ZONE.home]; let best = null, bs = -Infinity; if (!tiles.length) return null;

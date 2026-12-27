@@ -885,7 +885,7 @@ const longGame = (seed) => {
       for (const u of [...w.villagers, ...w.enemies]) {
         assert.ok(u.x >= 0 && u.y >= 0 && u.x < N && u.y < N);
         const i = Math.floor(u.y) * N + Math.floor(u.x);
-        assert.ok(w.terrain[i] < STONE || w.ford[i] || w.isSpan(w.buildingAt(Math.floor(u.x), Math.floor(u.y))?.type), 'birim kaya/su üstünde');
+        assert.ok(u.tun || w.terrain[i] < STONE || w.ford[i] || w.isSpan(w.buildingAt(Math.floor(u.x), Math.floor(u.y))?.type), 'birim kaya/su üstünde');
       }
       for (const e of w.enemies) assert.ok(ENEMIES[e.type]);
     }
