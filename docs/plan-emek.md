@@ -16,7 +16,7 @@ Bir adım bitince burada işaretlenir, nasıl çalıştığı `docs/gelistirme.m
 ### 1. Okunur köy
 - [x] Akşam hatası: söz ya da plan sorusu açıkken son çekirdek düşerse akşam çöküyor.
 - [x] Uyarılar kalabalıkta kaybolmasın, aynı iyi haberler birleşsin, "son olaylar" listesi olsun.
-- [ ] Alt çubuk yeni sıra: Yemek, Köy, Savunma, Bilgi, Atölye, Ağır silah, Kaynak, Ulaşım, Süs ve eser; sonda Enerji, Şehir, Modern. Güçler tek düğme. V: imlecin altındakinden. ★ El altı rafı.
+- [x] Alt çubuk yeni sıra: Yemek, Köy, Savunma, Bilgi, Atölye, Ağır silah, Kaynak, Ulaşım, Süs ve eser; sonda Enerji, Şehir, Modern. Güçler tek düğme. V: imlecin altındakinden. ★ El altı rafı.
 - [ ] Ocak tek kaynağa bağlanır. Ne kazdığı, neden durduğu ve bitince ne olacağı yazar.
 
 ### 2. Beden dili

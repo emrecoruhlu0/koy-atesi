@@ -17,7 +17,7 @@ export function cityUi(c) {
   }
   function homes(box) {
     const w = W(), all = w.homes, row = el('div', 'classrow'); box.append(el('h2', '', 'Evler'));
-    if (!w.civic) return void box.append(el('p', 'dim', w.knows('council') ? 'Evlerin sınıf atlaması için Belediye kur. Köy sekmesinin yanındaki Şehir sekmesinde.' : 'Evler, Belediye kurulunca sınıf atlamaya başlar. Belediyeyi Köy Meclisi buluşu açar.'));
+    if (!w.civic) return void box.append(el('p', 'dim', w.knows('council') ? 'Evlerin sınıf atlaması için Belediye kur. Alt çubuktaki Şehir sekmesinde.' : 'Evler, Belediye kurulunca sınıf atlamaya başlar. Belediyeyi Köy Meclisi buluşu açar.'));
     CLASSES.forEach((k, i) => { const m = all.filter((b) => w.classOf(b) === i), p = m.reduce((s, b) => s + w.residents(b).length, 0), d = el('div', m.length ? '' : 'none'); d.append(el('strong', '', k.name), el('b', '', String(m.length)), el('span', '', `${p} kişi, vergi ×${n1(k.tax)}, iş +%${Math.round(k.work * 100)}`)); row.append(d); }); box.append(row);
     const lack = {}, near = all.filter((b) => w.residents(b).length).map((b) => [b, w.homeAim(b), w.classOf(b)]);
     for (const [b, aim, k] of near) if (aim <= k && k + 1 < CLASSES.length) for (const q of w.homeNeeds(b, k + 1)) if (!q.ok) { const t = q.text.replace(/ \(şimdi.*/, ''); (lack[t] ??= []).push(b); }

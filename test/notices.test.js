@@ -19,4 +19,5 @@ test('yalnız sayısı değişen haber çoğalmaz, farklı haber karışmaz', ()
 });
 test('süre biter, üstüne gelinen haber bekler, geçmiş sınırlı kalır', () => {
   const q = new Notices(4, 10); q.push({ text: 'x', level: 'info' }); q.tick(7.9); assert.equal(q.shown.length, 1); q.tick(1, () => true); assert.equal(q.shown.length, 1); q.tick(2); assert.equal(q.shown.length, 0); for (let i = 0; i < 30; i++) q.push({ text: `haber ${'k'.repeat(i)}` }); assert.equal(q.past.length, 10);
+  const e = new Notices(); e.push({ text: 'ipucu', brief: true }); assert.equal(e.shown.length, 1); assert.equal(e.past.length, 0);
 });

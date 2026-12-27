@@ -156,7 +156,7 @@ export const Inventions = {
     const x = b.x + 1, y = b.y + 1, who = this.tag(v), own = `${who}${genitive(v.name)}`, does = ACTS[partsOf(key).acts[0]].does;
     const text = how === 'odd' ? `Deneme beklenmedik bitti: ${who} ${ACTS[w.meant].obj} yapacaktı, ama makine ${does}. Adı ${i.name} oldu.`
       : how === 'flawed' ? `${own} ${i.name} icadı çalıştı ama kusurlu: ${QUIRKS[quirks[0]].text}` : how === 'bright' ? `Deneme alkışla bitti! ${own} ${i.name} icadı umulandan da iyi: ${does}.` : `${own} yeni icadı çalıştı: ${i.name}, ${does}.`;
-    this.say(`${text}${w.odd && how !== 'odd' ? ' Senin derdini değil, kendi aklına geleni yapmış.' : ''} Hüner sekmesinden kurabilirsin.`, how === 'flawed' ? 'warning' : 'good', x, y);
+    this.say(`${text}${w.odd && how !== 'odd' ? ' Senin derdini değil, kendi aklına geleni yapmış.' : ''} Bilgi sekmesinden kurabilirsin.`, how === 'flawed' ? 'warning' : 'good', x, y);
     this.chronicle(`${own} icadı: ${i.name}.`, 'lore'); this.note(`${i.name}: ${how === 'odd' ? 'bambaşka bir şey çıktı' : how === 'flawed' ? 'kusurlu' : how === 'bright' ? 'umulandan iyi' : 'çalıştı'}.`);
     this.mood(how === 'flawed' ? 1 : 3); this.emit({ type: 'treasure', x, y }); return i;
   },

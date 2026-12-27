@@ -8,12 +8,12 @@ const shape = (m) => { let t = '', at = 0; for (const [i, n] of m.who ?? []) { t
 export class Notices {
   constructor(room = 4, keep = 80) { this.room = room; this.keep = keep; this.clear(); }
   clear() { this.shown = []; this.past = []; this.missed = 0; }
-  /** Yeni haber: ya görünen eşine katılır ya da en önemsiz ve en eski haberin yerini alır. */
-  push({ text, level = 'info', who = [], at, day, group }) {
+  /** brief: arayüz ipucu, geçmişe yazılmaz. Yeni haber: ya görünen eşine katılır ya da en önemsiz ve en eski haberin yerini alır. */
+  push({ text, level = 'info', who = [], at, day, group, brief }) {
     const m = { text, level, who, at, day, key: group ? `${group}` : shape({ text, level, who }), group, n: 1, left: LIFE[level] ?? 8, folk: who.slice(0, 1).map(([i, n, id]) => ({ id, name: text.slice(i, i + n) })) };
     const twin = this.shown.find((q) => q.key === m.key);
     if (twin) { this.join(twin, m); return twin; }
-    this.past.push(m); if (this.past.length > this.keep) this.past.shift();
+    if (!brief) this.past.push(m); if (this.past.length > this.keep) this.past.shift();
     this.shown.push(m);
     while (this.shown.length > this.room) {
       const low = Math.min(...this.shown.map((q) => RANK[q.level] ?? 0)), out = this.shown.find((q) => (RANK[q.level] ?? 0) === low);

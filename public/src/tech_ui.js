@@ -89,6 +89,8 @@ export function techUi({ el, symbol, bar, costRow, nameLink, world, redraw, refr
   return {
     /** Ekran açılırken seçimi sıfırlar. */
     reset() { pick = null; tab = null; },
+    /** Verilen buluşu seçili açar. */
+    show(id) { go(id); },
     box() {
       const w = W(), ids = Object.keys(TECHS).filter((id) => !TECHS[id].lost || T().found.includes(id));
       if (!pick || !ids.includes(pick)) { pick = T().active ?? T().queue[0] ?? ids.find((id) => T().ideas[id] && w.canResearch(id).ok) ?? ids.find((id) => w.canResearch(id).ok) ?? ids.find((id) => !w.knows(id)); tab = tabOf(pick); }
