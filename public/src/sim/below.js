@@ -1,15 +1,16 @@
 // Yer altı: her Madenin gerçek bir katı vardır. Madenci iner, yürür, kazar, yükü taşır. Yöntemler World sınıfına eklenir (world.js sonu).
 // Kat düzeni tohumdan çıkar, kayda yalnız açılan kareler yazılır (b.floors). v.under: köylünün yer altındaki karesi.
-import { N, WATER, STONE, VILLAGER, BUILDINGS } from './data.js';
+import { N, WATER, STONE, VILLAGER, BUILDINGS, TECHS } from './data.js';
 import { findPath, rectDist } from './path.js';
 import { dice } from './lore.js';
+import { FLOW } from './water.js';
 
 export const FLOOR = { w: 34, h: 17, mouth: 8 * 34 + 1 };
 const { w: W, h: H, mouth: MOUTH } = FLOOR;
 /** hand: elde taşınan yük, slow: yüklü yürüyüş. tub: tahta ve demir raydaki araba, push/back: arabanın hızı, tip: boşaltma süresi, lay: kare başına döşeme süresi, near: ray ucundan elle taşınan uzaklık.
  *  free: havanın yettiği uzaklık, stale: sonrasında kare başına yavaşlama, foul: en kötü hava. */
 export const DELVE = { hand: 6, slow: 0.6, tub: [0, 12, 24], push: 1, back: 1.5, tip: 4, lay: 3, near: 3, heap: 30, store: 90, free: 8, bellows: 7, stale: 0.04, foul: 0.5, vent: 14, props: 8,
-  cost: { tub: { wood: 12 }, tile: { wood: 1 }, vent: { wood: 10, stone: 4 }, bellows: { wood: 8, iron: 2 }, store: { wood: 20 }, canary: { gold: 8 } }, strip: { iron: 4, tiles: 8, time: 9 } };
+  cost: { tub: { wood: 12 }, tile: { wood: 1 }, vent: { wood: 10, stone: 4 }, bellows: { wood: 8, iron: 2 }, store: { wood: 20 }, canary: { gold: 8 }, handpump: { wood: 10, iron: 4 }, steampump: { iron: 20, block: 10 } }, need: { handpump: 'water', steampump: 'steam' }, strip: { iron: 4, tiles: 8, time: 9 } };
 export const ROCK = { plain: 0, ore: 1, spring: 2, root: 3 };
 const SIDES = [1, -1, W, -W], ok = (i) => i % W > 0 && i % W < W - 1 && i >= W && i < W * (H - 1);
 const plans = new Map(), trees = new WeakMap();
@@ -92,7 +93,7 @@ export const Below = {
   // ---------- ocağın donanımı ----------
   canFit(b, what) {
     const f = this.floorOf(b), cost = DELVE.cost[what]; if (!f) return { ok: false, reason: 'Ocak boş' };
-    if (what === 'vent' ? f.dig !== undefined : b[what]) return { ok: false, reason: what === 'vent' ? 'Baca kazılıyor' : 'Zaten var' }; if (what === 'bellows' && !this.has('smithy')) return { ok: false, reason: 'Demirci gerekli' };
+    if (what === 'vent' ? f.dig !== undefined : b[what]) return { ok: false, reason: what === 'vent' ? 'Baca kazılıyor' : 'Zaten var' }; if (DELVE.need[what] && !this.knows(DELVE.need[what])) return { ok: false, reason: `${TECHS[DELVE.need[what]].name} buluşu gerekli` }; if (what === 'bellows' && !this.has('smithy')) return { ok: false, reason: 'Demirci gerekli' };
     if (what === 'vent' && this.treeOf(f).dist[this.nextCut(b, f).stand] < 5) return { ok: false, reason: 'Kazı daha derinleşmedi' };
     for (const [k, n] of Object.entries(cost)) if (this.res[k] < n) return { ok: false, reason: 'Malzeme yetmiyor' }; return { ok: true, cost };
   },
@@ -130,10 +131,11 @@ export const Below = {
     if (track && this.heapOf(b) > 0 && !others.some((o) => o.job.tub) && (this.heapOf(b) >= DELVE.tub[track.kind] || !this.lodeOf(b))) { this.loadTub(v, b, track); return; }
     if (!this.lodeOf(b)) return this.dropJob(v);
     const open = this.treeOf(f).open; if (j.cut === undefined || (open.has(j.cut) && !j.again)) { const c = this.nextCut(b, f, new Set(others.map((o) => o.job.cut))); j.cut = c.tile; j.stand = c.stand; j.again = !!c.again; }
-    if (!this.creep(v, f, j.stand, sp, dt)) return;
+    if (!this.creep(v, f, f.drown ? MOUTH + 2 : j.stand, sp, dt)) return;
     if (track && this.heapOf(b) >= this.heapCap(b)) return; // yığın dolu, arabayı bekler
     v.working = true; v.face = (j.cut % W) < (j.stand % W) ? -1 : 1; v.toil = (v.toil ?? 0) + dt; if (b.push) v.strain = (v.strain ?? 0) + dt;
-    const work = this.workOf(v, j, b, dt) * this.airAt(b, f, j.stand), beat = Math.floor(j.t / 0.9); this.train(v, 'stone', dt);
+    const work = this.workOf(v, j, b, dt) * this.airAt(b, f, j.stand) * ((f.wet ?? 0) > 0.25 && !j.bail ? FLOW.slow : 1), beat = Math.floor(j.t / 0.9); this.train(v, 'stone', dt);
+    if (this.mustBail(v, b, f)) { this.bailOut(v, b, f, work); if (Math.floor((j.q = (j.q ?? 0) + work)) % 2 === 0 && !(v.hit > this.now)) v.hit = this.now + 1; return; }
     if (f.dig !== undefined) { f.dig += work / DELVE.vent; if (f.dig >= 1) { delete f.dig; f.vents.push(j.stand); this.say('Hava bacası açıldı, ocağın dibine temiz hava iniyor.', 'good', b.x, b.y); } return; }
     if (track && f.rail < this.treeOf(f).dist[j.stand] - DELVE.near + 1 && this.res.wood >= 1) { j.r = (j.r ?? 0) + work; if (j.r >= DELVE.lay) { j.r = 0; this.res.wood--; f.rail++; } return; }
     this.takeTool(v, 'pick'); j.t += work; if (Math.floor(j.t / 0.9) !== beat) { v.hit = this.now; if (this.below(b)[0] === v) this.emit({ type: 'pick', x: b.x + 0.5, y: b.y + 0.5, deep: 1 }); }
@@ -167,6 +169,6 @@ export const Below = {
   belowLines(b) {
     const f = this.floorOf(b, false); if (!f) return []; const d = this.faceDist(b), t = this.trackOf(b), air = this.airOf(b), out = [], n = this.below(b).filter((v) => !v.under.out).length;
     if (n) out.push(`Aşağıda ${n} kişi var.`); out.push(`Kazı yeri ağızdan ${d} kare içeride. ${t ? `${t.kind > 1 ? 'Demir' : 'Tahta'} rayda araba ${DELVE.tub[t.kind]} birim taşıyor.` : b.track ? `Ray döşeniyor: ${Math.floor(b.track.laid)}/${b.track.path.length} kare.` : b.easy ? 'Yük eski usul taşınıyor.' : 'Cevher sırtta taşınıyor, yüklü madenci yavaş yürür.'}`);
-    if (air < 0.95) out.push(`Hava ağır: iş %${Math.round((1 - air) * 100)} yavaş.`); if (this.heapOf(b)) out.push(`Aşağıda ${this.heapOf(b)}/${this.heapCap(b)} birim yığılı.`); return out;
+    if (air < 0.95) out.push(`Hava ağır: iş %${Math.round((1 - air) * 100)} yavaş.`); if (this.heapOf(b)) out.push(`Aşağıda ${this.heapOf(b)}/${this.heapCap(b)} birim yığılı.`); out.push(...this.wetLines(b)); return out;
   },
 };

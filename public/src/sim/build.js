@@ -66,7 +66,7 @@ export const Materials = {
     if (b.fire <= 0) { delete b.fire; delete b.leapt; }
   },
   douse(b, v, work) {
-    b.fire -= work * FIRE.douse * (this.buildings.some((q) => q.type === 'well' && q.built && rectDist(b.x, b.y, q) <= WELL.reach) ? WELL.douse : 1);
+    b.fire -= work * FIRE.douse * (this.buildings.some((q) => q.built && ((q.type === 'well' && rectDist(b.x, b.y, q) <= WELL.reach) || (q.type === 'barrel' && rectDist(b.x, b.y, q) <= 5))) ? WELL.douse : 1);
     if (b.fire > 0) return;
     delete b.fire; delete b.leapt;
     this.deed('douse', 1, v); this.mood(FIRE.mood); this.remember(v, `${BUILDINGS[b.type].name} yangınını söndürdü`);

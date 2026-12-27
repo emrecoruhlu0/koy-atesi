@@ -18,6 +18,7 @@ import { Goods } from './goods.js';
 import { Wonders } from './wonders.js';
 import { Trails } from './trails.js';
 import { Below, hasFloor } from './below.js';
+import { Waters, FLOW } from './water.js';
 import { Tunnels } from './tunnels.js';
 import { dice as roll01 } from './lore.js';
 import { Routes } from './routes.js';
@@ -61,8 +62,8 @@ import { findPath, flowField, flood, rectDist, DIRS } from './path.js';
 export const SAVE_VERSION = 1;
 export const DT = 0.05;
 const DAY_LEN = TIME.day + TIME.dusk + TIME.night;
-const ARRAYS = ['terrain', 'amount', 'corrupt', 'road', 'hill', 'reed', 'fog', 'bloom', 'favor', 'tread', 'zone', 'fruit', 'ripe'];
-const PLAIN = ['belowOn', 'forge', 'saplings', 'groveTold', 'featPick', 'featNo', 'featTold', 'featNag', 'breeds', 'markSeen', 'markBits', 'dogAim', 'beastDay', 'show', 'showLast', 'trophies', 'basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
+const ARRAYS = ['terrain', 'amount', 'corrupt', 'road', 'hill', 'reed', 'fog', 'bloom', 'favor', 'tread', 'zone', 'fruit', 'ripe', 'ditch'];
+const PLAIN = ['belowOn', 'soak', 'forge', 'saplings', 'groveTold', 'featPick', 'featNo', 'featTold', 'featNag', 'breeds', 'markSeen', 'markBits', 'dogAim', 'beastDay', 'show', 'showLast', 'trophies', 'basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
   'nextId', 'morale', 'spawnQueue', 'forecast', 'stats', 'report', 'lastLosses', 'timers', 'over', 'tech', 'difficulty', 'event', 'lastEvent', 'ruins', 'seen', 'plans', 'map', 'market', 'tax', 'hired', 'table', 'ration', 'grng', 'tree', 'wish', 'graves', 'journey', 'haul', 'bedless', 'cold', 'wild', 'dogs', 'horses', 'lifts', 'rebuild', 'river', 'surges', 'places', 'sights', 'boons', 'boonDue', 'offer', 'nrng', 'prng', 'fair', 'irng', 'inv', 'lrng', 'lord', 'asks', 'relics', 'nomads', 'lastNomad', 'mrng', 'wards', 'golems', 'portals', 'strain', 'faith', 'karma', 'drng', 'pol', 'age', 'paths', 'told', 'orders', 'lastOrder', 'granted', 'allies', 'chron'];
 
 const at = (x, y) => y * N + x;
@@ -110,7 +111,7 @@ export class World {
     for (let tries = 0; ; tries++) {
       const m = generate(() => this.rand(), map);
       Object.assign(this, m);
-      this.corrupt = new Uint8Array(N * N); this.road = new Uint8Array(N * N); this.bloom = new Uint8Array(N * N); this.favor = new Uint8Array(N * N); this.zone = new Uint8Array(N * N); this.freshCity(); this.tread = new Uint8Array(N * N); this.fruit = new Uint8Array(N * N); this.ripe = new Uint8Array(N * N); this.saplings = []; this.groveTold = 0; this.belowOn = 1; this.forge = freshForge(); this.favs = []; this.vigil = 1;
+      this.corrupt = new Uint8Array(N * N); this.road = new Uint8Array(N * N); this.bloom = new Uint8Array(N * N); this.ditch = new Uint8Array(N * N); this.soak = []; this.favor = new Uint8Array(N * N); this.zone = new Uint8Array(N * N); this.freshCity(); this.tread = new Uint8Array(N * N); this.fruit = new Uint8Array(N * N); this.ripe = new Uint8Array(N * N); this.saplings = []; this.groveTold = 0; this.belowOn = 1; this.forge = freshForge(); this.favs = []; this.vigil = 1;
       const f = flood(at(c, c), (i) => this.terrain[i] < STONE);
       if (this.cores.every((k) => f[at(k.x, k.y)] < Infinity)) break;
       if (tries > 200) throw new Error('Uygun harita üretilemedi');
@@ -312,9 +313,9 @@ export class World {
     const fish = kind === 'food' && type === 'dock', farm = kind === 'food' && !fish; // bahçe de toprak işidir
     const g = GATHER[kind === 'food' ? CROP[type] ?? 'food' : kind], rock = kind === 'wood' || kind === 'stone';
     const glass = type === 'greenhouse', rest = type === 'farm' && this.knows('rotation'); // sera mevsim tanımaz, nadas kışı ve kuraklığı yumuşatır
-    const k = (farm && !glass && !rest && this.happening('drought') && !GRAINS[b?.grain]?.hardy && !(b && (this.dampOf(b) >= RIVER.wet || b.pumped > this.now)) ? this.spared(this.seedFx(b, 'dry'), 0.5) : 1) * (kind === 'mana' && this.happening('surge') ? 2 : 1) * (farm ? (glass ? 1.25 : this.spared(this.seedFx(b, 'cold'), rest ? Math.max(LORE.winter, this.season.farm) : this.season.farm)) * (b && this.manured(b) ? HERD.manure : 1) : fish ? this.season.fish : 1);
+    const k = (farm && !glass && !rest && this.happening('drought') && !GRAINS[b?.grain]?.hardy && !(b && (this.dampOf(b) >= RIVER.wet || b.pumped > this.now || this.piped2(b))) ? this.spared(this.seedFx(b, 'dry'), 0.5) : 1) * (kind === 'mana' && this.happening('surge') ? 2 : 1) * (farm ? (glass ? 1.25 : this.spared(this.seedFx(b, 'cold'), rest ? Math.max(LORE.winter, this.season.farm) : this.season.farm)) * (b && this.manured(b) ? HERD.manure : 1) : fish ? this.season.fish : 1);
     return {
-      workTime: g.workTime / (rock ? this.toolFx(v, kind === 'wood' ? 'axe' : 'pick') : 1) / (farm ? 1 + this.loreFx('farm') : 1) / (farm && b ? (1 + this.seedFx(b, 'quick')) * (b.blight > this.day ? BLIGHT.pace : 1) * this.soilOf(b) * this.grainPace(b) * (this.buzz(b) ? BEES.farm : 1) : 1) / (type === 'farm' && kind === 'food' ? this.toolFx(v, 'share') : 1),
+      workTime: g.workTime / (rock ? this.toolFx(v, kind === 'wood' ? 'axe' : 'pick') : 1) / (farm ? 1 + this.loreFx('farm') : 1) / (farm && b ? (1 + this.seedFx(b, 'quick')) * (b.blight > this.day ? BLIGHT.pace : 1) * this.soilOf(b) * this.grainPace(b) * (this.buzz(b) ? BEES.farm : 1) : 1) / (type === 'farm' && kind === 'food' ? this.toolFx(v, 'share') : 1) / (farm && b?.silt > this.day && b.drowned !== this.day ? FLOW.rich : 1),
       yield: Math.max(1, Math.round(k * (g.yield + (farm ? this.loreFx('crop') : 0) + (rock && this.knows('carts') ? TECH_FX.haulYield : 0) + (farm && this.knows('water') ? TECH_FX.foodYield : 0) + (kind === 'food' && this.walks('harvest') ? PATHS.harvest.fx : 0) + (this.knows('orchard') && CROP[type] === 'veg' ? LORE.orchard : 0)
         + (fish && this.knows('nets') ? TECH_FX.fishYield : 0) + (kind === 'mana' && this.knows('prayer') ? TECH_FX.manaYield : 0)))),
     };
@@ -409,14 +410,14 @@ export class World {
       this.event.offers = Array.from({ length: 3 }, () => pool.splice(Math.floor(this.rand() * pool.length), 1)[0]);
     }
     this.lastEvent = this.day;
-    this.say(`${e.name}: ${e.text}`, id === 'drought' || id === 'darkmoon' ? 'warning' : 'info', ...this.placeOf());
+    this.say(`${e.name}: ${e.text}`, id === 'drought' || id === 'flood' || id === 'darkmoon' ? 'warning' : 'info', ...this.placeOf());
     this.emit({ type: 'event' });
   }
   rollEvent() {
     if (this.event && this.day > this.event.ends) this.event = null;
     if (this.event || this.day - this.lastEvent < EVENT.gap || this.day < 3 || this.rand() > EVENT.chance) return;
     const ids = Object.keys(EVENTS).filter((id) => EVENTS[id].from <= this.day && id !== this.event?.id
-      && (id !== 'surge' || this.buildings.some((b) => b.type === 'shrine')) && (id !== 'drought' || this.season.id !== 'winter') && (id !== 'drought' || this.buildings.some((b) => b.type === 'farm')));
+      && (id !== 'surge' || this.buildings.some((b) => b.type === 'shrine')) && (id !== 'flood' || (this.river && (this.season.id === 'spring' || this.season.id === 'autumn'))) && (id !== 'drought' || this.season.id !== 'winter') && (id !== 'drought' || this.buildings.some((b) => b.type === 'farm')));
     this.startEvent(ids[Math.floor(this.rand() * ids.length)]);
   }
   /** Süren olayın seçenekleri: { label, cost, gain } */
@@ -670,6 +671,7 @@ export class World {
   }
   taken(type, i, mat) {
     if (isWay(type) && this.road[i] >= (type === 'avenue' ? 2 : 1)) return true;
+    if (BUILDINGS[type].ditch) return !!this.bmap[i] || !!this.road[i] || this.hill[i] === 2 || this.ditch[i] === BUILDINGS[type].ditch;
     if (BUILDINGS[type].bloom) return !!this.bmap[i] || !!this.road[i] || !!this.reed[i] || this.hill[i] === 2 || this.bloom[i] === BUILDINGS[type].bloom;
     const b = this.bmap[i] && this.byId.get(this.bmap[i]);
     return !!b && !(type === 'passage' && this.yields(b)) && !(b.type === 'wall' && (type === 'rampart' || (type === 'wall' && mat && b.built && matOf(b) !== mat))); // duvarın üstüne sur ya da başka malzeme çizilir
@@ -683,7 +685,7 @@ export class World {
       if (!inside(tx, ty)) return { ok: false, reason: 'Harita dışı' };
       const i = at(tx, ty);
       if (!d.shore && !d.deck && this.terrain[i] === STONE) return { ok: false, reason: 'Kayalık' };
-      if ((isWay(type) || d.bloom) && this.terrain[i] === FOREST) return { ok: false, reason: 'Önce ağaçlar kesilmeli' };
+      if ((isWay(type) || d.bloom || d.ditch) && this.terrain[i] === FOREST) return { ok: false, reason: 'Önce ağaçlar kesilmeli' };
       if (this.corrupt[i]) return { ok: false, reason: 'Toprak bozulmuş, önce arındır' };
       if (this.rails[i] && type !== 'gate') return { ok: false, reason: 'Buradan ray geçiyor' };
       if (this.taken(type, i, mat)) return { ok: false, reason: 'Dolu' };
@@ -715,7 +717,8 @@ export class World {
     for (const [k, n] of Object.entries(costOf(type, mat))) this.res[k] -= n;
     this.dropPlans(type, x, y);
     if (this.buildingAt(x, y)) this.demolish(x, y); // surun yerini aldığı duvar, geçidin yerini aldığı küçük bina
-    if (isWay(type)) { this.road[at(x, y)] = type === 'avenue' ? 2 : 1; if (type === 'avenue') this.city.avenue = true; this.bloom[at(x, y)] = 0; this.field = null; return r; }
+    if (isWay(type)) { this.road[at(x, y)] = type === 'avenue' ? 2 : 1; if (type === 'avenue') this.city.avenue = true; this.bloom[at(x, y)] = 0; if (this.ditch[at(x, y)]) this.fillDitch(at(x, y)); this.field = null; return r; }
+    if (BUILDINGS[type].ditch) { this.digDitch(type, x, y); return r; }
     if (BUILDINGS[type].bloom) { this.plant(type, x, y); return r; }
     r.building = this.addBuilding(type, x, y, false, mat);
     return r;
@@ -725,7 +728,7 @@ export class World {
     const b = { id: this.nextId++, type, x, y, w: d.w, h: d.h, hp: built ? this.hpOf(type, 1, mat) : 10, maxHp: this.hpOf(type, 1, mat), built, progress: built ? 1 : 0, cool: 0, lv: 1 };
     if (matOf({ type, mat })) b.mat = matOf({ type, mat }); else if (type === 'device') b.mat = mat;
     if (d.guards) { b.want = d.guards; b.post = null; }
-    for (let ty = y; ty < y + d.h; ty++) for (let tx = x; tx < x + d.w; tx++) this.road[at(tx, ty)] = this.bloom[at(tx, ty)] = this.tread[at(tx, ty)] = 0;
+    for (let ty = y; ty < y + d.h; ty++) for (let tx = x; tx < x + d.w; tx++) { this.road[at(tx, ty)] = this.bloom[at(tx, ty)] = this.tread[at(tx, ty)] = 0; if (this.ditch[at(tx, ty)]) this.fillDitch(at(tx, ty)); }
     if (type === 'farm') b.grain = this.pickGrain(b);
     this.buildings.push(b);
     this.reindex();
@@ -768,7 +771,7 @@ export class World {
   dropPlans(type, x, y) {
     if (!this.plans.length) return;
     const d = BUILDINGS[type];
-    this.plans = this.plans.filter((p) => ((isWay(type) || BUILDINGS[type].bloom) && p.type !== type) || x >= p.x + p.w || x + d.w <= p.x || y >= p.y + p.h || y + d.h <= p.y);
+    this.plans = this.plans.filter((p) => ((isWay(type) || BUILDINGS[type].bloom || BUILDINGS[type].ditch) && p.type !== type) || x >= p.x + p.w || x + d.w <= p.x || y >= p.y + p.h || y + d.h <= p.y);
     this.markPlans();
   }
   markPlans() {
@@ -893,6 +896,7 @@ export class World {
     const plan = this.planAt(x, y);
     if (plan) { this.removePlan(plan); return true; }
     if (inside(x, y) && this.road[at(x, y)]) { this.road[at(x, y)] = 0; this.field = null; return true; }
+    if (inside(x, y) && this.ditch[at(x, y)]) { this.fillDitch(at(x, y)); return true; }
     if (inside(x, y) && this.bloom[at(x, y)]) { this.bloom[at(x, y)] = 0; return true; }
     return false;
   }
@@ -1333,7 +1337,7 @@ export class World {
       const b = this.nearest(v, this.buildings.filter((b) => CRAFT[b.type] && b.built && glows(b) && ok('b' + b.id) && load(b.id) < this.perk(b, 'slots') && !this.craftBlock(b) && this.canReach(v, b)), this.pull);
       return b && { kind, id: b.id };
     }
-    if (kind === 'food') { const g = this.groveJob(v, ok, safe, load); if (g) return g; }
+    if (kind === 'food') { const q = this.bucketJob(v, ok, safe, load); if (q) return q; const g = this.groveJob(v, ok, safe, load); if (g) return g; }
     if (kind === 'stone' || kind === 'food') { const g = this.goodsJob(kind, v, ok, safe, load); if (g) return g; }
     if (kind === 'stone' && this.res.clay < this.cap && (this.res.stone >= this.cap || this.res.clay < Math.max(40, this.res.stone / 2) || this.buildings.some((b) => b.first && b.built && b.type === 'claypit'))) { // kil azsa taşçı kil ocağına gider
       const b = this.nearest(v, this.buildings.filter((b) => b.type === 'claypit' && b.built && safe(b.x, b.y) && ok('b' + b.id) && load(b.id) < this.perk(b, 'slots') && !this.buildingCorrupted(b) && this.canReach(v, b)), this.pull);
@@ -1344,7 +1348,7 @@ export class World {
     if (kind === 'food' || kind === 'mana') {
       const fits = (b) => (kind === 'food' ? CROP[b.type] && (this.res[CROP[b.type]] ?? 0) < this.cap : b.type === 'shrine');
       const lack = (b) => this.pull(b) + (kind === 'food' ? 14 * Math.min(1, (this.res[CROP[b.type]] ?? 0) / this.cap) - 3 * this.rank(v, this.tradeOf({ kind, id: b.id })) : 0); // azalan besine ve bildiği işe yönel
-      const b = this.nearest(v, this.buildings.filter((b) => fits(b) && safe(b.x, b.y) && b.built && ok('b' + b.id) && this.canReach(v, b) && load(b.id) < this.perk(b, 'slots') && !this.buildingCorrupted(b)), lack);
+      const b = this.nearest(v, this.buildings.filter((b) => fits(b) && safe(b.x, b.y) && b.built && b.drowned !== this.day && ok('b' + b.id) && this.canReach(v, b) && load(b.id) < this.perk(b, 'slots') && !this.buildingCorrupted(b)), lack);
       return b && { kind, id: b.id };
     }
     const { label } = this.getRegions(), home = label[tileOf(v)];
@@ -1490,6 +1494,7 @@ export class World {
     if (v.job.kind === 'barter') return this.updateBarter(v, dt);
     if (v.job.kind === 'scout') return this.updateScout(v, dt);
     if (v.job.wild) return this.updateHandler(v, dt);
+    if (v.job.act === 'water') return this.bucketWork(v, v.job, dt);
     const j = v.job, b = j.id && this.byId.get(j.id);
     if (j.id ? !b : this.terrain[j.tile] === GRASS) return this.dropJob(v);
     const place = b ? this.workRect(v, j, b) : { x: j.tile % N, y: (j.tile / N) | 0, w: 1, h: 1 }, r = this.goTo(v, place, dt);
@@ -1953,7 +1958,7 @@ export class World {
     const before = this.season;
     this.day++;
     for (const v of this.villagers) if (this.day - v.born === FAMILY.adult) this.comeOfAge(v);
-    this.nightDawn(); this.groveDawn(); this.forgeDawn(); this.goodsDawn(); this.belowDawn(); this.mineDawn(); this.gridDawn(); this.trailsDawn(); this.cityDawn(); this.wonderDawn(); this.upkeep(); this.loreDawn(); this.dawnTribes(); this.openBazaar(); this.cheer(); this.mood(this.pride()); this.weather(); this.dawnOrders(); this.dawnAllies(); this.dawnInvent(); this.nomadDawn(); this.relicDawn(); this.powersDawn(); this.politicsDawn();
+    this.nightDawn(); this.groveDawn(); this.forgeDawn(); this.goodsDawn(); this.waterDawn(); this.belowDawn(); this.mineDawn(); this.gridDawn(); this.trailsDawn(); this.cityDawn(); this.wonderDawn(); this.upkeep(); this.loreDawn(); this.dawnTribes(); this.openBazaar(); this.cheer(); this.mood(this.pride()); this.weather(); this.dawnOrders(); this.dawnAllies(); this.dawnInvent(); this.nomadDawn(); this.relicDawn(); this.powersDawn(); this.politicsDawn();
     if (this.day === ALLY.from) this.say('Komşu köylerden selam geldi. Gelişim ekranındaki Komşular sekmesinden hediye ve takas yapabilirsin.', 'good', ...this.placeOf());
     if (this.season !== before) { this.say(`${this.season.name} geldi. ${this.season.text}`, 'warning', ...this.placeOf()); this.emit({ type: 'season' }); }
     this.wilt();
@@ -2199,7 +2204,7 @@ export class World {
     this.updateTribes(dt); this.updateTourists(dt);
     for (const o of this.dogs) this.updateDog(o, dt);
     for (const h of [...this.horses]) this.updateHorse(h, dt);
-    for (const s of [...this.surges]) this.updateSurge(s, dt);
+    for (const s of [...this.surges]) this.updateSurge(s, dt); this.waterTick(dt);
     for (const e of this.enemies) { if (e.hp > 0) { this.updateEnemy(e, dt); this.scorch(e, dt); } if (this.over) return; }
     this.updatePowers(dt); if (this.pol.caravans.length) this.updateCaravans(dt);
     this.reapVillagers('saldırı'); this.reapDogs();
@@ -2274,5 +2279,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

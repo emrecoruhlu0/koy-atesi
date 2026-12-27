@@ -3,7 +3,7 @@ import { shows } from './sim/genes.js';
 import { makeNoise } from './sim/mapgen.js';
 import { MAGIC, DIVINE, POWERS, ZONES } from './sim/data.js';
 import { T, hash, symbol, sprite, shadowOf, treeSprite, glowSprite } from './sprites.js';
-import { bloomArt } from './art_extra.js';
+import { bloomArt, ditchArt } from './art_extra.js';
 import { VEIN_TINT } from './art_mine.js';
 import { drawSite, scaffold } from './site.js';
 import { costOf } from './sim/build.js';
@@ -49,7 +49,7 @@ export class Renderer {
     this.world = world; this.gait = new Gait(); this.struck = new Map(); this.stumps = []; this.falls = []; this.rows = new Map();
     this.parts.clear(); if (this.keys?.length !== N * N) this.field = this.fieldId = this.layerCanvas = this.mimg = undefined;
     this.mtmp = this.fogImg = undefined;
-    this.keys = new Int32Array(N * N).fill(-1); this.bk = new Uint16Array(N * N);
+    this.keys = new Int32Array(N * N).fill(-1); this.bk = new Int32Array(N * N);
     let r = 7; const n = makeNoise(() => (r = (r * 16807) % 2147483647) / 2147483647, 5);
     this.shade = n;
     this.cam.x = this.cam.y = N / 2;
@@ -100,6 +100,7 @@ export class Renderer {
     const w = this.world, season = SEASON_IDS.indexOf(w.season.id); this.look = LOOK[w.season.id];
     const is = (a, x, y, v) => x >= 0 && y >= 0 && x < N && y < N && a[y * N + x] === v;
     const wet = (x, y) => x < 0 || y < 0 || x >= N || y >= N || w.terrain[y * N + x] === WATER; // harita kenarında kumsal çizilmesin
+    if (this.soakOf !== w.soak) { this.soakOf = w.soak; this.soaked = new Set(w.soak ?? []); }
     // Yalnız ekranın çevresi denetlenir, her karede satırların dörtte biri. Hiç çizilmemiş yerlerden görünenler hemen, kalanlar sırayla çizilir.
     const [x0, x1, y0, y1] = this.seen(2), [X0, X1, Y0, Y1] = this.seen(14), turn = (this.scan = (this.scan + 1) & 3), late = performance.now() + 40;
     let spare = 160, n = 0;
@@ -109,7 +110,8 @@ export class Renderer {
       const way1 = (a, b) => (a >= 0 && b >= 0 && a < N && b < N && w.road[b * N + a] ? 1 : 0), edge = (a, v) => is(a, x, y - 1, v) | (is(a, x + 1, y, v) << 1) | (is(a, x, y + 1, v) << 2) | (is(a, x - 1, y, v) << 3);
       const key = (t & 3) | (w.corrupt[i] << 2) | (w.road[i] ? 8 : 0) | (edge(w.corrupt, 1) << 4) | ((wet(x, y - 1) | (wet(x + 1, y) << 1) | (wet(x, y + 1) << 2) | (wet(x - 1, y) << 3)) << 8) | ((w.amount[i] > 12 ? 1 : 0) << 12) | (edge(w.terrain, STONE) << 13) | (season << 17) | (w.open[i] << 19) | ((way1(x, y - 1) | (way1(x + 1, y) << 1) | (way1(x, y + 1) << 2) | (way1(x - 1, y) << 3)) << 20) | (w.road[i] === 2 ? 1 << 29 : 0) | (w.ford[i] << 24) | (w.hill[i] << 25) | (w.reed[i] << 27) | (t === BLOCK && !w.hill[i] ? 1 << 28 : 0);
       const lv = w.trailOf(i), way = (a, b) => a >= 0 && b >= 0 && a < N && b < N && (w.trailOf(b * N + a) || w.road[b * N + a]) ? 1 : 0;
-      const top = w.bloom[i] | (lv && ((lv << 3) | (way(x, y - 1) << 5) | (way(x + 1, y) << 6) | (way(x, y + 1) << 7) | (way(x - 1, y) << 8))); // üst örtü: çiçek ya da patika
+      const dug = (a, b) => (a >= 0 && b >= 0 && a < N && b < N && (w.ditch[b * N + a] === w.ditch[i] || (w.ditch[i] === 1 && w.terrain[b * N + a] === WATER)) ? 1 : 0), dq = w.ditch[i] ? (w.ditch[i] << 13) | (dug(x, y - 1) << 15) | (dug(x + 1, y) << 16) | (dug(x, y + 1) << 17) | (dug(x - 1, y) << 18) | (w.fed?.has(i) ? 1 << 19 : 0) : 0;
+      const top = dq | (this.soaked?.has(i) ? 1 << 20 : 0) | w.bloom[i] | (lv && ((lv << 3) | (way(x, y - 1) << 5) | (way(x + 1, y) << 6) | (way(x, y + 1) << 7) | (way(x - 1, y) << 8))); // üst örtü: çiçek ya da patika
       if (old !== key || this.bk[i] !== top) {
         if (old >= 0 && this.bk[i] === top && !((old ^ key) & ~(3 << 17)) && Math.random() > 0.2) continue; // yalnızca mevsim değiştiyse araziye yavaşça yayılsın
         if (old < 0 && (++n & 63) === 0 && performance.now() > late) return; // çok kare birden açıldıysa kalanı sonraki kareye
@@ -218,7 +220,8 @@ export class Renderer {
     else for (const [a, b, q] of [[0, -1, [0, 0, 16, 4]], [-1, 0, [0, 0, 3, 16]]]) if (x + a >= 0 && y + b >= 0 && w.hill[(y + b) * N + x + a] === 3) p('#00000038', ...q); // yamacın gölgesi
     if (w.reed[i] && !rot) this.reeds(p, h, winter);
     if (w.bloom[i]) bloomArt(p, w.bloom[i], i, winter);
-    if (this.bk[i] >> 3) this.trail(p, h, (this.bk[i] >> 3) & 3, this.bk[i] >> 5, winter);
+    if ((this.bk[i] >> 3) & 3) this.trail(p, h, (this.bk[i] >> 3) & 3, (this.bk[i] >> 5) & 15, winter);
+    if (w.ditch[i]) ditchArt(p, w.ditch[i], (this.bk[i] >> 15) & 15, w.fed?.has(i), i); if (this.soaked?.has(i)) { p('#4a86a8a0', 0, 0, 16, 16); for (let n = 0; n < 4; n++) p('#a9d8e8b0', (h(n + 60) * 12) | 0, (h(n + 64) * 15) | 0, 4, 1); }
     if (w.road[i] === 2) this.avenue(p, h, (k >> 20) & 15, winter); else if (w.road[i]) this.road(p, h, (k >> 20) & 15, winter);
     if (t === FOREST) {
       if (!rot) p(L.floor, 0, 0, 16, 16);
@@ -537,6 +540,7 @@ export class Renderer {
       if (shows(v, 'glow')) { g.globalAlpha = 0.28 + 0.1 * Math.sin(time * 3 + v.id); g.fillStyle = '#ffe9a3'; g.beginPath(); g.ellipse(X, Y, 10, 9, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
       const s = w.isChild(v) ? childSprite(look, step) : this.person(v, step, act, gait.view), dip = !v.working && gait.up ? (v.carry ? 0 : 1) : 0;
       if (v.job?.tub && v.under?.out) { const q = v.job.tub, k = w.byId.get(v.job.id)?.track?.kind ?? 1; tub((c, x, y, a = 1, b = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), a, b); }, X + (v.face === -1 ? -21 : 7), Y - 3, k, q.res, q.n, k > 1 ? 24 : 12); }
+      if (v.job?.act === 'water') { const a = X + (v.face === -1 ? -10 : 5), q = (c, x, y, u, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), u, h); }; q('#4b2f1c', a, Y - 1, 6, 6); q('#a67a4c', a + 1, Y - 1, 3, 6); if (v.job.full) { q('#3f87a8', a, Y - 2, 6, 2); q('#9fdcea', a + 1, Y - 2, 2, 1); } q('#5b3b24', a + 1, Y - 4, 4, 1); }
       const wheel = v.path?.length ? w.wheels(v) : null;
       if (wheel) {
         const to = v.path.at(-1), up = Math.abs(((to / N) | 0) + 0.5 - v.y) > Math.abs((to % N) + 0.5 - v.x) + 0.05, Y6 = Y + 6; g.fillStyle = '#0004';

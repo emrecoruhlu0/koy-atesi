@@ -67,6 +67,12 @@ export function bloomArt(p, kind, seed = 0, winter = false) {
     if (winter) { p('#7a6a52', a + 1, b + 3, 1, 3); p('#e8f0f3', a, b + 6, 3, 1); } else { p('#0003', a, b + (kind === 5 ? 10 : 6), 3, 1); HEAD[kind](p, a, b, r); }
   });
 }
+/** Arık ve set. near: aynı türden komşular (kuzey, doğu, güney, batı). */
+export function ditchArt(p, kind, near, fed = true, seed = 0) {
+  const arm = (c, a, b) => { p(c, a, a, 16 - 2 * a, 16 - 2 * a); if (near & 1) p(c, b, 0, 16 - 2 * b, a); if (near & 2) p(c, 16 - a, b, a, 16 - 2 * b); if (near & 4) p(c, b, 16 - a, 16 - 2 * b, a); if (near & 8) p(c, 0, b, a, 16 - 2 * b); };
+  if (kind === 1) { arm('#5a4329', 3, 3); arm('#7a5c3a', 4, 4); arm(fed ? '#3f87a8' : '#4a3a28', 5, 5); if (fed) { p('#9fdcea', 6 + (seed % 3), 7, 3, 1); if (near & 5) p('#7fc4d8', 8, 2 + (seed % 9), 1, 2); } return; }
+  arm('#0003', 1, 2); arm('#6d5338', 2, 3); arm('#8f7049', 3, 4); arm('#a98a5c', 5, 6); p('#7d9a4a', 4 + (seed % 5), 5, 2, 1); p('#7d9a4a', 9 - (seed % 4), 10, 2, 1);
+}
 const pot = (kind) => [16, 16, (p) => bloomArt(p, kind, kind)];
 
 /** Köy ateşinin seviyesi büyüdükçe çevresi donanır. */

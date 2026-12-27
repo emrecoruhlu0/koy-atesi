@@ -1,4 +1,5 @@
 // Maden yatakları ve özel mal binalarının çizimleri. Parçalar art.js'ten gelir, ışık sol üstten.
+import { ditchArt } from './art_extra.js';
 import { tint, parts } from './art.js';
 const { chimney, rnd, plaster, post, beam, stones, planks, tiles, thatch, pane, door, base, barrel, crate, sack, pennant, bush } = parts;
 const DARK = '#2a1c13', LAMP = '#ffd57a', IRON = '#4a4540', STEEL = '#9da2aa', GOLD = '#e2c05a';
@@ -33,6 +34,9 @@ export const GOODS_ART = {
     p('#4a4038', 6, 28, 13, 15); p(DARK, 7, 30, 11, 13); p('#b8321a', 8, 34, 9, 8); p('#ff8a2a', 9, 36, 7, 6); p('#ffe08a', 11, 38, 3, 4); p('#ff8a2a80', 5, 43, 15, 2);
     p('#6b4526', 23, 41, 6, 4); p(IRON, 21, 37, 10, 2); p(STEEL, 21, 36, 10, 1); p(IRON, 24, 39, 4, 2); p('#ffb04a', 24, 35, 4, 1); for (const y of [30, 33]) { p(STEEL, 23, y, 6, 2); p('#e8ecf0', 23, y, 6, 1); }
   }],
+  channel: [16, 16, (p) => { ditchArt(p, 1, 10, true, 1); }],
+  levee: [16, 16, (p) => { ditchArt(p, 2, 10, true, 2); }],
+  barrel: [16, 20, (p) => { p('#6b4526', 3, 5, 10, 14); p('#8a5f3a', 4, 5, 3, 14); p('#a67a4c', 4, 5, 1, 14); p('#4b2f1c', 12, 6, 1, 12); for (const y of [7, 14]) { p(IRON, 3, y, 10, 1); p(STEEL, 4, y, 3, 1); } p('#4b2f1c', 3, 4, 10, 2); p('#3f87a8', 4, 4, 8, 2); p('#9fdcea', 5, 4, 3, 1); p('#7a5230', 1, 1, 2, 1); }],
   smithy: [32, 44, (p, g, f) => { // önü açık demirhane: ocak, örs, askıda aletler
     chimney(p, 3, 1, 16); stones(p, 1, 20, 30, 20, '#7f756a', 5); tiles(p, 0, 7, 32, 14, '#54606b', 0.9); base(p, 1, 39, 30); p(DARK, 4, 24, 24, 15); post(p, 3, 22, 18, 2); post(p, 27, 22, 18, 2); beam(p, 2, 22, 28);
     p('#5a4a40', 5, 29, 9, 10); p('#b8321a', 6, 30, 7, 5); p('#ff8a2a', 7, 31, 5, 4); p('#ffe08a', 8, 32, 3, 2); p('#ff8a2a50', 14, 30, 3, 8);
