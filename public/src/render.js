@@ -1,7 +1,7 @@
 import { VEHICLES, TUNNEL, WONDERS, TRIBES, WILD, DOGS, N, GRASS, FOREST, STONE, WATER, BLOCK, BUILDINGS, TIME, GUARD, SCOUT, TRAP, LAYERS, SEASONS, SIGHTS } from './sim/data.js';
 import { shows } from './sim/genes.js';
 import { makeNoise } from './sim/mapgen.js';
-import { MAGIC, DIVINE, POWERS, ZONES } from './sim/data.js';
+import { MAGIC, DIVINE, POWERS, ZONES, SOURCE, GRID } from './sim/data.js';
 import { T, hash, symbol, sprite, shadowOf, treeSprite, glowSprite } from './sprites.js';
 import { bloomArt, ditchArt, rigArt } from './art_extra.js';
 import { VEIN_TINT } from './art_mine.js';
@@ -1054,7 +1054,26 @@ export class Renderer {
     for (const v of w.villagers) { const q = v.words; if (!q || q.until < w.now || v.inside || v.under || n > 5) continue; n++; g.font = `600 ${f}px "Segoe UI", system-ui, sans-serif`; const L = g.measureText(q.t).width + f * 1.2, X = v.x * T, Y = v.y * T - 26 - f; g.fillStyle = q.up > 0 ? '#e6f3d2f0' : q.up < 0 ? '#f6dccff0' : '#f7ecd2f0'; g.fillRect(X - L / 2, Y - f * 0.85, L, f * 1.7); g.fillRect(X - 1.5, Y + f * 0.85, 3, 3); g.fillStyle = '#2a2018'; g.fillText(q.t, X, Y); }
     for (const q of w.circle.works) if (q.cure && (q.state === 'ask' || q.state === 'wait')) for (const t of q.tiles?.map((i) => ({ x: i % N, y: (i / N) | 0, w: 1, h: 1 })) ?? q.parts?.map((p) => ({ ...p, w: BUILDINGS[p.type].w, h: BUILDINGS[p.type].h })) ?? []) { g.strokeStyle = q.state === 'ask' ? '#fff3d8' : '#fff3d870'; g.lineWidth = 1; g.setLineDash([3, 3]); g.strokeRect(t.x * T + 1, t.y * T + 1, t.w * T - 2, t.h * T - 2); g.setLineDash([]); }
   }
-  overlay({ tool, hover, selected, planning, ping: pg, peek }, time) {
+  /** Gösterilen yer: halka, üstünde adı ve ilgili köylülerin başında ok. Kapatılana kadar durur. */
+  spotMark(q, time) {
+    const g = this.g, w = this.world, t = this.calm ? 0 : time, X = q.x * T, Y = q.y * T, R = (q.r ?? 2) * T + Math.sin(t * 3) * 1.5, f = Math.max(6, 13 / this.cam.zoom);
+    for (const i of q.tiles ?? []) { g.fillStyle = '#ffd98a55'; g.fillRect((i % N) * T, ((i / N) | 0) * T, T, T); }
+    for (const [c, k] of [['#17130fb0', 4], ['#ffd257', 2]]) { g.strokeStyle = c; g.lineWidth = k; g.beginPath(); g.arc(X, Y, R, 0, 7); g.stroke(); }
+    for (const id of q.who ?? []) { const v = w.person(id); if (!v || v.inside || v.under) continue; const x = v.x * T, y = v.y * T - 22 + Math.sin(t * 4 + id) * 1.5; g.fillStyle = '#17130f'; g.fillRect(x - 4, y - 1, 8, 3); g.fillStyle = '#ffd257'; for (const [a, b, n] of [[-3, 0, 6], [-2, 1, 4], [-1, 2, 2]]) g.fillRect(x + a, y + b, n, 1); }
+    if (!q.title) return; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${f}px "Segoe UI", system-ui, sans-serif`; const L = g.measureText(q.title).width + f, y = Y - R - f; g.fillStyle = '#17130fe8'; g.fillRect(X - L / 2, y - f * 0.8, L, f * 1.6); g.fillStyle = '#ffd98a'; g.fillText(q.title, X, y);
+  }
+  /** Enerji açıkken: kalın renkli teller ve her yapının üstünde verdiği ya da istediği enerji. */
+  powerMarks(only) {
+    const g = this.g, w = this.world, f = Math.max(5, 10 / this.cam.zoom), tint = { ok: '#a9d67c', make: '#ffe08a', low: '#ffb347', slow: '#ffb347', dead: '#ff6a55', lone: '#ff6a55', idle: '#b9c0ba', off: '#b9c0ba' }, num = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',');
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${f}px "Segoe UI", system-ui, sans-serif`;
+    for (const q of w.grids) {
+      if (only && !q.nodes.includes(only)) continue; const c = q.need > q.got * 1.01 ? (q.got > 0 ? '#ffb347' : '#ff6a55') : q.make > 0 ? '#a9d67c' : '#b9c0ba';
+      for (const [k, n] of [['#17130fa0', 4], [c, 2]]) { g.strokeStyle = k; g.lineWidth = n; for (const [a, b] of q.wires) { g.beginPath(); g.moveTo((a.x + a.w / 2) * T, (a.y + a.h / 2) * T); g.lineTo((b.x + b.w / 2) * T, (b.y + b.h / 2) * T); g.stroke(); } }
+      for (const b of q.nodes) { if (b.type === 'pole') continue; const s = w.powerState(b); if (!s) continue; const text = SOURCE[b.type] ? `+${num(w.outputOf(b))}` : b.type === 'flywheel' ? `%${Math.round(((b.charge ?? 0) / GRID.store) * 100)}` : s.k === 'off' ? 'kapalı' : s.k === 'idle' ? 'bekliyor' : s.k === 'lone' ? 'bağlı değil' : !(b.ask > 0) ? 'duruyor' : `${num(b.ask * (b.pw ?? 0))}/${num(b.ask)}`, L = g.measureText(text).width + f, x = (b.x + b.w / 2) * T, y = (b.y + b.h) * T - 4; g.fillStyle = '#17130fe8'; g.fillRect(x - L / 2, y - f * 0.7, L, f * 1.4); g.fillStyle = tint[s.k]; g.fillText(text, x, y); }
+    }
+  }
+  overlay({ tool, hover, selected, planning, ping: pg, peek, spot }, time) {
+    { const b = selected?.building, on = this.layerOn === 'power' || (tool?.kind === 'build' && BUILDINGS[tool.id].grid); if (on || (b?.built && this.world.isNode(b) && b.type !== 'stop')) this.powerMarks(on ? null : b); } if (spot) this.spotMark(spot, time);
     this.words(); const g = this.g, w = this.world; this.show = peek ?? (tool?.kind === 'build' ? tool.id : tool?.kind === 'link' ? 'stop' : null); if (this.show && this.show !== 'road') this.spotlight(this.show, time);
     const ring = (x, y, r, c) => { g.strokeStyle = c; g.lineWidth = 1; g.setLineDash([4, 3]); g.lineDashOffset = -time * 6; g.beginPath(); g.arc(x * T, y * T, r * T, 0, 7); g.stroke(); g.setLineDash([]); };
     const reach = (type, x, y, lv, mat) => { const d = BUILDINGS[type], r = w.rangeOf(type, lv, mat) + w.highGround(type, x, y); if (r) ring(x + d.w / 2, y + d.h / 2, r, d.light ? '#ffe9a3' : '#f0b25f'); };

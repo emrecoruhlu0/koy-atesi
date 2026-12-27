@@ -20,7 +20,7 @@ function layout(branch) {
   return (TREE[branch] = { ids, at, rows, cols: Math.max(...ids.map((id) => TECHS[id].tier)) });
 }
 
-export function techUi({ el, symbol, bar, costRow, nameLink, world, redraw, refresh, sound }) {
+export function techUi({ el, symbol, bar, costRow, nameLink, world, redraw, refresh, sound, goTo }) {
   let tab = null, pick = null;
   const T = () => world().tech, W = () => world();
   const listOf = (t) => (t === 'lost' ? W().lostHere() : t === 'deep' ? Object.keys(TECHS).filter((id) => TECHS[id].deep) : layout(t).ids);
@@ -106,9 +106,10 @@ export function techUi({ el, symbol, bar, costRow, nameLink, world, redraw, refr
     box.append(el('h2', '', t.name), el('p', '', t.desc));
     if (lv) box.append(el('p', 'by', `Şu an ${lv}. seviye.`));
     for (const q of w.toolState(id)) { const p = el('ol', 'made'); for (const [ok, text] of [[q.known, 'Tarif biliniyor'], [q.made > 0, q.made ? `Yapıldı: ${q.made}` : 'Yapılmadı'], [q.users && q.have >= q.users, `Kullanan ${q.have}/${q.users} kişi`]]) p.append(el('li', ok ? 'did' : '', text)); box.append(el('h3', '', q.name), p); }
-    const inUse = USED[id] ?? (t.opens && [t.opens]); if (inUse && !t.deep) { const have = inUse.reduce((s, k) => s + w.count(k), 0), names = inUse.slice(0, 3).map((k) => BUILDINGS[k].name.toLocaleLowerCase('tr')).join(', '); box.append(el('p', have ? 'dim' : 'why', have ? `Bu köyde ${have} bina${done ? ' bundan yararlanıyor' : ' bundan yararlanır'}: ${names}.` : done ? `Biliniyor ama kurulmadı: ${names}.` : `Bu köyde henüz yok: ${names}.`)); }
+    const inUse = USED[id] ?? (t.opens && [t.opens]); if (inUse && !t.deep) { const have = inUse.reduce((s, k) => s + w.count(k), 0), p = el('p', 'chips'); box.append(el('p', have ? 'dim' : 'why', have ? `Bu köyde ${have} bina${done ? ' bundan yararlanıyor' : ' bundan yararlanır'}. Tıkla, yanına git:` : done ? 'Biliniyor ama binası kurulmadı:' : 'Binası bu köyde henüz yok:'));
+      for (const k of inUse) { const n = w.count(k), b = el('button', `chip${n ? ' there' : ''}`, `${BUILDINGS[k].name}${n ? ` ×${n}` : ''}`); b.title = n ? 'Haritadaki yerine git' : 'Kartını aç'; b.onclick = () => goTo(k); p.append(b); } box.append(p); }
     if (!done && !t.deep && !t.lost) { const way = path(id); if (way.length > 1) { const sum = {}; for (const k of way) for (const [r, n] of Object.entries(w.techCost(k))) sum[r] = (sum[r] ?? 0) + n; box.append(el('h3', '', `Yolu: ${way.length} adım`)); const p = el('p', 'chips'); p.append(...way.map((k, i) => { const q = chip(k); q.textContent = `${i + 1}. ${TECHS[k].name}`; return q; })); box.append(p, el('p', 'dim', 'Hepsinin bedeli'), costRow(sum)); } }
-    if (t.opens) { const p = el('p', 'opened'), pic = el('canvas'); icon(t.opens, pic); p.append(pic, `Yeni bina: ${BUILDINGS[t.opens].name}`); box.append(p); }
+    if (t.opens) { const p = el('button', 'opened'), pic = el('canvas'); p.title = w.count(t.opens) ? 'Haritadaki yerine git' : 'Kartını aç'; p.onclick = () => goTo(t.opens); icon(t.opens, pic); p.append(pic, `Yeni bina: ${BUILDINGS[t.opens].name}`); box.append(p); }
     if (who) { const p = el('p', 'by'); p.append(nameLink(who.id, who.n), `${genitive(who.n)} ${done ? 'buluşu' : 'fikri'}`); box.append(p); }
     const row = (label, list) => { if (!list.length) return; const p = el('p', 'chips'); p.append(el('span', 'dim', label), ...list.map((k) => chip(k, w.knows(k)))); box.append(p); };
     if (!done) row('Gereken', [t.needs, t.also].filter(Boolean));

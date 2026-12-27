@@ -1,5 +1,6 @@
 // İcatlar, Karanlığın Efendisi, karar kutusu ve siyaset ekranları. main.js yardımcılarını c ile verir.
 import { ACTS, POWERS, QUIRKS, PROBLEMS, PLANS, LORD_TEMPERS, LORD, RELICS, ALLIES, POLITICS, BUILDINGS, MAGE } from './sim/data.js';
+import { NEAR, JOINTS } from './sim/neighbours.js';
 import { partsOf, deviceCost } from './sim/inventions.js';
 
 export function sagaUi(c) {
@@ -58,12 +59,13 @@ export function sagaUi(c) {
   }
 
   // ---------- karar kutusu ----------
+  let askAt = 0;
   function askPanel(box) {
-    const w = W(), a = w.asks[0]; box.hidden = !a; if (!a) { box.dataset.k = ''; return; }
-    const can = a.opts.map((o, i) => w.canAnswer(a, i)), key = JSON.stringify([a.id, w.asks.length, can]); if (box.dataset.k === key) return; box.dataset.k = key;
-    const head = el('h2'); head.append(symbol(a.kind === 'Plan' || a.kind === 'Pact' ? 'dark' : 'event'), a.title); box.replaceChildren(head, el('p', '', a.text));
+    const w = W(), n = w.asks.length, at = n ? ((askAt % n) + n) % n : 0, a = w.asks[at]; box.hidden = !a; if (!a) { box.dataset.k = ''; return; }
+    const can = a.opts.map((o, i) => w.canAnswer(a, i)), key = JSON.stringify([a.id, n, at, can]); if (box.dataset.k === key) return; box.dataset.k = key;
+    const head = el('h2'); head.append(symbol(a.kind === 'Plan' || a.kind === 'Pact' ? 'dark' : 'event'), a.title); box.replaceChildren(head, el('p', '', a.text)); if (n > 1) { const nav = el('div', 'asknav'), go = (k) => { askAt = at + k; box.dataset.k = ''; c.refresh(); }, l = el('button', '', '‹'), r = el('button', '', '›'); l.title = 'Önceki karar'; r.title = 'Sonraki karar'; l.onclick = () => go(-1); r.onclick = () => go(1); nav.append(l, el('span', '', `${at + 1}. karar, toplam ${n}`), r); box.prepend(nav); }
     a.opts.forEach((o, i) => { const b = el('button', 'choice ask'), t = el('span'); t.append(el('strong', '', o.label), el('small', '', can[i].ok ? o.note ?? '' : `${can[i].reason}.`)); b.append(t); if (o.cost) b.append(costRow(o.cost, 'cost')); b.disabled = !can[i].ok; b.onclick = () => { const r = w.answerAsk(a.id, i); if (r.ok) c.sound('deal'); else c.no(r.reason); c.refresh(); }; box.append(b); });
-    if (a.x !== undefined) { const g = el('button', '', 'Yerini göster'); g.onclick = () => c.look(a.x, a.y); box.append(g); } if (w.asks.length > 1) box.append(el('p', 'dim', `Sırada ${w.asks.length - 1} karar daha var.`));
+    if (a.x !== undefined) { const g = el('button', '', 'Yerini göster'); g.onclick = () => c.look(a.x, a.y, a.title); box.append(g); }
   }
 
   // ---------- siyaset ----------
@@ -73,6 +75,25 @@ export function sagaUi(c) {
     if (a.bond <= POLITICS.sour) card.append(act('Barış iste', `${POLITICS.peace} altın öde, eski defter kapansın`, w.canPeace(a), () => w.makePeace(a), redraw));
     if (k) { card.append(el('p', '', `Kendi icatları: ${k.name}. ${ACTS[partsOf(k.key).acts[0]].text}`), act('İcadı satın al', `${k.price} altın`, w.canBuyCraft(a), () => w.buyCraft(a), redraw), act('İcadı çal', 'Casus yakalanırsa dostluk çok düşer', w.canSteal(a), () => w.stealCraft(a), redraw)); }
     const best = w.inv.list.filter((i) => !a.bought?.includes(i.key) && i.how !== 'trade').sort((p, q) => w.priceOf(q) - w.priceOf(p))[0]; if (best) card.append(act(`${best.name} sırrını sat`, `${w.priceOf(best)} altın kazan. Rakipleri kıskanır`, w.canSell(a, best), () => w.sellInvent(a, best), redraw));
+  }
+
+  // ---------- komşuyla birlikte ----------
+  /** Elçi, şölen, ortak iş, iyilik borcu ve arabuluculuk. */
+  function together(card, a, redraw) {
+    const w = W(), d = ALLIES[a.id], out = w.envoyOut(a), can = w.canEnvoy(a);
+    card.append(el('h3', '', 'Elçi yolla'), el('p', 'dim', out ? `${out.name} orada, ${Math.max(1, out.away - w.day)} gün sonra döner.` : `İki gün kalır, ${NEAR.envoy.food} tahıl yolluk alır. İyi ağırlanırsa dostluk ${NEAR.envoy.bond} artar, onların işini öğrenir.${can.ok ? ' Kim gitsin?' : ` ${can.reason}.`}`));
+    if (!out && can.ok) for (const { v, p } of w.envoys(a)) { const o = w.viewOf(v, a.id); card.append(act(v.name, `Şansı %${Math.round(p * 100)}. ${o.n >= NEAR.like ? 'Onları sever' : o.n <= NEAR.hate ? 'Onları sevmez' : 'Onları pek tanımaz'}${o.why ? `, ${o.why}` : ''}`, can, () => w.sendEnvoy(a, v.id), redraw)); }
+    card.append(el('h3', '', 'Birlikte')); card.append(act('Şölen kur', `${NEAR.feast.food} tahıl. Moral ${NEAR.feast.mood}, dostluk ${NEAR.feast.bond} artar, konuklar gelir`, w.canFeast(a), () => w.holdFeast(a), redraw));
+    for (const id in JOINTS) { const q = JOINTS[id], done = a.shared?.includes(id), b = act(`${q.name}${done ? ' ✓' : a.joint?.id === id ? ' sürüyor' : ''}`, done ? `${q.text}${w.shares(a, id) ? '' : ' Aranız bozuk, şimdi işlemiyor.'}` : `${q.text} ${Object.entries(q.cost).map(([k, n]) => `${n} ${c.resName(k).toLocaleLowerCase('tr')}`).join(', ')}, iki kişi ${NEAR.joint.days} gün`, done ? { ok: true } : w.canJoint(a, id), () => w.startJoint(a, id), redraw); if (done) { b.disabled = true; b.classList.add('made'); } card.append(b); }
+    card.append(el('h3', '', `İyilik borçları: ${a.favor ?? 0}`)); if (!(a.favor > 0)) card.append(el('p', 'dim', 'Dar günlerinde yardım eder ya da ortak iş bitirirsen sana borçlanırlar.')); else card.append(act('Mal iste', `${NEAR.goods} ${c.resName(d.gives).toLocaleLowerCase('tr')} yollarlar`, w.canCall(a, 'goods'), () => w.callFavor(a, 'goods'), redraw), act('Savaşçı iste', 'Bu akşam iki savaşçı gelir', w.canCall(a, 'guard'), () => w.callFavor(a, 'guard'), redraw));
+    const r = w.rivalOf(a.id); if (r) card.append(act(`${ALLIES[r].name} ile aralarını bul`, `${NEAR.calm.gold} altın. Barışırlarsa kıskançlık biter, ikisi de borçlanır`, w.canCalm(a), () => w.makeCalm(a), redraw));
+  }
+  /** Köyün bu komşu hakkındaki ortak sesi. */
+  function views(card, a, nameLink) {
+    const w = W(), m = w.folkView(a.id), all = w.adults.length, mid = all - m.like.length - m.hate.length, strip = el('div', 'opin'), list = (t, l) => { if (!l.length) return; const p = el('p', 'chips'); p.append(el('span', 'dim', t), ...l.slice(0, 4).map((v) => nameLink(v.id, v.name))); card.append(p); };
+    card.append(el('h3', '', 'Halkın gözünde')); for (const [k, n] of [['up', m.like.length], ['mid', mid], ['down', m.hate.length]]) { const i = el('i', k); i.style.flexGrow = n; strip.append(i); } strip.title = `${m.like.length} sever, ${mid} kararsız, ${m.hate.length} sevmez`;
+    card.append(strip, el('p', '', `${m.like.length} kişi sever, ${mid} kişi kararsız, ${m.hate.length} kişi sevmez.`)); if (m.why.length) card.append(el('p', 'dim', `Konuşulan: ${m.why.map((q) => `${q.t} (${q.k})`).join(', ')}.`)); list('Sevenler', m.like); list('Sevmeyenler', m.hate);
+    card.append(el('p', 'dim', m.avg >= NEAR.strong ? 'Köy onlara yakın, dostluk kendiliğinden ısınıyor.' : m.avg <= -NEAR.strong ? 'Köy onlardan soğudu, dostluk kendiliğinden azalıyor.' : 'Köyün ortak bir fikri yok.'));
   }
 
   // ---------- haritada seçilenler ----------
@@ -91,5 +112,5 @@ export function sagaUi(c) {
     if (b.type === 'magetower') return [`Büyücü: ${w.mages.map((v) => `${v.name}${v.mage.ready > w.now ? ' (dinleniyor)' : ''}`).join(', ') || 'yok'}`, `Kısa sürede ${MAGE.calm} büyüden fazlası taşabilir. Şu anki gerilim: ${w.strain}.`]; return [];
   }
   const nameOf = (b) => (b.type === 'device' ? W().inventOf(b)?.name ?? BUILDINGS.device.name : null);
-  return { inventBox, lordBox, askPanel, politics, devicePicker, lines, buttons, buildingLines, nameOf };
+  return { inventBox, lordBox, askPanel, politics, together, views, devicePicker, lines, buttons, buildingLines, nameOf };
 }

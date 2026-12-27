@@ -54,7 +54,7 @@ const ctx = {
   pick: (id) => pickBuild(id), tab: (t) => openTechs(t), start: () => setSpeed(1), look: (x, y) => look(x, y), food: () => { world.priority.food = 3; buildJobs(); },
 };
 const guide = new Guide($('guide'), ctx);
-const pages = pager('#techCard, #card, .folkbox, #info, #report, #asks, #event, #larder, #left > section, #room > .panel, #room .talk'); // sığmayan kutular kaymaz, sayfa çevrilir
+const pages = pager('#techCard, #card, .folkbox, #info, #spot, #grid, #report, #asks, #event, #larder, #left > section, #room > .panel, #room .talk'); // sığmayan kutular kaymaz, sayfa çevrilir
 let world, speed = 1, lastSpeed = 1, playing = false, acc = 0, last = performance.now(), seenDay = 0;
 
 // ---------- kayıt ----------
@@ -72,7 +72,7 @@ function save(loud) {
 
 function start(w) {
   room.close(); world = w; w.focus(); seenDay = w.day; playing = true; acc = 0;
-  view.selected = null; setTool(null); setLayer(null); setPlanning(false);
+  view.selected = null; view.spot = null; $('spot').hidden = $('grid').hidden = true; setTool(null); setLayer(null); setPlanning(false);
   seenPhase = w.phase; w.fx.length = 0; sound.mood(w.phase, raiders());
   r.reset(w);
   notices.clear(); rows.clear(); $('messages').replaceChildren(); eventList(); $('report').hidden = true;
@@ -421,8 +421,26 @@ function setTab(tab) {
   for (const b of [...$('tabs').children, $('powers')]) { if (!b) continue; b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-pressed', b.dataset.tab === tab); }
   tip(null);
 }
-/** Sonradan gelen sekmeler (Enerji, Şehir, Modern) ilk binaları açılınca görünür. */
-function lateTabs() { const own = new Set(world?.buildings.map((b) => b.type)); for (const b of $('tabs').children) if (BAR[b.dataset.tab]?.late) b.hidden = !tabOpen(b.dataset.tab, (id) => !!world && (own.has(id) || !lockOf(id))); }
+/** Sonradan gelen sekmeler (Enerji, Şehir, Modern) hep görünür; ilk binaları açılana kadar soluktur ve neyle açılacağını söyler. */
+function lateTabs() {
+  const own = new Set(world?.buildings.map((b) => b.type));
+  for (const b of $('tabs').children) { const t = b.dataset.tab; if (!BAR[t]?.late) continue; const open = tabOpen(t, (id) => !!world && (own.has(id) || !lockOf(id))), was = b.classList.toggle('later', !open); if (was && world) { const id = BAR[t].cards.find((k) => BUILDINGS[k].age <= world.age || !BUILDINGS[k].age) ?? BAR[t].cards[0]; b.title = `${BAR[t].name} binaları henüz kapalı. İlki ${BUILDINGS[id].name}: ${lockOf(id) ?? 'açık'}.`; } else if (b.title.includes('henüz kapalı')) b.title = ''; }
+}
+/** Kilitli kartın üstünde yazan kısa neden: çağ ya da buluş adı. */
+const lockWord = (id) => { const d = BUILDINGS[id]; return d.age > world.age ? AGES[d.age].name : d.tech && !world.knows(d.tech) ? TECHS[d.tech].name : ''; };
+/** Binanın alt çubuktaki yerini açar ve kartını işaretler. */
+let hereT = 0;
+function jumpBar(id) {
+  const x = cardOf.get(id); if (!x) return; if (!inBar(tabNow).includes(x)) setTab(HOME[id]); else shutBar(false);
+  for (const o of toolbar) o.b.classList.toggle('here', o === x); clearTimeout(hereT); hereT = setTimeout(() => x.b.classList.remove('here'), 6000);
+}
+/** Bina türüne git: köyde varsa haritada sıradakini açar, yoksa kartını eline alır ya da yolunu anlatır. */
+const goneTo = {};
+function goTo(id) {
+  if (!$('techs').hidden) closeTechs(); setTool(null); const all = world.buildings.filter((b) => b.type === id);
+  if (all.length) { const b = all[(goneTo[id] = ((goneTo[id] ?? -1) + 1) % all.length)]; view.selected = { building: b }; look(b.x + b.w / 2, b.y + b.h / 2); jumpBar(id); return refresh(); }
+  if (id === 'road' || id === 'avenue' || cardOf.has(id)) { jumpBar(id); takeCard(cardOf.get(id)); }
+}
 /** Kartı el altı rafına koyar ya da raftan çıkarır. */
 function star(id) {
   if (!shelf.includes(id) && shelf.length >= SHELF.max) { sound.play('no'); return message(`El altı dolu, en çok ${SHELF.max} bina. Önce birinin yıldızını kaldır.`, 'info'); }
@@ -582,7 +600,7 @@ function bars() {
   for (const { b, t, nums } of toolbar) {
     const cost = costOf(t);
     b.classList.toggle('on', view.tool?.kind === t.kind && view.tool.id === t.id);
-    if (t.kind === 'build' && (BUILDINGS[t.id].age || BUILDINGS[t.id].tech)) b.classList.toggle('later', !!lockOf(t.id));
+    if (t.kind === 'build' && (BUILDINGS[t.id].age || BUILDINGS[t.id].tech)) { const later = !!lockOf(t.id), word = later ? lockWord(t.id) : ''; b.classList.toggle('later', later); if ((b.dataset.lock ?? '') !== word) { if (word) b.dataset.lock = word; else delete b.dataset.lock; } }
     for (const [k, n] of Object.entries(cost)) { nums[k].classList.toggle('no', !!world && have(k) < n); if (nums[k].lastChild.data !== String(n)) nums[k].lastChild.data = String(n); }
   }
 }
@@ -734,11 +752,14 @@ function oddAt(h) {
   if (near(world.nomads, 2)) return { odd: 'nomads', o: world.nomads }; if (tile(world.lord.trace)) return { odd: 'trace', o: world.lord.trace }; const p = world.portals.find(tile); return p ? { odd: 'portal', o: p } : null;
 }
 const oddAlive = ({ odd, o }) => ({ caravan: () => world.pol.caravans.includes(o), golem: () => world.golems.includes(o), nomads: () => world.nomads === o, trace: () => world.lord.trace === o, portal: () => world.portals.includes(o) })[odd]();
+/** Bekçi sancağı: üstüne tıklanınca yeri değiştirilir. Kendi yeri seçilmemiş kışlanın sancağı yoktur. */
+const flagAt = (h) => world.buildings.find((b) => b.post && Math.abs(b.post.x - h.x) < 0.75 && h.y < b.post.y + 0.45 && h.y > b.post.y - 1.35) ?? world.dogs.find((d) => d.post && Math.hypot(d.post.x - h.x, d.post.y - 0.4 - h.y) < 0.6 && Math.hypot(d.x - h.x, d.y - h.y) > 0.8);
 function select() {
   const h = view.hover;
   const near = (list) => list.filter((u) => !u.inside && Math.hypot(u.x - h.x, u.y - 0.2 - h.y) < 0.7)[0];
   const tx = Math.floor(h.x), ty = Math.floor(h.y), fogged = tx >= 0 && ty >= 0 && tx < N && ty < N && world.fog[ty * N + tx];
   if (fogged && !world.buildingAt(tx, ty) && !near(world.villagers)) { view.selected = { fog: { x: tx, y: ty } }; return info(); }
+  { const f = flagAt(h); if (f) { setTool({ kind: 'post', id: f.id, b: f }); message('Sancak elinde. Yeni yerine tıkla, vazgeçmek için sağ tıkla.', 'info'); return sound.play('click'); } }
   const ruin = world.ruins.find((q) => h.x >= q.x && h.x < q.x + q.w && h.y >= q.y - 0.4 && h.y < q.y + q.h);
   const unit = near(world.enemies.filter((e) => !ruin || !e.home)) ?? near(world.villagers);
   const guest = !unit && near(world.tourists.filter((t) => !t.hide)); if (guest) { const b = guest.to && world.byId.get(guest.to); view.selected = null; info(); return message(`${guest.name}, turist. ${guest.seen.length} yer gezdi, ${guest.paid} altın bıraktı.${b ? ` ${guest.busy ? 'Şu an gezdiği yer' : 'Gittiği yer'}: ${BUILDINGS[b.type].name}.` : ''}`, 'info', undefined, { x: guest.x, y: guest.y }); }
@@ -751,6 +772,7 @@ function select() {
   const plan = !unit && !building && !ruin && world.planAt(Math.floor(h.x), Math.floor(h.y));
   const core = !unit && !building && !plan && world.cores.find((c) => c.hp > 0 && Math.hypot(c.x + 0.5 - h.x, c.y - h.y) < 1.4);
   view.selected = unit ? { unit } : ruin ? { ruin } : building ? { building } : plan ? { plan } : core ? { core } : null;
+  if (building) jumpBar(building.type);
   if (!view.selected) { const s = world.sightAt(tx, ty) ?? world.sights.find((q) => q.type === 'elder' && Math.abs(q.x + 0.5 - h.x) < 1.4 && h.y < q.y + 1 && h.y > q.y - 2.6); if (s) view.selected = { sight: s }; const q = !s && world.lodeAt(tx, ty); if (q?.tiles && !world.knowsLode(q)) message(`Bilinmeyen damar. ${world.lodeHint(q)}`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); else if (q?.tiles) message(`${q.name}: ${q.lay.map((n, k) => `${STRATA[k].toLocaleLowerCase('tr')} ${n}`).join(', ')}. ${USES.text[q.type]} ${q.type === 'oil' ? 'Petrol Kulesi kur.' : 'Üstü için Maden ya da Açık Ocak, altı için Kuyu Ocağı kur.'}`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); else if (q) message(`${q.name}: ${q.left} birim ${RES[q.type][0].toLocaleLowerCase('tr')}. ${USES.text[q.type]} Yanına Maden kur.`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); else if (!view.selected) { const line = tx >= 0 && ty >= 0 && tx < N && ty < N && world.groundLine(tx, ty); if (line) message(line); } }
   info();
 }
@@ -821,7 +843,7 @@ addEventListener('keydown', (e) => {
   if (inner.on || room.on || mineView.on) return;
   if (e.code === 'KeyU' && playing && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLInputElement)) { const pits = world.buildings.filter((b) => b.built && hasFloor(b.type)); const b = view.selected?.building && hasFloor(view.selected.building.type) && view.selected.building.built ? view.selected.building : pits[0]; if (b) enterRoom(b); else { message('Köyde henüz Maden yok.', 'warning'); sound.play('no'); } return; }
   if (!$('techs').hidden) { if ((esc || e.code === 'KeyT') && !e.repeat) closeTechs(); return; }
-  if (esc) { if (e.repeat) return; if (!menuOpen && !$('larder').hidden) return void ($('larder').hidden = true); if (menuOpen) { $('overlay').hidden = true; setSpeed(lastSpeed || 1); } else if (view.tool || view.selected) { setTool(null); view.selected = null; info(); } else if (view.planning) setPlanning(false); else if (rightNow) setRight(''); else if (e.code === 'Escape') menu(); return; }
+  if (esc) { if (e.repeat) return; if (!menuOpen && !$('larder').hidden) return void ($('larder').hidden = true); if (menuOpen) { $('overlay').hidden = true; setSpeed(lastSpeed || 1); } else if (view.tool || view.selected) { setTool(null); view.selected = null; info(); } else if (view.planning) setPlanning(false); else if (rightNow) closeRight(); else if (e.code === 'Escape') menu(); return; }
   if (e.code === 'F1') { e.preventDefault(); if (!menuOpen) help(); return; }
   if (menuOpen) return;
   held.add(e.code);
@@ -915,7 +937,7 @@ function planPanel() {
 
 // ---------- Gelişim ekranı: çağlar, buluşlar, komşular, tarih (açıkken oyun durur) ----------
 let resume = 0, screenTab = 'ages';
-const techs = techUi({ el, symbol, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), nameLink: (...a) => nameLink(...a), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n) });
+const techs = techUi({ el, symbol, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), nameLink: (...a) => nameLink(...a), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), goTo: (id) => goTo(id) });
 const room = roomUi({ el, symbol, world: () => world, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { room.close(); go(e); }; return q; }, sound: (n) => sound.play(n), onClose: () => canvas.focus?.() });
 const mineView = mineUi({ el, world: () => world, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { mineView.close(); go(e); }; return q; }, sound: (n) => sound.play(n), low: (k) => lowName(k), icon: (k) => symbol(k), message: (...a) => message(...a), onClose: () => canvas.focus?.() });
 const inner = insideUi({ el, world: () => world, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { inner.close(); go(e); }; return q; }, sound: (n) => sound.play(n), low: (k) => lowName(k), doing: (v) => (v.job ? doingOf(v.job) : 'Çalışıyor'), titleOf: (b) => saga.nameOf(b) ?? BUILDINGS[b.type].name + LEVELS.names[b.lv], onClose: () => canvas.focus?.() });
@@ -958,10 +980,10 @@ function lineBox(b) {
   box.update(); return box;
 }
 function enterRoom(b) { setTool(null); view.follow = null; (b.type === 'tavern' ? room : hasFloor(b.type) ? mineView : inner).open(b); if (!speed) setSpeed(1); }
-const city = cityUi({ el, symbol, resName, openWorth: { on: false }, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), goal: (g) => goalGo(g), look: (x, y) => { closeTechs(); setTool(null); look(x, y); refresh(); }, nameLink: (id, n) => nameLink(id, n), show: (b) => { closeTechs(); setTool(null); view.selected = { building: b }; look(b.x + b.w / 2, b.y + b.h / 2); refresh(); }, showLayer: (id) => { closeTechs(); setLayer(id); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone${i}`, zone: i }); } });
-const saga = sagaUi({ el, symbol, icon, resName, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), refresh: () => refresh(), redraw: () => drawTechs(), look: (x, y) => look(x, y), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, build: (key) => { closeTechs(); setTool({ kind: 'build', id: 'device' }); chooseDevice(key); } });
-const circle = circleUi({ el, symbol, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, nameLink: (id, n) => nameLink(id, n), look: (x, y) => { closeTechs(); setTool(null); look(x, y); refresh(); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone-${i}`, zone: i }); } });
-const SCREENS = { circle: ['Meclis', () => circle.box()], ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox] };
+const city = cityUi({ el, symbol, resName, openWorth: { on: false }, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), goal: (g) => goalGo(g), look: (x, y) => { closeTechs(); setTool(null); look(x, y); view.spot = { x, y, r: 3, title: 'Burası', till: performance.now() + 9000 }; refresh(); }, nameLink: (id, n) => nameLink(id, n), show: (b) => { closeTechs(); setTool(null); view.selected = { building: b }; look(b.x + b.w / 2, b.y + b.h / 2); refresh(); }, showLayer: (id) => { closeTechs(); setLayer(id); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone${i}`, zone: i }); } });
+const saga = sagaUi({ el, symbol, icon, resName, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), refresh: () => refresh(), redraw: () => drawTechs(), look: (x, y, title = 'Burası') => { look(x, y); view.spot = { x, y, r: 1.8, title, till: performance.now() + 9000 }; }, sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, build: (key) => { closeTechs(); setTool({ kind: 'build', id: 'device' }); chooseDevice(key); } });
+const circle = circleUi({ el, symbol, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, nameLink: (id, n) => nameLink(id, n), show: (s) => showSpot(s), turn: () => pages.reset('techCard'), pick: (id) => { if (!$('techs').hidden) closeTechs(); jumpBar(id); takeCard(cardOf.get(id)); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone-${i}`, zone: i }); } });
+const SCREENS = { circle: ['Meclis', () => circle.box()], ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox], builds: ['Binalar', buildsBox] };
 const idleLore = () => world.has('library') && !world.tech.active && Object.keys(TECHS).some((id) => world.canResearch(id).ok);
 function openTechs(tab) {
   if (!playing) return;
@@ -1031,11 +1053,13 @@ function ageBox() {
   box.append(paths); return box;
 }
 /** Komşu köyler: hediye, takas, bilgin ve düğün. */
+let allyNow = '';
 function allyBox() {
-  const box = el('div', 'page'), row = el('div', 'allies');
-  box.append(el('p', 'lead', 'Her köye günde bir ulak yollayabilirsin. Uzun süre ilgilenmezsen dostluk soğur, birine yaklaşınca rakibi kıskanır.'), row);
-  for (const a of world.allies) row.append(allyCard(a, () => drawTechs()));
-  return box;
+  const box = el('div', 'page'), tabs = el('div', 'screens sub'), row = el('div', 'allies'), a = world.allyOf(allyNow) ?? world.allies[0], camp = world.campOf(a.id), redraw = () => drawTechs(), both = el('section', 'ally'), side = el('section', 'ally');
+  for (const o of world.allies) { const b = el('button', o === a ? 'on' : '', ALLIES[o.id].name); b.append(el('small', '', ` ${world.bondName(o)}, ${o.bond}`)); b.onclick = () => { allyNow = o.id; pages.reset('techCard'); redraw(); }; tabs.append(b); }
+  if (camp) { const b = el('button', '', 'Yurdunu göster'); b.onclick = () => showSpot({ x: camp.x + 0.5, y: camp.y + 0.5, r: TRIBE.room, title: ALLIES[a.id].name, icon: ALLIES[a.id].gives, lines: [ALLIES[a.id].text, `${world.bondName(a)}, dostluk ${a.bond}. Yurtta ${world.campFolk(camp).length} kişi var.`] }); tabs.append(b); }
+  saga.together(both, a, redraw); saga.views(side, a, nameLink); side.append(el('h3', '', 'Siyaset')); row.append(allyCard(a, redraw, side), both, side);
+  box.append(tabs, el('p', 'dim', 'Her köye günde bir ulak yollayabilirsin. Uzun süre ilgilenmezsen dostluk soğur, birine yaklaşınca rakibi kıskanır.'), row); return box;
 }
 /** Bir komşunun kartı: Gelişim penceresinde ve haritadaki yurdun panelinde aynısı görünür. */
 function allyCard(a, redraw, pol = null) { // pol: siyaset bölümü ayrı kutuya istenirse
@@ -1050,6 +1074,14 @@ function allyCard(a, redraw, pol = null) { // pol: siyaset bölümü ayrı kutuy
     world.treatiesOf(a).forEach((t, i) => { const on = a.treaty?.i === i, can = world.canTreaty(a, i), b = el('button', `deed${on ? ' on' : ''}`), line = el('strong'); line.append(symbol(t.give), `${t.a} ${low(t.give)} → `, symbol(t.get), `${t.b} ${low(t.get)}`); b.append(line, el('span', '', on ? `${a.treaty.n} gündür sürüyor. Bitirmek için tıkla.` : can.ok ? 'Anlaşma yap' : `${can.reason}.`)); b.disabled = !on && !can.ok; b.onclick = () => { if ((on ? world.endTreaty(a) : world.signTreaty(a, i)).ok) sound.play('deal'); redraw(); refresh(); }; deals.append(b); }); c.append(deals);
     saga.politics(pol ?? c, a, redraw); return c;
   }
+}
+/** Oyundaki bütün binalar sekme sekme: kurulu, kurulabilir ya da neyle açılacağı. */
+let buildsTab = 'food';
+function buildsBox() {
+  const box = el('div', 'page'), tabs = el('div', 'screens sub'), row = el('div', 'allbuilds'), all = Object.values(BAR).flatMap((q) => q.cards), open = all.filter((id) => !lockOf(id)).length;
+  for (const [t, q] of Object.entries(BAR)) { const b = el('button', t === buildsTab ? 'on' : '', q.name); b.append(el('small', '', ` ${q.cards.filter((id) => !lockOf(id)).length}/${q.cards.length}`)); b.onclick = () => { buildsTab = t; pages.reset('techCard'); drawTechs(); }; tabs.append(b); }
+  for (const id of BAR[buildsTab].cards) { const n = world.count(id), lock = lockOf(id), b = el('button', `onebuild${lock ? ' shut' : ''}`), c = el('canvas'); icon(id, c); b.append(c, el('strong', '', BUILDINGS[id].name), el('b', n ? 'did' : lock ? 'why' : 'can', n ? `Köyde ${n} tane` : lock ? `${lock}.` : 'Kurulabilir'), el('span', 'dim', BUILDINGS[id].desc)); b.title = n ? 'Haritadaki yerine git' : lock ? 'Nasıl açılacağını gör' : 'Eline al'; b.onclick = () => (lock && !n ? pathCard(id) : goTo(id)); row.append(b); }
+  box.append(el('p', 'dim', `Oyunda ${all.length} bina var, ${open} tanesi şu an kurulabilir. Kalanlar çağ atlayınca ya da buluşlarla açılır; soluk olana tıklarsan yolunu görürsün.`), tabs, row); return box;
 }
 /** Kronik: en yeni olay üstte. */
 function chronBox() {
@@ -1075,9 +1107,18 @@ function setLeft(id) { leftTab = id; for (const b of $('leftTabs').querySelector
 for (const b of $('leftTabs').querySelectorAll('button')) b.onclick = () => { setLeft(leftTab === b.dataset.p ? '' : b.dataset.p); eventList(); b.blur(); };
 setLeft(leftTab);
 // Sağ sütunda bir anda tek kutu durur; ötekiler sekme olarak bekler. Yeni karar ve olay kendiliğinden açılır, rapor yalnızca işaretlenir.
-const RIGHT = { info: 'Seçili', asks: 'Karar', event: 'Olay', report: 'Rapor' }, fresh = new Set(), told = {}; let rightNow = '', rightSel = null;
+const RIGHT = { info: 'Seçili', spot: 'Gösterilen', asks: 'Karar', event: 'Olay', grid: 'Enerji', report: 'Rapor' }, fresh = new Set(), told = {}; let rightNow = '', rightSel = null;
 for (const id in RIGHT) { const b = el('button', '', RIGHT[id]); b.dataset.p = id; b.onclick = () => { setRight(rightNow === id ? '' : id); b.blur(); }; $('rightTabs').append(b); }
-{ const x = el('button', 'x', '✕'); x.title = 'Kapat (Esc)'; x.setAttribute('aria-label', 'Kutuyu kapat'); x.onclick = () => { if (rightNow === 'info') { view.selected = null; info(); } setRight(''); }; $('rightTabs').append(x); }
+{ const x = el('button', 'x', '✕'); x.title = 'Kapat (Esc)'; x.setAttribute('aria-label', 'Kutuyu kapat'); x.onclick = () => closeRight(); $('rightTabs').append(x); }
+/** Açık kutuyu bitirir: seçim kalkar, işaret silinir, enerji katmanı kapanır. */
+function closeRight() { if (rightNow === 'info') { view.selected = null; info(); } if (rightNow === 'spot') { view.spot = null; $('spot').hidden = true; } if (rightNow === 'grid') { $('grid').hidden = true; if (view.layer === 'power') setLayer(null); } if (rightNow === 'report') $('report').hidden = true; setRight(''); }
+/** "Göster": kamera gider, yer haritada adıyla işaretli kalır, sağda ne olduğu ve ne yapılabileceği yazar. s: { x, y, r, title, icon, lines, who: [kişi], more: [düğüm], tiles } */
+function showSpot(s) {
+  if (!$('techs').hidden) closeTechs(); setTool(null); view.selected = null; view.spot = { x: s.x, y: s.y, r: s.r ?? 2, title: s.title, who: s.who?.map((v) => v.id), tiles: s.tiles }; look(s.x, s.y); if (r.cam.zoom < 1.7) { r.cam.zoom = 1.7; r.clamp(); }
+  const box = $('spot'), h = el('h2'), back = el('button', '', 'Kamerayı oraya götür'); if (s.icon) h.append(symbol(s.icon)); h.append(s.title); box.replaceChildren(h, ...(s.lines ?? []).map((t) => el('p', '', t)));
+  if (s.who?.length) { const p = el('p', 'chips'); p.append(el('span', 'dim', s.whoName ?? 'Yaşayanlar'), ...s.who.slice(0, 8).map((v) => nameLink(v.id, v.name))); if (s.who.length > 8) p.append(el('span', 'dim', `ve ${s.who.length - 8} kişi daha`)); box.append(p, el('p', 'dim', 'Haritada başlarında sarı ok var.')); }
+  back.onclick = () => look(s.x, s.y); box.append(...(s.more ?? []), back); box.hidden = false; pages.reset('spot'); refresh(); setRight('spot');
+}
 function setRight(id) { rightNow = id; rightPanel(); pages.tick(); }
 function rightPanel() {
   const has = (id) => !$(id).hidden, news = { asks: world.asks.at(-1)?.id, event: has('event') && `${world.event.id}/${world.event.ends}`, report: has('report') && $('report').dataset.day };
@@ -1086,7 +1127,7 @@ function rightPanel() {
   if (rightNow && !has(rightNow)) rightNow = ['asks', 'event'].find((k) => has(k) && fresh.has(k)) ?? '';
   fresh.delete(rightNow); let any = false;
   for (const b of $('rightTabs').children) { const id = b.dataset.p; if (!id) { b.hidden = !rightNow; continue; } const on = id === rightNow, n = id === 'asks' ? world.asks.length : 0; b.hidden = !has(id); any ||= !b.hidden; b.classList.toggle('on', on); b.classList.toggle('call', !on && fresh.has(id)); b.setAttribute('aria-expanded', on); put(b, n > 1 ? `Karar ${n}` : RIGHT[id]); $(id).classList.toggle('tucked', !on); }
-  $('rightTabs').hidden = !any;
+  $('rightTabs').hidden = !any; if (view.spot?.till < performance.now()) view.spot = null;
 }
 // Küçük harita sol alttadır, kutular açılınca yer değiştirmez.
 const MINI_KEY = 'koyatesi.kucukharita'; function setMini(v) { $('mini').classList.toggle('shut', !v); $('miniBtn').textContent = v ? '–' : 'Harita'; $('miniBtn').title = v ? 'Küçük haritayı gizle' : 'Küçük haritayı aç'; try { localStorage.setItem(MINI_KEY, v ? '1' : '0'); } catch { /* depolama kapalı */ } }
@@ -1137,7 +1178,7 @@ function buildJobs() {
 function noticeRow(m) {
   const d = el('div', `msg ${m.level}`); d.append(...linked(m)); if (m.n > 1 && m.group === undefined) d.append(el('span', 'times', ` ×${m.n}`));
   if (m.at?.x !== undefined) {
-    const go = () => { if (!world) return; look(m.at.x, m.at.y); view.ping = { x: m.at.x, y: m.at.y, t: performance.now() }; };
+    const go = () => { if (!world) return; const near = world.buildingAt(Math.floor(m.at.x), Math.floor(m.at.y)), p = el('p'); p.append(...linked(m)); showSpot({ ...m.at, title: near ? BUILDINGS[near.type].name : m.day ? `${m.day}. gün` : 'Burada', more: [p, ...(m.day ? [el('p', 'dim', `${m.day}. gün oldu.`)] : []), ...(near && near.type !== 'center' ? [(() => { const b = el('button', '', `${BUILDINGS[near.type].name} binasını aç`); b.onclick = () => { if (world.byId.has(near.id)) { view.selected = { building: near }; refresh(); } }; return b; })()] : [])] }); };
     d.classList.add('go'); d.tabIndex = 0; d.setAttribute('role', 'button'); d.title = 'Olay yerine git';
     d.onclick = (e) => { if (!e.target.closest('button')) go(); }; // isim bağları kendi işini yapar
     d.onkeydown = (e) => { if (e.code === 'Enter' && e.target === d) go(); };
@@ -1191,21 +1232,37 @@ function openMarket(k) {
   setTool(null); view.selected = { building: b }; infoTab = EXTRA.includes(k) ? 'Özel mallar' : k === 'gold' ? 'Köy işleri' : FOODS[k] ? 'Yiyecek' : 'Malzeme'; infoFor = null; info();
   const row = $('info').querySelector(`.deal[data-k="${k}"]`); if (row) { row.classList.add('hit'); row.scrollIntoView({ block: 'nearest' }); } sound.play('click');
 }
-/** Enerji katmanını açar, gücü eksik ilk makineye bakar. */
-function showPower() { if (!playing) return; const b = world.powerSum().short[0]; setLayer(b || view.layer !== 'power' ? 'power' : null); if (b) { look(b.x + b.w / 2, b.y + b.h / 2); setTool(null); view.selected = { building: b }; info(); } sound.play('click'); }
+/** Enerji kutusunu ve katmanını açar ya da kapatır. */
+function showPower() { if (!playing) return; sound.play('click'); if (rightNow === 'grid') return closeRight(); setTool(null); view.selected = null; info(); setLayer('power'); $('grid').hidden = false; $('grid').dataset.k = ''; gridPanel(); setRight('grid'); }
+const POWER_WORD = { ok: 'çalışıyor', slow: 'yavaş', dead: 'duruyor', lone: 'bağlı değil', idle: 'işi yok', off: 'kapalı', make: 'besliyor', low: 'az veriyor' };
+/** Köyün enerjisi: hat hat üretenler, isteyenler ve eksiği. Satıra tıklayınca o yapıya gider. */
+function gridPanel() {
+  const box = $('grid'); if (box.hidden) return; const uses = (b) => MACHINE[b.type] && (b.type !== 'stop' || world.tramNeed(b)), nets = world.grids.filter((g) => g.nodes.some((b) => uses(b) || SOURCE[b.type])).sort((a, b) => b.nodes.length - a.nodes.length), alone = nets.filter((g) => !g.nodes.some((b) => SOURCE[b.type]) || !g.nodes.some(uses)), full = nets.filter((g) => !alone.includes(g));
+  const rows = (list) => { const m = new Map(); for (const b of list) { const s = world.powerState(b), k = `${b.type}/${s?.k}`; if (!m.has(k)) m.set(k, { t: b.type, s, list: [], n: 0 }); const q = m.get(k); q.list.push(b); q.n += SOURCE[b.type] ? world.outputOf(b) : b.ask || 0; } return [...m.values()]; }, data = [...full.map((g) => [g, rows(g.nodes.filter((b) => SOURCE[b.type])), rows(g.nodes.filter(uses))]), ...(alone.length ? [[null, [], rows(alone.flatMap((g) => g.nodes.filter((b) => uses(b) || SOURCE[b.type])))]] : [])];
+  const key = JSON.stringify(data.map(([g, a, b]) => [g && [num(g.make), num(g.need), num(g.got)], ...[a, b].map((l) => l.map((q) => [q.t, q.s?.k, q.list.length, num(q.n)]))])); if (box.dataset.k === key) return; box.dataset.k = key;
+  const line = (q, sign) => { const b = el('button', `gline ${q.s?.k}`); b.append(el('span', '', `${BUILDINGS[q.t].name}${q.list.length > 1 ? ` ×${q.list.length}` : ''}`), el('i', '', POWER_WORD[q.s?.k] ?? ''), el('b', '', q.n ? `${sign}${num(q.n)}` : '')); b.title = [q.s?.t, q.s?.fix].filter(Boolean).join(' '); let i = -1; b.onclick = () => { const o = q.list[(i = (i + 1) % q.list.length)]; look(o.x + o.w / 2, o.y + o.h / 2); view.spot = { x: o.x + o.w / 2, y: o.y + o.h / 2, r: Math.max(o.w, o.h) * 0.8, title: BUILDINGS[o.type].name, till: performance.now() + 9000 }; }; return b; };
+  const h = el('h2'); h.append(symbol('power'), 'Enerji'); box.replaceChildren(h);
+  if (!data.length) box.append(el('p', '', 'Köyde enerji üreten ya da harcayan yapı yok.'));
+  data.forEach(([g, make, use], i) => {
+    if (!g) { box.append(el('h3', '', 'Hatta bağlı olmayanlar'), ...use.map((q) => line(q, '')), el('p', 'dim', 'Üreteçle makine arasına Güç Direği kur.')); return; }
+    const lack = g.need - g.got, bad = lack > 0.05, top = el('p', bad ? 'why' : 'good', bad ? `${num(lack)} enerji eksik. Yeni üreteç kur ya da bir makineyi durdur.` : `Yetiyor, ${num(Math.max(0, g.make - g.need))} enerji boşta.`), m = bar(g.make ? g.need / g.make : 1); m.classList.toggle('bad', bad);
+    box.append(el('h3', '', full.length > 1 ? `${i + 1}. hat: ${num(g.need)} isteniyor, ${num(g.make)} var` : `${num(g.need)} isteniyor, ${num(g.make)} var`), m, top, el('p', 'dim', 'Üretenler'), ...make.map((q) => line(q, '+')), el('p', 'dim', 'Harcayanlar'), ...use.map((q) => line(q, '−')));
+    if (g.room) box.append(el('p', 'dim', `Volanlar %${Math.round((g.store / g.room) * 100)} dolu.`));
+  });
+}
 /** Üst çubuktaki enerji: makinelerin istediği / üretilebilen. */
 function powerChip() {
   const q = resNodes.power, on = world.buildings.some((b) => b.built && ((MACHINE[b.type] && (b.type !== 'stop' || world.tramNeed(b))) || (SOURCE[b.type] && b.type !== 'mill' && b.type !== 'engine'))); q.d.hidden = !on; if (!on) return;
-  const p = world.powerSum(), bad = p.short.length; put(q.b, num(p.need)); put(q.s, `/${num(p.make)}`); q.d.classList.toggle('low', bad > 0); fill('power', p.make ? p.need / p.make : bad ? 1 : 0);
-  const t = `Enerji: makineler şu an ${num(p.need)} istiyor, en çok ${num(p.make)} üretilebilir. Hepsi birden çalışırsa ${num(p.full)} gerekir.${p.room ? ` Volanlar %${Math.round((p.store / p.room) * 100)} dolu.` : ''}${bad ? ` ${bad} makine enerji bekliyor, görmek için tıkla.` : ''}`; if (q.d.title !== t) q.d.title = t;
+  const p = world.powerSum(), bad = p.short.length, got = world.grids.reduce((s, g) => s + Math.min(g.need, g.got), 0); put(q.b, num(got)); put(q.s, `/${num(p.need)}`); q.d.classList.toggle('low', bad > 0); fill('power', p.need ? got / p.need : 1, true);
+  const t = `Enerji: makineler ${num(p.need)} istiyor, ${num(got)} ulaşıyor. Üreteçler en çok ${num(p.make)} verebilir. Hepsi birden çalışırsa ${num(p.full)} gerekir.${p.room ? ` Volanlar %${Math.round((p.store / p.room) * 100)} dolu.` : ''}${bad ? ` ${bad} makine enerji bekliyor.` : ''} Dökümü görmek için tıkla.`; if (q.d.title !== t) q.d.title = t;
 }
 /** Bina panelindeki enerji göstergesi. */
 function powerBox(o) {
   const box = el('div', 'power'), rows = {}, bar = (k) => { const r = el('div', 'prow'), t = el('span'), v = el('b'), m = el('div', 'meter'), i = el('i'); m.append(i); r.append(t, v, m); box.append(r); rows[k] = { r, t, v, i }; };
-  const h = el('h3'); h.append(symbol('power'), 'Enerji'); box.append(h); for (const k of ['self', 'grid', 'store']) bar(k);
+  const h = el('h3'), say = el('p', 'psay'), fix = el('p', 'dim'), all = el('button', '', 'Bütün hattı göster'); h.append(symbol('power'), 'Enerji'); box.append(h, say, fix); for (const k of ['self', 'grid', 'store']) bar(k); all.onclick = () => { if (rightNow !== 'grid') showPower(); }; box.append(all);
   const set = (k, label, text, share, bad) => { const q = rows[k]; q.r.hidden = !label; if (!label) return; put(q.t, label); put(q.v, text); q.i.style.width = `${Math.max(0, Math.min(1, share)) * 100}%`; q.r.classList.toggle('bad', !!bad); };
   box.update = () => {
-    const g = world.gridOf(o); if (!g) return; const p = world.powerSum([g]), use = MACHINE[o.type] && world.useOf(o), out = SOURCE[o.type] && world.outputOf(o);
+    const g = world.gridOf(o); if (!g) return; const s = world.powerState(o); if (s) { put(say, s.t); say.className = `psay ${s.k}`; put(fix, s.fix); fix.hidden = !s.fix; } const p = world.powerSum([g]), use = MACHINE[o.type] && world.useOf(o), out = SOURCE[o.type] && world.outputOf(o);
     if (use) { const got = o.ask > 0 ? o.ask * (o.pw ?? 0) : 0; set('self', o.ask > 0 ? 'Bu makineye gelen' : 'Çalışınca isteyeceği', o.ask > 0 ? `${num(got)} / ${num(use)}` : num(use), got / use, o.ask > 0 && !(o.pw >= 0.99)); } else if (SOURCE[o.type]) set('self', 'Buranın üretimi', `${num(out)} / ${SOURCE[o.type].make}`, out / SOURCE[o.type].make); else set('self');
     set('grid', g.nodes.length > 1 ? 'Hattın ihtiyacı / üretimi' : '', `${num(p.need)} / ${num(p.make)}`, p.make ? p.need / p.make : p.need ? 1 : 0, p.short.length); set('store', p.room ? 'Volanda saklanan' : '', `%${Math.round((p.store / p.room) * 100)}`, p.store / p.room);
   };
@@ -1276,7 +1333,7 @@ function refresh() {
   for (const b of $('vigil').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.i) === world.vigil);
   bars(); lateTabs(); techButton(); goalPanel(); eventPanel(); saga.askPanel($('asks')); planPanel(); favPanel(); if (view.tool) hint();
   if (tipFor) tip(tipFor.b, tipFor.t, tipFor.name, tipFor.key);
-  info(); rightPanel(); r.minimap(); pages.tick();
+  info(); gridPanel(); rightPanel(); r.minimap(); pages.tick();
 }
 /** Süren olay ve seçenekleri. Yalnızca değişince yeniden çizilir, yoksa tıklamalar kaçar. */
 function eventPanel() {

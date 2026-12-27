@@ -80,7 +80,17 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 
 `World` yapısına kaydedilecek yeni bir alan eklersen `PLAIN` listesine de ekle. Kayıt biçimi değişirse `SAVE_VERSION` değerini artır.
 
-## Kalınan yer (27 Aralık 2026)
+## Kalınan yer (28 Aralık 2026)
+
+- **Kutular (`main.js`, `pages.js`):** Sağda aynı anda tek kutu açıktır, listesi `RIGHT`. Yeni kutu bir `<section>`, bir `RIGHT` satırı ve `pager` seçicisi ister. Oyunda kaydırma çubuğu yoktur: sığmayan kutuyu `pages.js` sayfalara böler. `closeRight()` açık kutuyu bitirir.
+- **Tam ekranda Esc:** `navigator.keyboard.lock` yalnız Chrome ve Edge'de, oyunun kendi tam ekran düğmesiyle ve F11 ile çalışır. Öteki tarayıcılarda Geri tuşu aynı işi görür.
+- **Göster:** `showSpot({ x, y, r, title, lines, who, more })` yeri haritada adıyla işaretler, açıklamasını sağda açar.
+- **Enerji:** `powerState(b)` bir yapının durumunu ve yapılacak işi sözle verir. Kutu `gridPanel`, harita etiketleri `powerMarks`.
+- **Meclis ekranı (`circle_ui.js`):** Beş sayfa. `woePlan(p)` derdin çaresi hangi adımda, `workGain(w)` dert ne kadar azaldı, `w.circle.trend` son on gün.
+- **Komşular (`sim/neighbours.js`):** Köylünün fikri `v.mind.of[komşu] = { n, why }`. Olaylar `folkFeel(komşu, n, neden)` çağırır; neden, "Çamlıbel halkını sever, ..." cümlesine uyacak biçimde yazılır. Elçi ve ortak iş `v.away` + `v.envoy` kullanır. Yeni ortak iş `JOINTS` satırıdır, etkisi `shares(a, id)` ile sorulur.
+- **Ölçüm (aynı bot, tohum 2/3/5, 8-9 gün):** Önceki sürümle aynı gidiş.
+
+## Önceki durum (27 Aralık 2026)
 
 **27 Aralık 2026: `docs/plan-emek.md` içindeki bütün adımlar bitti.**
 
