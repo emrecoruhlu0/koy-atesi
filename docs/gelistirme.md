@@ -16,6 +16,9 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 |---|---|
 | `public/src/sim/data.js` | Tüm denge değerleri: maliyet, can, hasar, süre |
 | `public/src/sim/world.js` | Oyun kuralları. DOM bilmez, Node'da da çalışır |
+| `public/src/bar.js` | Alt çubuğun düzeni: sekmeler, kart sırası, El altı rafı |
+| `public/src/notices.js` | Bildirim kutusunun kararları: birleşme, öncelik, geçmiş |
+| `public/src/sim/sources.js` | Kaynak, ip, el: ocağın bağlı olduğu yatak, işçinin durduğu yer, durma nedeni |
 | `public/src/sim/genes.js` | Gen kopyaları, kalıtım, gizli özellikler |
 | `public/src/sim/folk.js` | Huylar, huyların evrimi ve köylüler arası alışveriş |
 | `public/src/sim/ideas.js` | Yaparak keşif, bilgelerin fikirleri, buluş sahipleri, isim bağları |
@@ -77,8 +80,15 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 
 `World` yapısına kaydedilecek yeni bir alan eklersen `PLAIN` listesine de ekle. Kayıt biçimi değişirse `SAVE_VERSION` değerini artır.
 
-## Kalınan yer (26 Aralık 2026)
+## Kalınan yer (27 Aralık 2026)
 
+- **Büyük plan:** `docs/plan-emek.md`. 1. adım (Okunur köy) bitti, sırada 2. adım: beden dili ve ağaç dikme. Fikirlerin ayrıntısı ve ölçümleri `docs/fikir-turu/` içinde.
+- **Alt çubuk (`bar.js`):** Yeni bina `BAR` içindeki bir sekmeye eklenmeli, yoksa `test/bar.test.js` geçmez. Sekmede en çok 12 kart. `late` sekmeler ilk binaları açılınca görünür ve sağda durur. Raf tarayıcıda `koyatesi.elalti` altında saklanır. `WAS` ve `toldMoved` geçici: eski yerleri iki oyun günü gösterir, birkaç sürüm sonra silinebilir.
+- **Bildirimler (`notices.js`):** `say(..., group)` ile aynı gruptaki haberler tek satırda birleşir (`TOGETHER`). Grupsuz haberler, ad ve sayı dışında aynıysa birleşir.
+- **Ocaklar (`sources.js`):** `b.vein` bağlı yatak, `b.dry` yatağın bittiği gün. İşçinin yeri `job.spot`, yalnız gündüz ve `OUTSIDE` binalarında. Kuyu Ocağında iş yerin altında olduğu için işçi binada kalır. Eski kayıtta bağ ilk kazıda kurulur.
+- **Çizim uyarısı:** `gl.js` tuval çağrılarının yalnız bir kısmını bilir (`quadraticCurveTo` yok). Yeni çizim iki kipte de denenmeli, `?cizim=2d` tuval kipini açar.
+- **Testler:** `node test/hepsi.mjs` bütün testleri aynı anda koşar, yaklaşık 30 sn.
+- **Ölçüm (tohum 2/3/5, 45 sn, aynı bot):** İşçinin kaynağa yürümesi dengeyi değiştirmedi, çağlar eskisiyle en çok bir gün farkla geldi.
 - **Git:** Depo 26 Aralık 2026'da açıldı, her gelişme ayrı commit. Başlangıç noktası `baslangic` etiketi. Bir gelişmeyi geri almak için `git revert <commit>`.
 - **Ulaşım hatları (`sim/routes.js`, `ROUTE`, `VEHICLES`):** Araç eklemek için `VEHICLES` içine satır yeter. `rail` ray ister, `power` durağın enerjisini kullanır, `under` yer altından gider (ray haritasına girmez, saldırıya uğramaz, toprağı değiştirmez).
 - **Şehirleşme (`sim/city.js`, `sim/citydata.js`, `city_ui.js`, `art_city.js`):** `worthOf` mahalle değerini, `homeNeeds` sınıf isteklerini verir. Sınıf `b.cls`, rütbe `city.rank`, kararlar `LAWS`, yatırımlar `FUNDS`, binaların günlük altını `CARE`. İmar alanları `zone` dizisidir, borular `pipes` ile yollardan hesaplanır ve kayda girmez.

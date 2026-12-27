@@ -69,6 +69,7 @@ Sonra <http://localhost:3007> adresini aç ve **Öğrenerek başla**'yı seç. P
 | `Boşluk` | Duraklat |
 | `1`–`9` | Açık sekmeden bina seç |
 | `Z` / `C` | Bina sekmesini değiştir |
+| `V` | İmlecin altındaki binadan bir tane daha |
 | `T` | Çağlar ve buluşlar |
 | `P` | Planlama |
 | `L` | Harita katmanları |

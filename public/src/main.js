@@ -448,7 +448,7 @@ let movedTill = null;
 function toldMoved() {
   if (testing) return; try { const q = localStorage.getItem(MOVED_KEY); if (q !== null) { movedTill = Number(q); return; } movedTill = world.day > 1 ? world.day + 2 : 0; localStorage.setItem(MOVED_KEY, String(movedTill)); } catch { return; }
   if (!movedTill) return;
-  const body = el('table', 'moved'); for (const [a, b] of [['Üretim', 'Yemek ve Atölye'], ['Kuleler', 'Savunma ve Ağır silah'], ['Mallar, Su', 'Kaynak'], ['Köyün tapınağı ve bilge evi, Hüner', 'Bilgi'], ['Süs, Eserler', 'Süs ve eser'], ['Makine', 'Enerji'], ['Tanrı eli ve büyüler', 'Güçler düğmesi']]) { const r0 = el('tr'); r0.append(el('td', 'dim', a), el('td', '', '→'), el('td', '', b)); body.append(r0); }
+  const body = el('table', 'moved'); for (const [a, b] of [['Üretim', 'Yemek ve Atölye'], ['Kuleler', 'Savunma ve Ağır silah'], ['Mallar', 'Kaynak ve Atölye'], ['Su', 'Yemek, Ulaşım ve Enerji'], ['Tapınak, Bilge Evi, Hüner', 'Bilgi'], ['Süs, Eserler', 'Süs ve eser'], ['Makine', 'Enerji'], ['Tanrı eli ve büyüler', 'Güçler düğmesi']]) { const r0 = el('tr'); r0.append(el('td', 'dim', a), el('td', '', '→'), el('td', '', b)); body.append(r0); }
   card('Alt çubuk yeniden dizildi', 'Erken gereken solda duruyor. Yıldızladığın binalar El altı sekmesinde. İki gün boyunca kartların üstünde eski yerleri de yazacak.', body, [['Tamam', () => { $('overlay').hidden = true; setSpeed(lastSpeed || 1); }]]); setSpeed(0);
 }
 function fillCost(row, cost) {
