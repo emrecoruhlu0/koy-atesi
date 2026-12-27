@@ -614,6 +614,10 @@ function hint() {
   if (d?.bloom) h.append(el('div', 'dim', `Evlerin ve ateşin çevresinde ${world.blooming} çiçek var, her sabah moral +${world.bloomJoy()}.${BLOOM.steps.find((n) => n > world.blooming) ? ` ${BLOOM.steps.find((n) => n > world.blooming)} olunca artar.` : ''}`));
   if (t.id === 'tunnel' && t.at) { const m = world.tunnelFor(t.at.x, t.at.y), lone = world.buildings.some((b) => b.type === 'tunnel' && !world.mateOf(b)); h.append(el('div', m ? 'plan' : 'dim', m ? `Öbür ağza bağlanır: ${Math.round(Math.hypot(m.x - t.at.x, m.y - t.at.y))} kare.` : lone ? `Eşsiz ağız buradan uzak (en çok ${TUNNEL.reach} kare), çok yakın ya da arada su var.` : 'Bu ilk ağız olacak. İkincisini evin ya da kayanın öbür yanına kur.')); }
   if (t.id === 'passage' && t.at) { const b = world.buildingAt(t.at.x, t.at.y); h.append(el('div', b && world.yields(b) ? 'plan' : 'dim', b && world.yields(b) ? `${BUILDINGS[b.type].name} yıkılır, yerine Geçit kurulur. Malzemesinin yarısı geri gelir.` : world.passSpots().length ? 'Kırmızı halkalı yerler köylülerin yolunu uzatıyor.' : 'İki bina arasındaki boş kareye ya da yolu tıkayan küçük binanın üstüne kur.')); }
+  if (t.kind === 'build' && t.at && world.sourceReach(t.id)) {
+    const q = { ...t.at, w: d.w, h: d.h, type: t.id, vein: t.vein }, line = world.sourceLine(q), more = d.lode ? world.lodesBy(q).length : 0;
+    h.append(el('div', line && !line.startsWith('Burada') ? 'plan' : 'no', line ?? world.farSource(q))); if (more > 1 && !view.planning) h.append(el('div', 'dim', `Menzilde ${more} yatak var. Tab ile değiştir.`));
+  }
   if (d?.drag) h.append(el('div', 'dim', 'Basılı tutup sürükle.'));
   else if (t.kind === 'build') h.append(el('div', 'dim', `Shift basılıyken peş peşe kurarsın.${RECIPES[t.id] ? ' Tab malzemeyi değiştirir.' : ''}`));
   if (t.kind === 'build' && (t.id === 'farm' || t.id === 'garden')) { const k = world.soilOf({ ...t.at, w: d.w, h: d.h }) - 1; h.append(el('div', k > 0.01 ? 'plan' : 'dim', k > 0.01 ? `Nemli toprak: ürün %${Math.round(k * 100)} hızlı.` : 'Suya yakın toprak daha hızlı ürün verir.')); }
@@ -705,7 +709,7 @@ function use(shift) {
     message(`${t.b.name} ile ${o.name} yakıştırıldı. Büyük olasılıkla yarın sabah evlenirler.`, 'good'); sound.play('deal');
     setTool(null); view.selected = { unit: t.b };
   } else if (t.kind === 'build') {
-    const first = t.id === 'tunnel' && !world.tunnelFor(t.at.x, t.at.y), res = put2(t.id, t.at.x, t.at.y); // ilk ağızdan sonra araç elde kalır
+    const first = t.id === 'tunnel' && !world.tunnelFor(t.at.x, t.at.y), res = put2(t.id, t.at.x, t.at.y); if (t.vein && res.building) { const q = world.lodesBy(res.building).find((o) => world.veinKey(o) === t.vein); if (q) world.setVein(res.building, q); } // ilk ağızdan sonra araç elde kalır
     if (!res.ok) { message(res.poor ? 'Kaynak yetersiz. P ile planlarsan malzeme gelince kurulur.' : res.reason, 'warning'); sound.play('no'); } else sound.play('place');
     if (res.ok && !BUILDINGS[t.id].drag && !shift && !first) setTool(null);
   } else if (t.kind === 'demolish') {
@@ -740,7 +744,7 @@ function select() {
   const plan = !unit && !building && !ruin && world.planAt(Math.floor(h.x), Math.floor(h.y));
   const core = !unit && !building && !plan && world.cores.find((c) => c.hp > 0 && Math.hypot(c.x + 0.5 - h.x, c.y - h.y) < 1.4);
   view.selected = unit ? { unit } : ruin ? { ruin } : building ? { building } : plan ? { plan } : core ? { core } : null;
-  if (!view.selected) { const s = world.sightAt(tx, ty) ?? world.sights.find((q) => q.type === 'elder' && Math.abs(q.x + 0.5 - h.x) < 1.4 && h.y < q.y + 1 && h.y > q.y - 2.6); if (s) view.selected = { sight: s }; const q = !s && world.lodeAt(tx, ty); if (q?.tiles && !world.knowsLode(q)) message(`Bilinmeyen damar. ${world.lodeHint(q)}`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); else if (q?.tiles) message(`${q.name}: ${q.lay.map((n, k) => `${STRATA[k].toLocaleLowerCase('tr')} ${n}`).join(', ')}. ${USES.text[q.type]} ${q.type === 'oil' ? 'Petrol Kulesi kur.' : 'Üstü için Maden ya da Açık Ocak, altı için Kuyu Ocağı kur.'}`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); else if (q) message(`${q.name}: ${q.left} birim ${RES[q.type][0].toLocaleLowerCase('tr')}. ${USES.text[q.type]} Yanına Maden kur.`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); }
+  if (!view.selected) { const s = world.sightAt(tx, ty) ?? world.sights.find((q) => q.type === 'elder' && Math.abs(q.x + 0.5 - h.x) < 1.4 && h.y < q.y + 1 && h.y > q.y - 2.6); if (s) view.selected = { sight: s }; const q = !s && world.lodeAt(tx, ty); if (q?.tiles && !world.knowsLode(q)) message(`Bilinmeyen damar. ${world.lodeHint(q)}`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); else if (q?.tiles) message(`${q.name}: ${q.lay.map((n, k) => `${STRATA[k].toLocaleLowerCase('tr')} ${n}`).join(', ')}. ${USES.text[q.type]} ${q.type === 'oil' ? 'Petrol Kulesi kur.' : 'Üstü için Maden ya da Açık Ocak, altı için Kuyu Ocağı kur.'}`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); else if (q) message(`${q.name}: ${q.left} birim ${RES[q.type][0].toLocaleLowerCase('tr')}. ${USES.text[q.type]} Yanına Maden kur.`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); else if (!view.selected) { const line = tx >= 0 && ty >= 0 && tx < N && ty < N && world.groundLine(tx, ty); if (line) message(line); } }
   info();
 }
 
@@ -811,6 +815,7 @@ addEventListener('keydown', (e) => {
   if (menuOpen) return;
   held.add(e.code);
   if (e.code === 'Tab' && view.tool?.kind === 'build' && RECIPES[view.tool.id]) { e.preventDefault(); const id = view.tool.id, all = Object.keys(RECIPES[id]); return choose(id, all[(all.indexOf(matOf({ type: id, mat: chosen[id] })) + 1) % all.length]); }
+  if (e.code === 'Tab' && view.tool?.kind === 'build' && BUILDINGS[view.tool.id].lode && view.tool.at) { e.preventDefault(); const d = BUILDINGS[view.tool.id], q = { ...view.tool.at, w: d.w, h: d.h, type: view.tool.id, vein: view.tool.vein }, all = world.lodesBy(q), now = world.lodeOf(q); if (all.length > 1) { view.tool.vein = world.veinKey(all[(all.findIndex((o) => world.veinKey(o) === world.veinKey(now)) + 1) % all.length]); hint(); } return; }
   if (e.code === 'Space') { e.preventDefault(); return setSpeed(speed ? 0 : lastSpeed || 1); }
   if (e.repeat) return;
   const k = e.code.replace(/^(Key|Digit|Numpad)/, '');
@@ -1365,7 +1370,8 @@ function info() {
       if (n < WONDER.max) { lines.push(`${n < 3 ? `${n + 1}. aşama` : `${n - 2}. görkem`}${o.off ? ' (durduruldu)' : ''}: ${Object.entries(need).map(([k, m]) => `${RES[k][0].toLocaleLowerCase('tr')} ${Math.min(m, o.given?.[k] ?? 0)}/${m}`).join(', ')}.`, n < 3 ? `Bitince: ${t[n + 1]}` : 'Bitince: gücü %5 artar.');
         const short = Object.keys(need).filter((k) => (o.given?.[k] ?? 0) < need[k] && world.wonderSpare(k) < 1); if (short.length) lines.push(`Bekleniyor: ${short.map((k) => RES[k][0].toLocaleLowerCase('tr')).join(', ')}. Köyün payına dokunulmaz.`); }
     }
-    if (BUILDINGS[o.type]?.lode && o.built) lines.push(...world.pitLines(o));
+    if (BUILDINGS[o.type]?.lode && o.built) lines.push(...(o.type === 'derrick' ? [] : [world.pitState(o).text]), ...world.pitLines(o).filter((t) => !t.startsWith('Göçük temizleniyor')));
+    if (o.type === 'claypit' && o.built) lines.push(world.sourceLine(o));
     if (o.type === 'herbalist' && o.built) { const n = world.treesBy(o); lines.push(`Çevresinde ${n} ağaçlık kare var${n < HERBS.full ? `, ${HERBS.full} olursa en hızlı toplar` : ''}.`); }
     if (o.type === 'apiary' && o.built) lines.push(`Çevresinde ${world.flowersBy(o)} çiçek var. Yarın sabah ${world.honeyOf(o)} bal.`, 'Yakınına çiçek dikersen bal artar.');
     if (o.type === 'light' && o.gem) lines.push('Mücevher takılı: karanlığı %50 hızlı yakar.');
@@ -1543,7 +1549,7 @@ function info() {
       for (const [k, d] of Object.entries(GRAINS)) { const b = el('button', o.grain === k ? 'on' : '', d.name); b.title = d.text; b.onclick = () => { const c = world.sow(o, k); if (c.ok) sound.play('place'); else { message(`${c.reason}.`, 'warning'); sound.play('no'); } refresh(); }; row.append(b); }
       box.append(row);
     }
-    if (cur.building && o.built && BUILDINGS[o.type].lode) box.querySelector('.lines').after(strataBox(o));
+    if (cur.building && o.built && BUILDINGS[o.type].lode) { box.querySelector('.lines').after(strataBox(o)); if (o.type !== 'derrick') box.querySelector('.lines').after(pitActs(o)); }
     if (cur.building && o.type === 'university' && o.built) box.append(city.courses(o, () => { infoFor = null; refresh(); }));
     if (cur.building && o.type === 'graveyard') for (const q of world.graves.slice(-8).reverse()) { const p = el('p', 'kin'); p.append(q.id ? nameLink(q.id, q.n) : q.n, `, ${q.t}. ${q.d}. gün, ${q.by}.${q.w ? ` ${q.w} gece nöbet tuttu.` : ''}`); box.append(p); }
     if (cur.building && o.type === 'pen' && o.built) box.append(...inTab('Sürü', penBox(o)), ...inTab('Soy', flockBox(world, o, breedUi)));
@@ -1561,12 +1567,24 @@ function info() {
   }
   const fb = box.querySelector('.follow'); if (fb) { const on = view.follow === o; put(fb, on ? 'Kamerayla izlemeyi bırak' : 'Kamerayla izle'); fb.classList.toggle('on', on); }
   box.querySelector('.meter i').style.width = `${Math.max(0, (now / max) * 100)}%`;
-  for (const t of box.querySelectorAll('.trade')) t.update(); box.querySelector('.herds')?.update(); box.querySelector('.wildbox')?.update(); box.querySelector('.power')?.update(); box.querySelector('.routes')?.update(); box.querySelector('.portrait')?.update(); box.querySelector('.strata')?.update();
+  for (const t of box.querySelectorAll('.trade')) t.update(); box.querySelector('.herds')?.update(); box.querySelector('.wildbox')?.update(); box.querySelector('.power')?.update(); box.querySelector('.routes')?.update(); box.querySelector('.portrait')?.update(); box.querySelector('.strata')?.update(); box.querySelector('.pitacts')?.update();
   for (const m of box.querySelectorAll('.raise .mat')) m.classList.toggle('no', world.res[m.dataset.k] < Number(m.dataset.n));
   if (trip) box.querySelector('.send').disabled = !trip.ok;
   const text = lines.join('\n'), l = box.querySelector('.lines');
   if (l.dataset.t !== text) { l.dataset.t = text; l.replaceChildren(...lines.map((t) => el('p', '', t))); }
   fitInfo(box, o);
+}
+/** Ocağın düğmeleri: stok dolunca yine de kazdır, menzildeki başka yatağa geç. */
+function pitActs(b) {
+  const d = el('div', 'row pitacts'); let last = null;
+  d.update = () => {
+    const s = world.pitState(b), list = world.lodesBy(b), now = world.lodeOf(b), next = list.length > 1 || (list.length && !now) ? list[(list.findIndex((q) => now && world.veinKey(q) === world.veinKey(now)) + 1) % list.length] : null, k = `${s.act}/${!!b.first}/${next ? world.veinKey(next) : ''}`;
+    if (k === last) return; last = k; d.replaceChildren();
+    if (s.act === 'dig') { const q = el('button', '', 'Yine de kaz'); q.title = 'Öncelik verir: depo dolana kadar kazarlar. Önceliği kaldırınca yeterince olunca dururlar.'; q.onclick = () => { b.first = true; infoFor = null; sound.play('click'); refresh(); }; d.append(q); }
+    if (next) { const q = el('button', '', `Şunu kaz: ${next.name}`); q.onclick = () => { world.setVein(b, next); sound.play('click'); refresh(); }; d.append(q); }
+    d.hidden = !d.children.length;
+  };
+  d.update(); return d;
 }
 /** Havzanın katmanları: doluluk çubuğu, ocağın inemediği katman soluk. */
 function strataBox(b) {
@@ -1578,7 +1596,7 @@ function strataBox(b) {
 function wayLines(v, e) {
   if (!e) return [];
   const i = e.y * N + e.x, wild = v.job?.wild && world.wild.find((a) => a.id === v.job.wild), ruin = world.ruins.find((q) => q.x === e.x && q.y === e.y), camp = world.camps.find((q) => Math.hypot(q.x - e.x, q.y - e.y) < TRIBE.room + 1);
-  const name = e.b ? (e.b.built ? BUILDINGS[e.b.type].name : `${BUILDINGS[e.b.type].name} şantiyesi`) : ruin ? RUINS[ruin.type].name : wild ? WILD[wild.type].name : world.onDuty(v) ? 'nöbet yeri' : v.job?.kind === 'barter' ? 'satıcı' : v.job?.kind === 'scout' ? 'keşif yeri' : world.terrain[i] === FOREST ? 'ağaçlık' : world.terrain[i] === STONE ? 'kayalık' : camp ? 'yurdu' : 'meydan';
+  const name = e.b ? (e.b.built ? BUILDINGS[e.b.type].name : `${BUILDINGS[e.b.type].name} şantiyesi`) : ruin ? RUINS[ruin.type].name : wild ? WILD[wild.type].name : world.onDuty(v) ? 'nöbet yeri' : v.job?.kind === 'barter' ? 'satıcı' : v.job?.kind === 'scout' ? 'keşif yeri' : world.terrain[i] === FOREST ? 'ağaçlık' : world.terrain[i] === STONE ? 'kayalık' : camp ? 'yurdu' : world.lodeAt(e.x, e.y)?.name ?? 'meydan';
   const out = [e.here ? `Yeri: ${name}` : `Gidiyor: ${name}, ${e.steps} kare, yaklaşık ${Math.max(1, Math.round(e.time))} sn`];
   const res = v.job && (v.job.tile !== undefined || v.job.kind === 'food') && !v.job.wild;
   if (v.carry) out.push(`Yükü: ${v.carry.n} ${RES[v.carry.res][0].toLocaleLowerCase('tr')}. Bırakınca yeni iş seçecek.`);

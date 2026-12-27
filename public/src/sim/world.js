@@ -47,6 +47,7 @@ import { Services } from './services.js';
 import { Scholars } from './scholars.js';
 import { Treaty } from './treaty.js';
 import { Mining, isPit } from './mining.js';
+import { Sources } from './sources.js';
 import { Breeding } from './breeding.js';
 import { Bloodlines } from './bloodlines.js';
 import { Feats } from './feats.js';
@@ -1480,14 +1481,15 @@ export class World {
     if (v.job.wild) return this.updateHandler(v, dt);
     const j = v.job, b = j.id && this.byId.get(j.id);
     if (j.id ? !b : this.terrain[j.tile] === GRASS) return this.dropJob(v);
-    const r = this.goTo(v, b || { x: j.tile % N, y: (j.tile / N) | 0, w: 1, h: 1 }, dt);
+    const place = b ? this.workRect(v, j, b) : { x: j.tile % N, y: (j.tile / N) | 0, w: 1, h: 1 }, r = this.goTo(v, place, dt);
     if (r === 'blocked') {
+      if (b && place !== b) { j.spot = -1; v.path = null; return; } // kaynağın başına varılamıyor, binanın yanında çalışır
       this.unreachable.set(b ? 'b' + b.id : 't' + j.tile, this.now + 15);
       return this.dropJob(v);
     }
     if (r !== 'there') return;
     v.working = true;
-    v.face = (b ? b.x + b.w / 2 : (j.tile % N) + 0.5) < v.x ? -1 : 1;
+    v.face = (b ? place.x + place.w / 2 : (j.tile % N) + 0.5) < v.x ? -1 : 1;
     v.toil = (v.toil ?? 0) + dt; if (this.phase === 'night') v.late = (v.late ?? 0) + dt; if (b?.push) v.strain = (v.strain ?? 0) + dt;
     const work = dt * this.awe() * (0.7 + this.morale / 200) * this.vigor(v, j.kind) * (1 + SKILL.perLevel * this.rank(v, this.tradeOf(j))) * this.nightPace(j.kind, b) * (v.tired ? NIGHT.tired : 1) * (b?.push && PUSH.of[b.type] ? PUSH.pace : 1) * this.wonderFx('greatwheel');
     this.train(v, this.tradeOf(j), dt);
@@ -1539,6 +1541,7 @@ export class World {
     j.t += work;
     if (b?.type === 'dock' && Math.floor(j.t / 3) !== Math.floor((j.t - work) / 3)) this.emit({ type: 'fish', x: b.x + b.w / 2, y: b.y + b.h / 2 });
     if (j.tile !== undefined && Math.floor(j.t / 0.9) !== beat) this.emit({ type: j.kind === 'wood' ? 'chop' : 'pick', x: (j.tile % N) + 0.5, y: ((j.tile / N) | 0) + 0.5 });
+    if (j.spot >= 0 && isPit(b.type) && Math.floor(j.t / 0.9) !== beat) this.emit({ type: 'pick', x: (j.spot % N) + 0.5, y: ((j.spot / N) | 0) + 0.5 });
     if (j.t < g.workTime) return;
     j.t = 0;
     if (j.kind === 'mana') { this.gain('mana', g.yield); this.deed('mana', g.yield, v); this.featDone(b); this.emit({ type: 'mana', x: v.x, y: v.y }); return this.dropJob(v); }
@@ -2253,5 +2256,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Breeding, Bloodlines, Feats]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Breeding, Bloodlines, Feats]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

@@ -59,7 +59,7 @@ export const Mining = {
     if (b.type === 'shaft' && this.shaftTrouble(b, q, i)) return 0;
     if (!(b.lv > 2 && this.featRoll() < this.feat(b, 'spare'))) q.lay[i] -= n; q.left = sum(q.lay); const by = BASINS[q.type].by;
     if (i > 0 && by && this.knowsLode({ type: by[0], tiles: BASINS[by[0]] && 1 }) && dice(this.seed, q.left + this.day * 7, 176) < by[1]) this.gain(by[0], 1);
-    if (!q.lay[i]) { const more = this.layerOf(q, b); this.say(more >= 0 ? `${q.name}: ${STRATA[i].toLocaleLowerCase('tr')} bitti, ocak ${STRATA[more].toLocaleLowerCase('tr')}a indi.` : `${q.name}: ${BUILDINGS[b.type].name} inebildiği yeri bitirdi.${q.left ? ' Altında daha var, Kuyu Ocağı ya da Derin Ocak buluşu ister.' : ''}`, more >= 0 ? 'good' : 'warning', b.x, b.y); }
+    if (!q.lay[i]) { const more = this.layerOf(q, b); this.say(more >= 0 ? `${q.name}: ${STRATA[i].toLocaleLowerCase('tr')} bitti, ocak ${STRATA[more].toLocaleLowerCase('tr')}a indi.` : `${q.name}: ${BUILDINGS[b.type].name} inebildiği yeri bitirdi.${q.left ? ' Altında daha var, Kuyu Ocağı ya da Derin Ocak buluşu ister.' : ''}${more >= 0 ? '' : this.veinDone(b)}`, more >= 0 ? 'good' : 'warning', b.x, b.y); }
     return n;
   },
   // ---------- kuyu güvenliği ----------
@@ -97,8 +97,9 @@ export const Mining = {
   /** Seçili ocağın yazıları. */
   pitLines(b) {
     const q = this.lodeOf(b), out = [], pct = (n) => `%${Math.max(1, Math.round(n * 100))}`; if (b.shut > this.day) out.push(`Göçük temizleniyor, ${b.shut - this.day} gün sonra açılır.`);
+    if (!q && this.lodesBy(b).length) return out; // bugün bekliyor, nedenini durum satırı yazar
     if (!q) { const deep = this.lodes.find((l) => l.tiles && l.left > 0 && this.lodeDist(l, b) <= 2 && this.knowsLode(l)); out.push(deep ? `${deep.name}: bu ocağın inebildiği katman bitti. Altı için ${b.type === 'shaft' ? 'Derin Ocak buluşu' : 'Kuyu Ocağı'} gerekir.` : 'Yakındaki yatak tükendi. Başka bir yatağın yanına yenisini kur ya da Derin Ocak buluşunu yap.'); return out; }
-    if (q.deep) return [...out, `${q.name}: tükendi, derinden az mal çıkıyor.`]; if (q.endless) return [...out, `${q.name}: cevher çıkarıyor, tükenmez.`]; if (!q.tiles) return [...out, `${q.name}: ${q.left} birim kaldı.`];
+    out.push(this.sourceLine(b)); if (!q.tiles || q.deep || q.endless) return out;
     const i = this.layerOf(q, b), by = BASINS[q.type].by; out.push(`${q.name}: ${STRATA[i].toLocaleLowerCase('tr')} kazılıyor.${i && by ? ` Arada ${GOODS_WORD[by[0]]} da çıkıyor.` : ''}`);
     if (b.type === 'shaft') { const n = this.propsOf(b); out.push(`Bugünkü kaza olasılığı ${pct(this.shaftRisk(b))}.${b.bare ? ' Destek tahtası yok!' : ''}`, n ? `Destek için günde ${n} tahta harcar.` : 'Üst katmanda destek istemez.', b.pw > 0 ? 'Asansör enerjiyle çalışıyor.' : 'Enerji hattına bağlarsan %40 hızlanır.'); }
     return out;

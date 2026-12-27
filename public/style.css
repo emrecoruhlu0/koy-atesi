@@ -427,3 +427,4 @@ ol.ages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns
 .star { position: absolute; top: 1px; right: 4px; padding: 1px 2px; font-size: calc(14px * var(--fs)); line-height: 1; color: #ffd96b; opacity: 0; } .item:hover .star, .item:focus-visible .star { opacity: .55; } .item .star:hover { opacity: 1; } .item.fav .star { opacity: .9; } .item.on .star { color: #201409; }
 #bar #build > p { grid-column: 1 / -1; margin: 18px 8px; } #tabs button[hidden] { display: none; }
 .path { display: grid; justify-items: start; gap: 6px; } .path canvas { width: 64px; height: 64px; image-rendering: pixelated; } .path p { margin: 0; } .moved td { padding: 3px 12px 3px 0; }
+.pitacts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; } .pitacts[hidden] { display: none; }

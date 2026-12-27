@@ -255,6 +255,23 @@ export class Renderer {
     const [x0, x1, y0, y1] = this.seen(), W = x1 - x0 + 1, H = y1 - y0 + 1; // yalnız görünen parça
     g.imageSmoothingEnabled = true; g.drawImage(c, x0 + 1, y0 + 1, W, H, x0 * T, y0 * T, W * T, H * T); g.imageSmoothingEnabled = false;
   }
+  /** Kaynak, ip, el: menzil karesi, parlayan kaynak ve binadan kaynağa giden ip. Düz kenar biter, kesikli geri gelir, dalgalı bitmez. */
+  sources(b) {
+    const g = this.g, w = this.world, R = w.sourceReach(b.type), cx = (b.x + b.w / 2) * T, cy = (b.y + b.h / 2) * T;
+    g.save(); g.lineWidth = 1; g.strokeStyle = '#ffe2a866'; g.setLineDash([2, 4]); g.strokeRect((b.x - R) * T, (b.y - R) * T, (b.w + 2 * R) * T, (b.h + 2 * R) * T); g.setLineDash([]);
+    for (const s of w.sourcesOf(b)) {
+      const own = new Set(s.tiles), c = s.on ? '#ffd76a' : '#d9d2bd'; g.fillStyle = s.on ? '#ffd76a30' : '#d9d2bd1c'; for (const i of s.tiles) g.fillRect((i % N) * T, ((i / N) | 0) * T, T, T);
+      g.strokeStyle = c; g.lineWidth = s.on ? 1.5 : 1; g.setLineDash(s.kind === 'back' ? [3, 3] : []); g.beginPath();
+      for (const i of s.tiles) { const x = i % N, y = (i / N) | 0; for (const [dx, dy, x0, y0, x1, y1] of [[0, -1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 1]]) {
+        if (own.has((y + dy) * N + x + dx)) continue; const ax = (x + x0) * T, ay = (y + y0) * T, bx = (x + x1) * T, by = (y + y1) * T; g.moveTo(ax, ay);
+        if (s.kind === 'never') for (let k = 1; k < 8; k++) { const o = Math.sin((k / 8) * Math.PI * 2) * 2; g.lineTo(ax + ((bx - ax) * k) / 8 + dx * o, ay + ((by - ay) * k) / 8 + dy * o); }
+        g.lineTo(bx, by);
+      } }
+      g.stroke(); g.setLineDash([]);
+    }
+    const i = w.spotBy(b); if (i >= 0) { const x = ((i % N) + 0.5) * T, y = (((i / N) | 0) + 0.5) * T; g.strokeStyle = '#2b1f15'; g.lineWidth = 3; for (let k = 0; k < 2; k++) { g.beginPath(); g.moveTo(cx, cy); for (let q = 1; q <= 10; q++) g.lineTo(cx + ((x - cx) * q) / 10, cy + ((y - cy) * q) / 10 + Math.sin((q / 10) * Math.PI) * 5); g.stroke(); g.strokeStyle = '#ffd76a'; g.lineWidth = 1.5; } g.fillStyle = '#ffd76a'; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); }
+    g.restore();
+  }
   /** Mahalle adları: Şehir sekmesi ya da Yerler katmanı açıkken; grevdeki mahalle her zaman görünür. */
   wardLabels(z, all) {
     const w = this.world, g = this.g, size = (15 * this.dpr) / z; if (!w.hoods.length) return;
@@ -974,10 +991,12 @@ export class Renderer {
       const kin = w.kinOf(selected.unit);
       for (const [k, c] of [['mate', '#f4a3b4'], ['parents', '#8fcaf0'], ['kids', '#bfdc84'], ['siblings', '#d8c69a']]) for (const id of kin[k]) { const o = w.person(id); if (o && !o.inside) { g.fillStyle = c; g.fillRect(o.x * T - 2, o.y * T - 16, 4, 2); g.fillRect(o.x * T - 1, o.y * T - 14, 2, 1); } }
     }
+    if (!tool && selected?.building?.built && w.sourceReach(selected.building.type)) this.sources(selected.building);
     if (!tool || !hover) return;
     if (tool.kind === 'build' && BUILDINGS[tool.id].grid && tool.at) { const d = BUILDINGS[tool.id]; g.strokeStyle = '#ffe08a'; g.lineWidth = 1.5; for (const b of w.linksFor(tool.id, tool.at.x, tool.at.y).slice(0, 6)) { g.beginPath(); g.moveTo((tool.at.x + d.w / 2) * T, (tool.at.y + d.h / 2) * T); g.lineTo((b.x + b.w / 2) * T, (b.y + b.h / 2) * T); g.stroke(); } }
     if (tool.kind === 'build' && BUILDINGS[tool.id].lode) for (const q of w.lodes) if (q.tiles && w.seesLode(q) && (w.canDig(q, { type: tool.id }) || !w.knowsLode(q))) { g.fillStyle = w.knowsLode(q) ? '#ffe2a838' : '#c9c5ba28'; for (const i of q.tiles) g.fillRect((i % N) * T, ((i / N) | 0) * T, T, T); }
-    if (tool.kind === 'build' && tool.id === 'mine') for (const q of [...w.lodes.filter((l) => !l.tiles), ...w.sights.filter((s) => s.type === 'iron' && s.found)]) if ((q.left !== 0 || w.deepLode(q)) && !w.fog[q.y * N + q.x]) ring(q.x + 0.5, q.y + 0.5, 1.3, '#ffe2a8');
+    if (tool.kind === 'build' && tool.id === 'mine') for (const q of [...w.lodes.filter((l) => !l.tiles), ...w.sights.filter((s) => s.type === 'iron' && s.found)]) if ((q.left !== 0 || w.deepLode(q)) && !w.fog[q.y * N + q.x]) ring(q.x + 0.5, q.y + 0.5, 0.8, '#ffe2a8');
+    if (tool.kind === 'build' && tool.at && w.sourceReach(tool.id)) this.sources({ ...tool.at, w: BUILDINGS[tool.id].w, h: BUILDINGS[tool.id].h, type: tool.id, vein: tool.vein });
     if (tool.kind === 'build' && tool.id === 'passage') { if (this.now0 !== (time * 2 | 0)) { this.now0 = time * 2 | 0; this.spots = w.passSpots(); } for (const b of this.spots) ring(b.x + 0.5, b.y + 0.5, 0.9, '#ff7a5c'); }
     if (tool.kind === 'link') { for (const q of w.camps) if (!q.lost && !w.fog[q.y * N + q.x]) ring(q.x + 0.5, q.y + 0.5, 5.6, TRIBES[q.id].color); return; }
     if (tool.kind === 'match') return ring(hover.x, hover.y, 0.7, '#f4a3b4');
