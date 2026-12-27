@@ -74,7 +74,7 @@ export const REGROW = { tries: 60, max: 10, amount: 12 }; // ilkbaharda her saba
 export const LOT = 20;
 // Tüccar: depo full oranına gelince satar, keep payı kalır. every: iki satış arası saniye, days/coldDays: yemek satmak için gereken tok gün, wood: soğukta kişi başı bırakılan odun.
 export const MERCHANT = { glut: 0.93, floor: 0.2, full: 0.9, keep: 0.7, every: 5, days: 4, coldDays: 7, wood: 5 };
-export const PRICES = { wood: 8, stone: 12, clay: 9, food: 8, fish: 9, veg: 9, mana: 18, ore: 14, coal: 13, salt: 15, gem: 90, honey: 24, herb: 16, iron: 34, cloth: 48, plank: 18, block: 26, bread: 16, stew: 19, smoked: 17, jerky: 19, dried: 16, milk: 9, egg: 10, meat: 13, wool: 20, ...PIT_PRICES };
+export const PRICES = { wood: 8, stone: 12, clay: 9, food: 8, fish: 9, veg: 9, mana: 18, fruit: 11, ore: 14, coal: 13, salt: 15, gem: 90, honey: 24, herb: 16, iron: 34, cloth: 48, plank: 18, block: 26, bread: 16, stew: 19, smoked: 17, jerky: 19, dried: 16, milk: 9, egg: 10, meat: 13, wool: 20, ...PIT_PRICES };
 export const MARKET = { sell: 0.8, buy: 1.25, step: 1.08, min: 0.5, max: 2, pull: 0.35, jitter: 0.08 };
 export const SHIP = { every: 3, sell: 0.95, buy: 1.05 }; // gemi günlerinde daha iyi fiyat
 export const TAX = [{ name: 'Yok', rate: 0, mood: 0 }, { name: 'Düşük', rate: 0.5, mood: -2 }, { name: 'Yüksek', rate: 1, mood: -7 }];
@@ -135,7 +135,7 @@ export const HEALTH = {
 export const GRAVES = { mood: 0.5, max: 60 };
 
 // Atölyeler: use kadar ham malzemeden make kadar işlenmiş malzeme. keep: depo sınırının, ham malzemede dokunulmayan oranı. Atölye yalnızca fazlayı işler.
-export const RAW = ['wood', 'stone', 'clay', 'food', 'fish', 'veg', 'milk', 'egg', 'meat', 'mana'], REFINED = ['plank', 'block', 'bread', 'stew', 'smoked', 'jerky', 'dried', 'wool'];
+export const RAW = ['wood', 'stone', 'clay', 'food', 'fish', 'veg', 'fruit', 'milk', 'egg', 'meat', 'mana'], REFINED = ['plank', 'block', 'bread', 'stew', 'smoked', 'jerky', 'dried', 'wool'];
 export const CRAFT = {
   charcoal: { use: ['wood', 3], make: ['coal', 2], time: 6, keep: 0.4 },
   smelter: { use: ['ore', 2], also: ['coal', 1], make: ['iron', 2], time: 7, keep: 0 },
@@ -158,6 +158,16 @@ export const LODES = {
 };
 export const MINE = { reach: 2, deep: 0.4, time: { ore: 5.5, coal: 5, salt: 5, gem: 12, copper: 6, sulfur: 6, oil: 5, quartz: 8 }, yield: { ore: 3, coal: 3, salt: 3, gem: 1, copper: 3, sulfur: 3, oil: 3, quartz: 2 } };
 export const HERBS = { reach: 4, least: 6, full: 14, time: 6, yield: 2 }; // full: bu kadar ağaçta tam hız
+// Fidanlık. most: çevresinde baktığı en çok kare, daily: mevsiminde ağaç başına günlük meyve, full: daldaki en çok meyve, amount/wild: fidandan olan ağacın odunu (bakımlı/kendiliğinden),
+// low: köyün near kare çevresinde ağaç bundan azalınca oduncular kestikleri yere fidan diker, last: "ağaç bitiyor" uyarısı.
+export const GROVE = { reach: 5, time: 5, yield: 3, trips: 3, daily: 2, full: 6, amount: 25, wild: 14, most: { wood: 40, fruit: 12 }, near: 24, low: 70, last: 12 };
+export const FRUITS = ['apple', 'mulberry', 'walnut'];
+export const GROVE_KINDS = {
+  wood: { name: 'Orman', days: 3, text: 'Fidan 3 günde ağaç olur. Oduncular keser, yerine yenisi dikilir.' },
+  apple: { name: 'Elma', days: 3, when: ['summer', 'autumn'], text: 'Elma ağacı 3 günde büyür, yazın ve sonbaharda meyve verir.' },
+  mulberry: { name: 'Dut', days: 3, when: ['spring', 'summer'], text: 'Dut ağacı 3 günde büyür, ilkbaharda ve yazın meyve verir.' },
+  walnut: { name: 'Ceviz', days: 5, when: ['autumn', 'winter'], text: 'Ceviz ağacı 5 günde büyür, sonbaharda ve kışın meyve verir.' },
+};
 export const BEES = { reach: 6, base: 1, flower: 0.4, most: 8, farm: 1.1 }; // farm: arılı tarlanın hızı
 // iron: gecelik demir (kişi ve kule başına), arms: demirli vuruş, warm: bir kömürün ısıttığı kişi, salt: bir tuzun koruduğu yemek, kept: tuzla kurtulan pay,
 // honey: bir balın yettiği kişi, sweet: ballı sofranın morali, herb: hasta başına ot, cure: otla iyileşme hızı, wear: giysi kaç gün gider, snug: giysinin hastalık çarpanı, stock: işçilerin kendiliğinden topladığı miktar
@@ -179,15 +189,15 @@ export const BREAD_MOOD = 2; // herkes ekmek yerse ek moral
 
 // Besin. food = tahıl. Hazır yemeğin (ekmek, yahni, tütsülenmiş balık) bir birimi bir öğündür, hamın öğünü World.meal birimdir.
 export const FOODS = {
-  food: { group: ['grain'], spoil: 0.02 }, fish: { group: ['fish'], spoil: 0.2 }, veg: { group: ['veg'], spoil: 0.1 },
+  food: { group: ['grain'], spoil: 0.02 }, fish: { group: ['fish'], spoil: 0.2 }, fruit: { group: ['fruit'], spoil: 0.08 }, veg: { group: ['veg'], spoil: 0.1 },
   milk: { group: ['animal'], spoil: 0.15 }, egg: { group: ['animal'], spoil: 0.06 }, meat: { group: ['animal'], spoil: 0.15 },
   bread: { group: ['grain'], spoil: 0, ready: true }, stew: { group: ['grain', 'veg'], spoil: 0, ready: true }, smoked: { group: ['fish'], spoil: 0, ready: true },
   jerky: { group: ['animal'], spoil: 0, ready: true }, dried: { group: ['veg'], spoil: 0, ready: true },
 };
-export const GROUPS = { grain: 'tahıl', fish: 'balık', veg: 'sebze', animal: 'hayvansal' };
+export const GROUPS = { grain: 'tahıl', fish: 'balık', veg: 'sebze', fruit: 'meyve', animal: 'hayvansal' };
 export const CROP = { farm: 'food', dock: 'fish', garden: 'veg', greenhouse: 'veg' }; // yemek işinin binası ve ürünü
 // Sofra: share = bir grubun sayılması için öğünlerdeki payı, mood = grup sayısına göre moral, fit = üç grupla yenince çalışma hızı.
-export const TABLE = { share: 0.12, mood: [0, 0, 2, 4, 6], fit: 1.05, heal: 2, hungry: 0.8 };
+export const TABLE = { share: 0.12, mood: [0, 0, 2, 4, 6, 7], fit: 1.05, heal: 2, hungry: 0.8 };
 export const RATIONS = [{ name: 'Yarım', eat: 0.5, mood: -7, work: 0.9 }, { name: 'Normal', eat: 1, mood: 0, work: 1 }, { name: 'Ziyafet', eat: 1.6, mood: 5, work: 1 }];
 
 // Hayvancılık. give: günlük ürün (baş başına), wool: günlük yün, eat: günlük tahıl, breed: günlük üreme payı, meat: kesilince çıkan et,
@@ -275,6 +285,8 @@ export const BUILDINGS = {
     desc: '2 cevher ve 1 kömürden 2 demir döker. Demir her akşam bekçileri ve kuleleri donatır, %20 sert vururlar.' },
   herbalist: { name: 'Otacı Kulübesi', w: 2, h: 2, hp: 130, cost: { wood: 35 }, build: 7, slots: 1, up: { slots: 1 }, woods: true, gives: ['herb'],
     desc: 'Ağaçların yanına kurulur, çevresinde orman kaldıkça hızlı toplar. Şifalı ot hastaları iyileştirir.' },
+  nursery: { name: 'Fidanlık', w: 2, h: 2, hp: 120, cost: { wood: 30 }, build: 7, slots: 1, up: { slots: 1 }, gives: ['fruit'],
+    desc: 'Çevresine fidan diker: orman, elma, dut ya da ceviz. Meyveyi de toplar. Meyve ağacını oduncular kesmez.' },
   apiary: { name: 'Arılık', w: 2, h: 2, hp: 90, cost: { wood: 30 }, build: 6, gives: ['honey'],
     desc: 'Her sabah bal verir, 6 kare çevresindeki çiçekler arttıkça çoğalır. Yakındaki tarlalar %10 hızlı ürün verir. Kışın durur.' },
   weaver: { name: 'Dokuma Evi', w: 2, h: 2, hp: 160, cost: { wood: 45, stone: 5 }, build: 9, slots: 1, up: { slots: 1 }, gives: ['cloth'],

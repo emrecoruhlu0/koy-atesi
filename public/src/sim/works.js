@@ -12,7 +12,7 @@ export const Works = {
   /** Biten kaynağın işareti kalkar; yeniden büyüyen ağaç işaretsiz doğar. */
   unfavor(i) { if (this.favor[i]) { this.favor[i] = 0; this.favs = this.favs.filter((q) => q !== i); } },
   /** Öncelik verilebilen bina: şantiye, tarla, iskele, tapınak, kil ocağı ve atölyeler. */
-  canFavor(b) { return b.type !== 'center' && (!b.built || !!CROP[b.type] || !!CRAFT[b.type] || b.type === 'shrine' || b.type === 'claypit' || PIT.types.includes(b.type) || b.type === 'herbalist'); },
+  canFavor(b) { return b.type !== 'center' && (!b.built || !!CROP[b.type] || !!CRAFT[b.type] || b.type === 'shrine' || b.type === 'claypit' || PIT.types.includes(b.type) || b.type === 'herbalist' || b.type === 'nursery'); },
   /** Alandaki işaretlenebilir ağaç, kaya ve binalar. */
   favorIn(x0, y0, x1, y1) {
     const tiles = [], builds = new Set();

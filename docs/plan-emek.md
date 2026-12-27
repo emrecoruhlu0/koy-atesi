@@ -22,7 +22,7 @@ Bir adım bitince burada işaretlenir, nasıl çalıştığı `docs/gelistirme.m
 ### 2. Beden dili
 - [ ] Ağaç devrilir. Vuruşlar duvar saatinden değil `v.toil` işinden okunur.
 - [ ] Yürüyüş, yük altında eğilme, sırayla çift sürme.
-- [ ] Köylü ağaç diker: Fidanlık işi, orman kuşağı ve meyve ağacı (elma, dut, ceviz). Ölçüm: son ağacına kadar kesilen orman geri gelmiyor, şehir odunsuz kalıyor.
+- [x] Köylü ağaç diker: Fidanlık işi, orman kuşağı ve meyve ağacı (elma, dut, ceviz). Ölçüm: son ağacına kadar kesilen orman geri gelmiyor, şehir odunsuz kalıyor.
 
 ### 3. Aletler ve Demirci (buluş ağacıyla)
 Buluş kartında üç basamak görünür: **biliniyor, yapıldı, kullanılıyor (7/12 kişi)**. Buluşun gücü kullanan kişi kadar işler, toplamı bugünküyle aynıdır.

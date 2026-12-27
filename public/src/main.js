@@ -18,7 +18,7 @@ import { techUi } from './tech_ui.js';
 import { roomUi } from './room.js';
 import { insideUi, hasInside } from './inside.js';
 import { ROUTE, VEHICLES } from './sim/data.js';
-import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
+import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
 import { Sound } from './audio.js';
@@ -30,11 +30,11 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const resName = (k) => (k === 'faith' ? 'İnanç' : RES[k][0]), have = (k) => (k === 'faith' ? world.faith : world.res[k]);
 const SYMS = { power: 'Enerji', pop: 'Nüfus', mood: 'Moral', lore: 'Bilim', faith: 'İnanç', light: 'Işık', haul: 'Depo', defence: 'Savunma', threat: 'Hasar', gear: 'İş gücü', coin: 'Akçe', goods: 'Mallar', event: 'Olay', dark: 'Karanlık' };
 const SAVE_KEY = 'koyatesi.save';
-const RES = { wood: ['Odun'], stone: ['Taş'], clay: ['Kil'], food: ['Tahıl'], fish: ['Balık'], veg: ['Sebze'], milk: ['Süt'], egg: ['Yumurta'], meat: ['Et'], mana: ['Mana'], plank: ['Tahta'], block: ['Kesme taş'], bread: ['Ekmek'], stew: ['Yahni'], smoked: ['Tütsülü balık'], jerky: ['Kurutulmuş et'], dried: ['Kuru sebze'], wool: ['Yün'], gold: ['Altın'], ore: ['Cevher'], coal: ['Kömür'], salt: ['Tuz'], gem: ['Mücevher'], honey: ['Bal'], herb: ['Şifalı ot'], iron: ['Demir'], cloth: ['Kumaş'], copper: ['Bakır'], sulfur: ['Kükürt'], oil: ['Petrol'], quartz: ['Kuvars'], steel: ['Çelik'] };
+const RES = { wood: ['Odun'], stone: ['Taş'], clay: ['Kil'], food: ['Tahıl'], fish: ['Balık'], veg: ['Sebze'], fruit: ['Meyve'], milk: ['Süt'], egg: ['Yumurta'], meat: ['Et'], mana: ['Mana'], plank: ['Tahta'], block: ['Kesme taş'], bread: ['Ekmek'], stew: ['Yahni'], smoked: ['Tütsülü balık'], jerky: ['Kurutulmuş et'], dried: ['Kuru sebze'], wool: ['Yün'], gold: ['Altın'], ore: ['Cevher'], coal: ['Kömür'], salt: ['Tuz'], gem: ['Mücevher'], honey: ['Bal'], herb: ['Şifalı ot'], iron: ['Demir'], cloth: ['Kumaş'], copper: ['Bakır'], sulfur: ['Kükürt'], oil: ['Petrol'], quartz: ['Kuvars'], steel: ['Çelik'] };
 const JOB_NAMES = { build: 'İnşaat', food: 'Yemek', wood: 'Odun', stone: 'Taş', mana: 'Mana', lore: 'Araştırma', craft: 'Zanaat', heal: 'Şifa', herd: 'Hayvan' };
 const JOB_DOING = { build: 'İnşa ediyor', food: 'Yemek topluyor', wood: 'Ağaç kesiyor', stone: 'Taş kırıyor', mana: 'Dua ediyor', lore: 'Araştırıyor', craft: 'Atölyede çalışıyor', heal: 'Hastalara bakıyor', invent: 'İcat üstünde çalışıyor', scout: 'Keşifte', barter: 'Alışverişte' };
 const TRADE_DOING = { fisher: 'Balık tutuyor', gardener: 'Bahçeyle uğraşıyor', food: 'Tarlada çalışıyor', herder: 'Hayvanlara bakıyor', hunter: 'Avlanıyor' };
-const doingOf = (j) => (j.haul ? 'Esere malzeme taşıyor' : j.kind === 'invent' ? JOB_DOING.invent : j.kind === 'lore' && !world.tech.active ? 'Fikir arıyor' : j.act === 'tame' ? 'Evcilleştiriyor' : PIT.types.includes(world.byId.get(j.id)?.type) ? 'Madende kazıyor' : world.byId.get(j.id)?.type === 'herbalist' ? 'Ot topluyor' : j.kind === 'stone' && j.id ? 'Kil çıkarıyor' : j.kind === 'build' && world.byId.get(j.id)?.fire > 0 ? 'Yangın söndürüyor' : TRADE_DOING[world.tradeOf(j)] ?? JOB_DOING[j.kind]);
+const doingOf = (j) => (j.haul ? 'Esere malzeme taşıyor' : j.kind === 'invent' ? JOB_DOING.invent : j.kind === 'lore' && !world.tech.active ? 'Fikir arıyor' : j.act === 'tame' ? 'Evcilleştiriyor' : PIT.types.includes(world.byId.get(j.id)?.type) ? 'Madende kazıyor' : world.byId.get(j.id)?.type === 'herbalist' ? 'Ot topluyor' : j.act === 'plant' ? 'Fidan dikiyor' : j.act === 'pick' ? 'Meyve topluyor' : j.kind === 'stone' && j.id ? 'Kil çıkarıyor' : j.kind === 'build' && world.byId.get(j.id)?.fire > 0 ? 'Yangın söndürüyor' : TRADE_DOING[world.tradeOf(j)] ?? JOB_DOING[j.kind]);
 
 const canvas = $('game'), view = { tool: null, hover: null, selected: null, layer: null, planning: false };
 const r = new Renderer(canvas, $('minimap'), !/[?&]cizim=2d/.test(location.search)), sound = new Sound();
@@ -535,7 +535,7 @@ function tip(b, t, name, key) {
     li.append(l, el('span', '', `sende ${Math.floor(have(k))}`)); need.append(li);
   }
   box.replaceChildren(head, el('p', '', d?.desc ?? (t.kind === 'squad' ? 'Alan sürükleyip içindeki kışlaları seç, sonra bekçilerin duracağı yere tıkla. Hepsi yan yana dizilir.' : t.kind === 'raise' ? 'Üstünden sürüklediğin bütün binaları bir seviye yükseltir. Duvarlar da olur.' : 'Binayı yıkar. Maliyetin yarısı, şantiyede tamamı geri gelir.')));
-  if (t.kind === 'build' && world.day <= movedTill) box.append(el('p', 'dim', `Eskiden: ${WAS[t.id]}`));
+  if (t.kind === 'build' && world.day <= movedTill && WAS[t.id]) box.append(el('p', 'dim', `Eskiden: ${WAS[t.id]}`));
   if (d?.age > world.age) box.append(el('p', 'later', `${AGES[d.age].name} ile açılır.`));
   if (t.kind === 'build' && world.techGate(d)) box.append(el('p', 'later', `${world.techGate(d)}.`));
   const gains = t.kind === 'build' ? gainsOf(t.id, world, lowName) : [];
@@ -1373,6 +1373,7 @@ function info() {
     if (BUILDINGS[o.type]?.lode && o.built) lines.push(...(o.type === 'derrick' ? [] : [world.pitState(o).text]), ...world.pitLines(o).filter((t) => !t.startsWith('Göçük temizleniyor')));
     if (o.type === 'claypit' && o.built) lines.push(world.sourceLine(o));
     if (o.type === 'herbalist' && o.built) { const n = world.treesBy(o); lines.push(`Çevresinde ${n} ağaçlık kare var${n < HERBS.full ? `, ${HERBS.full} olursa en hızlı toplar` : ''}.`); }
+    if (o.type === 'nursery' && o.built) lines.push(...world.groveLines(o));
     if (o.type === 'apiary' && o.built) lines.push(`Çevresinde ${world.flowersBy(o)} çiçek var. Yarın sabah ${world.honeyOf(o)} bal.`, 'Yakınına çiçek dikersen bal artar.');
     if (o.type === 'light' && o.gem) lines.push('Mücevher takılı: karanlığı %50 hızlı yakar.');
     if (o.armed === world.day && world.phase !== 'day') lines.push('Demirle donandı, sert vuruyor.');
@@ -1460,7 +1461,7 @@ function info() {
   }
   else { title = ENEMIES[o.type].name; const d = ENEMIES[o.type]; lines = [o.type === 'warden' ? `Her vuruşta çevresindeki binalara ${WARDEN.building} hasar` : `Hasar ${d.dps}/sn`]; if (d.tell) lines.push(d.tell); if (o.slow > 0) lines.push('Tuzağa bastı, yavaşladı.'); }
   const ally = cur.camp && world.allies.find((a) => a.id === o.id);
-  const stamp = ((cur.building && o.built) || cur.dog ? breedStamp(world, o) : '') + (cur.building && o.built ? featStamp(world, o) : '') + (ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.make}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '');
+  const stamp = ((cur.building && o.built) || cur.dog ? breedStamp(world, o) : '') + (cur.building && o.built ? featStamp(world, o) : '') + (ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.make}/${o.grove}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '');
   if (infoFor !== o || box.dataset.s !== stamp) {
     infoFor = o; box.dataset.s = stamp;
     const m = el('div', 'meter'); m.append(el('i'));
@@ -1555,6 +1556,7 @@ function info() {
     if (cur.building && o.type === 'pen' && o.built) box.append(...inTab('Sürü', penBox(o)), ...inTab('Soy', flockBox(world, o, breedUi)));
     if (cur.building && o.type === 'stable' && o.built) box.append(...inTab('Soy', studBox(world, o, breedUi)));
     if (cur.building && o.built && world.isField(o)) box.append(...inTab('Tohum', seedBox(world, o, breedUi)));
+    if (cur.building && o.type === 'nursery' && o.built) { const d = el('div', 'row'); for (const k in GROVE_KINDS) { const b = el('button', world.groveKind(o) === k ? 'on' : '', GROVE_KINDS[k].name); b.title = GROVE_KINDS[k].text; b.onclick = () => { world.setGrove(o, k); sound.play('click'); infoFor = null; refresh(); }; d.append(b); } box.append(d); }
     if (cur.building && o.type === 'light' && o.built && !o.gem && world.res.gem >= 1) { const b = el('button', '', `Mücevher tak (${USES.gem})`); b.onclick = () => { const c = world.setGem(o); if (c.ok) { sound.play('deal'); infoFor = null; } else { message(`${c.reason}.`, 'warning'); sound.play('no'); } refresh(); }; box.append(b, ' '); }
     if (cur.building && WONDERS[o.type] && o.built && (o.stage ?? 0) < WONDER.max) { const b = el('button', '', o.off ? 'Taşımayı başlat' : 'Taşımayı durdur'); b.onclick = () => { o.off = !o.off; sound.play('click'); infoFor = null; info(); }; box.append(b, ' '); }
     if (cur.building && world.canPush(o)) { const b = el('button', o.push ? 'on' : '', o.push ? 'Yoğunlaştırmayı bırak' : 'Yoğunlaştır'); b.title = MACHINE[o.type] ? `Makine %${Math.round((GRID.push.pace - 1) * 100)} hızlanır, %${Math.round((GRID.push.use - 1) * 100)} fazla enerji ister ve iki kat çabuk yıpranır.` : `Bir kişi fazla çalışır, köylüler önce buraya gelir ve iş %${Math.round((PUSH.pace - 1) * 100)} hızlanır. Uzun çalışan ertesi gün yorgun olur.`; b.onclick = () => { world.setPush(o, !o.push); sound.play('click'); infoFor = null; info(); }; box.append(b, ' '); }

@@ -6,7 +6,8 @@ import { BUILDINGS } from '../public/src/sim/data.js';
 const all = Object.keys(BUILDINGS).filter((id) => id !== 'center');
 test('her bina çubukta tam bir yerde, sekmede en çok 12 kart', () => {
   const cards = Object.values(BAR).flatMap((q) => q.cards); assert.deepEqual([...cards].sort(), [...all].sort()); for (const [t, q] of Object.entries(BAR)) assert.ok(q.cards.length <= 12, t);
-  assert.deepEqual(Object.keys(WAS).sort(), [...all].sort());
+  const LATER = ['nursery']; // yeni düzenden sonra eklenenlerin eski yeri yoktur
+  assert.deepEqual([...Object.keys(WAS), ...LATER].sort(), [...all].sort());
 });
 test('sonradan gelen sekmeler sağda ve açılana kadar gizli; ilk sekmelerde ilk günden kurulabilen bina var', () => {
   const tabs = Object.keys(BAR), late = tabs.findIndex((t) => BAR[t].late); assert.ok(tabs.slice(late).every((t) => BAR[t].late));

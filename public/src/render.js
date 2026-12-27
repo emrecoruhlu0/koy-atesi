@@ -25,8 +25,9 @@ const SMOKE = { boiler: [26, 0, 0.6], engine: [25, 0, 0.6], powerplant: [10, 0, 
 const LAMPS = { floodlight: ['#fff0c0', 7, 14], reactor: ['#5fe0d6', 3.4, 18], greenhouse: ['#d8f0a0', 2.8, 6], observatory: ['#a9c4ff', 3, 26], engine: ['#ff8a3c', 3, 4], balloon: ['#ffb050', 3.4, 44], center: ['#ff9a3c', 7.5, 0], lantern: ['#ffd98a', 4.5, 16], tavern: ['#ffb050', 3, 6], school: ['#ffb050', 2.4, 6], dryer: ['#ffc878', 2.6, 14], light: ['#ffd98a', 5, 20], house: ['#ffb050', 2.6, 6], library: ['#ffb050', 2.8, 8], infirmary: ['#ffc878', 2.6, 6], kitchen: ['#ff8a3c', 2.8, 0], bakery: ['#ff8a3c', 2.8, 0], smokehouse: ['#ff7a3c', 2.2, 0], market: ['#ffb050', 2.4, 0], dock: ['#ffc060', 2.4, 6], shrine: ['#5fe0d6', 3, 4], barracks: ['#ffb050', 2, 6], cauldron: ['#ff8a3c', 2.6, 8], frost: ['#8fd8f0', 2.4, 22], spark: ['#8fb0ff', 3.2, 26], lookout: ['#ffc060', 1.8, 30] };
 const EYES = { crawler: '#ff5a80', runner: '#ffb04a', brute: '#ff6a3a', corruptor: '#e85ab0', burrower: '#ffb04a', shade: '#8ac8ff', drowned: '#9affd0', spitter: '#b8f050', warden: '#ff5ab0' };
 const SOLID = new Set(['bridge', 'dam', 'deck', 'farm', 'garden', 'pen', 'trap', 'moat', 'graveyard', 'center']); // yere gölge düşürmeyenler
-const LIFE = { gizmo: 0.35, gust: 0.5, spellcast: 0.9, divine: 1, blink: 0.5, blast: 0.8, barter: 1.6, calm: 0.9, birth: 1.2, scare: 0.8, heal: 0.8, timber: FALL, chop: 0.35, pick: 0.35, hammer: 0.3, clash: 0.2, bash: 0.3,  rank: 1, slam: 0.6, trap: 0.4, warden: 1.4, upgrade: 0.9, treasure: 1.2, arrow: 0.16, bolt: 0.2, rock: 0.45, splash: 0.7, fish: 0.6, craft: 0.4, spit: 0.3, lightning: 0.5, mend: 0.8, purify: 0.8, cleanse: 0.7, kill: 0.45, death: 1, zap: 0.28, oil: 0.5, frost: 0.55, age: 2.6, built: 0.6, collapse: 0.8, coredeath: 2, mana: 0.9 };
+const LIFE = { gizmo: 0.35, gust: 0.5, spellcast: 0.9, divine: 1, blink: 0.5, blast: 0.8, barter: 1.6, calm: 0.9, birth: 1.2, scare: 0.8, heal: 0.8, timber: FALL, chop: 0.35, plant: 0.5, pick: 0.35, hammer: 0.3, clash: 0.2, bash: 0.3,  rank: 1, slam: 0.6, trap: 0.4, warden: 1.4, upgrade: 0.9, treasure: 1.2, arrow: 0.16, bolt: 0.2, rock: 0.45, splash: 0.7, fish: 0.6, craft: 0.4, spit: 0.3, lightning: 0.5, mend: 0.8, purify: 0.8, cleanse: 0.7, kill: 0.45, death: 1, zap: 0.28, oil: 0.5, frost: 0.55, age: 2.6, built: 0.6, collapse: 0.8, coredeath: 2, mana: 0.9 };
 
+const FRUIT_TINT = [['#c22f28', '#ff9a7a'], ['#4a1f4f', '#a86ab0'], ['#6b4a26', '#c9a468']]; // elma, dut, ceviz
 const SEASON_IDS = SEASONS.map((s) => s.id);
 const PART = 32, PARTS = 110; // zemin 32×32 karelik parçalar halinde tutulur; bellekte en çok bu kadar parça durur
 
@@ -145,7 +146,7 @@ export class Renderer {
   /** Bu orman karesindeki ağaçlar: konum, tür, boy. Hem gölge hem çizim aynı listeyi kullanır. */
   /** Karedeki ağaçlar. Yeri ve türü yalnız karanlık, odun miktarı ya da mevsim değişince yeniden hesaplanır; resmi de saklanır. */
   treesAt(x, y, i) {
-    const w = this.world, key = `${w.corrupt[i]}${w.amount[i] > 12}${w.season.id}`; if (this.woodsOf !== w) { this.woodsOf = w; this.woods = []; }
+    const w = this.world, key = `${w.corrupt[i]}${w.amount[i] > 12}${w.season.id}${w.fruit[i]}`; if (this.woodsOf !== w) { this.woodsOf = w; this.woods = []; }
     const old = this.woods[i]; if (old?.key === key) return old;
     if (old?.big && !w.corrupt[i] && w.amount[i] > 0 && old.rot === w.corrupt[i]) { // kesilen büyük ağaç küçülmez: önce yanındaki küçüğü devrilir, kendisi sona kalır
       if (old.season !== w.season.id) for (const q of old) q.s = treeSprite(q.kind, w.season.id, q.big, q.seed); if (old.length > 1 && w.amount[i] <= 12) { this.topple(old.pop(), i, this.struck.get(i)?.by ?? x, this.clock); }
@@ -164,8 +165,11 @@ export class Renderer {
     this.falls.push({ q, dir: open(-away) > open(away) + 1 ? -away : away, t: time }); this.stumps.push({ x: q.x, y: q.y, big: q.big, day: this.world.day, i }); if (this.stumps.length > 80) this.stumps.shift(); }
   /** Devrilen ağaçlar, kütükler ve çift süren çiftçiler. */
   scenes(list, time) {
-    const g = this.g, w = this.world; this.falls = this.falls.filter((f) => time - f.t < FALL && time >= f.t); this.stumps = this.stumps.filter((s) => w.day - s.day < 2 && !w.bmap[s.i] && !w.road[s.i]);
+    const g = this.g, w = this.world; this.falls = this.falls.filter((f) => time - f.t < FALL && time >= f.t); this.stumps = this.stumps.filter((s) => w.day - s.day < 2 && !w.saplings.some((q) => q.i === s.i) && !w.bmap[s.i] && !w.road[s.i]);
     for (const s of this.stumps) list.push([s.y - 1, () => { const r = s.big ? 3 : 2; g.fillStyle = '#0003'; g.fillRect(s.x - r, s.y, r * 2 + 2, 1); g.fillStyle = '#5b4028'; g.fillRect(s.x - r, s.y - 3, r * 2, 4); g.fillStyle = '#d9b27a'; g.fillRect(s.x - r, s.y - 4, r * 2, 2); g.fillStyle = '#a97b47'; g.fillRect(s.x - 1, s.y - 4, 2, 1); }]);
+    for (const s of w.saplings) { const x = (s.i % N) * T + 8, y = ((s.i / N) | 0) * T + 13, old = s.left <= 1; list.push([y, () => {
+      g.fillStyle = '#5d432b'; g.fillRect(x - 3, y - 1, 7, 2); g.fillStyle = '#6b4a2c'; g.fillRect(x, y - (old ? 9 : 6), 1, old ? 9 : 6); if (s.kind !== 'wood') { g.fillStyle = '#a97b47'; g.fillRect(x + 3, y - 8, 1, 8); }
+      const c = w.season.id === 'autumn' ? '#d2762b' : w.season.id === 'winter' ? '#cfd8dc' : '#6fa044'; g.fillStyle = c; g.fillRect(x - 2, y - (old ? 12 : 8), 5, old ? 5 : 3); g.fillRect(x - 1, y - (old ? 14 : 9), 3, 2); g.fillStyle = '#c3e68a'; g.fillRect(x - 1, y - (old ? 12 : 8), 2, 1); }]); }
     for (const f of this.falls) list.push([f.q.y + 10, () => {
       const k = (time - f.t) / FALL, { turn, fade } = this.calm ? { turn: 1.48, fade: 1 - k } : fallAt(k), s = f.q.s; g.globalAlpha = Math.max(0, fade);
       g.save(); g.translate(f.q.x, f.q.y); g.rotate(turn * f.dir); g.drawImage(s, -s.width / 2, -s.height + 1); g.restore(); g.globalAlpha = 1;
@@ -175,6 +179,7 @@ export class Renderer {
   growTrees(x, y, i) {
     const w = this.world, h = (n) => hash(x, y, n), rot = w.corrupt[i], big = w.amount[i] > 12, wood = this.shade(Math.min(N - 1, (x * 1.7) % (N - 1)), Math.min(N - 1, (y * 1.7) % (N - 1)));
     const kind = (r) => (rot ? 'rot' : wood > 0.56 ? (r < 0.75 ? 'pine' : 'birch') : r < 0.58 ? 'oak' : r < 0.78 ? 'birch' : r < 0.88 ? 'bloom' : 'pine');
+    if (w.fruit[i] && !rot) return [{ x: x * T + 8, y: y * T + 14, kind: ['bloom', 'oak', 'birch'][w.fruit[i] - 1], big: true, seed: 1, fruit: w.fruit[i] }];
     const left = h(64) > 0.5, out = [{ x: x * T + (big ? 7 : 4) + h(61) * (big ? 3 : 8), y: y * T + 12 + h(62) * 4, kind: kind(h(60)), big: big && h(66) > 0.25, seed: (h(67) * 4) | 0 }];
     if (big && h(65) > 0.45) out.push({ x: x * T + (left ? 14 : 2), y: y * T + 5 + h(63) * 4, kind: kind(h(68)), big: false, seed: (h(69) * 4) | 0 });
     return out;
@@ -501,6 +506,7 @@ export class Renderer {
       const i = y * N + x, hit = this.struck.get(i), fresh = hit && time - hit.t < 0.22 && !this.calm && q === this.woods[i]?.[this.woods[i].length - 1], s = q.s; if (far) { g.drawImage(s, q.x - s.width / 2, q.y - s.height + 1); return; } // uzaktan sallanma görünmez, tek parça çizilir
       const H = s.height, cut = q.big ? 24 : 17, sway = this.calm || q.kind === 'rot' ? 0 : Math.sin(time * 1.1 + q.x * 0.05 + q.y * 0.03) * 0.8 + (fresh ? Math.sin((time - hit.t) * 60) * 1.2 : 0), X = q.x - s.width / 2, Y = q.y - H + 1; // gövde sabit, tepe rüzgârda sallanır
       g.drawImage(s, 0, cut, s.width, H - cut, X, Y + cut, s.width, H - cut); g.drawImage(s, 0, 0, s.width, cut, X + sway, Y, s.width, cut);
+      if (q.fruit && w.ripe[i]) { const [c, hi] = FRUIT_TINT[q.fruit - 1]; for (let k = 0; k < Math.min(6, w.ripe[i]); k++) { const [a, b] = [[-7, 17], [5, 18], [-1, 23], [8, 14], [-4, 27], [3, 12]][k], fx = q.x + a + sway, fy = q.y - b; g.fillStyle = c; g.fillRect(fx, fy, 3, 3); g.fillStyle = hi; g.fillRect(fx, fy, 1, 1); } }
       if (hit && q === this.woods[i]?.[this.woods[i].length - 1]) { const d = hit.by * T < q.x ? -1 : 1, n = w.amount[i] > 16 ? 1 : 2; g.fillStyle = '#e8c48c'; g.fillRect(q.x + (d < 0 ? -2 : 2 - n), q.y - 6, n, 2); g.fillStyle = '#2a1c1380'; g.fillRect(q.x + (d < 0 ? -2 : 2 - n), q.y - 4, n, 1); } // baltanın açtığı çentik
     }]);
     const near = (o, pad) => o.x >= vx0 - pad && o.x <= vx1 + pad && o.y >= vy0 - pad && o.y <= vy1 + pad; // ekran dışındaki çizilmez
@@ -974,6 +980,7 @@ export class Renderer {
       else if (e.type === 'trap') burst(6, 9, '#dfe3e6', 1.5, 5);
       else if (e.type === 'upgrade') burst(16, 24, '#f7cf62', 2, 10);
       else if (e.type === 'slam' || e.type === 'warden') { const r = (e.radius ?? 5) * T; burst(16, r, '#a287a8', 3); g.globalAlpha = 1 - k; g.strokeStyle = '#d25a9c'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, Y + 4, r * k, r * k * 0.75, 0, 0, 7); g.stroke(); }
+      else if (e.type === 'plant') burst(5, 8, '#7a5230', 1.5, 4);
       else if (e.type === 'chop') burst(4, 9, '#c79a5e', 1.5, 4);
       else if (e.type === 'fish' || e.type === 'splash') burst(e.type === 'fish' ? 6 : 16, e.type === 'fish' ? 12 : 22, '#cfe9ee', 2, 7);
       else if (e.type === 'craft') burst(4, 10, { sawmill: '#e0b983', mason: '#d5d9df', bakery: '#ffb35c', kitchen: '#d8d2c3', smokehouse: '#a9a59b', charcoal: '#ff9a4a', smelter: '#ffb04a', steelworks: '#ffd08a', weaver: '#d6a8c8' }[e.shop] ?? '#e0c48a', 1.5, ['bakery', 'kitchen', 'smokehouse'].includes(e.shop) ? 14 : 3);

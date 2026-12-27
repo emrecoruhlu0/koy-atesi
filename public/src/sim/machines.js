@@ -100,7 +100,7 @@ export const Machines = {
   tileNear(b, r, kind) {
     let best = -1, bd = Infinity, keep = kind === FOREST;
     for (let y = Math.max(0, b.y - r); y < Math.min(N, b.y + b.h + r); y++) for (let x = Math.max(0, b.x - r); x < Math.min(N, b.x + b.w + r); x++) {
-      const i = y * N + x; if (this.terrain[i] !== kind || !this.amount[i] || this.fog[i] || (keep && this.zone[i] === 3)) continue;
+      const i = y * N + x; if (this.terrain[i] !== kind || !this.amount[i] || this.fog[i] || (keep && (this.zone[i] === 3 || (this.fruit[i] && !this.favor[i])))) continue;
       const d = rectDist(x, y, b) + Math.hypot(x - b.x, y - b.y) * 0.01 - (this.favor[i] ? 50 : 0); if (d < bd) { bd = d; best = i; }
     }
     return best;

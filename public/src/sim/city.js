@@ -152,7 +152,7 @@ export const City = {
     this.say(`${FUNDS[id].name} tamamlandı. ${FUNDS[id].text}`, 'good', ...at); return { ok: true };
   },
   /** Boş kareye ağaç ya da çiçek diker; dikildiyse true. */
-  plantAt(i, tree, k) { if (this.terrain[i] !== GRASS || this.bmap[i] || this.road[i] || this.bloom[i] || this.corrupt[i] || this.rails?.[i]) return false; if (tree) { this.terrain[i] = FOREST; this.amount[i] = 8; } else this.bloom[i] = 1 + Math.floor(dice(this.seed, this.day * 43 + k, 322) * (BLOOMS.length - 1)); return true; },
+  plantAt(i, tree, k) { if (this.terrain[i] !== GRASS || this.bmap[i] || this.road[i] || this.bloom[i] || this.corrupt[i] || this.rails?.[i]) return false; if (tree) { this.terrain[i] = FOREST; this.amount[i] = 8; this.fruit[i] = this.ripe[i] = 0; } else this.bloom[i] = 1 + Math.floor(dice(this.seed, this.day * 43 + k, 322) * (BLOOMS.length - 1)); return true; },
   /** Günlük gider: { laws, care, svc, pay, sum }. */
   cityBill() { const laws = this.city.laws.reduce((s, k) => s + this.lawCost(k), 0), care = this.buildings.reduce((s, b) => s + (b.built ? CARE[b.type] ?? 0 : 0), 0), svc = this.servicesCost(), pay = this.wages(); return { laws, care, svc, pay, sum: laws + care + svc + pay }; },
   cityDawn() {

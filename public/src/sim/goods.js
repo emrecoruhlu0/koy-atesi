@@ -1,5 +1,5 @@
 // Özel mallar: maden yatakları, Maden, Arılık, Otacı ve bu malların köydeki işleri. Yöntemler World sınıfına eklenir (world.js sonu).
-import { ROUTE, N, GRASS, FOREST, LODES, MINE, HERBS, BEES, USES, CORE, BUILDINGS, sizeOf } from './data.js';
+import { ROUTE, N, GRASS, FOREST, LODES, MINE, HERBS, GROVE, BEES, USES, CORE, BUILDINGS, sizeOf } from './data.js';
 import { rectDist } from './path.js';
 import { dice } from './lore.js';
 import { isPit } from './mining.js';
@@ -40,6 +40,7 @@ export const Goods = {
   honeyOf(b) { return this.season.id === 'winter' ? 0 : Math.round(Math.min(BEES.most, BEES.base + this.flowersBy(b) * BEES.flower) * (1 + 0.5 * (b.lv - 1)) * (this.season.id === 'autumn' ? 0.5 : 1)); },
   buzz(b) { return this.season.id !== 'winter' && this.buildings.some((q) => q.type === 'apiary' && q.built && rectDist(q.x, q.y, b) <= BEES.reach); },
   goodsWork(type, b) {
+    if (type === 'nursery') return { workTime: GROVE.time, yield: GROVE.yield };
     if (isPit(type)) { const k = this.lodeOf(b)?.type ?? 'ore'; return { workTime: MINE.time[k] / (this.knows('tools') ? 1.3 : 1) / this.pitPace(b), yield: MINE.yield[k] }; }
     return { workTime: HERBS.time / Math.max(0.4, Math.min(1.3, this.treesBy(b) / HERBS.full)) * (this.season.id === 'winter' ? 2 : 1), yield: HERBS.yield };
   },

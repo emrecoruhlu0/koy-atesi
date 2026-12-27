@@ -72,6 +72,7 @@ const ROOMS = {
   smelter: shop([['oven', 40, 74], ['oven', 196, 74], ['anvil', 136, 120], ['ore', 24, 148], ['barrels', 236, 156, 3]], { fire: [[65, 72, 12], [221, 72, 12]] }, { skin: 'stone' }),
   weaver: shop([['loom', 40, 82], ['loom', 118, 82], ['shelf', 196, 74, 54, 50, 'cloth'], ['table', 90, 134, 66], ['sacks', 20, 156, 4]]),
   herbalist: shop([['herbs', 20, 16, 90], ['herbs', 180, 16, 70], ['shelf', 124, 74, 48, 46, 'jar'], ['flasks', 60, 124], ['table', 170, 134, 60]]),
+  nursery: shop([['plants', 16, 100, 110], ['plants', 156, 134, 96], ['crates', 200, 90, 5], ['table', 60, 140, 66], ['barrels', 240, 156, 2]], {}, { skin: 'earth' }),
   greenhouse: shop([['plants', 16, 100, 110], ['plants', 156, 100, 96], ['plants', 16, 134, 110], ['plants', 156, 134, 96], ['barrels', 134, 92, 1]], {}, { skin: 'glass', work: [[70, 118], [200, 118], [142, 150], [70, 154], [200, 154]] }),
   mine: { skin: 'cave', put: [['cartrail', 104, 128], ['ore', 26, 112], ['ore', 220, 150], ['barrels', 60, 160, 2]], live: { fire: [[84, 48, 3], [216, 48, 3]] }, work: [[70, 100], [230, 100], [150, 108], [96, 156]] },
   openpit: { skin: 'cave', put: [['cartrail', 104, 128], ['ore', 26, 112], ['ore', 90, 100], ['ore', 220, 150], ['ladder', 14, 76], ['barrels', 60, 160, 2]], live: { fire: [[84, 48, 3], [216, 48, 3]] }, work: [[70, 100], [230, 100], [150, 108], [96, 156], [190, 140]] },

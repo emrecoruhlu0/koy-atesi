@@ -145,7 +145,7 @@ export class Sound {
   }
 }
 
-const WORK = new Set(['calm', 'hen', 'sheep', 'cow', 'kitchen', 'smokehouse', 'heal', 'chop', 'timber', 'pick', 'hammer', 'sawmill', 'mason', 'bakery', 'fish']); // gün boyu duyulan işler arkada kalsın
+const WORK = new Set(['plant', 'calm', 'hen', 'sheep', 'cow', 'kitchen', 'smokehouse', 'heal', 'chop', 'timber', 'pick', 'hammer', 'sawmill', 'mason', 'bakery', 'fish']); // gün boyu duyulan işler arkada kalsın
 const HALL = new Set(['great', 'flood', 'lightning', 'coredeath', 'dusk', 'dawn', 'research', 'event', 'age', 'season', 'ship', 'treasure', 'warden', 'upgrade', 'win', 'lose', 'purify', 'mend', 'death']);
 const chord = (s, o, t, f, notes, gap, opt) => notes.forEach((n, i) => s.tone(o, t + i * gap, semi(f, n), opt));
 export const FX = {
@@ -185,6 +185,7 @@ export const FX = {
   season: (s, o, t) => { chord(s, o, t, 330, [0, 7, 5, 12], 0.22, { type: 'triangle', g: 0.17, a: 0.01, d: 0.9 }); },
   spit: (s, o, t, r) => { s.noise(o, t, 700 * r, { to: 1900, q: 3, g: 0.9, d: 0.13 }); },
   kill: (s, o, t, r) => { s.tone(o, t, 420 * r, { to: 90, type: 'sawtooth', g: 0.16, d: 0.17, lp: 1200 }); s.noise(o, t, 600, { q: 0.8, g: 0.22, d: 0.12 }); },
+  plant: (s, o, t, r) => { s.noise(o, t, 500 * r, { q: 1.5, g: 0.3, d: 0.09 }); s.noise(o, t + 0.16, 380 * r, { q: 1.5, g: 0.22, d: 0.1 }); s.tone(o, t + 0.3, 620 * r, { to: 900, type: 'sine', g: 0.06, d: 0.12 }); },
   chop: (s, o, t, r) => { s.noise(o, t, 900 * r, { q: 3, g: 0.45, d: 0.06 }); s.tone(o, t, 210 * r, { to: 130, type: 'triangle', g: 0.25, d: 0.08 }); },
   pick: (s, o, t, r) => { s.tone(o, t, 1900 * r, { type: 'triangle', g: 0.13, d: 0.09 }); s.noise(o, t, 3800, { q: 4, g: 0.2, d: 0.04 }); },
   hammer: (s, o, t, r) => { s.tone(o, t, 520 * r, { to: 330, type: 'triangle', g: 0.22, d: 0.06 }); s.noise(o, t, 1700, { q: 2, g: 0.2, d: 0.03 }); },
