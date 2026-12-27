@@ -26,6 +26,7 @@ import { icon, symbol } from './sprites.js';
 import { Sound } from './audio.js';
 import { Notices } from './notices.js';
 import { BAR, HOME, SHELF, WAS, shelfOf, tabOpen } from './bar.js';
+import { pager } from './pages.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -53,6 +54,7 @@ const ctx = {
   pick: (id) => pickBuild(id), tab: (t) => openTechs(t), start: () => setSpeed(1), look: (x, y) => look(x, y), food: () => { world.priority.food = 3; buildJobs(); },
 };
 const guide = new Guide($('guide'), ctx);
+const pages = pager('#techCard, #card, .folkbox, #info, #report, #asks, #event, #larder, #left > section, #room > .panel, #room .talk'); // sığmayan kutular kaymaz, sayfa çevrilir
 let world, speed = 1, lastSpeed = 1, playing = false, acc = 0, last = performance.now(), seenDay = 0;
 
 // ---------- kayıt ----------
@@ -76,7 +78,7 @@ function start(w) {
   notices.clear(); rows.clear(); $('messages').replaceChildren(); eventList(); $('report').hidden = true;
   $('overlay').hidden = true; $('techs').hidden = true; $('larder').hidden = true;
   setSpeed(1); guide.stop();
-  setTab('fav'); buildJobs(); refresh(); toldMoved();
+  const shut = barShut; setTab('fav'); shutBar(shut); buildJobs(); refresh(); toldMoved();
 }
 
 // ---------- menü ----------
@@ -90,7 +92,7 @@ function card(title, lead, body, actions, scene) {
   actions.forEach(([text, fn], i) => { const b = el('button', i ? '' : 'on', text); b.onclick = fn; a.append(b); });
   c.append(a);
   $('overlay').hidden = false;
-  a.firstChild.focus({ preventScroll: true }); c.scrollTop = 0;
+  a.firstChild.focus({ preventScroll: true }); c.scrollTop = 0; pages.reset('card'); pages.tick();
 }
 const LEVEL_KEY = 'koyatesi.zorluk', MAP_KEY = 'koyatesi.harita', SIZE_KEY = 'koyatesi.boyut3';
 /** Harita önizlemesi: seçilince tam bu harita oynanır. */
@@ -165,10 +167,10 @@ function help(topic = 0) {
     box.append(list);
   }
   const tabs = el('div', 'screens'), ul = el('ul');
-  const show = (i) => { [...tabs.children].forEach((b, j) => b.classList.toggle('on', i === j)); ul.replaceChildren(...TOPICS[i][1].map((t) => el('li', '', t))); };
+  const show = (i) => { [...tabs.children].forEach((b, j) => { b.classList.toggle('on', i === j); }); ul.replaceChildren(...TOPICS[i][1].map((t) => el('li', '', t))); };
   TOPICS.forEach(([name], i) => { const b = el('button', '', name); b.onclick = () => show(i); tabs.append(b); });
   box.append(el('h2', '', 'Nasıl oynanır?'), tabs, ul); show(topic);
-  card('Yardım', 'Merak ettiğin konuya tıkla.', box, [...(playing && !world.over ? [['Oyuna dön', back], ['Rehberi baştan başlat', () => { back(); guide.forget(); guide.begin(0); }]] : []), ['Ana menü', menu]]);
+  card('Yardım', 'Merak ettiğin konuya tıkla.', box, [...(playing && !world.over ? [['Oyuna dön', back], ['Rehberi baştan başlat', () => { back(); guide.forget(); guide.begin(0); }]] : []), ['Ana menü', menu]]); $('card').classList.add('wide');
 }
 /** İlk kez oynayan için: seçim ekranı olmadan küçük ve kolay bir vadi. */
 function learn() { start(new World((Math.random() * 1e9) | 0, 'easy', 'valley', null, SIZES.small.n)); save(); guide.begin(0); setSpeed(0); }
@@ -409,9 +411,11 @@ const inBar = (tab) => (tab === 'god' ? toolbar.filter((q) => q.t.kind === 'magi
 /** Kart kilitliyse nedeni; açıksa null. */
 const lockOf = (id) => { const d = BUILDINGS[id]; return !world ? null : d.age > world.age ? `${AGES[d.age].name} ile açılır` : world.techGate(d) || null; };
 $('tabs').append(...[['fav', { name: '★ El altı' }], ...Object.entries(BAR)].map(([id, q]) => { const b = el('button', '', q.name); b.dataset.tab = id; return b; }));
+const BAR_KEY = 'koyatesi.altcubuk'; let barShut = false; try { barShut = localStorage.getItem(BAR_KEY) === '1'; } catch { /* depolama kapalı */ }
+/** Alt çubuğun kartlarını gizler ya da açar; seçim saklanır. */
+function shutBar(v) { barShut = v; $('bar').classList.toggle('shut', v); try { localStorage.setItem(BAR_KEY, v ? '1' : '0'); } catch { /* depolama kapalı */ } }
 function setTab(tab) {
-  tabNow = tab; view.wards = tab === 'city';
-  $('bar').classList.remove('shut');
+  tabNow = tab; view.wards = tab === 'city'; shutBar(false);
   const list = inBar(tab); $('build').replaceChildren(...list.map((x) => x.b)); list.forEach((x, i) => { x.b.querySelector('kbd').textContent = slotKey(i); }); // soldan sağa 1, 2, 3…
   if (!list.length) $('build').append(el('p', 'dim', 'Raf boş. Bir binanın kartındaki yıldıza bas, buraya gelsin.'));
   for (const b of [...$('tabs').children, $('powers')]) { if (!b) continue; b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-pressed', b.dataset.tab === tab); }
@@ -563,7 +567,7 @@ const RUNE = { shield: ['#8fd8ea', [[16, 3], [27, 7], [25, 19], [16, 29], [7, 19
   carry: ['#f2cda8', [[6, 14], [9, 13], [11, 17], [11, 5], [14, 5], [15, 14], [17, 4], [20, 4], [20, 14], [23, 7], [26, 8], [24, 24], [19, 29], [12, 28]]], rain: ['#8fc6e6', [[16, 3], [24, 17], [23, 25], [16, 29], [9, 25], [8, 17]]], bless: ['#fff0b8', [[13, 3], [19, 3], [19, 11], [27, 11], [27, 17], [19, 17], [19, 29], [13, 29], [13, 17], [5, 17], [5, 11], [13, 11]]], smite: ['#ff9a6b', [[18, 2], [8, 18], [15, 18], [11, 30], [25, 12], [17, 12]]], raise: ['#b0a898', [[3, 28], [10, 12], [14, 17], [20, 5], [29, 28]]], lower: ['#a7c765', [[3, 14], [29, 14], [29, 20], [3, 20]]], channel: ['#5fb4d0', [[4, 6], [12, 6], [18, 14], [28, 16], [28, 24], [15, 22], [8, 14], [4, 13]]] };
 for (const [kind, list] of [['magic', MAGIC], ['divine', DIVINE]]) for (const [id, s] of Object.entries(list)) addTool($('build'), { kind, id }, s.name, '', (c) => { const g = c.getContext('2d'); g.fillStyle = RUNE[id][0]; g.strokeStyle = '#17130f'; g.lineWidth = 2; g.beginPath(); RUNE[id][1].forEach((p) => g.lineTo(...p)); g.closePath(); g.fill(); g.stroke(); });
 { const b = el('button', 'item', ''), c = el('canvas'); b.id = 'powers'; b.dataset.tab = 'god'; c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#b79bff'; g.beginPath(); RUNE.charm[1].forEach((p) => g.lineTo(...p)); g.fill(); b.append(c, el('span', 'name', 'Güçler')); b.title = 'Büyüler ve tanrı eli'; $('spells').append(b); }
-for (const b of [...$('tabs').children, $('powers')]) b.onclick = () => { const same = b.classList.contains('on'), power = b.id === 'powers', shut = same && !power && !$('bar').classList.contains('shut'); setTab(same && power ? 'fav' : b.dataset.tab); $('bar').classList.toggle('shut', shut); b.setAttribute('aria-expanded', !shut); if (!power) b.title = shut ? 'Açmak için tıkla' : 'Kapatmak için yeniden tıkla'; b.blur(); }; // açık sekmeye basınca binalar gizlenir, harita açılır
+for (const b of [...$('tabs').children, $('powers')]) b.onclick = () => { const same = b.classList.contains('on'), power = b.id === 'powers', shut = same && !power && !$('bar').classList.contains('shut'); setTab(same && power ? 'fav' : b.dataset.tab); shutBar(shut); b.setAttribute('aria-expanded', !shut); if (!power) b.title = shut ? 'Açmak için tıkla' : 'Kapatmak için yeniden tıkla'; b.blur(); }; // açık sekmeye basınca binalar gizlenir, harita açılır
 stars(); setTab('fav'); lateTabs();
 /** Sembolün üstüne gelince adı hemen yazar. */
 const nameTag = el('div', 'panel'); nameTag.id = 'nameTag'; nameTag.hidden = true; document.body.append(nameTag);
@@ -810,12 +814,14 @@ addEventListener('keydown', (e) => {
   if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
   const menuOpen = !$('overlay').hidden;
   if (e.code === 'KeyM' && !e.repeat) return toggleMute();
-  if (mineView.on && (e.code === 'Escape' || e.code === 'KeyU')) return mineView.close();
-  if ((room.on || inner.on) && e.code === 'Escape') return (room.on ? room : inner).close();
+  if (e.code === 'PageDown' || e.code === 'PageUp') { if (pages.flip(e.code === 'PageDown' ? 1 : -1)) e.preventDefault(); return; }
+  const esc = e.code === 'Escape' || (e.code === 'Backspace' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)); // tam ekranda Esc'i tarayıcı kapan yerlerde Geri tuşu aynı işi görür
+  if (mineView.on && (esc || e.code === 'KeyU')) return mineView.close();
+  if ((room.on || inner.on) && esc) return (room.on ? room : inner).close();
   if (inner.on || room.on || mineView.on) return;
   if (e.code === 'KeyU' && playing && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLInputElement)) { const pits = world.buildings.filter((b) => b.built && hasFloor(b.type)); const b = view.selected?.building && hasFloor(view.selected.building.type) && view.selected.building.built ? view.selected.building : pits[0]; if (b) enterRoom(b); else { message('Köyde henüz Maden yok.', 'warning'); sound.play('no'); } return; }
-  if (!$('techs').hidden) { if (['Escape', 'KeyT'].includes(e.code) && !e.repeat) closeTechs(); return; }
-  if (e.code === 'Escape') { if (!menuOpen && !$('larder').hidden) return void ($('larder').hidden = true); if (menuOpen) { $('overlay').hidden = true; setSpeed(lastSpeed || 1); } else if (view.tool || view.selected) { setTool(null); view.selected = null; info(); } else if (view.planning) setPlanning(false); else menu(); return; }
+  if (!$('techs').hidden) { if ((esc || e.code === 'KeyT') && !e.repeat) closeTechs(); return; }
+  if (esc) { if (e.repeat) return; if (!menuOpen && !$('larder').hidden) return void ($('larder').hidden = true); if (menuOpen) { $('overlay').hidden = true; setSpeed(lastSpeed || 1); } else if (view.tool || view.selected) { setTool(null); view.selected = null; info(); } else if (view.planning) setPlanning(false); else if (rightNow) setRight(''); else if (e.code === 'Escape') menu(); return; }
   if (e.code === 'F1') { e.preventDefault(); if (!menuOpen) help(); return; }
   if (menuOpen) return;
   held.add(e.code);
@@ -827,13 +833,14 @@ addEventListener('keydown', (e) => {
   if (k === 'T') return openTechs();
   if (k === 'N') return openTechs('circle');
   if (k === 'O') return setRoofs(!view.roofs);
+  if (k === 'H') return setBare(!document.body.classList.contains('bare'));
   if (k === 'P') return setPlanning(!view.planning);
   if (k === 'L') { const ids = [null, ...Object.keys(LAYERS)]; return setLayer(ids[(ids.indexOf(view.layer) + 1) % ids.length]); }
   if (k === 'G') return nextOf();
   if (k === 'F') return setTool({ kind: 'favor', id: 'first' });
   if (k === 'B' && e.shiftKey) return setTool({ kind: 'squad', id: 'squad', ids: [] });
   if (k === 'X') return setTool({ kind: 'demolish', id: 'x' });
-  if (/^\d$/.test(k)) { const x = inBar(tabNow)[(e.shiftKey ? 10 : 0) + (k === '0' ? 9 : k - 1)]; if (x) { $('bar').classList.remove('shut'); takeCard(x); } return; }
+  if (/^\d$/.test(k)) { const x = inBar(tabNow)[(e.shiftKey ? 10 : 0) + (k === '0' ? 9 : k - 1)]; if (x) { shutBar(false); takeCard(x); } return; }
   if (k === 'Z' || k === 'C') { const all = [...$('tabs').children].filter((b) => !b.hidden).map((b) => b.dataset.tab), at = all.indexOf(tabNow); return setTab(at < 0 ? all[0] : all[(at + (k === 'C' ? 1 : all.length - 1)) % all.length]); }
   if (k === 'V') return copyTool();
   for (const [id, s] of Object.entries(SPELLS)) if (s.key === k) return setTool({ kind: 'spell', id });
@@ -844,12 +851,16 @@ function setSpeed(s) {
   for (const b of $('speed').querySelectorAll('[data-speed]')) b.classList.toggle('on', Number(b.dataset.speed) === s);
 }
 for (const b of $('speed').querySelectorAll('[data-speed]')) b.onclick = () => { setSpeed(Number(b.dataset.speed)); b.blur(); };
-const full = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen?.().catch(() => message('Tarayıcı tam ekrana izin vermedi. F11 ile deneyebilirsin.', 'warning')); };
+/** Tam ekranda Esc oyuna bırakılır: pencereleri kapatır. Tarayıcı bunu yalnız güvenli adreste (localhost, https) ve Chrome ile Edge'de destekler. */
+const full = () => { const d = document; if (d.fullscreenElement) return void d.exitFullscreen(); d.documentElement.requestFullscreen?.().then(async () => { let ok = false; try { await navigator.keyboard.lock(['Escape']); ok = true; } catch { /* tarayıcı desteklemiyor */ } message(ok ? 'Esc artık oyundaki pencereleri kapatır. Tam ekrandan çıkmak için Esc\'e basılı tut ya da F11\'e bas.' : 'Bu tarayıcı Esc\'i oyuna bırakmıyor. Pencereleri Geri tuşuyla (Backspace) kapat, tam ekrandan çıkmazsın.', 'info'); }, () => message('Tarayıcı tam ekrana izin vermedi. Oyunu Chrome ya da Edge ile aç.', 'warning')); };
+addEventListener('keydown', (e) => { if (e.code === 'F11') { e.preventDefault(); if (!e.repeat) full(); } }); // F11'i de oyun açar, yoksa Esc'i tutamaz
+/** H: haritaya bakmak için bütün kutuları gizler. */
+function setBare(v) { document.body.classList.toggle('bare', v); if (v) message('Kutular gizlendi. H ile geri gelir.', 'info'); }
 $('fullBtn').onclick = (e) => {
   const was = !!document.fullscreenElement; full(); e.currentTarget.blur();
-  setTimeout(() => { if (!was && !document.fullscreenElement) message('Tam ekran burada açılamadı. Oyunu Chrome ya da Edge ile aç, orada F11 de çalışır.', 'warning'); }, 1500); // gömülü pencereler isteği sessizce yutar
+  setTimeout(() => { if (!was && !document.fullscreenElement) message('Tam ekran burada açılamadı. Oyunu Chrome ya da Edge ile aç.', 'warning'); }, 1500); // gömülü pencereler isteği sessizce yutar
 };
-document.addEventListener('fullscreenchange', () => $('fullBtn').classList.toggle('on', !!document.fullscreenElement));
+document.addEventListener('fullscreenchange', () => { $('fullBtn').classList.toggle('on', !!document.fullscreenElement); if (!document.fullscreenElement) navigator.keyboard?.unlock?.(); });
 $('menuBtn').onclick = menu; $('helpBtn').onclick = () => help();
 $('soundBtn').onclick = (e) => { toggleMute(); e.currentTarget.blur(); };
 soundButton();
@@ -956,7 +967,7 @@ function openTechs(tab) {
   if (!playing) return;
   if (typeof tab === 'string') screenTab = tab; else if (world.offer) screenTab = 'boons'; else if (world.canAdvance().ok) screenTab = 'ages';
   if ($('techs').hidden) { resume = speed; const keep = lastSpeed; setSpeed(0); lastSpeed = keep; }
-  setTool(null); $('larder').hidden = true; $('techs').hidden = false; techs.reset(); drawTechs();
+  setTool(null); $('larder').hidden = true; $('techs').hidden = false; techs.reset(); pages.reset(); drawTechs();
   $('techCard').querySelector('.screens .on').focus({ preventScroll: true });
 }
 function closeTechs() { $('techs').hidden = true; setSpeed(resume); refresh(); }
@@ -966,10 +977,10 @@ function drawTechs() {
   for (const [id, [name]] of Object.entries(SCREENS)) {
     const b = el('button', id === screenTab ? 'on' : '', name); b.setAttribute('aria-pressed', id === screenTab);
     if (id !== screenTab && (id === 'ages' ? world.canAdvance().ok : id === 'boons' ? !!world.offer : id === 'circle' ? world.circle.works.some((w) => w.state === 'ask') : id === 'tech' && idleLore())) b.classList.add('call');
-    b.onclick = () => { screenTab = id; drawTechs(); $('techCard').querySelector('.screens .on').focus(); }; tabs.append(b);
+    b.onclick = () => { screenTab = id; pages.reset('techCard'); drawTechs(); $('techCard').querySelector('.screens .on').focus(); }; tabs.append(b);
   }
   head.append(tabs, x);
-  $('techCard').replaceChildren(head, SCREENS[screenTab][1]());
+  $('techCard').replaceChildren(head, SCREENS[screenTab][1]()); pages.tick();
 }
 const costRow = (cost, cls = 'costs') => { const row = el('span', cls); for (const [k, n] of Object.entries(cost)) { const m = el('span', `mat${world.res[k] < n ? ' no' : ''}`); m.append(symbol(k), `${n} ${RES[k][0]}`); row.append(m); } return row; };
 const bar = (share) => { const m = el('span', 'meter'), i = el('i'); i.style.width = `${Math.min(1, share) * 100}%`; m.append(i); return m; };
@@ -1058,11 +1069,28 @@ function techButton() {
 
 // ---------- paneller ----------
 // Sol sütun üç sekmedir: bir anda biri açıktır, açık sekmeye yeniden basınca kapanır. Seçim saklanır.
-const LEFT_KEY = 'koyatesi.sol'; let leftTab = 'jobs';
+const LEFT_KEY = 'koyatesi.sol2'; let leftTab = ''; // ilk açılışta kapalıdır, harita açık kalır
 try { leftTab = localStorage.getItem(LEFT_KEY) ?? leftTab; } catch { /* depolama kapalı */ }
 function setLeft(id) { leftTab = id; for (const b of $('leftTabs').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.p === id); b.setAttribute('aria-expanded', b.dataset.p === id); $(b.dataset.p).hidden = b.dataset.p !== id; } try { localStorage.setItem(LEFT_KEY, id); } catch { /* depolama kapalı */ } }
 for (const b of $('leftTabs').querySelectorAll('button')) b.onclick = () => { setLeft(leftTab === b.dataset.p ? '' : b.dataset.p); eventList(); b.blur(); };
 setLeft(leftTab);
+// Sağ sütunda bir anda tek kutu durur; ötekiler sekme olarak bekler. Yeni karar ve olay kendiliğinden açılır, rapor yalnızca işaretlenir.
+const RIGHT = { info: 'Seçili', asks: 'Karar', event: 'Olay', report: 'Rapor' }, fresh = new Set(), told = {}; let rightNow = '', rightSel = null;
+for (const id in RIGHT) { const b = el('button', '', RIGHT[id]); b.dataset.p = id; b.onclick = () => { setRight(rightNow === id ? '' : id); b.blur(); }; $('rightTabs').append(b); }
+{ const x = el('button', 'x', '✕'); x.title = 'Kapat (Esc)'; x.setAttribute('aria-label', 'Kutuyu kapat'); x.onclick = () => { if (rightNow === 'info') { view.selected = null; info(); } setRight(''); }; $('rightTabs').append(x); }
+function setRight(id) { rightNow = id; rightPanel(); pages.tick(); }
+function rightPanel() {
+  const has = (id) => !$(id).hidden, news = { asks: world.asks.at(-1)?.id, event: has('event') && `${world.event.id}/${world.event.ends}`, report: has('report') && $('report').dataset.day };
+  if (view.selected && view.selected !== rightSel) { rightNow = 'info'; pages.reset('info'); } rightSel = view.selected;
+  for (const k in news) if (news[k] && news[k] !== told[k]) { told[k] = news[k]; fresh.add(k); pages.reset(k); if (k !== 'report' && (!rightNow || !has(rightNow) || rightNow === 'report')) rightNow = k; }
+  if (rightNow && !has(rightNow)) rightNow = ['asks', 'event'].find((k) => has(k) && fresh.has(k)) ?? '';
+  fresh.delete(rightNow); let any = false;
+  for (const b of $('rightTabs').children) { const id = b.dataset.p; if (!id) { b.hidden = !rightNow; continue; } const on = id === rightNow, n = id === 'asks' ? world.asks.length : 0; b.hidden = !has(id); any ||= !b.hidden; b.classList.toggle('on', on); b.classList.toggle('call', !on && fresh.has(id)); b.setAttribute('aria-expanded', on); put(b, n > 1 ? `Karar ${n}` : RIGHT[id]); $(id).classList.toggle('tucked', !on); }
+  $('rightTabs').hidden = !any;
+}
+// Küçük harita sol alttadır, kutular açılınca yer değiştirmez.
+const MINI_KEY = 'koyatesi.kucukharita'; function setMini(v) { $('mini').classList.toggle('shut', !v); $('miniBtn').textContent = v ? '–' : 'Harita'; $('miniBtn').title = v ? 'Küçük haritayı gizle' : 'Küçük haritayı aç'; try { localStorage.setItem(MINI_KEY, v ? '1' : '0'); } catch { /* depolama kapalı */ } }
+$('miniBtn').onclick = () => { setMini($('mini').classList.contains('shut')); $('miniBtn').blur(); }; { let v = true; try { v = localStorage.getItem(MINI_KEY) !== '0'; } catch { /* depolama kapalı */ } setMini(v); }
 /** Hedefler ve köylülerin istekleri. Yalnızca değişince çizilir, yoksa tıklamalar kaçar. */
 function goalPanel() {
   const c = world.canAdvance(), next = AGES[world.age + 1], goals = world.ageGoals(), state = world.orders.map((o) => world.orderState(o));
@@ -1248,7 +1276,7 @@ function refresh() {
   for (const b of $('vigil').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.i) === world.vigil);
   bars(); lateTabs(); techButton(); goalPanel(); eventPanel(); saga.askPanel($('asks')); planPanel(); favPanel(); if (view.tool) hint();
   if (tipFor) tip(tipFor.b, tipFor.t, tipFor.name, tipFor.key);
-  info(); r.minimap();
+  info(); rightPanel(); r.minimap(); pages.tick();
 }
 /** Süren olay ve seçenekleri. Yalnızca değişince yeniden çizilir, yoksa tıklamalar kaçar. */
 function eventPanel() {
@@ -1735,9 +1763,8 @@ function personBox(v) {
   return [...inTab('Özellikler', box), ...(family.children.length ? inTab('Aile', family) : []), ...(past.children.length ? inTab('Anılar', past) : [])];
 }
 function report(p) {
-  const box = $('report'), head = el('header'), x = el('button', '', 'Kapat'), ul = el('ul');
-  x.onclick = () => { box.hidden = true; };
-  const name = el('h2', '', `${p.day}. gecenin ardından`); name.onclick = () => { view.selected = null; info(); }; head.append(name, x); // seçim varken yalnız başlığı görünür
+  const box = $('report'), head = el('header'), ul = el('ul');
+  box.dataset.day = p.day; head.append(el('h2', '', `${p.day}. gecenin ardından`));
   const tally = {};
   for (const n of p.destroyed) tally[n] = (tally[n] ?? 0) + 1;
   const rows = [['Öldürülen düşman', p.killed], ['Kaybedilen köylü', p.lost.length ? names(p.gone, p.lost) : 'yok'],
@@ -1787,7 +1814,8 @@ function frame(now) {
 // Mesaj ve ipuçları, satır sayısı değişebilen alt çubuğun üstünde dursun.
 new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${$('bar').offsetHeight + 16}px`)).observe($('bar'));
 new ResizeObserver(() => document.documentElement.style.setProperty('--top', `${$('top').offsetHeight + 16}px`)).observe($('top'));
-setInterval(() => { r.inset = { l: $('left').getBoundingClientRect().right + 26, r: innerWidth - $('minimap').getBoundingClientRect().left + 26, t: $('top').offsetHeight + 40, b: $('bar').offsetHeight + 40 }; }, 500); // kenar okları panellerin altında kalmasın
+new ResizeObserver(() => document.documentElement.style.setProperty('--mini', `${$('mini').offsetHeight + 8}px`)).observe($('mini'));
+setInterval(() => { r.inset = { l: leftTab ? $('left').getBoundingClientRect().right + 26 : 40, r: rightNow ? innerWidth - $('right').getBoundingClientRect().left + 26 : 40, t: $('top').offsetHeight + 40, b: $('bar').offsetHeight + 40 }; }, 500); // kenar okları panellerin altında kalmasın
 addEventListener('pagehide', () => save());
 
 // Menünün arkasında canlı bir köy görünsün.

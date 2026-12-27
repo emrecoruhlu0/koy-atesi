@@ -24,7 +24,7 @@
     <button data-speed="2">2×</button>
     <button data-speed="4">4×</button>
     <button id="soundBtn"></button>
-    <button id="fullBtn" title="Tam ekran (F11)" aria-label="Tam ekran">⛶</button>
+    <button id="fullBtn" title="Tam ekran (F11). Esc oyunun pencerelerini kapatır, çıkmak için Esc'e basılı tut." aria-label="Tam ekran">⛶</button>
     <button id="helpBtn" title="Yardım: şimdi ne yapmalıyım? (F1)" aria-label="Yardım">?</button>
     <button id="menuBtn">Menü</button>
   </div>
@@ -56,8 +56,10 @@
 </section>
 </div>
 
+<div id="mini"><canvas id="minimap" class="panel" width="200" height="200" aria-label="Küçük harita"></canvas><button id="miniBtn" title="Küçük haritayı gizle">–</button></div>
+
 <div id="right">
-  <canvas id="minimap" class="panel" width="200" height="200" aria-label="Küçük harita"></canvas>
+  <nav id="rightTabs" class="panel" aria-label="Kutular" hidden></nav>
   <section id="asks" class="panel" aria-live="polite" hidden></section>
   <section id="event" class="panel" hidden></section>
   <section id="info" class="panel" hidden></section>
