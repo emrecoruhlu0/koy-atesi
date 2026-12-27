@@ -2,6 +2,7 @@
 // Köy Odası'nın kendi ekranı room.js içindedir.
 import { BUILDINGS, CRAFT, SOURCE, MACHINE, LEVELS } from './sim/data.js';
 import { parts, tint } from './art.js';
+import { FURN, VISITS } from './sim/rooms.js';
 import { villagerSprite, childSprite, beastSprite, lookOf } from './people.js';
 
 const W = 300, H = 170, FLOOR = 74, DOOR = { x: 278, y: 96 }, { rnd, stones, planks, barrel, crate, sack } = parts;
@@ -44,6 +45,15 @@ const F = {
   rug(p, x, y, w = 90, c = '#8f3527') { p(tint(c, -0.25), x, y, w, 36); p(c, x + 3, y + 3, w - 6, 30); for (let i = 8; i < w - 8; i += 12) p(GOLD, x + i, y + 17, 4, 2); },
   ore(p, x, y) { for (const [a, b, c] of [[0, 0, '#a8552f'], [14, 4, '#26262b'], [7, -8, '#d9dde0'], [24, -2, '#b0407c']]) { p('#6f6b64', x + a, y - 12 + b, 14, 10); p('#8f8a80', x + a + 1, y - 12 + b, 10, 5); p(c, x + a + 4, y - 10 + b, 5, 5); } },
   cartrail(p, x, y) { for (let i = 0; i < 90; i += 10) p('#5b3b24', x + i, y, 4, 9); p(STEEL, x, y + 1, 92, 2); p(STEEL, x, y + 6, 92, 2); p(IRON, x + 24, y - 16, 34, 14); p('#6a6560', x + 24, y - 16, 34, 3); p('#8f8a80', x + 28, y - 21, 26, 5); p(IRON, x + 28, y - 3, 7, 7); p(IRON, x + 47, y - 3, 7, 7); },
+  furn(p, id) {
+    if (id === 'table') { F.table(p, 96, 122, 108); F.bench(p, 100, 130, 46); F.bench(p, 154, 130, 46); for (const x of [104, 126, 148, 170, 190]) { p('#e9e2d0', x, 106, 7, 2); p('#a8503a', x + 2, 104, 3, 2); } }
+    if (id === 'rug') { p('#7a2f38', 98, 96, 104, 40); p('#c98a45', 101, 99, 98, 34); p('#7a2f38', 104, 102, 92, 28); for (let x = 110; x < 190; x += 16) { p('#e2c05a', x, 112, 8, 8); p('#3f6d86', x + 2, 114, 4, 4); } for (let y = 96; y < 136; y += 4) { p('#e9e2d0', 95, y, 3, 2); p('#e9e2d0', 202, y, 3, 2); } }
+    if (id === 'books') F.shelf(p, 206, 74, 46, 58, 'book');
+    if (id === 'stove') { p('#0004', 206, 96, 34, 3); p('#3f6d86', 208, 52, 30, 44); p('#6fa3ba', 208, 52, 30, 3); for (let y = 58; y < 92; y += 9) for (let x = 210; x < 236; x += 9) { p('#e9e2d0', x, y, 7, 7); p('#4a93ad', x + 2, y + 2, 3, 3); } p('#241812', 216, 78, 14, 11); p('#e2571f', 218, 83, 10, 6); p('#ffd76a', 221, 85, 4, 4); p(IRON, 219, 0, 8, 52); }
+    if (id === 'bench') { F.table(p, 92, 122, 116); p(STEEL, 100, 104, 12, 3); p('#5b3b24', 112, 104, 8, 3); p(IRON, 180, 100, 12, 7); p(STEEL, 150, 104, 3, 4); }
+    if (id === 'lamps') for (const x of [92, 146, 200]) { p('#5b3b24', x + 3, 8, 1, 16); p(GOLD, x, 24, 8, 2); p('#ffd76a', x + 1, 26, 6, 7); p('#fff4c8', x + 3, 28, 2, 4); p(GOLD, x, 33, 8, 1); }
+    if (id === 'corner') { F.table(p, 216, 140, 34); p('#b8863f', 226, 118, 10, 8); p('#e2c05a', 228, 116, 6, 2); p('#e9e2d0', 219, 122, 4, 4); p('#e9e2d0', 241, 122, 4, 4); p('#a8503a', 206, 142, 9, 5); p('#3f6d86', 251, 142, 9, 5); }
+  },
   map(p, x, y) { p('#5b3b24', x, y, 60, 34); p('#e2d2a4', x + 2, y + 2, 56, 30); p('#7a8a3c', x + 8, y + 8, 16, 10); p('#5f8fa8', x + 28, y + 5, 6, 24); p('#a8412f', x + 12, y + 12, 40, 1); p('#a8412f', x + 50, y + 10, 4, 4); p('#a8412f', x + 10, y + 10, 4, 4); },
 };
 const box = (p, x, y, c) => { p(c, x, y - 12, 12, 12); p(tint(c, 0.25), x, y - 12, 12, 2); p(tint(c, -0.35), x, y - 2, 12, 2); p(tint(c, -0.3), x, y - 12, 2, 12); p(tint(c, -0.3), x + 10, y - 12, 2, 12); p(tint(c, -0.2), x + 4, y - 8, 4, 4); };
@@ -51,7 +61,7 @@ const box = (p, x, y, c) => { p(c, x, y - 12, 12, 12); p(tint(c, 0.25), x, y - 1
 // ---------- odalar ---------- put: duran eşyalar, work: çalışanların yeri, live: iş sürerken kıpırdayan şeyler (ateş, çark, ışık, buhar)
 const shop = (put, live = {}, more = {}) => ({ put, live, work: [[118, 128], [180, 134], [90, 146], [214, 148], [150, 156]], ...more });
 const machine = (put, live, more = {}) => shop(put, live, { skin: 'stone', auto: true, ...more });
-const tower = { skin: 'stone', put: [['ladder', 34, 80], ['crates', 66, 96, 6], ['rack', 170, 74], ['barrels', 236, 92, 2], ['shield', 130, 62]], work: [[140, 124], [180, 140]], live: {} };
+const tower = { tower: true, skin: 'stone', put: [['ladder', 34, 80], ['crates', 66, 96, 6], ['rack', 170, 74], ['barrels', 236, 92, 2], ['shield', 130, 62]], work: [[140, 124], [180, 140]], live: {} };
 const ROOMS = {
   house: { put: [['oven', 126, 74], ['shelf', 66, 74, 40, 44, 'jar'], ['table', 118, 150, 56], ['bench', 124, 162, 44], ['barrels', 232, 90, 2]], beds: 6, live: { fire: [[151, 72, 7]] }, home: true, work: [[104, 146], [186, 146], [146, 134], [200, 120], [90, 124]] },
   storage: { stock: true, put: [['ladder', 14, 76]], live: {}, work: [[150, 150]] },
@@ -121,10 +131,14 @@ Object.assign(ROOMS, {
 for (const k of ['howitzer', 'archer', 'ballista', 'catapult', 'cannon', 'frost', 'spark', 'lookout', 'light']) ROOMS[k] = { ...tower, live: k === 'light' ? { glow: [[150, 34, 16, '#ffe9a3']] } : k === 'spark' ? { glow: [[150, 34, 9, '#a9d8ff']] } : k === 'frost' ? { glow: [[150, 34, 9, '#d8f4ff']] } : {} };
 /** İçine girilebilen tür mü? Köy Odası ayrı ekranda açılır. */
 export const hasInside = (type) => !!ROOMS[type];
+/** Çatısız görünüşün okuduğu oda tarifi. */
+export const roomOf = (type) => ROOMS[type];
 
+/** Konan eşya, aynı yerdeki küçük eşyanın yerini alır. */
+const COVER = { table: (k) => k === 'table' || k === 'bench', bench: (k, a) => k === 'table' && a[1] > 100 && a[1] < 140, books: (k, a) => k === 'barrels' && a[0] > 200, stove: (k, a) => ['barrels', 'desk'].includes(k) && a[0] > 180, corner: (k, a) => ['crates', 'barrels', 'sacks'].includes(k) && a[0] > 190 && a[1] > 110 };
 const BEDS = [[8, 100], [246, 112], [8, 126], [246, 138], [8, 152], [246, 164], [58, 100], [196, 100]];
 /** Odanın değişmeyen kısmı bir kez çizilir. */
-function backdrop(type, lv, phase, winter, stock, beds) {
+function backdrop(type, lv, phase, winter, stock, beds, furn) {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const R = ROOMS[type], skin = R.skin ?? 'wood', g = c.getContext('2d'), p = (k, x, y, w = 1, h = 1) => { g.fillStyle = k; g.fillRect(Math.round(x), Math.round(y), w, h); };
   if (skin === 'glass') { p(SKY[phase][1], 0, 0, W, FLOOR); p(SKY[phase][0], 0, 0, W, 34); p(winter ? '#eef4f6' : '#5f8a4a', 0, 58, W, 16); for (let x = 0; x < W; x += 25) p('#cfd8d2', x, 0, 2, FLOOR); for (const y of [0, 28, 56]) p('#cfd8d2', 0, y, W, 2); p('#ffffff30', 0, 0, W, FLOOR); }
   else if (skin === 'cave') { p('#3a3029', 0, 0, W, FLOOR); for (let i = 0; i < 170; i++) p(['#4a3e34', '#2e2620', '#574a3d'][i % 3], rnd(i, 1) * W, rnd(i, 2) * FLOOR, 4 + rnd(i, 3) * 12, 2 + rnd(i, 4) * 5); for (const x of [40, 140, 240]) { p('#5b3b24', x, 0, 8, FLOOR + 6); p('#7c5434', x, 0, 2, FLOOR + 6); } p('#5b3b24', 0, 0, W, 8); p('#7c5434', 0, 0, W, 2); }
@@ -138,7 +152,7 @@ function backdrop(type, lv, phase, winter, stock, beds) {
   else for (let y = FLOOR; y < H; y += 8) { const k = (y - FLOOR) / 8; p(k % 2 ? '#8a623d' : '#926a43', 0, y, W, 8); p('#6d4b2e', 0, y + 7, W, 1); for (let x = (k * 37) % 60; x < W; x += 60) p('#6d4b2e', x, y, 1, 7); }
   p('#4b2f1c', 260, 24, 34, FLOOR - 22); planks(p, 263, 27, 28, FLOOR - 26, '#8a4f2c'); p(GOLD, 267, 52, 2, 3); // kapı
   if (!['cave', 'glass'].includes(skin) && !R.put.some((q) => q[1] < 20 && q[0] === 'shelf')) { const x = 3; p('#4b2f1c', x - 2, 17, 24, 26); p(SKY[phase][0], x, 19, 20, 14); p(SKY[phase][1], x, 33, 20, 8); if (winter) p('#eef4f6', x, 38, 20, 3); p('#6d4b2e', x + 9, 19, 2, 22); p('#6d4b2e', x, 29, 20, 2); }
-  R.put.forEach(([k, ...a]) => F[k](p, ...a)); for (let i = 0; i < beds; i++) F.bed(p, ...BEDS[i], COLORS[i % 6]);
+  if (furn === 'rug') F.furn(p, furn); R.put.forEach(([k, ...a]) => { if (!(furn && furn !== 'rug' && COVER[furn]?.(k, a))) F[k](p, ...a); }); if (furn && furn !== 'rug') F.furn(p, furn); for (let i = 0; i < beds; i++) F.bed(p, ...BEDS[i], COLORS[i % 6]);
   stock.forEach((q, i) => { const x = R.stock === 'hold' ? 212 + (i % 2) * 40 : 40 + (i % 5) * 44, y = R.stock === 'hold' ? 122 + (i >> 1) * 30 : 100 + ((i / 5) | 0) * 34; ({ wood: F.logs, stone: F.blocks, block: F.blocks, plank: F.logs, clay: F.blocks, mana: F.barrels, milk: F.barrels, honey: F.barrels, ore: F.ore, coal: F.ore, iron: F.ore, gem: F.ore }[q.k] ?? F.sacks)(p, x, y, Math.max(1, Math.round(q.share * 5)), 1); });
   if (lv > 1) { parts.pennant(p, 90, 10, '#b8322a'); parts.pennant(p, 246, 10, '#3f6d86'); } if (lv > 2) p(GOLD, 0, 8, W, 1);
   return c;
@@ -176,17 +190,24 @@ export function insideUi({ el, nameLink, world, sound, low, doing, titleOf, onCl
   function open(o) { if (b) root.remove(); b = o; spots = new Map(); stamp = backKey = ''; build(); frame(0, true); sound('click'); }
   function close() { if (!b) return; root.remove(); b = null; onClose(); }
   function drawSide(who) {
-    const lines = facts(who), words = who.map(({ v, how }) => [v.id, how === 'bed' ? (b.type === 'infirmary' ? 'Tedavi görüyor' : 'Uyuyor') : how === 'learn' ? 'Derste' : how === 'sit' ? (v.board ? 'Araç bekliyor' : 'Dinleniyor') : doing(v)]), key = JSON.stringify([lines, words]); if (key === stamp) return; stamp = key;
+    const lines = facts(who), words = who.map(({ v, how }) => [v.id, how === 'bed' ? (b.type === 'infirmary' ? 'Tedavi görüyor' : 'Uyuyor') : how === 'learn' ? 'Derste' : how === 'sit' ? (v.board ? 'Araç bekliyor' : v.visit ? VISITS[b.type] ?? 'Geziyor' : 'Dinleniyor') : doing(v)]), key = JSON.stringify([lines, words, b.furn, furnReady()]); if (key === stamp) return; stamp = key;
     root.querySelector('header p').textContent = who.length ? `İçeride ${who.length} kişi var` : 'Şu an içeride kimse yok';
     const list = el('ul', 'talk'); who.forEach(({ v }, i) => { const li = el('li'); li.append(nameLink(v.id, world().fullName(v)), el('span', 'dim', words[i][1])); list.append(li); });
     if (!who.length) list.append(el('li', 'dim', ROOMS[b.type].auto ? 'Bu yapı kendi kendine çalışır.' : BUILDINGS[b.type].housing ? 'Ev halkı dışarıda. Akşam dönerler.' : 'Çalışan gelince burada görünür.'));
-    side.replaceChildren(el('h2', '', 'İçeridekiler'), list, el('h2', '', 'Burası'), el('p', 'dim', BUILDINGS[b.type].desc), ...lines.map((q) => el('p', '', q)));
+    side.replaceChildren(el('h2', '', 'İçeridekiler'), list, el('h2', '', 'Burası'), el('p', 'dim', BUILDINGS[b.type].desc), ...lines.map((q) => el('p', '', q)), ...furnBox());
+  }
+  const furnReady = () => world().furnFor(b).map((k) => Object.entries(FURN[k].cost).every(([r, n]) => world().res[r] >= n));
+  /** Odanın eşyası: oyuncu seçer; seçmezse ev halkı kendisi seçer. */
+  function furnBox() {
+    const w = world(), ids = w.furnFor(b); if (!ids.length) return []; const row = el('div', 'furn'), by = b.furn && w.person(b.furnBy), ready = furnReady();
+    ids.forEach((k, i) => { const q = FURN[k], on = b.furn === k, o = el('button', on ? 'on' : '', q.name); o.title = `${q.desc} ${on ? 'Tıklarsan kaldırılır, malzemesi geri gelir.' : `Gereken: ${Object.entries(q.cost).map(([r, n]) => `${n} ${low(r)}`).join(', ')}.`}`; o.disabled = !on && !ready[i]; o.setAttribute('aria-pressed', on); o.onclick = () => { if (on) w.unfurnish(b); else w.furnish(b, k); sound('place'); frame(0); }; row.append(o); });
+    return [el('h2', '', 'Eşya'), el('p', 'dim', b.furn ? `${by ? `${by.name} seçti. ` : ''}${FURN[b.furn].desc}` : 'Bir köşe boş. Sen seçmezsen burada yaşayanlar kendileri seçer.'), row];
   }
   function frame(dt, first) {
     if (!b) return; const w = world(); if (!w.byId.has(b.id) || !b.built) return close(); t += dt;
     const R = ROOMS[b.type], who = people(), on = running(who.length), night = w.phase === 'night', winter = w.season.id === 'winter'; drawSide(who);
     const from = R.stock === 'hold' ? Object.entries(b.hold ?? {}).map(([k, n]) => ({ k, share: n / 60 })) : R.stock ? Object.entries(w.res).filter(([k]) => k !== 'gold').map(([k, n]) => ({ k, share: n / w.cap })) : [], stock = from.filter((q) => q.share > 0.01).sort((m, n) => n.share - m.share).slice(0, R.stock === 'hold' ? 4 : 10).map((q) => ({ k: q.k, share: Math.min(1, Math.ceil(q.share * 5) / 5) }));
-    const beds = R.beds ? Math.min(R.beds, Math.max(2, b.type === 'infirmary' ? w.perk(b, 'beds') : b.type === 'barracks' ? w.perk(b, 'guards') : w.residents(b).length)) : 0, key = JSON.stringify([b.id, b.lv, w.phase, winter, stock, beds]); if (key !== backKey) { back = backdrop(b.type, b.lv, w.phase, winter, stock, beds); backKey = key; }
+    const beds = R.beds ? Math.min(R.beds, Math.max(2, b.type === 'infirmary' ? w.perk(b, 'beds') : b.type === 'barracks' ? w.perk(b, 'guards') : w.residents(b).length)) : 0, key = JSON.stringify([b.id, b.lv, w.phase, winter, stock, beds, b.furn]); if (key !== backKey) { back = backdrop(b.type, b.lv, w.phase, winter, stock, beds, b.furn); backKey = key; }
     g.drawImage(back, 0, 0); const px = (c, x, y, a, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), a, h); };
     if (on) spin += dt * (MACHINE[b.type] ? 0.3 + (b.pw ?? 0) : 1);
     for (const [x, y, r, s, c] of R.live.gear ?? []) { const a = spin * s; g.fillStyle = tint(c, -0.35); for (let i = 0; i < 8; i++) { const q = a + i * 0.785; g.fillRect(Math.round(x + Math.cos(q) * r) - 2, Math.round(y + Math.sin(q) * r) - 2, 4, 4); } g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = tint(c, -0.35); for (let i = 0; i < 4; i++) { const q = a + i * 1.571; g.fillRect(Math.round(x + Math.cos(q) * r * 0.55) - 2, Math.round(y + Math.sin(q) * r * 0.55) - 2, 4, 4); } g.fillStyle = '#2a1c13'; g.beginPath(); g.arc(x, y, Math.max(2, r * 0.2), 0, 7); g.fill(); }

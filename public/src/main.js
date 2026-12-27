@@ -38,7 +38,7 @@ const JOB_DOING = { build: 'İnşa ediyor', food: 'Yemek topluyor', wood: 'Ağa�
 const TRADE_DOING = { fisher: 'Balık tutuyor', gardener: 'Bahçeyle uğraşıyor', food: 'Tarlada çalışıyor', herder: 'Hayvanlara bakıyor', hunter: 'Avlanıyor' };
 const doingOf = (j) => (j.act === 'water' ? (j.full ? 'Tarlaya su taşıyor' : 'Kovayla suya gidiyor') : j.haul ? 'Esere malzeme taşıyor' : j.kind === 'invent' ? JOB_DOING.invent : j.kind === 'lore' && !world.tech.active ? 'Fikir arıyor' : j.act === 'tame' ? 'Evcilleştiriyor' : PIT.types.includes(world.byId.get(j.id)?.type) ? 'Madende kazıyor' : world.byId.get(j.id)?.type === 'herbalist' ? 'Ot topluyor' : j.act === 'plant' ? 'Fidan dikiyor' : j.act === 'pick' ? 'Meyve topluyor' : j.kind === 'stone' && j.id ? 'Kil çıkarıyor' : j.kind === 'build' && world.byId.get(j.id)?.fire > 0 ? 'Yangın söndürüyor' : TRADE_DOING[world.tradeOf(j)] ?? JOB_DOING[j.kind]);
 
-const canvas = $('game'), view = { tool: null, hover: null, selected: null, layer: null, planning: false };
+const canvas = $('game'), view = { tool: null, hover: null, selected: null, layer: null, planning: false, roofs: false };
 const r = new Renderer(canvas, $('minimap'), !/[?&]cizim=2d/.test(location.search)), sound = new Sound();
 r.onFx = (e) => { // uzaktaki ve ekran dışındaki sesler kısılır
   if (e.x === undefined) return sound.play(e.type);
@@ -826,6 +826,7 @@ addEventListener('keydown', (e) => {
   const k = e.code.replace(/^(Key|Digit|Numpad)/, '');
   if (k === 'T') return openTechs();
   if (k === 'N') return openTechs('circle');
+  if (k === 'O') return setRoofs(!view.roofs);
   if (k === 'P') return setPlanning(!view.planning);
   if (k === 'L') { const ids = [null, ...Object.keys(LAYERS)]; return setLayer(ids[(ids.indexOf(view.layer) + 1) % ids.length]); }
   if (k === 'G') return nextOf();
@@ -860,9 +861,11 @@ for (const [id, d] of Object.entries(LAYERS)) {
   b.onclick = () => { setLayer(view.layer === id ? null : id); b.blur(); };
   $('layers').append(b);
 }
+const roofBtn = el('button', 'roofs', 'Çatıları aç'); roofBtn.title = 'Binaların içini haritada gösterir (O)'; roofBtn.setAttribute('aria-pressed', false); roofBtn.onclick = () => { setRoofs(!view.roofs); roofBtn.blur(); }; $('layers').append(roofBtn);
+function setRoofs(v) { view.roofs = v; roofBtn.classList.toggle('on', v); roofBtn.setAttribute('aria-pressed', v); }
 function setLayer(id) {
   view.layer = id;
-  for (const b of $('layers').children) { b.classList.toggle('on', b.dataset.id === id); b.setAttribute('aria-pressed', b.dataset.id === id); }
+  for (const b of $('layers').children) if (b !== roofBtn) { b.classList.toggle('on', b.dataset.id === id); b.setAttribute('aria-pressed', b.dataset.id === id); }
   $('legend').hidden = !id; $('legend').textContent = id ? LAYERS[id].text : '';
 }
 function setPlanning(v) {

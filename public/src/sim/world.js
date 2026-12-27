@@ -20,6 +20,7 @@ import { Trails } from './trails.js';
 import { Below, hasFloor } from './below.js';
 import { Waters, FLOW } from './water.js';
 import { Minds } from './mind.js';
+import { Rooms } from './rooms.js';
 import { Council } from './council.js';
 import { RIG, RIGS } from './minddata.js';
 import { Tunnels } from './tunnels.js';
@@ -1195,7 +1196,7 @@ export class World {
     if (v.sick || v.immune >= this.day || this.day < HEALTH.from) return 0;
     const R = HEALTH.risk, crowd = this.villagers.length >= this.housing, ill = Math.min(HEALTH.maxSpread, this.villagers.filter((o) => o.sick).length);
     const p = (v.hungry ? R.hungry : 0) + (this.table?.kinds === 1 ? R.plain : 0) + (this.cold && !this.owns(v, 'scarf') && !this.clad(v) ? R.cold : 0) + (crowd ? R.crowd : 0) + ill * HEALTH.spread * (crowd ? 1.4 : 1);
-    return p * (1 - Math.min(0.8, this.loreFx('immune'))) * this.wardRisk(v) * this.cityRisk(v) * (this.knows('clean') ? LORE.clean : 1) * (this.knows('herbs') ? TECH_FX.risk : 1) * (1 - HEALTH.tough * gene(v, 'tough')) * (this.table?.kinds >= 3 ? HEALTH.varied : 1) * (this.hasWell(v) ? WELL.risk : 1) * (this.clad(v) ? USES.snug : 1) * WONDERS.lifetree.risk[Math.min(3, this.wonderOf('lifetree'))];
+    return p * (1 - Math.min(0.8, this.loreFx('immune'))) * this.wardRisk(v) * this.furnRisk(v) * this.cityRisk(v) * (this.knows('clean') ? LORE.clean : 1) * (this.knows('herbs') ? TECH_FX.risk : 1) * (1 - HEALTH.tough * gene(v, 'tough')) * (this.table?.kinds >= 3 ? HEALTH.varied : 1) * (this.hasWell(v) ? WELL.risk : 1) * (this.clad(v) ? USES.snug : 1) * WONDERS.lifetree.risk[Math.min(3, this.wonderOf('lifetree'))];
   }
   outbreak() {
     this.doseSick();
@@ -1244,7 +1245,7 @@ export class World {
   dropJob(v) {
     if (v.job?.tub) { const b = this.byId.get(v.job.id); if (b) this.leaveTub(v, b); }
     if (v.job?.n) { v.carry = { res: v.job.res, n: v.job.n }; v.px = v.x; v.py = v.y; } // topladığı kadarını taşır
-    if (v.job && v.job.kind !== 'scout' && v.job.kind !== 'barter') v.last = v.job.kind;
+    if (v.job && v.job.kind !== 'scout' && v.job.kind !== 'barter') { v.last = v.job.kind; if (v.job.id && CRAFT[this.byId.get(v.job.id)?.type]) v.shop = v.job.id; }
     v.job = null; v.path = null; v.goal = null;
   }
   get depots() { return this.memo ? (this.memo.depots ??= this.listDepots()) : this.listDepots(); }
@@ -1406,6 +1407,7 @@ export class World {
       const j = this.findJob(k, v);
       if (j) { j.t = 0; v.job = j; v.trade = this.tradeOf(j); v.path = null; v.goal = null; return; }
     }
+    if (v.visit) return; if ((v.visit = this.visitFor(v))) return;
     v.wait = 1; if (this.phase === 'day') this.suffer(v, 'idle', 1);
     this.freeTrapped(v);
   }
@@ -1420,6 +1422,7 @@ export class World {
   }
   /** En yakın sığınağa gider ve girer. */
   takeShelter(v, dt) {
+    v.visit = null;
     if (v.job) this.dropJob(v);
     if (v.wait > 0) { v.wait -= dt; return; }
     const home = (v.rest && this.bedFor(v)) || (!(v.scare > this.now) && (this.hallFor(v) || this.ownHome(v))) || this.headed(v, this.buildings.filter((b) => b.built && BUILDINGS[b.type].housing));
@@ -1441,7 +1444,7 @@ export class World {
     return true;
   }
   /** Bir adımda yapılan iş: moral, güç, ustalık, gece ve yoğun çalışma birlikte. */
-  workOf(v, j, b, dt) { return dt * this.awe() * (0.7 + this.morale / 200) * this.vigor(v, j.kind) * (1 + SKILL.perLevel * this.rank(v, this.tradeOf(j))) * this.nightPace(j.kind, b) * this.spirit(v) * (v.tired ? NIGHT.tired : 1) * (b?.push && PUSH.of[b.type] ? PUSH.pace : 1) * this.wonderFx('greatwheel'); }
+  workOf(v, j, b, dt) { return dt * this.awe() * (0.7 + this.morale / 200) * this.vigor(v, j.kind) * (1 + SKILL.perLevel * this.rank(v, this.tradeOf(j))) * this.nightPace(j.kind, b) * this.furnPace(b) * this.spirit(v) * (v.tired ? NIGHT.tired : 1) * (b?.push && PUSH.of[b.type] ? PUSH.pace : 1) * this.wonderFx('greatwheel'); }
   updateVillager(v, dt) {
     if (v.tun) return this.crawl(v, dt);
     if (v.ride || v.board) return this.travel(v, dt);
@@ -1449,6 +1452,7 @@ export class World {
     const day = this.phase !== 'night' && (v.guard ? this.phase === 'day' : !this.clocksOff(v)) || this.onVigil(v), scout = v.job?.kind === 'scout';
     if (v.under) return this.updateBelow(v, dt, !v.rest && !v.guard && (day || (this.phase === 'night' && !!v.job && this.nightSpot(v.job) && !v.off)));
     if (v.inside) {
+      if (v.visit && this.visiting(v, dt, day)) return;
       const bed = this.byId.get(v.inside)?.type === 'infirmary', healer = bed && this.byId.get(v.inside).tended > this.now;
       const warm = bed && this.warmed(this.byId.get(v.inside)) ? SIGHTS.spring.fx : 1;
       if (healer && v.sick) { v.cure = (v.cure ?? 0) + dt * warm * (this.knows('herbs') ? TECH_FX.cure : 1) * (v.dosed === this.day ? USES.cure : 1); if (v.cure >= HEALTH.cure) this.recover(v); }
@@ -1475,7 +1479,7 @@ export class World {
       if (v.scare > this.now) return this.takeShelter(v, dt);
     }
     if (this.onDuty(v)) return this.updateGuard(v, dt);
-    if (v.rest || !day) return this.takeShelter(v, dt); // yükü sırtında kalır
+    if (v.rest || !day) { v.visit = null; return this.takeShelter(v, dt); } // yükü sırtında kalır
     if (v.job?.haul) return this.updateHaul(v, dt);
     if (v.carry) { // önce yükü bırak
       const depot = this.headed(v, this.depots.filter((b) => !((this.unreachable.get('b' + b.id) ?? -1) > this.now))) ?? this.center;
@@ -1493,6 +1497,7 @@ export class World {
     }
     if (this.isChild(v)) return this.play(v, dt);
     if (this.circle.talk && this.atCouncil(v, dt)) return;
+    if (v.visit && !v.job && this.strollIn(v, dt)) return;
     if (!v.job) {
       if (v.wait > 0) { v.wait -= dt; return; }
       if (this.horses.length && this.saddleUp(v, dt, RIDE.far)) return;
@@ -1978,7 +1983,7 @@ export class World {
     if (this.ship) { this.say('Ticaret gemisi iskeleye yanaştı. Akşama kadar iyi fiyat veriyor.', 'good', ...this.placeOf('dock')); this.emit({ type: 'ship' }); }
     this.rollEvent();
     this.report.advice = this.advice();
-    this.riftDawn(); this.makeForecast(); this.lordDawn(); this.wardDawn(); this.tourDawn(); this.studyDawn(); this.treatyDawn(); this.starWatch(); this.mindDawn(); this.judge(); this.council(); this.ageWoes();
+    this.riftDawn(); this.makeForecast(); this.lordDawn(); this.wardDawn(); this.tourDawn(); this.studyDawn(); this.treatyDawn(); this.starWatch(); this.mindDawn(); this.roomDawn(); this.judge(); this.council(); this.ageWoes();
   }
   /** Köylü şu an bunu neden yapıyor? */
   reason(v) {
@@ -2288,5 +2293,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

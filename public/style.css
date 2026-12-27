@@ -387,7 +387,7 @@ ol.ages, .chron { list-style: none; margin: 0; padding: 0; } ol.ages { display: 
 #left, #right { top: var(--top, 68px) !important; } #guide { top: var(--top, 68px); } #left { max-height: calc(100vh - 8px - var(--top, 68px) - max(var(--bar, 108px), 186px * var(--fs))); }
 /* ---------- hatlar ---------- */
 .routes h3 { margin: 12px 0 4px; font: 600 calc(15px * var(--fs)) var(--serif); } .route { padding: 7px 0; border-top: 1px solid #353d39; } .route p { margin: 2px 0 !important; } .routes .row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; } .routes button { padding: 4px 8px !important; font-size: calc(13px * var(--fs)); }
-#room header { flex-wrap: wrap; } #room aside > p { line-height: 1.4; } #room aside .talk { max-height: calc(250px * var(--fs)); height: auto; min-height: 60px; }
+#room header { flex-wrap: wrap; } #room .furn { display: flex; flex-wrap: wrap; gap: 6px; } #room .furn .on { background: var(--gold); color: #1b1712; } #room aside > p { line-height: 1.4; } #room aside .talk { max-height: calc(250px * var(--fs)); height: auto; min-height: 60px; }
 /* On üç sekme tek satıra sığsın: genişlik eşit paylaşılır */
 #bar #tabs { flex-wrap: nowrap; width: 100%; gap: 4px; }
 #bar #tabs button { flex: 1 1 auto; min-width: 0; padding: 5px 4px; white-space: nowrap; }

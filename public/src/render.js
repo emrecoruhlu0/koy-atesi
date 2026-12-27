@@ -11,6 +11,7 @@ import { openGL, touch } from './gl.js';
 import { villagerSprite, childSprite, beastSprite, lookOf } from './people.js';
 import { marked, markSize } from './art_marks.js';
 import { tub } from './mine_ui.js';
+import { opens, seat, bedSeat, roomArt, stockOf } from './roofs.js';
 import { Gait, workPose, fallAt, furrowAt, FALL } from './motion.js';
 
 // Mevsime göre çayır tonları (koyudan açığa), otlar, çiçekler ve orman altı
@@ -514,6 +515,7 @@ export class Renderer {
       if (hit && q === this.woods[i]?.[this.woods[i].length - 1]) { const d = hit.by * T < q.x ? -1 : 1, n = w.amount[i] > 16 ? 1 : 2; g.fillStyle = '#e8c48c'; g.fillRect(q.x + (d < 0 ? -2 : 2 - n), q.y - 6, n, 2); g.fillStyle = '#2a1c1380'; g.fillRect(q.x + (d < 0 ? -2 : 2 - n), q.y - 4, n, 1); } // baltanın açtığı çentik
     }]);
     const near = (o, pad) => o.x >= vx0 - pad && o.x <= vx1 + pad && o.y >= vy0 - pad && o.y <= vy1 + pad; // ekran dışındaki çizilmez
+    this.open = view.roofs ? new Set(w.buildings.filter(opens).map((b) => b.id)) : null;
     for (const b of w.buildings) if (near(b, 7)) list.push([b.type === 'farm' || b.type === 'garden' || b.type === 'pen' || b.type === 'trap' || b.type === 'moat' || w.isSpan(b.type) ? b.y * T : (b.y + b.h) * T, () => this.building(b, time)]);
     for (const b of w.buildings) if (b.type === 'passage' && b.built) list.push([b.y * T - 1, () => this.g.drawImage(sprite('passfloor'), b.x * T, b.y * T)]);
     for (const b of w.buildings) if (b.post) list.push([b.post.y * T + 4, () => { const s = sprite('flag'); this.g.drawImage(s, b.post.x * T - 4, b.post.y * T + 5 - s.height); }]);
@@ -534,7 +536,7 @@ export class Renderer {
     const berth = this.shipIn > 0 && w.shipSpot;
     if (berth) list.push([(berth.y + 1) * T, () => { const s = sprite('ship'); g.globalAlpha = this.shipIn; g.drawImage(s, berth.x * T - 24, (berth.y + 1) * T - s.height + Math.round(Math.sin(time * 1.6)) + (1 - this.shipIn) * 26); g.globalAlpha = 1; }]);
     for (const c of w.cores) if (c.hp > 0) list.push([(c.y + 1) * T, () => this.core(c, time)]);
-    for (const v of w.villagers) if (!v.inside && !(v.under && !v.under.out) && near(v, 2)) { const at = this.stand(v); list.push([at[2], () => {
+    for (const v of w.villagers) if (!v.inside && !(v.under && !v.under.out) && near(v, 2) && !(v.working && this.open?.has(v.job?.id))) { const at = this.stand(v); list.push([at[2], () => {
       const gait = this.gait.of(v, dt, w.isChild(v) ? 'child' : w.isElder(v) ? 'old' : 'walk'), step = v.working ? 0 : gait.step, look = lookOf(v), scene = v.working && this.plough(v, time); if (scene) return;
       const act = v.working ? workPose(v, w.tradeLook(v)) : null, X = at[0] + (act ? act.dx * (v.face === -1 ? -1 : 1) : 0), Y = at[1];
       if (shows(v, 'glow')) { g.globalAlpha = 0.28 + 0.1 * Math.sin(time * 3 + v.id); g.fillStyle = '#ffe9a3'; g.beginPath(); g.ellipse(X, Y, 10, 9, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
@@ -801,6 +803,7 @@ export class Renderer {
       g.fillStyle = '#17130f'; for (const c of st.cuts) g.fillRect(X + 2 + (W - 4) * c, Y + H + 4, 0.5, 1.5); // adım sınırları
       return;
     }
+    if (this.open?.has(b.id)) return this.roofless(b, time);
     const jolt = b.hit > 0 && !this.calm ? Math.sin(time * 70) * 0.8 : 0;
     const w3 = WONDERS[b.type] && (b.stage ?? 0) < 3; // eser alttan yukarı yükselir
     if (w3) { const k = 0.2 + 0.8 * ((b.stage ?? 0) + this.world.wonderShare(b)) / 3, h = Math.round(s.height * k); g.drawImage(s, 0, s.height - h, s.width, h, X + jolt, Y + H - h, s.width, h); scaffold(g, X, Y, W, H, h); this.bar(X + W / 2, Y + H + 3, W - 6, this.world.wonderShare(b)); } else g.drawImage(s, X + jolt, Y + H - s.height);
@@ -823,6 +826,18 @@ export class Renderer {
     if (b.type === 'spark' && b.dim) { g.fillStyle = '#23202ec0'; g.fillRect(X + 10, Y + H - s.height + 6, 12, 12); }
     if (b.type === 'trap') return;
     if (b.hp < b.maxHp * 0.98) this.bar(X + W / 2, Y + H - s.height - 3, Math.max(12, W - 6), b.hp / b.maxHp);
+  }
+  /** Çatısı kalkmış bina: oda, eşyalar, içeridekiler ve ocağın ateşi. */
+  roofless(b, time) {
+    const g = this.g, w = this.world, X = b.x * T, Y = b.y * T - 11, home = BUILDINGS[b.type].housing, night = this.night > 0.12, folk = w.villagers.filter((v) => (v.inside === b.id && !v.ride && !v.tun && !v.away) || (v.working && v.job?.id === b.id)), beds = home || b.type === 'infirmary' || b.type === 'barracks' ? Math.min(b.w > 2 ? 6 : 4, Math.max(2, home ? w.residents(b).length : 4)) : 0;
+    g.drawImage(roomArt(b, beds, night, stockOf(w, b)), X, Y); let bed = 0, sit = 0; const list = [];
+    for (const v of folk.slice(0, b.w * 4)) {
+      const lies = v.inside === b.id && !v.visit && beds && (w.phase === 'night' || v.rest || b.type === 'infirmary') && bed < beds;
+      if (lies) { const [x, y] = bedSeat(b, bed++), s = this.person(v, 0); g.drawImage(s, 0, 0, s.width, Math.min(10, s.height), x - s.width / 2, y - 9, s.width, Math.min(10, s.height)); if (!this.calm) { const k = (time * 0.4 + v.id * 0.3) % 1; g.globalAlpha = 1 - k; g.fillStyle = '#ffffff'; g.fillRect(x + 4 + k * 3, y - 12 - k * 6, 1.5, 1.5); g.globalAlpha = 1; } continue; }
+      const [x, y] = seat(b, sit++), s = w.isChild(v) ? childSprite(lookOf(v), 0) : this.person(v, v.working && !this.calm ? (Math.floor(time * 3 + v.id) % 2 ? 'a' : 'b') : 0); list.push([y, s, x, v.id % 2 ? 1 : -1]);
+    }
+    for (const [y, s, x, f] of list.sort((m, n) => m[0] - n[0])) { g.fillStyle = '#0004'; g.fillRect(x - 5, y - 1, 10, 2); this.flip(s, x, y, f); }
+    if (b.hp < b.maxHp * 0.98) this.bar(X + (b.w * T) / 2, Y - 3, Math.max(12, b.w * T - 6), b.hp / b.maxHp);
   }
   /** Ağıldaki hayvanlar: birkaç saniyede bir yer değiştirir, arada durup otlar. Geceleri ahırın önünde toplanır. */
   herd(b, time) {
