@@ -1540,7 +1540,7 @@ export class World {
     const g = this.gatherOf(j.kind, b?.type, b);
     j.t += work;
     if (b?.type === 'dock' && Math.floor(j.t / 3) !== Math.floor((j.t - work) / 3)) this.emit({ type: 'fish', x: b.x + b.w / 2, y: b.y + b.h / 2 });
-    if (j.tile !== undefined && Math.floor(j.t / 0.9) !== beat) this.emit({ type: j.kind === 'wood' ? 'chop' : 'pick', x: (j.tile % N) + 0.5, y: ((j.tile / N) | 0) + 0.5 });
+    if (j.tile !== undefined && Math.floor(j.t / 0.9) !== beat) this.emit({ type: j.kind === 'wood' ? 'chop' : 'pick', x: (j.tile % N) + 0.5, y: ((j.tile / N) | 0) + 0.5, tile: j.tile, by: v.x });
     if (j.spot >= 0 && isPit(b.type) && Math.floor(j.t / 0.9) !== beat) this.emit({ type: 'pick', x: (j.spot % N) + 0.5, y: ((j.spot / N) | 0) + 0.5 });
     if (j.t < g.workTime) return;
     j.t = 0;
@@ -1558,7 +1558,7 @@ export class World {
       n = Math.min(n, this.amount[j.tile]);
       if (j.kind === 'stone' && this.knows('goldvein') && this.prand() < LORE.gold) this.res.gold++;
       this.amount[j.tile] -= j.kind === 'stone' && this.knows('deepmine') ? Math.min(n, (j.half = !j.half) ? Math.ceil(n / 2) : Math.floor(n / 2)) : n;
-      if (!this.amount[j.tile]) { spent = true; this.terrain[j.tile] = GRASS; this.unfavor(j.tile); if (j.kind === 'stone') this.wetland(); // kazılan kayanın yerine nem yayılır
+      if (!this.amount[j.tile]) { spent = true; if (j.kind === 'wood') this.emit({ type: 'timber', x: (j.tile % N) + 0.5, y: ((j.tile / N) | 0) + 0.5, tile: j.tile, by: v.x }); this.terrain[j.tile] = GRASS; this.unfavor(j.tile); if (j.kind === 'stone') this.wetland(); // kazılan kayanın yerine nem yayılır
         this.field = null; this.regions = null; this.unreachable.clear(); }
     } else if (this.buildingCorrupted(b)) return this.dropJob(v);
     j.res = j.ore ?? (b ? this.cropOf(b) : j.kind); j.n = (j.n ?? 0) + n; j.trips = (j.trips ?? 0) + 1;

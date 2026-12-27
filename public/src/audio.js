@@ -145,10 +145,11 @@ export class Sound {
   }
 }
 
-const WORK = new Set(['calm', 'hen', 'sheep', 'cow', 'kitchen', 'smokehouse', 'heal', 'chop', 'pick', 'hammer', 'sawmill', 'mason', 'bakery', 'fish']); // gün boyu duyulan işler arkada kalsın
+const WORK = new Set(['calm', 'hen', 'sheep', 'cow', 'kitchen', 'smokehouse', 'heal', 'chop', 'timber', 'pick', 'hammer', 'sawmill', 'mason', 'bakery', 'fish']); // gün boyu duyulan işler arkada kalsın
 const HALL = new Set(['great', 'flood', 'lightning', 'coredeath', 'dusk', 'dawn', 'research', 'event', 'age', 'season', 'ship', 'treasure', 'warden', 'upgrade', 'win', 'lose', 'purify', 'mend', 'death']);
 const chord = (s, o, t, f, notes, gap, opt) => notes.forEach((n, i) => s.tone(o, t + i * gap, semi(f, n), opt));
 export const FX = {
+  timber: (s, o, t, r) => { for (const [k, f] of [[0, 210], [0.13, 260], [0.24, 190]]) s.noise(o, t + k, f * r * 4, { to: f * 2, q: 6, g: 0.3, a: 0.02, d: 0.1 }); s.noise(o, t + 0.45, 500, { to: 1600, q: 0.7, g: 0.25, a: 0.25, d: 0.15 }); s.tone(o, t + 0.86, 95 * r, { to: 38, g: 0.55, d: 0.3 }); s.noise(o, t + 0.86, 900, { to: 160, type: 'lowpass', g: 0.4, d: 0.3 }); },
   gizmo: (s, o, t, r) => { s.tone(o, t, 260 * r, { to: 90, type: 'square', g: 0.14, d: 0.1, lp: 900 }); s.noise(o, t, 900 * r, { to: 300, g: 0.3, d: 0.12 }); },
   gust: (s, o, t) => { s.noise(o, t, 600, { to: 2200, q: 0.8, g: 0.35, a: 0.05, d: 0.4 }); },
   spellcast: (s, o, t) => { s.tone(o, t, 330, { to: 880, g: 0.14, a: 0.05, d: 0.6 }); s.tone(o, t + 0.12, 495, { to: 1320, g: 0.1, a: 0.05, d: 0.6 }); },

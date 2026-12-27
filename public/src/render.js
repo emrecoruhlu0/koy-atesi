@@ -10,6 +10,7 @@ import { costOf } from './sim/build.js';
 import { openGL, touch } from './gl.js';
 import { villagerSprite, childSprite, beastSprite, lookOf } from './people.js';
 import { marked, markSize } from './art_marks.js';
+import { Gait, workPose, fallAt, furrowAt, FALL } from './motion.js';
 
 // Mevsime göre çayır tonları (koyudan açığa), otlar, çiçekler ve orman altı
 const LOOK = {
@@ -24,7 +25,7 @@ const SMOKE = { boiler: [26, 0, 0.6], engine: [25, 0, 0.6], powerplant: [10, 0, 
 const LAMPS = { floodlight: ['#fff0c0', 7, 14], reactor: ['#5fe0d6', 3.4, 18], greenhouse: ['#d8f0a0', 2.8, 6], observatory: ['#a9c4ff', 3, 26], engine: ['#ff8a3c', 3, 4], balloon: ['#ffb050', 3.4, 44], center: ['#ff9a3c', 7.5, 0], lantern: ['#ffd98a', 4.5, 16], tavern: ['#ffb050', 3, 6], school: ['#ffb050', 2.4, 6], dryer: ['#ffc878', 2.6, 14], light: ['#ffd98a', 5, 20], house: ['#ffb050', 2.6, 6], library: ['#ffb050', 2.8, 8], infirmary: ['#ffc878', 2.6, 6], kitchen: ['#ff8a3c', 2.8, 0], bakery: ['#ff8a3c', 2.8, 0], smokehouse: ['#ff7a3c', 2.2, 0], market: ['#ffb050', 2.4, 0], dock: ['#ffc060', 2.4, 6], shrine: ['#5fe0d6', 3, 4], barracks: ['#ffb050', 2, 6], cauldron: ['#ff8a3c', 2.6, 8], frost: ['#8fd8f0', 2.4, 22], spark: ['#8fb0ff', 3.2, 26], lookout: ['#ffc060', 1.8, 30] };
 const EYES = { crawler: '#ff5a80', runner: '#ffb04a', brute: '#ff6a3a', corruptor: '#e85ab0', burrower: '#ffb04a', shade: '#8ac8ff', drowned: '#9affd0', spitter: '#b8f050', warden: '#ff5ab0' };
 const SOLID = new Set(['bridge', 'dam', 'deck', 'farm', 'garden', 'pen', 'trap', 'moat', 'graveyard', 'center']); // yere gölge düşürmeyenler
-const LIFE = { gizmo: 0.35, gust: 0.5, spellcast: 0.9, divine: 1, blink: 0.5, blast: 0.8, barter: 1.6, calm: 0.9, birth: 1.2, scare: 0.8, heal: 0.8, chop: 0.35, pick: 0.35, hammer: 0.3, clash: 0.2, bash: 0.3,  rank: 1, slam: 0.6, trap: 0.4, warden: 1.4, upgrade: 0.9, treasure: 1.2, arrow: 0.16, bolt: 0.2, rock: 0.45, splash: 0.7, fish: 0.6, craft: 0.4, spit: 0.3, lightning: 0.5, mend: 0.8, purify: 0.8, cleanse: 0.7, kill: 0.45, death: 1, zap: 0.28, oil: 0.5, frost: 0.55, age: 2.6, built: 0.6, collapse: 0.8, coredeath: 2, mana: 0.9 };
+const LIFE = { gizmo: 0.35, gust: 0.5, spellcast: 0.9, divine: 1, blink: 0.5, blast: 0.8, barter: 1.6, calm: 0.9, birth: 1.2, scare: 0.8, heal: 0.8, timber: FALL, chop: 0.35, pick: 0.35, hammer: 0.3, clash: 0.2, bash: 0.3,  rank: 1, slam: 0.6, trap: 0.4, warden: 1.4, upgrade: 0.9, treasure: 1.2, arrow: 0.16, bolt: 0.2, rock: 0.45, splash: 0.7, fish: 0.6, craft: 0.4, spit: 0.3, lightning: 0.5, mend: 0.8, purify: 0.8, cleanse: 0.7, kill: 0.45, death: 1, zap: 0.28, oil: 0.5, frost: 0.55, age: 2.6, built: 0.6, collapse: 0.8, coredeath: 2, mana: 0.9 };
 
 const SEASON_IDS = SEASONS.map((s) => s.id);
 const PART = 32, PARTS = 110; // zemin 32×32 karelik parçalar halinde tutulur; bellekte en çok bu kadar parça durur
@@ -43,7 +44,7 @@ export class Renderer {
     this.resize();
   }
   reset(world) {
-    this.world = world;
+    this.world = world; this.gait = new Gait(); this.struck = new Map(); this.stumps = []; this.falls = []; this.rows = new Map();
     this.parts.clear(); if (this.keys?.length !== N * N) this.field = this.fieldId = this.layerCanvas = this.mimg = undefined;
     this.mtmp = this.fogImg = undefined;
     this.keys = new Int32Array(N * N).fill(-1); this.bk = new Uint16Array(N * N);
@@ -146,7 +147,30 @@ export class Renderer {
   treesAt(x, y, i) {
     const w = this.world, key = `${w.corrupt[i]}${w.amount[i] > 12}${w.season.id}`; if (this.woodsOf !== w) { this.woodsOf = w; this.woods = []; }
     const old = this.woods[i]; if (old?.key === key) return old;
-    const out = this.growTrees(x, y, i); for (const q of out) q.s = treeSprite(q.kind, w.season.id, q.big, q.seed); out.key = key; return (this.woods[i] = out);
+    if (old?.big && !w.corrupt[i] && w.amount[i] > 0 && old.rot === w.corrupt[i]) { // kesilen büyük ağaç küçülmez: önce yanındaki küçüğü devrilir, kendisi sona kalır
+      if (old.season !== w.season.id) for (const q of old) q.s = treeSprite(q.kind, w.season.id, q.big, q.seed); if (old.length > 1 && w.amount[i] <= 12) { this.topple(old.pop(), i, this.struck.get(i)?.by ?? x, this.clock); }
+      old.key = key; old.season = w.season.id; return old;
+    }
+    const out = this.growTrees(x, y, i); out.big = w.amount[i] > 12; out.rot = w.corrupt[i]; out.season = w.season.id; for (const q of out) q.s = treeSprite(q.kind, w.season.id, q.big, q.seed); out.key = key; return (this.woods[i] = out);
+  }
+  /** Köylünün ekrandaki yeri. Ağaç ya da kayada çalışan, aleti değecek kadar sokulur. */
+  stand(v) {
+    const X = v.x * T + ((v.id * 7) % 5) - 2, Y = v.y * T, i = v.working ? v.job?.tile ?? (v.job?.spot >= 0 ? v.job.spot : undefined) : undefined; if (i === undefined) return [X, Y, Y];
+    const q = this.world.terrain[i] === FOREST ? this.woods?.[i]?.at?.(-1) : null, tx = q ? q.x : (i % N) * T + 8, ty = q ? q.y - 2 : ((i / N) | 0) * T + 8, d = v.face === -1 ? -1 : 1; return [tx - d * 12, Y + (ty - Y) * 0.85, ty + (q ? 3 : 0)];
+  }
+  /** Kesilen karenin ağaçları kesenin karşı yanına, orası sıkışıksa açıklığa devrilir; yerine kütük kalır. */
+  felled(i, by, time) { const list = this.woodsOf === this.world ? this.woods[i] : null; for (const q of list ?? []) this.topple(q, i, by, time); if (list) this.woods[i] = undefined; this.struck.delete(i); }
+  topple(q, i, by, time) { const w = this.world, y = Math.min(N - 1, (q.y / T) | 0), x = (q.x / T) | 0, away = by > q.x / T ? -1 : 1, open = (d) => [1, 2].reduce((n, k) => n + (x + d * k >= 0 && x + d * k < N && w.terrain[y * N + x + d * k] !== FOREST && !w.bmap[y * N + x + d * k] ? 1 : 0), 0);
+    this.falls.push({ q, dir: open(-away) > open(away) + 1 ? -away : away, t: time }); this.stumps.push({ x: q.x, y: q.y, big: q.big, day: this.world.day, i }); if (this.stumps.length > 80) this.stumps.shift(); }
+  /** Devrilen ağaçlar, kütükler ve çift süren çiftçiler. */
+  scenes(list, time) {
+    const g = this.g, w = this.world; this.falls = this.falls.filter((f) => time - f.t < FALL && time >= f.t); this.stumps = this.stumps.filter((s) => w.day - s.day < 2 && !w.bmap[s.i] && !w.road[s.i]);
+    for (const s of this.stumps) list.push([s.y - 1, () => { const r = s.big ? 3 : 2; g.fillStyle = '#0003'; g.fillRect(s.x - r, s.y, r * 2 + 2, 1); g.fillStyle = '#5b4028'; g.fillRect(s.x - r, s.y - 3, r * 2, 4); g.fillStyle = '#d9b27a'; g.fillRect(s.x - r, s.y - 4, r * 2, 2); g.fillStyle = '#a97b47'; g.fillRect(s.x - 1, s.y - 4, 2, 1); }]);
+    for (const f of this.falls) list.push([f.q.y + 10, () => {
+      const k = (time - f.t) / FALL, { turn, fade } = this.calm ? { turn: 1.48, fade: 1 - k } : fallAt(k), s = f.q.s; g.globalAlpha = Math.max(0, fade);
+      g.save(); g.translate(f.q.x, f.q.y); g.rotate(turn * f.dir); g.drawImage(s, -s.width / 2, -s.height + 1); g.restore(); g.globalAlpha = 1;
+      if (k > 0.68 && k < 0.95 && !this.calm) { const n = (k - 0.68) / 0.27; g.fillStyle = '#d9c79a'; g.globalAlpha = 0.6 * (1 - n); for (let i = 0; i < 8; i++) g.fillRect(f.q.x + f.dir * (6 + i * 3) + (hash(i, 3) - 0.5) * 10 * n, f.q.y - 1 - n * (4 + hash(i, 5) * 9), 3, 2); g.fillStyle = '#6f9a4a'; for (let i = 0; i < 7; i++) g.fillRect(f.q.x + f.dir * (10 + hash(i, 7) * 18), f.q.y - 14 * (1 - n) - hash(i, 8) * 6, 2, 1); g.globalAlpha = 1; }
+    }]);
   }
   growTrees(x, y, i) {
     const w = this.world, h = (n) => hash(x, y, n), rot = w.corrupt[i], big = w.amount[i] > 12, wood = this.shade(Math.min(N - 1, (x * 1.7) % (N - 1)), Math.min(N - 1, (y * 1.7) % (N - 1)));
@@ -435,11 +459,12 @@ export class Renderer {
   // ---------- kare ----------
   frame(dt, time, view) {
     const w = this.world, g = this.g, z = this.px * this.dpr / T;
-    this.updateLand();
+    this.clock = time; this.updateLand();
     this.prepare();
     for (const e of w.fx.splice(0)) {
       this.onFx?.(e);
       if (e.x === undefined) continue; // yalnızca ses
+      if (e.type === 'chop' && e.tile !== undefined) this.struck.set(e.tile, { t: time, by: e.by }); else if (e.type === 'timber') this.felled(e.tile, e.by, time);
       this.fx.push({ ...e, age: 0, life: LIFE[e.type] ?? 0.5 });
       if (!this.calm && ['coredeath', 'collapse', 'slam', 'warden'].includes(e.type)) this.shake = { coredeath: 5, warden: 5, slam: 2.5, collapse: 2 }[e.type];
     }
@@ -473,9 +498,10 @@ export class Renderer {
     const list = [];
     const [vx0, vx1, vy0, vy1] = this.seen(2), far = this.cam.zoom < 1.75;
     for (let y = vy0; y <= Math.min(N - 1, vy1 + 1); y++) for (let x = vx0; x <= vx1; x++) if (w.terrain[y * N + x] === FOREST) for (const q of this.treesAt(x, y, y * N + x)) list.push([q.y, () => {
-      const s = q.s; if (far) { g.drawImage(s, q.x - s.width / 2, q.y - s.height + 1); return; } // uzaktan sallanma görünmez, tek parça çizilir
-      const H = s.height, cut = q.big ? 24 : 17, sway = this.calm || q.kind === 'rot' ? 0 : Math.sin(time * 1.1 + q.x * 0.05 + q.y * 0.03) * 0.8, X = q.x - s.width / 2, Y = q.y - H + 1; // gövde sabit, tepe rüzgârda sallanır
+      const i = y * N + x, hit = this.struck.get(i), fresh = hit && time - hit.t < 0.22 && !this.calm && q === this.woods[i]?.[this.woods[i].length - 1], s = q.s; if (far) { g.drawImage(s, q.x - s.width / 2, q.y - s.height + 1); return; } // uzaktan sallanma görünmez, tek parça çizilir
+      const H = s.height, cut = q.big ? 24 : 17, sway = this.calm || q.kind === 'rot' ? 0 : Math.sin(time * 1.1 + q.x * 0.05 + q.y * 0.03) * 0.8 + (fresh ? Math.sin((time - hit.t) * 60) * 1.2 : 0), X = q.x - s.width / 2, Y = q.y - H + 1; // gövde sabit, tepe rüzgârda sallanır
       g.drawImage(s, 0, cut, s.width, H - cut, X, Y + cut, s.width, H - cut); g.drawImage(s, 0, 0, s.width, cut, X + sway, Y, s.width, cut);
+      if (hit && q === this.woods[i]?.[this.woods[i].length - 1]) { const d = hit.by * T < q.x ? -1 : 1, n = w.amount[i] > 16 ? 1 : 2; g.fillStyle = '#e8c48c'; g.fillRect(q.x + (d < 0 ? -2 : 2 - n), q.y - 6, n, 2); g.fillStyle = '#2a1c1380'; g.fillRect(q.x + (d < 0 ? -2 : 2 - n), q.y - 4, n, 1); } // baltanın açtığı çentik
     }]);
     const near = (o, pad) => o.x >= vx0 - pad && o.x <= vx1 + pad && o.y >= vy0 - pad && o.y <= vy1 + pad; // ekran dışındaki çizilmez
     for (const b of w.buildings) if (near(b, 7)) list.push([b.type === 'farm' || b.type === 'garden' || b.type === 'pen' || b.type === 'trap' || b.type === 'moat' || w.isSpan(b.type) ? b.y * T : (b.y + b.h) * T, () => this.building(b, time)]);
@@ -498,12 +524,11 @@ export class Renderer {
     const berth = this.shipIn > 0 && w.shipSpot;
     if (berth) list.push([(berth.y + 1) * T, () => { const s = sprite('ship'); g.globalAlpha = this.shipIn; g.drawImage(s, berth.x * T - 24, (berth.y + 1) * T - s.height + Math.round(Math.sin(time * 1.6)) + (1 - this.shipIn) * 26); g.globalAlpha = 1; }]);
     for (const c of w.cores) if (c.hp > 0) list.push([(c.y + 1) * T, () => this.core(c, time)]);
-    for (const v of w.villagers) if (!v.inside && near(v, 2)) list.push([v.y * T, () => {
-      const step = v.path?.length && !v.working ? Math.floor(time * 9 + v.id) % 4 : 0;
-      const look = lookOf(v);
-      const X = v.x * T + ((v.id * 7) % 5) - 2, Y = v.y * T;
+    for (const v of w.villagers) if (!v.inside && near(v, 2)) { const at = this.stand(v); list.push([at[2], () => {
+      const gait = this.gait.of(v, dt, w.isChild(v) ? 'child' : w.isElder(v) ? 'old' : 'walk'), step = v.working ? 0 : gait.step, look = lookOf(v), scene = v.working && this.plough(v, time); if (scene) return;
+      const act = v.working ? workPose(v, w.tradeLook(v)) : null, X = at[0] + (act ? act.dx * (v.face === -1 ? -1 : 1) : 0), Y = at[1];
       if (shows(v, 'glow')) { g.globalAlpha = 0.28 + 0.1 * Math.sin(time * 3 + v.id); g.fillStyle = '#ffe9a3'; g.beginPath(); g.ellipse(X, Y, 10, 9, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
-      const s = w.isChild(v) ? childSprite(look, step) : this.person(v, step, time);
+      const s = w.isChild(v) ? childSprite(look, step) : this.person(v, step, act, gait.view), dip = !v.working && gait.up ? (v.carry ? 0 : 1) : 0;
       const wheel = v.path?.length ? w.wheels(v) : null;
       if (wheel) {
         const to = v.path.at(-1), up = Math.abs(((to / N) | 0) + 0.5 - v.y) > Math.abs((to % N) + 0.5 - v.x) + 0.05, Y6 = Y + 6; g.fillStyle = '#0004';
@@ -513,14 +538,14 @@ export class Renderer {
       const horse = v.mount && w.horses.find((h) => h.id === v.mount), on = horse && (!v.working || w.onDuty(v)), lift = on ? 9 : 0;
       if (horse) { const hs = beastSprite(`horse${horse.coat}e`, on && v.path?.length ? Math.floor(time * 10 + v.id) % 2 : 0), HX = X - (on ? 0 : 14); g.fillStyle = '#0004'; g.fillRect(HX - 10, Y + 5, 20, 2); this.flip(hs, HX, Y + 6, on ? v.face : 1); }
       if (on) this.rider(s, X, Y + 6 - (v.path?.length && !this.calm ? Math.floor(time * 10 + v.id) % 2 : 0), v.face);
-      else this.flip(s, X, v.y * T + 6, v.face);
+      else this.flip(s, X, Y + 6 - dip, gait.view === 's' ? v.face : 1);
       if ((w.bestSkill(v)?.rank ?? 0) >= 3) { g.fillStyle = '#f7cf62'; g.fillRect(v.x * T + ((v.id * 7) % 5) - 3, v.y * T - 18, 2, 2); } // usta işareti
       if (shows(v, 'gloom')) { g.fillStyle = '#c9528f'; g.fillRect(X + (v.face === -1 ? -4 : 2), Y - 9, 2, 1); }
       if (v.sick) { g.fillStyle = '#9ccf60'; g.fillRect(X + 5, Y - 15 + Math.sin(time * 4 + v.id), 2, 2); g.fillRect(X + 7, Y - 18 + Math.sin(time * 4 + v.id + 1), 1.5, 1.5); }
       if (v.scare > w.now) { g.fillStyle = '#ffe08a'; g.fillRect(X - 1, Y - 24, 2, 4); g.fillRect(X - 1, Y - 19, 2, 1.5); }
       const k = v.hp / w.maxHp(v);
       if (k < 0.97) this.bar(v.x * T, v.y * T - 17 - lift, 9, k);
-    }]);
+    }]); }
     for (const b of w.buildings) if (b.type === 'stable' && b.built) w.horsesOf(b).filter((h) => h.in).forEach((h, i) => list.push([(b.y + b.h) * T + 1 - (i >> 2) * 0.5, () => this.horse(h, b.x * T + 11 + (i % 4) * 9 + (i >> 2) * 3, (b.y + b.h) * T - 3 - (i >> 2) * 6, 0, (h.id + i) % 3 ? 1 : -1)]));
     for (const h of w.horses) if (!h.up && !h.in) list.push([h.y * T, () => this.horse(h, h.x * T, h.y * T + 6, h.moving ? Math.floor(time * 9 + h.id) % 2 : 0, h.face)]);
     for (const a of w.wild) list.push([a.y * T, () => {
@@ -541,7 +566,7 @@ export class Renderer {
       this.flip(s, X + (o.biting ? Math.sin(time * 14) * 1.5 : 0), Y, o.face);
       if (o.hp < o.maxHp * 0.97) this.bar(X, Y - s.height - 3, 10, o.hp / o.maxHp);
     }]);
-    this.saga(list, time); this.cars(list, time);
+    this.gait.tidy(); this.scenes(list, time); this.saga(list, time); this.cars(list, time);
     for (const e of w.enemies) list.push([e.y * T + (e.home ? 24 : 0), () => {
       const big = e.type === 'warden', s = sprite(e.type, { step: Math.floor(time * (big ? 3 : e.attacking ? 9 : 6) + e.id) % 2 }), o = big ? 0 : ((e.id * 7) % 7) - 3, hop = e.type === 'shade' ? 2 + Math.sin(time * 3 + e.id) * 2 : e.attacking && !big ? Math.abs(Math.sin(time * 14 + e.id)) * 2 : 0;
       if (!w.visible(e)) g.globalAlpha = 0.3;
@@ -632,9 +657,31 @@ export class Renderer {
       g.globalAlpha = 1; g.strokeStyle = p === selected ? '#ffe2a8' : wait ? '#e8a03f' : '#8fcaf0'; g.lineWidth = 1; g.setLineDash([3, 2]); g.strokeRect(X + 0.5, Y + 0.5, W - 1, H - 1); g.setLineDash([]);
     }
   }
-  person(v, step, time) {
-    const w = this.world, pose = v.working ? (Math.floor(time * 4 + v.id) % 2 ? 'a' : 'b') : step;
-    return villagerSprite(lookOf(v), { trade: w.tradeLook(v), pose, carry: v.carry?.res, old: w.isElder(v), cold: w.season.id === 'winter' });
+  person(v, step, act = null, view = 's') {
+    const w = this.world; return villagerSprite(lookOf(v), { trade: w.tradeLook(v), pose: act ? act.pose : step, carry: v.carry?.res, old: w.isElder(v), cold: w.season.id === 'winter', view: act ? 's' : view });
+  }
+  /** Tarlada çalışan çiftçi: Saban biliniyorsa karık açar (yakında ağıl varsa kendi ineğiyle), bilinmiyorsa çapayla sırayı işler. Çizdiyse true. */
+  plough(v, time) {
+    const w = this.world, j = v.job, b = j?.kind === 'food' && w.byId.get(j.id); if (!b || b.type !== 'farm' || !b.built || this.world.season.id === 'winter' && b.grain !== 'barley') return false;
+    const g = this.g, mates = w.villagers.filter((o) => o.working && o.job?.id === b.id), at = mates.indexOf(v), full = w.gatherOf('food', 'farm', b).workTime, k = Math.max(0, Math.min(1, (j.t ?? 0) / full));
+    const key = `${b.id}:${at}`; let r = this.rows.get(key); if (!r) this.rows.set(key, (r = { n: (b.id + at * 3) % 6, k: 0 })); if (k < r.k - 0.3) r.n = (r.n + 1) % 6; r.k = k;
+    const X = b.x * T, Y = b.y * T + 10 + r.n * 6, ox = this.oxOf(b), drag = w.knows('plough') && (at === 0 || !ox), right = r.n % 2 === 0, dir = right ? 1 : -1;
+    if (drag && at > 0) return true; // ikinci çiftçi ineksiz sabanı çekiyor, ilkiyle birlikte çizilir
+    const f = drag ? furrowAt(k) : { at: k, strain: false, lift: false }, len = drag ? 17 : 38, x0 = right ? X + 5 : X + 43, px = x0 + dir * f.at * len, s = this.person(v, drag && !this.calm ? Math.floor(f.at * 12) % 4 : 0, drag ? null : workPose({ ...v, job: null }, 'food'));
+    g.fillStyle = '#3f2918'; if (f.at > 0) g.fillRect(Math.min(x0, px), Y - 1, Math.abs(px - x0), 3); g.fillStyle = '#8f673c'; if (f.at > 0) g.fillRect(Math.min(x0, px), Y - 2, Math.abs(px - x0), 1);
+    g.fillStyle = '#0004'; g.fillRect(px - 5, Y + 1, 10, 2); this.flip(s, px, Y + 2, dir);
+    if (!drag) return true;
+    const sx = px + dir * 9, hx = px + dir * 21, lean = f.strain ? 1 : 0; g.fillStyle = '#6a4a2c'; g.fillRect(Math.min(px + dir * 3, sx), Y - 6, 7, 2); g.fillRect(sx - 1, Y - 6, 2, 6); g.fillStyle = '#c3c9cf'; if (!f.lift) g.fillRect(sx, Y - 1, dir * 4, 3); else g.fillRect(sx, Y - 3, dir * 4, 2);
+    g.fillStyle = '#4a3a2a'; g.fillRect(Math.min(sx, hx - dir * 6), Y - 5 + (f.strain ? 0 : 1), Math.abs(hx - dir * 6 - sx), 1);
+    if (ox) { (this.oxBusy ??= new Map()).set(ox, time); const c = marked(sprite('cow'), w, ox, 'cow'); g.fillStyle = '#0004'; g.fillRect(hx - 8, Y + 1, 16, 2); this.flip(c, hx + dir * lean, Y + 3 - (Math.floor(f.at * 16) % 2), dir); }
+    else { const o = mates[1]; if (o) { g.fillStyle = '#0004'; g.fillRect(hx - 5, Y + 1, 10, 2); this.flip(this.person(o, this.calm ? 0 : Math.floor(f.at * 12 + 2) % 4), hx + dir * lean, Y + 3, dir); } }
+    if (!f.lift && !this.calm) { g.fillStyle = '#a87e4c'; const q = (f.at * 10) % 1; g.fillRect(sx - dir * 2, Y - 2 - Math.sin(q * 3.1) * 4, 2, 2); }
+    return true;
+  }
+  /** Tarlaya en yakın ağılın ineği: gündüz sabanı o çeker. Ağılda bir eksik çizilir. */
+  oxOf(b) {
+    const w = this.world; if (!w.knows('plough')) return null; if (this.oxDay !== `${w.day}${w.buildings.length}`) { this.oxDay = `${w.day}${w.buildings.length}`; this.oxen = new Map(); const used = new Map(); for (const f of w.buildings) if (f.type === 'farm' && f.built) { const pen = w.buildings.find((q) => q.type === 'pen' && q.built && q.animal === 'cow' && Math.hypot(q.x - f.x, q.y - f.y) < 14 && (used.get(q.id) ?? 0) < Math.min(q.herd ?? 0, w.flockOf(q).length)); if (pen) { const n = used.get(pen.id) ?? 0; used.set(pen.id, n + 1); this.oxen.set(f.id, { pen: pen.id, cow: w.flockOf(pen)[n] }); } } }
+    return this.oxen.get(b.id)?.cow ?? null;
   }
   horse(h, x, y, step, face) {
     const g = this.g, s = marked(beastSprite(`horse${h.coat}${h.rider ? 'e' : ''}`, step), this.world, h, 'horse'), k = this.world.isFoal(h) ? 0.65 : 1;
@@ -770,6 +817,7 @@ export class Renderer {
     const s = sprite(b.animal), n = Math.min(b.herd, 14), flock = this.world.flockOf(b), night = this.world.phase === 'night', out = [];
     const spot = (i, k) => (night ? [4 + s.width / 2 + hash(i, b.id, 5) * (40 - s.width), 22 + s.height / 2 + hash(i, b.id, 6) * 8] : [3 + s.width / 2 + ((i * 0.618 + 0.35 * hash(i, b.id, k)) % 1) * (42 - s.width), 17 + s.height / 2 + ((i * 0.38 + 0.4 * hash(i, k, b.id)) % 1) * (28 - s.height)]);
     for (let i = 0; i < n; i++) {
+      if (flock[i] && time - (this.oxBusy?.get(flock[i]) ?? -9) < 0.5) continue; // sabanın başında
       const t = (this.calm ? 0 : time) / 5 + hash(i, b.id, 9) * 7, k = Math.floor(t), f = night || this.calm ? 1 : Math.min(1, (t - k) * 2.5), [ax, ay] = spot(i, k), [bx, by] = spot(i, k + 1);
       out.push([ax + (bx - ax) * f, ay + (by - ay) * f + (f < 1 ? Math.abs(Math.sin(time * 9 + i)) * -1 : 0), bx < ax ? -1 : 1, flock[i]]);
     }
