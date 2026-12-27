@@ -39,7 +39,7 @@ Dayanırsan birkaç çadır, zamanla fabrikaları ve parkları olan bir şehre d
 | ⛏️ **Zengin ekonomi** | Tarım, hayvancılık, katmanlı madenler, petrol, çelik, enerji hatları ve makineler |
 | 🚋 **Ulaşım** | At arabası, buharlı katar, tramvay, kamyon ve metro |
 | 🤝 **Komşular** | Kendi yurdu olan altı halk: ticaret, ittifak, küslük ve akınlar |
-| 🗺️ **Her oyunda yeni harita** | Vadi, Kıyı, Adalar ve Dağlık. 64×64'ten 384×384'e altı boyut, dört zorluk, dört mevsim |
+| 🗺️ **Her oyunda yeni harita** | Vadi, Kıyı, Adalar ve Dağlık. 192×192'den 1024×1024'e altı boyut, dört zorluk, dört mevsim |
 
 ## Ekran görüntüleri
 

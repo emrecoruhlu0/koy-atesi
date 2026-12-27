@@ -1,5 +1,5 @@
 // Madencilik: büyük havzalar, katmanlar, kuyu güvenliği, petrol ve barut. Yöntemler World sınıfına eklenir (world.js sonu).
-import { N, GRASS, ROUTE, BASINS, PIT, STRATA, FUEL, CORE, BUILDINGS, MACHINE, GOODS_WORD, sizeOf } from './data.js';
+import { N, GRASS, ROUTE, BASINS, PIT, STRATA, FUEL, CORE, BUILDINGS, MACHINE, GOODS_WORD, reachOfMap } from './data.js';
 import { rectDist } from './path.js';
 import { dice } from './lore.js';
 
@@ -9,7 +9,7 @@ const sum = (a) => a.reduce((s, n) => s + n, 0);
 export const Mining = {
   /** Havzaları serer. Kendi zarını kullanır, haritanın kalanı değişmez. Eski kayıtlarda yükleyince çalışır. */
   placeBasins() {
-    this.basins = 1; const c = N / 2, scale = N / 64, far = sizeOf(N).ring - 3; let k = 0;
+    this.basins = 1; const c = N / 2, scale = N / 64, far = reachOfMap() - 3; let k = 0;
     for (const [type, d] of Object.entries(BASINS)) for (let n = 0; n < Math.max(1, Math.round(d.count * scale)); n++) {
       const [lo, hi] = n ? [d.near[1], far] : d.near; let best = null;
       for (let t = 0; t < 420 && !(best && t > 220); t++) { // yer dar gelirse ikinci turda sıkışık ve küçük olanı da kabul eder

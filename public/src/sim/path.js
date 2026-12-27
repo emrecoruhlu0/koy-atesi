@@ -95,8 +95,17 @@ export function flood(start, isOpen) {
   return f;
 }
 
+/** Pencerenin içinde geçişler bozuldu mu? Önceden birbirine bağlı açık kareler (before) sonra da (after) bağlıysa ve kapanmayanlar açıksa true. Büyük haritada bütün haritayı taramadan sorulur. */
+export function stillJoined(x0, y0, x1, y1, before, after) {
+  x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(N - 1, x1); y1 = Math.min(N - 1, y1); const W = x1 - x0 + 1, H = y1 - y0 + 1;
+  const mark = (open) => { const m = new Int32Array(W * H), line = []; let n = 0; for (let s = 0; s < W * H; s++) { if (m[s] || !open((y0 + ((s / W) | 0)) * N + x0 + (s % W))) continue; m[s] = ++n; line.push(s); while (line.length) { const q = line.pop(), x = q % W, y = (q / W) | 0; for (let d = 0; d < 4; d++) { const a = x + DIRS[d][0], b = y + DIRS[d][1], j = b * W + a; if (a >= 0 && b >= 0 && a < W && b < H && !m[j] && open((y0 + b) * N + x0 + a)) { m[j] = n; line.push(j); } } } } return m; };
+  const A = mark(before), B = mark(after), to = new Map(); for (let s = 0; s < W * H; s++) if (A[s] && B[s]) { if (!to.has(A[s])) to.set(A[s], B[s]); else if (to.get(A[s]) !== B[s]) return false; } return true;
+}
+
 /** Hedef karelerden dışarı Dijkstra: tüm düşmanların paylaştığı akış alanı. */
-export function flowField(targets, cost) {
+export function flowField(targets, ask, box = null) { // box: { x0, y0, x1, y1 } dışına yayılmaz
+  const memo = new Float64Array(N * N), cost = (i) => memo[i] || (memo[i] = ask(i)); // maliyet hep sıfırdan büyüktür
+  const { x0: X0, y0: Y0, x1: X1, y1: Y1 } = box ?? { x0: 0, y0: 0, x1: N - 1, y1: N - 1 };
   const f = new Float64Array(N * N).fill(Infinity), open = new Heap();
   for (const t of targets) { f[t] = 0; open.push(0, t); }
   while (open.size) {
@@ -106,7 +115,7 @@ export function flowField(targets, cost) {
     const c = cost(i);
     for (let d = 0; d < 4; d++) {
       const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
-      if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+      if (nx < X0 || ny < Y0 || nx > X1 || ny > Y1) continue;
       const j = ny * N + nx;
       if (cost(j) === Infinity) continue;
       const nf = f[i] + c;

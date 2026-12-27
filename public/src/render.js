@@ -66,7 +66,7 @@ export class Renderer {
   clamp() { for (const k of ['x', 'y']) this.cam[k] = Math.max(2, Math.min(N - 2, this.cam[k])); }
   zoomAt(sx, sy, f) {
     const a = this.toWorld(sx, sy);
-    this.cam.zoom = Math.max(N > 256 ? 0.6 : N > 100 ? 0.75 : 1, Math.min(5, this.cam.zoom * f));
+    this.cam.zoom = Math.max(N > 384 ? 0.45 : N > 256 ? 0.6 : N > 100 ? 0.75 : 1, Math.min(5, this.cam.zoom * f));
     const b = this.toWorld(sx, sy);
     this.cam.x += a.x - b.x; this.cam.y += a.y - b.y;
     this.clamp();
@@ -278,7 +278,8 @@ export class Renderer {
   drawFog() {
     const w = this.world, g = this.g; if (!w.fogLeft) return;
     const c = (this.fogCanvas ??= document.createElement('canvas'));
-    if (this.fogKey !== w.fogLeft || this.fogOf !== w) {
+    if (this.fogOf !== w || (this.fogKey !== w.fogLeft && (N <= 384 || performance.now() - this.fogT > 400))) {
+      this.fogT = performance.now();
       this.fogKey = w.fogLeft; this.fogOf = w; const K = N + 2, near = (v) => Math.min(N - 1, Math.max(0, v - 1));
       if (this.fogImg?.width !== K || this.fogFor !== w) { // bulut deseni bir kez kurulur, sonra yalnız açılan yer silinir
       this.fogFor = w; this.fogSeed = 0; c.width = c.height = K; const img = (this.fogImg = new ImageData(K, K)), cloud = makeNoise(() => hash(w.seed, (this.fogSeed = (this.fogSeed ?? 0) + 1) % 997, 190), 5); // bulut kümeleri resme işlenir
@@ -654,10 +655,10 @@ export class Renderer {
     g.globalAlpha = 1;
   }
   drawLayer(id, time) {
-    if (this.layerId !== id || Math.abs(time - this.layerT) > 0.5) { // yarım saniyede bir hesapla
+    if (this.layerId !== id || Math.abs(time - this.layerT) > (N > 384 ? 2.5 : 0.5)) { // yarım saniyede bir hesapla
       this.layerId = id; this.layerT = time;
       const c = (this.layerCanvas ??= Object.assign(document.createElement('canvas'), { width: N, height: N })), img = new ImageData(N, N), v = this.world.layer(id), L = LAYERS[id];
-      for (let i = 0; i < N * N; i++) { const k = v[i] < 0 ? L.bad : L.good; img.data.set([...k, v[i] && 45 + Math.abs(v[i]) * 120], i * 4); }
+      for (let i = 0; i < N * N; i++) if (v[i]) { const k = v[i] < 0 ? L.bad : L.good, D = img.data, q = i * 4; D[q] = k[0]; D[q + 1] = k[1]; D[q + 2] = k[2]; D[q + 3] = 45 + Math.abs(v[i]) * 120; }
       c.getContext('2d').putImageData(img, 0, 0); touch(c);
     }
     this.g.drawImage(this.layerCanvas, 0, 0, N * T, N * T);
@@ -1191,11 +1192,22 @@ export class Renderer {
   star(x, y, tint = '#ffd96b') { const g = this.g; for (const [c, o] of [['#17130f', 1], [tint, 0]]) { g.fillStyle = c; for (const [a, b, m, n] of [[3, 0, 1, 7], [0, 2, 7, 2], [1, 4, 5, 1], [1, 5, 2, 1], [4, 5, 2, 1]]) g.fillRect(x + a - 4 - o, y + b - 3 - o, m + o * 2, n + o * 2); } }
   /** Yükselebilen ya da sıradaki binanın üstündeki ok. */
   chevron(b, c) { const g = this.g, x = Math.round((b.x + b.w / 2) * T), y = Math.round((b.y + b.h) * T) - 9; for (const [k, o] of [['#17130f', 1], [c, 0]]) { g.fillStyle = k; for (let i = 0; i < 4; i++) g.fillRect(x - i - o, y + i - o, 1 + i * 2 + o * 2, 1 + o * 2); g.fillRect(x - 1 - o, y + 4 - o, 3 + o * 2, 3 + o * 2); } }
+  /** Küçük haritanın gösterdiği pencere: { x, y, n } kare. */
+  miniView() {
+    if (N <= 384) return { x: 0, y: 0, n: N }; const w = this.world;
+    if (this.mvOf !== w || (this.mvKey !== w.fogLeft && !(performance.now() - this.mvT < 3000))) {
+      this.mvOf = w; this.mvKey = w.fogLeft; this.mvT = performance.now(); let far = 80; const c = N / 2;
+      for (let y = 0; y < N; y += 6) for (let x = 0; x < N; x += 6) if (!w.fog[y * N + x]) { const d = Math.max(Math.abs(x - c), Math.abs(y - c)); if (d > far && !w.cores.some((q) => Math.abs(q.x - x) < 6 && Math.abs(q.y - y) < 6)) far = d; }
+      const half = Math.min(c, Math.ceil((far + 12) / 32) * 32); this.mv = { x: c - half, y: c - half, n: half * 2 };
+    } return this.mv;
+  }
   minimap() {
-    const w = this.world, m = this.mini, S = 200, k = S / N, img = (this.mimg ??= new ImageData(N, N)), D = img.data;
+    // Büyük haritada küçük harita bilinen toprakları gösterir, keşfettikçe genişler. Resim en çok 256 nokta: kareler seyrek okunur.
+    const w = this.world, m = this.mini, S = 200, v = this.miniView(), n = Math.min(v.n, 256), stride = v.n / n, k = S / v.n, img = (this.mimg?.width === n ? this.mimg : (this.mimg = new ImageData(n, n))), D = img.data;
     const cold = w.season.id === 'winter', C = { [GRASS]: cold ? [190, 202, 208] : [112, 152, 74], [FOREST]: cold ? [92, 116, 108] : [44, 88, 48], [STONE]: [152, 146, 138], [WATER]: [58, 126, 148] };
-    const stamp = performance.now(), fresh = this.mtmp && stamp - this.mlast < (N > 256 ? 2500 : N > 128 ? 900 : 300); // zemin seyrek, işaretler her seferinde
-    if (!fresh) for (let i = 0; i < N * N; i++) {
+    const stamp = performance.now(), fresh = this.mtmp && stamp - this.mlast < (N > 128 ? 900 : 300) && this.mfor === v.n; // zemin seyrek, işaretler her seferinde
+    if (!fresh) for (let p = 0; p < n * n; p++) {
+      const i = (v.y + Math.floor(((p / n) | 0) * stride)) * N + v.x + Math.floor((p % n) * stride);
       let c = C[w.terrain[i]] ?? (w.hill[i] ? [126, 110, 82] : [236, 214, 140]);
       if (w.hill[i] === 1) c = c.map((v) => Math.min(255, v + 18)); else if (w.hill[i] === 2) c = [176, 156, 110];
       if (w.ford[i]) c = [190, 200, 160];
@@ -1203,15 +1215,16 @@ export class Renderer {
       if (w.fog[i]) c = [66, 77, 84];
       const b = w.bmap[i] && w.byId.get(w.bmap[i]);
       if (b) c = b.type === 'center' ? [255, 170, 70] : b.type === 'light' ? [255, 240, 180] : [225, 205, 165];
-      D[i * 4] = c[0]; D[i * 4 + 1] = c[1]; D[i * 4 + 2] = c[2]; D[i * 4 + 3] = 255;
+      D[p * 4] = c[0]; D[p * 4 + 1] = c[1]; D[p * 4 + 2] = c[2]; D[p * 4 + 3] = 255;
     }
-    this.mtmp ??= Object.assign(document.createElement('canvas'), { width: N, height: N });
-    if (!fresh) { this.mtmp.getContext('2d').putImageData(img, 0, 0); this.mlast = stamp; }
-    m.imageSmoothingEnabled = N > S; m.drawImage(this.mtmp, 0, 0, S, S);
+    if (this.mtmp?.width !== n) { this.mtmp = Object.assign(document.createElement('canvas'), { width: n, height: n }); if (fresh) this.mtmp.getContext('2d').putImageData(img, 0, 0); }
+    if (!fresh) { this.mtmp.getContext('2d').putImageData(img, 0, 0); this.mlast = stamp; this.mfor = v.n; }
+    m.setTransform(1, 0, 0, 1, 0, 0); m.imageSmoothingEnabled = v.n > S; m.drawImage(this.mtmp, 0, 0, S, S); m.setTransform(1, 0, 0, 1, -v.x * k, -v.y * k);
     m.lineWidth = 1.5; m.strokeStyle = '#17130f'; for (const l of w.lines) { m.beginPath(); for (let j = 0; j < l.path.length; j += 3) { const p = l.path[j]; m[j ? 'lineTo' : 'moveTo']((p % N) * k, ((p / N) | 0) * k); } m.strokeStyle = VEHICLES[l.kind].rail ? '#f0f4f6' : '#e2c05a'; m.stroke(); }
     if (this.show) for (const b of w.buildings) if (b.type === this.show) { const q = Math.max(4, b.w * k); m.fillStyle = '#17130f'; m.fillRect(b.x * k - 1.5, b.y * k - 1.5, q + 3, q + 3); m.fillStyle = '#ffe34d'; m.fillRect(b.x * k, b.y * k, q, q); }
     const warn = w.phase !== 'day' || w.phaseLeft < 30;
-    for (const c of w.cores) if (c.hp > 0) {
+    const rim = (a, o) => Math.max(o + 5 / k, Math.min(o + v.n - 5 / k, a)); // pencerenin dışındaki çekirdek kenarda, kendi yönünde görünür
+    for (const q of w.cores) if (q.hp > 0) { const c = { ...q, x: rim(q.x, v.x), y: rim(q.y, v.y) };
       m.fillStyle = '#ff7db8'; m.fillRect(c.x * k - 2, c.y * k - 2, 6, 6);
       if (warn && w.forecast?.from.includes(c.id)) { m.strokeStyle = '#ffcf6b'; m.lineWidth = 2; m.strokeRect(c.x * k - 6, c.y * k - 6, 14, 14); }
     }

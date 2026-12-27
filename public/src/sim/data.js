@@ -25,9 +25,16 @@ export const SIZES = {
   vast: { name: 'Dev', n: 192, ring: 62, cores: 6, ruins: 5, wild: 4, desc: '6 çekirdek, 9 kat alan. Komşu köyler haritada, keşfedilecek çok yer var.' },
   epic: { name: 'Uçsuz bucaksız', n: 256, ring: 80, cores: 7, ruins: 7, wild: 6, desc: '7 çekirdek, 16 kat alan. Çok geniş, ulaşım hattı ister.' },
   realm: { name: 'Kıta', n: 384, ring: 118, cores: 9, ruins: 12, wild: 10, desc: '9 çekirdek, 36 kat alan. Uzak madenler zengin, köyler arası araç hatları için.' },
+  land: { name: 'Ülke', n: 512, ring: 140, cores: 10, ruins: 14, wild: 13, desc: '10 çekirdek, 64 kat alan. Geniş ovalar, büyük ormanlar.' },
+  globe: { name: 'Dünya', n: 768, ring: 165, cores: 11, ruins: 16, wild: 18, desc: '11 çekirdek, 144 kat alan. Birkaç şehir kuracak kadar yer.' },
+  world: { name: 'Sonsuz ova', n: 1024, ring: 190, cores: 12, ruins: 18, wild: 24, desc: '12 çekirdek, 256 kat alan. Karanlığın ötesinde de bomboş topraklar.' },
 };
 export const sizeOf = (n) => Object.values(SIZES).find((s) => s.n === n) ?? SIZES.small;
-export const MARCH = { from: 27, speed: 3 }; // büyük haritada düşman köyden bu kadar uzaktayken hızlı ilerler, yoksa sabaha kalır
+/** Geniş arazi: bu boyuttan büyük haritada ovalar, ormanlar ve göller iri olur, köyün çevresi açık kalır. home: baştan boş alan, calm: iri orman ve kayanın iyice seyreldiği yarıçap, fog: baştan görünen yarıçap, river: nehrin köye uzaklığı, far: komşu ve kalıntıların en uzağı, ease: köy çevresinde seyrelme. */
+export const WIDE = { from: 192, home: 14, calm: 70, fog: (n) => (n > 384 ? 64 : 34), river: 18, far: 150, ease: { wood: 0.13, rock: 0.13, water: 0.14 }, scale: (n) => 1.2 + n / 320 };
+export const isWide = () => N >= WIDE.from;
+export const reachOfMap = () => (N > 384 ? Math.round(N * 0.45) : sizeOf(N).ring); // tepeler, madenler ve otlaklar buraya kadar yayılır
+export const MARCH = { from: 27, speed: 3, ring: 118, top: 13 }; // büyük haritada düşman köyden bu kadar uzaktayken hızlı ilerler, yoksa sabaha kalır
 export const OPEN = { core: 10, near: 14, far: 20, trees: [6, 5, 3], rocks: [5, 4, 2] }; // core: baştan boş alanın yarıçapı; bu kadar komşusu olmayan ağaç ve kaya seyrelir (yakın, orta, uzak)
 export const GRASS = 0, FOREST = 1, STONE = 2, WATER = 3, BLOCK = 4; // BLOCK: yamaç ya da görülecek yer
 
@@ -169,7 +176,7 @@ export const TOOLS = {
 export const FORGE = { time: [0, 5, 12, 16], mend: 5, spare: 8, queue: 8, heir: 1.05 };
 // Fidanlık. most: çevresinde baktığı en çok kare, daily: mevsiminde ağaç başına günlük meyve, full: daldaki en çok meyve, amount/wild: fidandan olan ağacın odunu (bakımlı/kendiliğinden),
 // low: köyün near kare çevresinde ağaç bundan azalınca oduncular kestikleri yere fidan diker, last: "ağaç bitiyor" uyarısı.
-export const GROVE = { reach: 5, time: 5, yield: 3, trips: 3, daily: 2, full: 6, amount: 25, wild: 14, most: { wood: 40, fruit: 12 }, near: 24, low: 70, last: 12 };
+export const GROVE = { reach: 5, time: 5, yield: 3, trips: 3, daily: 2, full: 6, amount: 25, wild: 14, most: { wood: 40, fruit: 12 }, near: 24, wide: 40, low: 70, last: 12 };
 export const FRUITS = ['apple', 'mulberry', 'walnut'];
 export const GROVE_KINDS = {
   wood: { name: 'Orman', days: 3, text: 'Fidan 3 günde ağaç olur. Oduncular keser, yerine yenisi dikilir.' },
@@ -465,7 +472,7 @@ export const RIVER = { near: 12, flow: { spring: 1.3, summer: 0.7, autumn: 1, wi
 export const DAM = { length: 8, fill: 40, drain: 60, leak: 5, spill: 50, ebb: 35, wave: 50, hit: 90, speed: 12, width: 2.2, slow: 5, below: 12, boost: 0.8 };
 export const MILL = { reach: 8, fx: 0.35, max: 0.5 };
 // Tepe. count: harita boyutuna göre sayı, size: yarıçap, range: tepedeki kulenin menzil kazancı, ramp: rampada yürüme ağırlığı.
-export const HILL = { count: { 64: 2, 96: 4, 128: 7, 192: 13, 256: 20, 384: 40 }, size: [4, 5.4], range: { ballista: 2, lookout: 2, other: 1.5 }, ramp: 2, pace: 1.8 };
+export const HILL = { count: { 64: 2, 96: 4, 128: 7, 192: 13, 256: 20, 384: 40, 512: 60, 768: 90, 1024: 120 }, size: [4, 5.4], range: { ballista: 2, lookout: 2, other: 1.5 }, ramp: 2, pace: 1.8 };
 // Görülecek yerler. reach: etkilediği uzaklık, near: kurarken çıkan ipucu, uses: yararlanan binalar, short: bulununca söylenen cümle.
 export const SIGHTS = {
   elder: { w: 1, h: 1, solid: true, reach: 6, uses: ['house'], max: 3, joy: 3, near: 'her sabah moral verir', short: 'Yakınına kurulan evler morali artırır.', text: 'Köyden yaşlı bir ağaç. Kesilmez. 6 kare içindeki evler her sabah moral verir, düğünler altında yapılır.' },

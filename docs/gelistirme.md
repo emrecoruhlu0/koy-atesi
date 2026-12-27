@@ -82,6 +82,9 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 
 ## Kalınan yer (28 Aralık 2026)
 
+- **Çok büyük haritalar (`SIZES`, `WIDE`):** Ülke 512, Dünya 768, Sonsuz ova 1024 (varsayılan). Menüde 192 ve üstü görünür, küçükler eski kayıtlar ve testler için durur. `isWide()` (192 ve üstü) haritada gürültü irileşir, köyün çevresi ova olur (`mapgen.js` `ease`). 192'den küçük haritalar aynı tohumla eskisi gibi çıkar. `ring` çekirdeklerin uzaklığıdır, haritanın kalanı boş topraktır; maden, tepe ve görülecek yer `reachOfMap()` kadar yayılır. İlk oyun 256 karelik haritada başlar.
+- **Büyük haritada hız:** Bölgeler yalnız değişen yerde düzeltilir (`patchRegions`), akış alanı çekirdeklerin 45 kare ötesinde biter (`siegeField`), odun ve taş en çok 150 kare uzakta aranır, uzaktaki kalıntı bekçileri uyur (`napFoes`). Yeni kod her adımda `N * N` dönmesin. Menüdeki harita resimlerini `mapwork.js` ayrı iş parçacığında kurar, küçük harita bilinen toprağı gösterir (`miniView`).
+- **Ölçüm (1024, bot, 6 gün):** Kurulum 2 sn, kayıt 0,5 MB, adım ortalama 0,8 ms, en uzun 0,2 sn (gün geçişi).
 - **Kutular (`main.js`, `pages.js`):** Sağda aynı anda tek kutu açıktır, listesi `RIGHT`. Yeni kutu bir `<section>`, bir `RIGHT` satırı ve `pager` seçicisi ister. Oyunda kaydırma çubuğu yoktur: sığmayan kutuyu `pages.js` sayfalara böler. `closeRight()` açık kutuyu bitirir.
 - **Tam ekranda Esc:** `navigator.keyboard.lock` yalnız Chrome ve Edge'de, oyunun kendi tam ekran düğmesiyle ve F11 ile çalışır. Öteki tarayıcılarda Geri tuşu aynı işi görür.
 - **Göster:** `showSpot({ x, y, r, title, lines, who, more })` yeri haritada adıyla işaretler, açıklamasını sağda açar.
@@ -196,7 +199,7 @@ Aşama numaraları `game_design_roadmap.md` dosyasına göredir.
 - **Harita katmanları (13.5):** `L` ile savunma, saldırı yolu, ışık, depolar (`LAYERS`, `World.layer`).
 - **Üretim zinciri (9):** Bıçkıhane, Taş Atölyesi, Fırın, Aşevi, Tütsühane (`CRAFT`). Tahta ve kesme taş 3. seviyede (`LEVELS.refined`), surda ve mancınıkta harcanır. Atölye yalnızca yedeğin (`keepOf`, panelden ayarlanır) üstündeki malzemeyi işler; sabit ve düşük yedek denendi, taşı tüketip kuleleri geciktirdi.
 - **Harita türleri:** Vadi, Kıyı, Adalar, Dağlık (`MAPS`, `mapgen.js`). Yeni oyun ekranındaki önizleme, oynanacak haritanın kendisidir.
-- **Harita boyutu (`SIZES`):** Küçük 64, Orta 96, Büyük 128, Dev 192 (varsayılan), Uçsuz bucaksız 256. Zemin 32×32 karelik parçalar hâlinde, göründükçe çizilir (`render.js` `part`). Çekirdek, kalıntı ve yaban hayvanı sayısı boyutla artar. `N` etkin dünyanın boyutudur; birden çok dünya açıksa kullanmadan önce `world.focus()` çağır. Büyük haritada uzaktaki düşman hızlı yürür (`MARCH`), yoksa sabaha kalır.
+- **Harita boyutu (`SIZES`):** Küçük 64, Orta 96, Büyük 128, Dev 192, Uçsuz bucaksız 256, Kıta 384 ve üstü (bkz. "Kalınan yer"). Zemin 32×32 karelik parçalar hâlinde, göründükçe çizilir (`render.js` `part`). Çekirdek, kalıntı ve yaban hayvanı sayısı boyutla artar. `N` etkin dünyanın boyutudur; birden çok dünya açıksa kullanmadan önce `world.focus()` çağır. Büyük haritada uzaktaki düşman hızlı yürür (`MARCH`), yoksa sabaha kalır.
 - **Mevsimler:** Dörder gün (`SEASONS`). Ürün, fiyat, kışın odun yakma, ilkbaharda orman büyümesi (`regrow`).
 - **Deniz:** İskele (`shore`), balık, üç günde bir ticaret gemisi (`SHIP`), denizden çıkan boğulmuşlar (`landingSpot`).
 - **Ekonomi:** Altın, Pazar, kayan fiyatlar, vergi, göçmen ve onarım (`PRICES`, `MARKET`, `TAX`, `SERVICE`). Al-sat döngüsünün kâr bırakmadığı testle korunur.

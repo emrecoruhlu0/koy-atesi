@@ -3,7 +3,7 @@ import {
   N, GRASS, FOREST, STONE, WATER, TIME, SIEGE, START, BASE_CAP, VILLAGER, GUARD, GATHER, BUILDINGS, ENEMIES, CORE,
   SPREAD, PURIFY, SPELLS, JOB_KINDS, DEFAULT_PRIORITY, NAMES, TECHS, TECH_FX, DIFFICULTY, SKILL, RANKS, TRADES,
   FORGE, LEVELS, RAW, REFINED, CRAFT, BREAD_MOOD, FOODS, GROUPS, CROP, ANIMALS, HERD, WILD, DOGS, DOG, KIND_TRADES, TABLE, RATIONS, PLAN, TRAP, MOAT, LOOKOUT, BANNER, RIDE, RIVER, DAM, HILL, SIGHTS, AGES, WARDEN, EVENTS, EVENT, TRADES_OFFERED, RUINS, SCOUT,
-  GENES, BLOODS, EVOLVING, MARCH, TRAITS, GOODS, BAZAAR, setSize, sizeOf, HEREDITY, FAMILY, MOURN, CLANS, HEALTH, CLEAR, EVENING, GRAVES, JOURNEY,
+  GENES, BLOODS, EVOLVING, MARCH, WIDE, isWide, TRAITS, GOODS, BAZAAR, setSize, sizeOf, HEREDITY, FAMILY, MOURN, CLANS, HEALTH, CLEAR, EVENING, GRAVES, JOURNEY,
   BLIGHT, CLASSES, LAW_FX, ZONE, NIGHT, HEARTH, GRAINS, WELL, AGE, PATHS, ALLY, MAPS, SEASONS, SEASON_DAYS, COLD_MOOD, WITS, REGROW, LOT, PRICES, MARKET, SHIP, TAX, SERVICE,
 } from './data.js';
 import { generate } from './mapgen.js';
@@ -63,7 +63,7 @@ import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Grove } from './grove.js';
 import { Forge, freshForge } from './forge.js';
 import { Materials, matOf, recipeOf, costOf } from './build.js';
-import { findPath, flowField, flood, rectDist, DIRS } from './path.js';
+import { findPath, flowField, flood, rectDist, stillJoined, DIRS } from './path.js';
 
 export const SAVE_VERSION = 1;
 export const DT = 0.05;
@@ -181,7 +181,7 @@ export class World {
   get housing() { return this.buildings.reduce((s, b) => s + (b.built ? this.perk(b, 'housing') : 0), 0); }
   get cap() { return this.memo ? (this.memo.cap ??= this.sumCap()) : this.sumCap(); }
   sumCap() { return this.buildings.reduce((s, b) => s + (b.built ? this.perk(b, 'cap') : 0), BASE_CAP + this.boon('loft', 0) + (this.knows('cellar') ? TECH_FX.cap : 0)); }
-  get corruptCount() { let s = 0; for (const c of this.corrupt) s += c; return s; }
+  get corruptCount() { const c = this.corrupt; let s = 0; for (let i = 0; i < c.length; i++) s += c[i]; return s; }
   get phaseLeft() { return (this.phase === 'day' ? TIME.day : this.phase === 'dusk' ? TIME.day + TIME.dusk : DAY_LEN) - this.clock; }
   buildingAt(x, y) { return inside(x, y) ? this.byId.get(this.bmap[at(x, y)]) : undefined; }
   buildingCorrupted(b) {
@@ -450,7 +450,7 @@ export class World {
   placeRuins() {
     const { ring, ruins } = sizeOf(N);
     for (let n = 0; n < ruins; n++) for (const type of Object.keys(RUINS)) for (let t = 0; t < 400; t++) {
-      const a = this.rand() * Math.PI * 2, d = 13 + this.rand() * (ring - 16), x = Math.round(N / 2 + Math.cos(a) * d), y = Math.round(N / 2 + Math.sin(a) * d);
+      const a = this.rand() * Math.PI * 2, d = (isWide() ? WIDE.home + 8 : 13) + this.rand() * (Math.min(ring, WIDE.far) - (isWide() ? WIDE.home + 11 : 16)), x = Math.round(N / 2 + Math.cos(a) * d), y = Math.round(N / 2 + Math.sin(a) * d);
       const tiles = [at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1)];
       if (tiles.some((i) => this.terrain[i] >= STONE || this.corrupt[i] || this.bmap[i] || this.road[i] || this.hill[i] || this.reed[i])) continue;
       if (this.cores.some((c) => Math.hypot(c.x - x, c.y - y) < 7) || this.ruins.some((r) => Math.hypot(r.x - x, r.y - y) < 9)) continue;
@@ -575,9 +575,10 @@ export class World {
   /** Yürünebilir kareleri bağlantılı bölgelere ayırır; ulaşılamaz hedef için yol aranmaz. */
   getRegions() {
     if (this.regions) return this.regions;
-    const label = new Uint16Array(N * N), size = [0], stack = [];
+    const label = new Uint16Array(N * N), size = [0], stack = [], open = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) open[i] = this.terrain[i] < STONE && !this.bmap[i] ? 1 : this.walkCost(i) < Infinity ? 1 : 0;
+    if (isWide()) { const g = this.patchRegions(open); if (g) return (this.regions = g); }
     for (let s = 0; s < N * N; s++) {
-      if (label[s] || this.walkCost(s) === Infinity) continue;
+      if (label[s] || !open[s]) continue;
       const id = size.length;
       let n = 0;
       label[s] = id; stack.push(s);
@@ -586,19 +587,43 @@ export class World {
         n++;
         for (let d = 0; d < 4; d++) {
           const nx = x + DIRS[d][0], ny = y + DIRS[d][1], j = at(nx, ny);
-          if (inside(nx, ny) && !label[j] && this.walkCost(j) < Infinity) { label[j] = id; stack.push(j); }
+          if (inside(nx, ny) && !label[j] && open[j]) { label[j] = id; stack.push(j); }
         }
       }
       size.push(n);
     }
     this.joinRegions(label, size);
-    return (this.regions = { label, size });
+    this.lastRegions = { label, size, open, tubes: [...this.tubes].join() }; return (this.regions = { label, size });
+  }
+  /** Geniş haritada son bölgeleri yalnız değişen yerde düzeltir. Bölge bölünmüş ya da birleşmiş olabilirse null: baştan hesaplanır. */
+  patchRegions(open) {
+    const g = this.lastRegions; if (g?.open.length !== N * N || g.tubes !== [...this.tubes].join()) return null;
+    const was = g.open, diff = []; let x0 = N, y0 = N, x1 = -1, y1 = -1;
+    for (let i = 0; i < N * N; i++) if (open[i] !== was[i]) { const x = i % N, y = (i / N) | 0; diff.push(i); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (diff.length) {
+      if (x1 - x0 > 90 || y1 - y0 > 90 || !stillJoined(x0 - 7, y0 - 7, x1 + 7, y1 + 7, (i) => was[i], (i) => open[i])) return null;
+      const { label, size } = g; for (const i of diff) if (!open[i]) { size[label[i]]--; label[i] = 0; }
+      let rest = diff.filter((i) => open[i]);
+      while (rest.length) {
+        const left = []; for (const i of rest) { let id = 0; for (let d = 0; d < 4; d++) { const x = (i % N) + DIRS[d][0], y = ((i / N) | 0) + DIRS[d][1]; if (inside(x, y) && label[at(x, y)]) { const q = label[at(x, y)]; if (id && id !== q) return (this.lastRegions = null); id = q; } } if (id) { label[i] = id; size[id]++; } else left.push(i); }
+        if (left.length === rest.length) return (this.lastRegions = null); rest = left;
+      }
+      g.open = open;
+    }
+    return { label: g.label, size: g.size };
   }
   /** Bu araziye (orman, taş) değen yürünebilir bölgelerin kümesi. */
   regionTouches(want) {
     const g = this.getRegions();
     if (g[want]) return g[want];
-    const set = (g[want] = new Set());
+    if (isWide()) { // bir kez değdiği bilinen bölge için harita yeniden taranmaz
+      const known = ((this.lastRegions.touch ??= {})[want] ??= new Set()), all = () => this.scanTouches(want, g); let full = null;
+      return (g[want] = { has: (id) => { if (known.has(id)) return true; for (const q of (full ??= all())) known.add(q); return full.has(id); } });
+    }
+    return (g[want] = this.scanTouches(want, g));
+  }
+  scanTouches(want, g) {
+    const set = new Set();
     for (let i = 0; i < N * N; i++) if (this.terrain[i] === want) {
       const x = i % N, y = (i / N) | 0;
       for (let ty = Math.max(0, y - 1); ty <= Math.min(N - 1, y + 1); ty++) for (let tx = Math.max(0, x - 1); tx <= Math.min(N - 1, x + 1); tx++) if (g.label[at(tx, ty)]) set.add(g.label[at(tx, ty)]);
@@ -617,11 +642,18 @@ export class World {
     const { label, size } = this.getRegions(), id = label[tileOf(v)];
     if (id && size[id] < 40 && !this.canReach(v, this.center)) this.moveOut(v, this.center);
   }
+  /** Büyük haritada akış alanı çekirdeklerin biraz ötesine dek hesaplanır; bir çekirdek dışarıda kalırsa bütün haritaya bakılır. */
+  siegeField(t, cost) {
+    if (N <= 384) return flowField(t, cost); let r = sizeOf(N).ring; const c = N / 2;
+    for (const k of this.cores) r = Math.max(r, Math.abs(k.x - c), Math.abs(k.y - c)); r = Math.ceil(r) + 45;
+    const f = flowField(t, cost, { x0: Math.max(0, c - r), y0: Math.max(0, c - r), x1: Math.min(N - 1, c + r), y1: Math.min(N - 1, c + r) });
+    return this.cores.every((k) => { let ok = k.hp <= 0; this.eachTile(k.x, k.y, 2.5, (i) => { ok ||= f[i] < Infinity; }); return ok; }) ? f : flowField(t, cost);
+  }
   getField() {
     if (!this.field) {
       const c = this.center, t = [];
       for (let y = c.y; y < c.y + c.h; y++) for (let x = c.x; x < c.x + c.w; x++) t.push(at(x, y));
-      this.field = flowField(t, this.siegeCost);
+      this.field = this.siegeField(t, this.siegeCost);
     }
     return this.field;
   }
@@ -631,7 +663,7 @@ export class World {
     if (this.digBase !== base) {
       const c = this.center, t = [], under = (i) => { const k = this.byId.get(this.bmap[i])?.type; return k === 'gate' || this.isWall(k); };
       for (let y = c.y; y < c.y + c.h; y++) for (let x = c.x; x < c.x + c.w; x++) t.push(at(x, y));
-      this.dig = flowField(t, (i) => (under(i) ? 1.5 : this.siegeCost(i))); this.digBase = base;
+      this.dig = this.siegeField(t, (i) => (under(i) ? 1.5 : this.siegeCost(i))); this.digBase = base;
     }
     return this.dig;
   }
@@ -716,8 +748,10 @@ export class World {
     b.cut = (b.cut ?? 0) + (work / GATHER.wood.workTime) * GATHER.wood.yield * CLEAR.speed;
     const n = Math.min(this.amount[i], Math.floor(b.cut));
     b.cut -= n; this.amount[i] -= n; this.gain('wood', n * CLEAR.keep);
-    if (!this.amount[i]) { this.terrain[i] = GRASS; this.unfavor(i); this.field = null; this.regions = null; this.unreachable.clear(); }
+    if (!this.amount[i]) { this.terrain[i] = GRASS; this.unfavor(i); this.treeGone(); }
   }
+  /** Ağaçlı kareden zaten geçilir: geniş haritada yollar baştan hesaplanmaz. */
+  treeGone() { if (!isWide()) { this.field = null; this.regions = null; } this.unreachable.clear(); }
   place(type, x, y, mat) {
     const r = this.canPlace(type, x, y, mat);
     if (!r.ok) return r;
@@ -1376,20 +1410,24 @@ export class World {
     }
     let best = -1, bd = Infinity;
     // Köylünün satırından dışa doğru tarar; yalnız yürüme payı bile en iyiyi geçiyorsa kare atlanır. Eşitlikte küçük numaralı kare seçilir.
-    const vy = Math.floor(v.y), spare = this.planTiles.size ? PLAN.clearFirst : 0;
-    for (let k = 0; k < 2 * N; k++) {
+    const vy = Math.floor(v.y), spare = this.planTiles.size ? PLAN.clearFirst : 0, far = isWide() ? 150 : N; // geniş haritada en çok 150 kare öteye bakılır
+    if (clears && isWide()) { // yalnız plan yeri açılacaksa harita taranmaz
+      let any = false; for (const i of this.planTiles) if (this.terrain[i] === want) { any = true; break; } if (!any) return null;
+    }
+    for (let k = 0; k < 2 * far; k++) {
       const y = k % 2 ? vy + ((k + 1) >> 1) : vy - (k >> 1);
       if (y < 0 || y >= N) continue;
       if (Math.abs(y - v.y) - spare > bd) { if (Math.abs(y - v.y) - spare > bd + 1) break; continue; }
-      for (let x = 0, i = y * N; x < N; x++, i++) {
-        if (this.terrain[i] !== want || (want === FOREST && (this.zone[i] === ZONE.green || this.fruit[i]) && !this.planTiles.has(i))) continue; // yeşil alana ve meyve ağacına dokunulmaz
+      const span = Math.min(far, Math.ceil(bd + spare) + 1), xa = Math.max(0, Math.floor(v.x) - span), xb = Math.min(N - 1, Math.floor(v.x) + span);
+      for (let x = xa, i = y * N + xa; x <= xb; x++, i++) {
+        if (this.terrain[i] !== want || (night && this.glow[i] !== 1) || (want === FOREST && (this.zone[i] === ZONE.green || this.fruit[i]) && !this.planTiles.has(i))) continue; // yeşil alana ve meyve ağacına dokunulmaz
         const walk = Math.hypot(x - v.x, y - v.y);
         if (walk - spare > bd || (clears && !this.planTiles.has(i)) || (this.corrupt[i] && !glow) || this.bmap[i] || taken.has(i)) continue;
         let dep = Infinity;
         for (const b of depots) dep = Math.min(dep, rectDist(x, y, b));
         const d = dep * 1.5 + walk - (this.planTiles.has(i) ? PLAN.clearFirst : 0);
         if (d > bd || (d === bd && i > best) || d === Infinity || !ok('t' + i)) continue;
-        if ((home && !touches(x, y)) || lairs.some((r) => Math.hypot(r.x + 1 - x, r.y + 1 - y) < 7) || ((night || foes.length) && !safe(x, y))) continue;
+        if ((home && !touches(x, y)) || ((night || foes.length) && !safe(x, y)) || lairs.some((r) => Math.hypot(r.x + 1 - x, r.y + 1 - y) < 7)) continue;
         bd = d; best = i;
       }
     }
@@ -1595,7 +1633,7 @@ export class World {
       if (j.kind === 'stone' && this.knows('goldvein') && this.prand() < LORE.gold) this.res.gold++;
       this.amount[j.tile] -= j.kind === 'stone' && this.knows('deepmine') ? Math.min(n, (j.half = !j.half) ? Math.ceil(n / 2) : Math.floor(n / 2)) : n;
       if (!this.amount[j.tile]) { spent = true; if (j.kind === 'wood') this.emit({ type: 'timber', x: (j.tile % N) + 0.5, y: ((j.tile / N) | 0) + 0.5, tile: j.tile, by: v.x }); this.terrain[j.tile] = GRASS; this.unfavor(j.tile); if (j.kind === 'wood') this.replant(j.tile, v); else this.wetland(); // kazılan kayanın yerine nem yayılır
-        this.field = null; this.regions = null; this.unreachable.clear(); }
+        if (j.kind === 'wood') this.treeGone(); else { this.field = null; this.regions = null; this.unreachable.clear(); } }
     } else if (this.buildingCorrupted(b)) return this.dropJob(v);
     j.res = j.ore ?? (b ? this.cropOf(b) : j.kind); j.n = (j.n ?? 0) + n; j.trips = (j.trips ?? 0) + 1;
     if (j.trips < this.loadsFor(v)) {
@@ -1682,8 +1720,10 @@ export class World {
     this.enemies.push({ id: this.nextId++, type, x: x + 0.5, y: y + 0.5, hp, maxHp: hp, next: -1, t: 0 });
     return this.enemies[this.enemies.length - 1];
   }
+  /** Geniş haritada çevresinde kimse olmayan kalıntı bekçileri uyur; saniyede bir bakılır. */
+  napFoes() { if (isWide()) for (const e of this.enemies) if (e.home) e.nap = e.slow > 0 || e.hp < e.maxHp || this.villagers.some((v) => !v.inside && Math.abs(v.x - e.x) < 16 && Math.abs(v.y - e.y) < 16) || this.buildings.some((b) => Math.abs(b.x - e.x) < 14 && Math.abs(b.y - e.y) < 14) ? 0 : 1; }
   updateEnemy(e, dt) {
-    const d = ENEMIES[e.type], speed = d.speed * (e.slow > 0 ? TRAP.slowTo : 1) * (this.lit[tileOf(e)] && this.knows('veil') ? LORE.veil : 1) * (this.inMoat(e) ? MOAT.pace : 1) * (this.reed[tileOf(e)] ? SIGHTS.reeds.slow : 1) * (this.season.slow ?? 1) * (N > 64 && !e.home && Math.hypot(e.x - N / 2, e.y - N / 2) > MARCH.from ? MARCH.speed : 1);
+    const d = ENEMIES[e.type], speed = d.speed * (e.slow > 0 ? TRAP.slowTo : 1) * (this.lit[tileOf(e)] && this.knows('veil') ? LORE.veil : 1) * (this.inMoat(e) ? MOAT.pace : 1) * (this.reed[tileOf(e)] ? SIGHTS.reeds.slow : 1) * (this.season.slow ?? 1) * (N > 64 && !e.home && Math.hypot(e.x - N / 2, e.y - N / 2) > MARCH.from ? (N > 384 ? Math.min(MARCH.top / d.speed, MARCH.speed * (sizeOf(N).ring / MARCH.ring)) : MARCH.speed) : 1);
     e.attacking = false;
     if (this.featFoe(e, dt)) return;
     if (e.slow > 0) e.slow -= dt;
@@ -1892,7 +1932,9 @@ export class World {
 
   spreadStep() {
     const front = [];
-    for (let i = 0; i < N * N; i++) {
+    // Yalnız karanlığa komşu kareler sınanır; sıra korunur ki aynı zar aynı kareyi seçsin.
+    const edge = new Set(); for (let i = this.corrupt.indexOf(1); i >= 0; i = this.corrupt.indexOf(1, i + 1)) for (let d = 0; d < 4; d++) { let x = i % N, y = (i / N) | 0; for (let k = 0; k < 6; k++) { x += DIRS[d][0]; y += DIRS[d][1]; if (!inside(x, y)) break; const j = at(x, y); if (!this.corrupt[j]) edge.add(j); if (!this.stream[j]) break; } }
+    for (const i of [...edge].sort((a, b) => a - b)) {
       if (this.corrupt[i] || this.lit[i] || this.terrain[i] === WATER) continue;
       const x = i % N, y = (i / N) | 0;
       for (let d = 0; d < 4; d++) {
@@ -2213,7 +2255,7 @@ export class World {
     this.timers.grid = (this.timers.grid ?? 0) + dt;
     if (this.timers.grid >= GRID.tick) { this.timers.grid = 0; this.gridTick(); }
     this.timers.muster = (this.timers.muster ?? 0) + dt;
-    if (this.timers.muster >= 1) { this.timers.muster = 0; this.musterGuards(); if (this.horses.length) this.assignHorses(); this.kinTick(); this.watchAge(); this.lookAround(); this.runQueue(); this.checkOrders(); this.expireAsks(); this.mageTick(); this.loreTick(); this.featTick(); this.cityTick(); this.hallTick(); this.merchantTick(); }
+    if (this.timers.muster >= 1) { this.timers.muster = 0; this.napFoes(); this.musterGuards(); if (this.horses.length) this.assignHorses(); this.kinTick(); this.watchAge(); this.lookAround(); this.runQueue(); this.checkOrders(); this.expireAsks(); this.mageTick(); this.loreTick(); this.featTick(); this.cityTick(); this.hallTick(); this.merchantTick(); }
     for (const v of this.villagers) this.updateVillager(v, dt);
     if (this.lines.length) this.updateLines(dt);
     for (const a of this.wild) this.updateWild(a, dt);
@@ -2221,7 +2263,7 @@ export class World {
     for (const o of this.dogs) this.updateDog(o, dt);
     for (const h of [...this.horses]) this.updateHorse(h, dt);
     for (const s of [...this.surges]) this.updateSurge(s, dt); this.waterTick(dt); this.mindTick(dt); if (this.circle.talk) this.councilTick();
-    for (const e of this.enemies) { if (e.hp > 0) { this.updateEnemy(e, dt); this.scorch(e, dt); } if (this.over) return; }
+    for (const e of this.enemies) { if (e.nap) continue; if (e.hp > 0) { this.updateEnemy(e, dt); this.scorch(e, dt); } if (this.over) return; }
     this.updatePowers(dt); if (this.pol.caravans.length) this.updateCaravans(dt);
     this.reapVillagers('saldırı'); this.reapDogs();
     for (const b of [...this.buildings]) {

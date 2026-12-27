@@ -1,5 +1,5 @@
 // Özel mallar: maden yatakları, Maden, Arılık, Otacı ve bu malların köydeki işleri. Yöntemler World sınıfına eklenir (world.js sonu).
-import { STONE, ROUTE, N, GRASS, FOREST, LODES, MINE, HERBS, GROVE, BEES, USES, CORE, BUILDINGS, sizeOf } from './data.js';
+import { STONE, ROUTE, N, GRASS, FOREST, LODES, MINE, HERBS, GROVE, BEES, USES, CORE, BUILDINGS, reachOfMap } from './data.js';
 import { rectDist } from './path.js';
 import { dice } from './lore.js';
 import { isPit } from './mining.js';
@@ -7,7 +7,7 @@ import { isPit } from './mining.js';
 export const Goods = {
   /** Yatakları haritaya serpiştirir. Kendi zarını kullanır, haritanın kalanı değişmez. */
   placeLodes() {
-    this.lodes = []; const c = N / 2, scale = N / 64, far = sizeOf(N).ring - 4;
+    this.lodes = []; const c = N / 2, scale = N / 64, far = reachOfMap() - 4;
     let k = 0;
     for (const [type, d] of Object.entries(LODES)) for (let n = 0; n < Math.round(d.count * scale); n++) {
       const [lo, hi] = n ? [d.near[1], far] : d.near; // ilki köyün yakınında

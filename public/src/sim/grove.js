@@ -1,6 +1,6 @@
 // Fidanlık ve orman: köylü fidan diker, fidan ağaç olur, meyve ağacı mevsiminde meyve verir. Yöntemler World sınıfına eklenir (world.js sonu).
 // fruit[i]: karedeki meyve ağacının türü (0 yok), ripe[i]: dalındaki meyve. Meyve ağacı FOREST karesidir ama oduncu dokunmaz.
-import { N, GRASS, FOREST, GROVE, GROVE_KINDS, FRUITS, BUILDINGS } from './data.js';
+import { N, GRASS, FOREST, GROVE, GROVE_KINDS, FRUITS, BUILDINGS, isWide } from './data.js';
 import { rectDist } from './path.js';
 
 const isFruit = (k) => FRUITS.includes(k);
@@ -56,7 +56,7 @@ export const Grove = {
 
   // ---------- köyün kendi ormanı ----------
   /** Köyün çevresindeki kesilebilir ağaç kareleri. */
-  woodsLeft() { let n = 0; for (let i = 0; i < N * N; i++) if (this.terrain[i] === FOREST && !this.fruit[i] && !this.corrupt[i] && Math.hypot((i % N) - N / 2, ((i / N) | 0) - N / 2) <= GROVE.near) n++; return n; },
+  woodsLeft() { const R = isWide() ? GROVE.wide : GROVE.near, c = N / 2, lo = Math.max(0, c - R), hi = Math.min(N - 1, c + R); let n = 0; for (let y = lo; y <= hi; y++) for (let x = lo; x <= hi; x++) { const i = y * N + x; if (this.terrain[i] === FOREST && !this.fruit[i] && !this.corrupt[i] && Math.hypot(x - c, y - c) <= R) n++; } return n; },
   /** Oduncu bir kareyi bitirdi: orman azaldıysa yerine fidan diker. */
   replant(i, v) {
     const n = this.woodsLeft(); if (n <= GROVE.last && !(this.groveTold & 2)) { this.groveTold |= 2; this.say(`Köyün çevresinde ${n ? `yalnız ${n} ağaçlık kare` : 'kesilecek ağaç'} kal${n ? '' : 'ma'}dı. Fidanlık kurarsan orman geri gelir.`, 'warning', i % N, (i / N) | 0); }

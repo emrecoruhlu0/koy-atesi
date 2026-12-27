@@ -1,7 +1,7 @@
 // Nehir, sığ geçit, köprü, nem, baraj ve su değirmeni. Yöntemler World sınıfına eklenir (world.js sonu).
 // river: { path: kaynaktan ağza 2×2'lik damgaların sol üst kareleri, fords: geçitlerin path sırası }. Su derinliği benzetimi yok:
 // nehrin tek akış değeri, her barajın tek doluluk değeri (b.level) vardır.
-import { N, GRASS, FOREST, STONE, WATER, RIVER, DAM, MILL, CRAFT, BUILDINGS, TIME } from './data.js';
+import { N, GRASS, FOREST, STONE, WATER, RIVER, DAM, MILL, CRAFT, BUILDINGS, TIME, WIDE, isWide } from './data.js';
 import { findPath, flood, rectDist, DIRS } from './path.js';
 import { makeNoise } from './mapgen.js';
 
@@ -27,11 +27,11 @@ export function carveRiver(rnd, m, map) {
   const reach = (terrain, ford) => flood(at(c, c), (i) => terrain[i] < STONE || !!ford?.[i]);
   const count = (f) => f.reduce((s, v) => s + (v < Infinity), 0), before = count(reach(base));
   for (let tries = 0; tries < 40; tries++) {
-    const noise = makeNoise(rnd, 6), side = rnd() < 0.5 ? 1 : -1, end = map === 'coast' ? Math.atan2(sy, sx) : rnd() * Math.PI * 2;
-    const mid = end + side * (1.3 + rnd() * 0.5), from = mid + side * (1.3 + rnd() * 0.6), far = RIVER.near + rnd() * 2;
+    const near0 = isWide() ? WIDE.river : RIVER.near, noise = makeNoise(rnd, isWide() ? 6 * WIDE.scale(N) : 6), side = rnd() < 0.5 ? 1 : -1, end = map === 'coast' ? Math.atan2(sy, sx) : rnd() * Math.PI * 2;
+    const mid = end + side * (1.3 + rnd() * 0.5), from = mid + side * (1.3 + rnd() * 0.6), far = near0 + rnd() * 2;
     const cost = (i) => {
       const x = i % N, y = (i / N) | 0; if (x < 1 || y < 1 || x > N - 3 || y > N - 3) return x < 0 || y < 0 || x > N - 2 || y > N - 2 ? Infinity : 6;
-      return 1 + noise(x, y) * 7 + (base[i] === STONE ? 2 : 0) + (Math.hypot(x - c, y - c) < RIVER.near - 1.5 ? 60 : 0) + (m.cores.some((k) => Math.hypot(k.x - x, k.y - y) < 7) ? 60 : 0);
+      return 1 + noise(x, y) * 7 + (base[i] === STONE ? 2 : 0) + (Math.hypot(x - c, y - c) < near0 - 1.5 ? 60 : 0) + (m.cores.some((k) => Math.hypot(k.x - x, k.y - y) < 7) ? 60 : 0);
     };
     const [ax, ay] = edge(from), [bx, by] = edge(end), wx = Math.round(c + Math.cos(mid) * far), wy = Math.round(c + Math.sin(mid) * far), box = (x, y) => ({ x, y, w: 1, h: 1 });
     const one = findPath(ax, ay, box(wx, wy), cost, 1), two = findPath(wx, wy, box(bx, by), cost, 1);

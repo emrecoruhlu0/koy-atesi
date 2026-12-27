@@ -94,23 +94,25 @@ function card(title, lead, body, actions, scene) {
   $('overlay').hidden = false;
   a.firstChild.focus({ preventScroll: true }); c.scrollTop = 0; pages.reset('card'); pages.tick();
 }
-const LEVEL_KEY = 'koyatesi.zorluk', MAP_KEY = 'koyatesi.harita', SIZE_KEY = 'koyatesi.boyut3';
+const LEVEL_KEY = 'koyatesi.zorluk', MAP_KEY = 'koyatesi.harita', SIZE_KEY = 'koyatesi.boyut4';
 /** Harita önizlemesi: seçilince tam bu harita oynanır. */
 function preview(w) {
-  const c = el('canvas'), img = new ImageData(N, N), color = { [GRASS]: [116, 156, 78], [FOREST]: [46, 92, 50], [STONE]: [152, 146, 138], [BLOCK]: [126, 110, 82] };
-  c.width = c.height = N;
-  for (let i = 0; i < N * N; i++) img.data.set([...(w.corrupt[i] ? [120, 44, 104] : color[w.terrain[i]] ?? [58, 126, 148]), 255], i * 4);
-  const g = c.getContext('2d'); g.putImageData(img, 0, 0);
-  g.fillStyle = '#ffb14a'; g.fillRect(N / 2 - 2, N / 2 - 2, 4, 4);
-  return c;
+  const { n: N, pix } = w, c = el('canvas'), img = new ImageData(pix, N, N); c.width = c.height = N; const g = c.getContext('2d'); g.putImageData(img, 0, 0); const s = Math.max(4, N / 40); g.fillStyle = '#ffb14a'; g.fillRect((N - s) / 2, (N - s) / 2, s, s); return c;
 }
+/** Haritaları ayrı bir iş parçacığında kurar: büyük haritada ekran donmaz. */
+let mapWork = null, mapAsk = 0;
+function drawMap(seed, map, n, done) {
+  mapWork ??= new Worker(new URL('./mapwork.js', import.meta.url), { type: 'module' }); const ask = ++mapAsk;
+  mapWork.onmessage = (e) => { if (e.data.ask === ask) done(e.data); }; mapWork.onerror = () => { closeMaps(); done(null); }; mapWork.postMessage({ seed, map, n, ask });
+}
+function closeMaps() { mapWork?.terminate(); mapWork = null; }
 /** Yeni oyun: önce zorluk seçilir. party: göç kafilesi. */
 function newGame(party) {
   party = party?.folk ? party : null;
   let last = 'normal';
   try { last = localStorage.getItem(LEVEL_KEY) ?? 'easy'; } catch { /* depolama kapalı */ }
-  let map = 'valley', size = 'realm', seeds = {}, turn = 0;
-  try { const s = localStorage.getItem(SIZE_KEY); if (SIZES[s]) size = s; } catch { /* depolama kapalı */ }
+  let map = 'valley', size = 'world', seeds = {}, turn = 0;
+  try { const s = localStorage.getItem(SIZE_KEY); if (SIZES[s]?.n >= 192) size = s; } catch { /* depolama kapalı */ }
   try { const m = localStorage.getItem(MAP_KEY); if (MAPS[m]) map = m; } catch { /* depolama kapalı */ }
   const maps = el('div', 'maps'), about = el('p', 'dim');
   const pick = (id) => { map = id; about.textContent = MAPS[id].desc; for (const b of maps.children) { b.classList.toggle('on', b.dataset.id === id); b.setAttribute('aria-pressed', b.dataset.id === id); } };
@@ -119,18 +121,18 @@ function newGame(party) {
     maps.replaceChildren(...Object.entries(MAPS).map(([id, d]) => {
       seeds[id] = (Math.random() * 1e9) | 0;
       const b = el('button', 'mapcard'); b.dataset.id = id;
-      const slot = el('canvas'), n = SIZES[size].n; slot.width = slot.height = n; b.append(slot, el('span', '', d.name));
-      jobs.push(() => { const c = preview(new World(seeds[id], 'normal', id, null, n)); world?.focus(); slot.replaceWith(c); }); // büyük haritalar sırayla çizilir, ekran donmaz
+      const slot = el('canvas'), n = SIZES[size].n; slot.width = slot.height = 256; b.append(slot, el('span', '', d.name));
+      jobs.push(() => drawMap(seeds[id], id, n, (d) => { if (mine === turn && d) slot.replaceWith(preview(d)); next(); }));
       b.onclick = () => pick(id);
       return b;
     }));
-    const next = () => { if (mine !== turn || !maps.isConnected) return; jobs.shift()?.(); if (jobs.length) setTimeout(next, 30); };
+    const next = () => { if (mine !== turn || !maps.isConnected) return; jobs.shift()?.(); };
     setTimeout(next, 30);
     pick(map);
   };
   const sizes = el('div', 'sizes');
   const resize = (id) => { size = id; for (const b of sizes.children) { b.classList.toggle('on', b.dataset.id === id); b.setAttribute('aria-pressed', b.dataset.id === id); } roll(); };
-  for (const [id, d] of Object.entries(SIZES)) {
+  for (const [id, d] of Object.entries(SIZES).filter(([, q]) => q.n >= 192).reverse()) { // küçükler yalnız eski kayıtlar ve testler için durur
     const b = el('button'); b.dataset.id = id;
     b.append(el('strong', '', `${d.name} (${d.n}×${d.n})`), el('span', '', d.desc)); b.onclick = () => resize(id); sizes.append(b);
   }
@@ -141,8 +143,8 @@ function newGame(party) {
     b.append(el('strong', '', d.name), el('span', '', d.desc));
     b.onclick = () => {
       try { localStorage.setItem(LEVEL_KEY, id); localStorage.setItem(MAP_KEY, map); localStorage.setItem(SIZE_KEY, size); } catch { /* depolama kapalı */ }
-      start(new World(seeds[map], id, map, party, SIZES[size].n)); caravanStore(null); save();
-      if (!party && !guide.finished) { guide.begin(0); setSpeed(0); }
+      turn++; closeMaps(); for (const o of list.children) o.disabled = true; about.textContent = 'Harita kuruluyor…';
+      setTimeout(() => { start(new World(seeds[map], id, map, party, SIZES[size].n)); caravanStore(null); save(); if (!party && !guide.finished) { guide.begin(0); setSpeed(0); } }, 40);
     };
     list.append(b);
   }
@@ -172,8 +174,8 @@ function help(topic = 0) {
   box.append(el('h2', '', 'Nasıl oynanır?'), tabs, ul); show(topic);
   card('Yardım', 'Merak ettiğin konuya tıkla.', box, [...(playing && !world.over ? [['Oyuna dön', back], ['Rehberi baştan başlat', () => { back(); guide.forget(); guide.begin(0); }]] : []), ['Ana menü', menu]]); $('card').classList.add('wide');
 }
-/** İlk kez oynayan için: seçim ekranı olmadan küçük ve kolay bir vadi. */
-function learn() { start(new World((Math.random() * 1e9) | 0, 'easy', 'valley', null, SIZES.small.n)); save(); guide.begin(0); setSpeed(0); }
+/** İlk kez oynayan için: seçim ekranı olmadan geniş ve kolay bir vadi. */
+function learn() { start(new World((Math.random() * 1e9) | 0, 'easy', 'valley', null, SIZES.epic.n)); save(); guide.begin(0); setSpeed(0); }
 function menu() {
   if (playing) setSpeed(0);
   const actions = [], saved = store.get();
@@ -826,7 +828,7 @@ canvas.addEventListener('pointerup', release);
 canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); r.zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0012)); }, { passive: false });
-const miniGo = (e) => { if (e.buttons & 1) { const b = $('minimap').getBoundingClientRect(); r.cam.x = ((e.clientX - b.left) / b.width) * N; r.cam.y = ((e.clientY - b.top) / b.height) * N; r.clamp(); } };
+const miniGo = (e) => { if (e.buttons & 1) { const b = $('minimap').getBoundingClientRect(); const v = r.miniView(); r.cam.x = v.x + ((e.clientX - b.left) / b.width) * v.n; r.cam.y = v.y + ((e.clientY - b.top) / b.height) * v.n; r.clamp(); } };
 $('minimap').addEventListener('pointerdown', miniGo);
 $('minimap').addEventListener('pointermove', miniGo);
 addEventListener('resize', () => r.resize());

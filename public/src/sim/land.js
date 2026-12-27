@@ -1,7 +1,7 @@
 // Tepeler, görülecek yerler (yaşlı ağaç, kaplıca, demir damarı, sazlık), yer adları ve sis. Yöntemler World sınıfına eklenir (world.js sonu).
 // hill: 0 düz, 1 tepe üstü, 2 rampa, 3 yamaç. Yamaç ile görülecek yerlerin karesi BLOCK arazidir: yürünmez, bina kurulmaz.
-import { OPEN, N, GRASS, FOREST, STONE, WATER, BLOCK, HILL, SIGHTS, FOG, PLACE_NAMES, BUILDINGS, SCOUT, SKILL, RIDE, TIME, sizeOf } from './data.js';
-import { flood, rectDist, DIRS } from './path.js';
+import { OPEN, N, GRASS, FOREST, STONE, WATER, BLOCK, HILL, SIGHTS, FOG, PLACE_NAMES, BUILDINGS, SCOUT, SKILL, RIDE, TIME, WIDE, isWide, reachOfMap, sizeOf } from './data.js';
+import { flood, rectDist, stillJoined, DIRS } from './path.js';
 
 const at = (x, y) => y * N + x, inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
 const ON_RAMP = new Set(['wall', 'rampart', 'gate', 'trap', 'moat', 'road', 'avenue'].map((t) => BUILDINGS[t]).filter(Boolean));
@@ -16,14 +16,14 @@ export const Land = {
   // ---------- üretim ----------
   /** Yeni haritaya tepeleri ve görülecek yerleri koyar. Kendi rastgele dizisini kullanır. */
   shapeLand(rnd) {
-    const c = N / 2, { ring } = sizeOf(N), walk = () => flood(at(c, c), (i) => this.terrain[i] < STONE || !!this.ford[i]), count = (f) => f.reduce((s, v) => s + (v < Infinity), 0);
+    const c = N / 2, wide = isWide(), ring = reachOfMap(), open = (i) => this.terrain[i] < STONE || !!this.ford[i], walk = () => flood(at(c, c), (i) => this.terrain[i] < STONE || !!this.ford[i]), count = (f) => f.reduce((s, v) => s + (v < Infinity), 0);
     this.hill = new Uint8Array(N * N); this.reed = new Uint8Array(N * N); this.fog = new Uint8Array(N * N); this.places = []; this.sights = []; this.traceRiver();
     const deck = {}, name = (kind) => { const d = (deck[kind] ??= [...PLACE_NAMES[kind]]); return d.length ? d.splice(Math.floor(rnd() * d.length), 1)[0] : null; };
     const grown = this.amount.map((n, i) => (this.terrain[i] === FOREST ? n : 0)); // yamaç ve yerler koymadan önceki ağaçlar
     // Tepeler
     const want = HILL.count[Object.keys(HILL.count).find((n) => +n >= N) ?? 128];
     for (let tries = 0, n = 0; tries < 400 && n < want; tries++) {
-      const r = HILL.size[0] + rnd() * (HILL.size[1] - HILL.size[0]) - tries / 400, a = rnd() * Math.PI * 2, d = n === 0 ? 8.5 + r + rnd() * 3 : 9 + r + rnd() * (ring - 10 - r), hx = Math.round(c + Math.cos(a) * d), hy = Math.round(c + Math.sin(a) * d), wave = [rnd() * 7, rnd() * 7];
+      const r = HILL.size[0] + rnd() * (HILL.size[1] - HILL.size[0]) - tries / 400, a = rnd() * Math.PI * 2, d = n === 0 ? (wide ? WIDE.home + 4 : 8.5) + r + rnd() * 3 : wide ? WIDE.home + 8 + r + Math.sqrt(rnd()) * (ring - WIDE.home - 10 - r) : 9 + r + rnd() * (ring - 10 - r), hx = Math.round(c + Math.cos(a) * d), hy = Math.round(c + Math.sin(a) * d), wave = [rnd() * 7, rnd() * 7];
       const body = new Set();
       for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) { const t = Math.atan2(y, x); if (Math.hypot(x, y * 1.12) <= r + Math.sin(t * 2 + wave[0]) * 0.5 + Math.sin(t * 3 + wave[1]) * 0.4 && inside(hx + x, hy + y)) body.add(at(hx + x, hy + y)); }
       const clear = (i) => { const x = i % N, y = (i / N) | 0; return x > 1 && y > 1 && x < N - 2 && y < N - 2 && this.terrain[i] < STONE && Math.hypot(x - c, y - c) > 7.5 && !this.cores.some((k) => Math.hypot(k.x - x, k.y - y) < 7) && AROUND.every(([p, q]) => !this.hill[at(x + p, y + q)] && this.terrain[at(x + p, y + q)] !== WATER); };
@@ -38,20 +38,26 @@ export const Land = {
       if (gates.length < 2) continue;
       const far = (p, q) => Math.hypot((p[0] % N) - (q[0] % N), ((p[0] / N) | 0) - ((q[0] / N) | 0)), home = (g) => Math.hypot((g[0] % N) - c, ((g[0] / N) | 0) - c);
       const first = gates.reduce((b, g) => (home(g) < home(b) ? g : b)), second = gates.reduce((b, g) => (far(g, first) > far(b, first) ? g : b));
-      const keep = [this.terrain.slice(), this.amount.slice()], before = count(walk());
+      const keep = [this.terrain.slice(), this.amount.slice()], before = wide ? 0 : count(walk());
       for (const i of body) { this.hill[i] = up.has(i) ? 1 : 3; if (!up.has(i)) { this.terrain[i] = BLOCK; this.amount[i] = 0; } }
       for (const i of [...first, ...(far(first, second) > 3 ? second : [])]) { this.hill[i] = 2; this.terrain[i] = GRASS; }
-      const f = walk();
-      if (!this.cores.every((k) => f[at(k.x, k.y)] < Infinity) || top.some((i) => f[i] === Infinity) || count(f) < before - body.size - 3) { [this.terrain, this.amount] = keep; for (const i of body) this.hill[i] = 0; continue; }
+      const f = wide ? null : walk();
+      if (wide ? !stillJoined(hx - 9, hy - 9, hx + 9, hy + 9, (i) => keep[0][i] < STONE || !!this.ford[i], open) : !this.cores.every((k) => f[at(k.x, k.y)] < Infinity) || top.some((i) => f[i] === Infinity) || count(f) < before - body.size - 3) { [this.terrain, this.amount] = keep; for (const i of body) this.hill[i] = 0; continue; }
       this.places.push({ kind: 'hill', name: name('hill'), x: hx, y: hy }); n++;
     }
     // Görülecek yerler
+    let land = wide ? walk() : null; // geniş haritada köyden yürünebilen yerler bir kez çıkarılır
     const spot = (type, near, far, ok) => {
-      const d = SIGHTS[type];
+      const d = SIGHTS[type]; if (wide) { near += WIDE.home - 6; far += far < 30 ? WIDE.home : 0; }
       for (let t = 0; t < 600; t++) {
         const a = rnd() * Math.PI * 2, r = near + rnd() * (far - near), x = Math.round(c + Math.cos(a) * r), y = Math.round(c + Math.sin(a) * r);
         if (x < 3 || y < 3 || x > N - 5 || y > N - 5 || this.cores.some((k) => Math.hypot(k.x - x, k.y - y) < 7) || this.sights.some((s) => Math.hypot(s.x - x, s.y - y) < 7) || !ok(x, y)) continue;
         const tiles = []; for (let q = 0; q < d.h; q++) for (let p = 0; p < d.w; p++) tiles.push(at(x + p, y + q));
+        if (wide) {
+          if (!DIRS.some(([p, q]) => land[at(x + p * d.w, y + q * d.h)] < Infinity && !tiles.includes(at(x + p * d.w, y + q * d.h)))) continue;
+          if (d.solid) { const shut = new Set(tiles); if (!stillJoined(x - 6, y - 6, x + d.w + 6, y + d.h + 6, open, (i) => !shut.has(i) && open(i))) continue; for (const i of tiles) { this.terrain[i] = BLOCK; this.amount[i] = 0; land[i] = Infinity; } }
+          return this.sights.push({ type, name: name(type), x, y, w: d.w, h: d.h, found: false });
+        }
         const old = tiles.map((i) => [this.terrain[i], this.amount[i]]), was = count(walk());
         if (d.solid) for (const i of tiles) { this.terrain[i] = BLOCK; this.amount[i] = 0; }
         const f = walk();
@@ -72,23 +78,23 @@ export const Land = {
     near.sort((a, b) => close(a) - close(b)); for (let k = 0; near.length && k < lost; k++) this.amount[near[k % near.length]]++;
     this.namePlaces(name);
     // Sis: köyün çevresi ve çekirdekler baştan bellidir
-    this.fog.fill(1); this.eachTile(c, c, Math.min(FOG.most, ring + FOG.clear), (i) => { this.fog[i] = 0; }); for (const k of this.cores) this.eachTile(k.x, k.y, 4, (i) => { this.fog[i] = 0; });
+    this.fog.fill(1); this.eachTile(c, c, wide ? WIDE.fog(N) : Math.min(FOG.most, ring + FOG.clear), (i) => { this.fog[i] = 0; }); for (const k of this.cores) this.eachTile(k.x, k.y, 4, (i) => { this.fog[i] = 0; });
     this.fogLeft = this.fog.reduce((s, v) => s + v, 0);
     for (const s of this.sights) s.found = !this.fog[at(s.x, s.y)];
   },
   /** Dağınık ağaç ve kayaları siler: korular ve ocaklar toplu durur, aralarında kurulacak yer kalır. Taş, kalan yakın kayalara geçer; odunu shapeLand dağıtır. */
   openLand() {
-    const c = N / 2, away = (i) => Math.hypot((i % N) - c, ((i / N) | 0) - c), zone = (i) => (away(i) < OPEN.near ? 0 : away(i) < OPEN.far ? 1 : 2); let stone = 0;
+    const near0 = isWide() ? WIDE.home + 6 : OPEN.near, far0 = isWide() ? WIDE.home + 22 : OPEN.far, c = N / 2, away = (i) => Math.hypot((i % N) - c, ((i / N) | 0) - c), zone = (i) => (away(i) < near0 ? 0 : away(i) < far0 ? 1 : 2); let stone = 0;
     for (const [type, need] of [[FOREST, OPEN.trees], [STONE, OPEN.rocks]]) for (let pass = 0; pass < 2; pass++) {
       const gone = [];
       for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
         const i = at(x, y); if (this.terrain[i] !== type || this.hill[i] || this.sights.some((s) => x >= s.x - 1 && x <= s.x + s.w && y >= s.y - 1 && y <= s.y + s.h)) continue;
         if (AROUND.reduce((n, [p, q]) => n + (this.terrain[at(x + p, y + q)] === type), 0) < need[zone(i)] - (pass ? 2 : 0)) gone.push(i);
       }
-      const left = this.terrain.reduce((n, t, i) => n + (t === type && away(i) < OPEN.near), 0) - gone.filter((i) => zone(i) === 0).length;
+      const left = this.terrain.reduce((n, t, i) => n + (t === type && away(i) < near0), 0) - gone.filter((i) => zone(i) === 0).length;
       for (const i of gone) { if (zone(i) === 0 && left < 12) continue; if (type === STONE) stone += this.amount[i]; this.terrain[i] = GRASS; this.amount[i] = 0; } // yakında bir koru ve bir ocak hep kalır
     }
-    const near = []; for (let i = 0; i < N * N; i++) if (this.terrain[i] === STONE && away(i) < OPEN.far) near.push(i);
+    const near = []; for (let i = 0; i < N * N; i++) if (this.terrain[i] === STONE && away(i) < far0) near.push(i);
     near.sort((a, b) => away(a) - away(b)); for (let k = 0; near.length && k < stone; k++) { const i = near[k % near.length]; if (this.amount[i] < 250) this.amount[i]++; }
   },
   /** Nehre, geçitlere, ormanlara ve göllere ad verir. */

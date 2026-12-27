@@ -1,4 +1,4 @@
-import { OPEN, N, GRASS, FOREST, STONE, WATER, CORE, MAPS, sizeOf } from './data.js';
+import { OPEN, N, GRASS, FOREST, STONE, WATER, CORE, MAPS, WIDE, isWide, sizeOf } from './data.js';
 
 export function makeNoise(rand, cell) {
   const g = Math.ceil(N / cell) + 2;
@@ -15,10 +15,13 @@ export function makeNoise(rand, cell) {
 /** Arazi ve çekirdek yerleri. Ulaşılabilirlik kontrolünü çağıran yapar. */
 export function generate(rand, map = 'valley') {
   const terrain = new Uint8Array(N * N), amount = new Uint8Array(N * N);
-  const wood = makeNoise(rand, 7), rock = makeNoise(rand, 6), wet = makeNoise(rand, 11), fine = makeNoise(rand, 3);
-  const c = N / 2, M = MAPS[map], { ring, cores: count } = sizeOf(N), big = N / 64;
+  const wide = isWide(), L = wide ? WIDE.scale(N) : 1, F = wide ? 0.14 : 0;
+  const wood = makeNoise(rand, 7 * L), rock = makeNoise(rand, 6 * L), wet = makeNoise(rand, 11 * L), fine = makeNoise(rand, 3);
+  const c = N / 2, M = MAPS[map], { ring, cores: count } = sizeOf(N), big = wide ? Math.min(N / 64, ring * 0.052) : N / 64;
+  // Geniş haritada köyün çevresi ova olur; uzaklaştıkça orman, dağ ve göl sıklaşır.
+  const ease = (d) => { if (!wide) return 0; const t = Math.max(0, Math.min(1, (d - ring * 0.3) / (ring * 0.6))); return 1 - 0.65 * t * t * (3 - 2 * t) + Math.max(0, 1 - d / WIDE.calm); }, core = wide ? WIDE.home : OPEN.core;
   // Kıyıda ve adalarda denizin yerini çekirdeklerin yeri belirler.
-  const seaAng = M.sea ? rand() * Math.PI * 2 : 0, bay = M.sea ? makeNoise(rand, 8) : null;
+  const seaAng = M.sea ? rand() * Math.PI * 2 : 0, bay = M.sea ? makeNoise(rand, 8 * L) : null;
   const spots = !M.sea ? null : Array.from({ length: count }, (_, k) => {
     const ang = seaAng + (map === 'coast' ? Math.PI + (k - (count - 1) / 2) * (2.3 / (count - 1)) : (k * Math.PI * 2) / count) + (rand() - 0.5) * 0.4;
     return [Math.round(c + Math.cos(ang) * ring), Math.round(c + Math.sin(ang) * ring)];
@@ -28,9 +31,9 @@ export function generate(rand, map = 'valley') {
     return Math.hypot(x - c - dx * t, y - c - dy * t);
   }));
   const isSea = (x, y) => {
-    const wave = (bay(x, y) - 0.5) * 8;
+    const wave = (bay(x, y) - 0.5) * 8 * L;
     if (map === 'coast') return (x - c) * Math.cos(seaAng) + (y - c) * Math.sin(seaAng) > 14 * big + wave;
-    return Math.hypot(x - c, y - c) > 15 * big + wave * 0.6 && bridge(x, y) > 2.4 + wave * 0.2 && spots.every(([a, b]) => Math.hypot(x - a, y - b) > 7 + wave * 0.4) && wave < 2.6;
+    return Math.hypot(x - c, y - c) > 15 * big + wave * 0.6 && bridge(x, y) > (wide ? 3.6 : 2.4) + (wave * 0.2) / L && spots.every(([a, b]) => Math.hypot(x - a, y - b) > 7 + (wave * 0.4) / L) && wave < 2.6 * L;
   };
   const set = (x, y, t) => {
     if (x < 0 || y < 0 || x >= N || y >= N) return;
@@ -40,13 +43,13 @@ export function generate(rand, map = 'valley') {
   };
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const d = Math.hypot(x - c, y - c);
-    let t = GRASS;
+    let t = GRASS; const e = ease(d);
     if (M.sea && isSea(x, y)) t = WATER;
     else if (map === 'islands' && d > 13 * big && bridge(x, y) < 1.6) t = GRASS; // geçit açık kalsın
-    else if (wet(x, y) > M.water) t = WATER;
-    else if (rock(x, y) * 0.8 + fine(x, y) * 0.2 > M.rock) t = STONE;
-    else if (wood(x, y) * 0.75 + fine(x, y) * 0.25 > M.wood) t = FOREST;
-    set(x, y, d < OPEN.core ? GRASS : t);
+    else if (wet(x, y) > M.water + e * WIDE.ease.water) t = WATER;
+    else if (rock(x, y) * (0.8 + F) + fine(x, y) * (0.2 - F) > M.rock + e * WIDE.ease.rock) t = STONE;
+    else if (wood(x, y) * (0.75 + F) + fine(x, y) * (0.25 - F) > M.wood + e * WIDE.ease.wood) t = FOREST;
+    set(x, y, d < core ? GRASS : t);
   }
   // Köyün yakınında her zaman bir orman ve bir taş yatağı olsun.
   const blob = (ang, dist, r, t) => {
@@ -56,9 +59,10 @@ export function generate(rand, map = 'valley') {
     }
   };
   const a0 = rand() * Math.PI * 2;
-  blob(a0, OPEN.core + 2.5, 3, FOREST);
-  blob(a0 + 2.2, OPEN.core + 3, 3, FOREST);
-  blob(a0 + 4.1, OPEN.core + 2, 2, STONE);
+  blob(a0, core + 2.5, wide ? 4 : 3, FOREST);
+  blob(a0 + 2.2, core + 3, wide ? 4 : 3, FOREST);
+  blob(a0 + 4.1, core + 2, wide ? 3 : 2, STONE);
+  if (wide) for (let k = 0; k < 9; k++) blob(a0 + 1.1 + k * 2.399, core + 10 + k * 3, 3 + (k % 3), k % 3 === 2 ? STONE : FOREST); // ovada seyrek korular ve kayalıklar
 
   const cores = [];
   const b0 = M.sea ? 0 : rand() * Math.PI * 2;

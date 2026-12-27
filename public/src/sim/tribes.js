@@ -1,5 +1,5 @@
 // Komşu halklar: haritadaki yurtları, halkları, yolcuları ve göç.
-import { N, GRASS, FOREST, STONE, BLOCK, ALLIES, ALLY, TRIBE, TRIBES, NAMES, CLANS, SKILL, sizeOf } from './data.js';
+import { N, GRASS, FOREST, STONE, BLOCK, ALLIES, ALLY, TRIBE, TRIBES, NAMES, CLANS, SKILL, WIDE, sizeOf } from './data.js';
 import { dice } from './land.js';
 import { rectDist } from './path.js';
 
@@ -12,7 +12,7 @@ export const Tribes = {
     if (N < TRIBE.from) return;
     const roll = dice(this.seed ^ 0x7f4a7c15), { ring } = sizeOf(N), c = N / 2;
     for (const a of this.allies) for (let t = 0; t < 500; t++) {
-      const ang = roll() * Math.PI * 2, d = Math.max(TRIBE.near, ring * (0.5 + roll() * 0.45)), x = Math.round(c + Math.cos(ang) * d), y = Math.round(c + Math.sin(ang) * d);
+      const ang = roll() * Math.PI * 2, d = Math.max(TRIBE.near, Math.min(ring, WIDE.far) * (0.5 + roll() * 0.45)), x = Math.round(c + Math.cos(ang) * d), y = Math.round(c + Math.sin(ang) * d);
       if (!this.campFits(x, y)) continue;
       this.raiseCamp({ id: a.id, x, y, huts: [], lost: false, moved: 0 }, roll); break;
     }
