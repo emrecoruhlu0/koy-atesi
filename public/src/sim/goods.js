@@ -39,9 +39,9 @@ export const Goods = {
   /** Arılığın sabah vereceği bal. Kışın yok, çiçek arttıkça çoğalır. */
   honeyOf(b) { return this.season.id === 'winter' ? 0 : Math.round(Math.min(BEES.most, BEES.base + this.flowersBy(b) * BEES.flower) * (1 + 0.5 * (b.lv - 1)) * (this.season.id === 'autumn' ? 0.5 : 1)); },
   buzz(b) { return this.season.id !== 'winter' && this.buildings.some((q) => q.type === 'apiary' && q.built && rectDist(q.x, q.y, b) <= BEES.reach); },
-  goodsWork(type, b) {
+  goodsWork(type, b, v = null) {
     if (type === 'nursery') return { workTime: GROVE.time, yield: GROVE.yield };
-    if (isPit(type)) { const k = this.lodeOf(b)?.type ?? 'ore'; return { workTime: MINE.time[k] / (this.knows('tools') ? 1.3 : 1) / this.pitPace(b), yield: MINE.yield[k] }; }
+    if (isPit(type)) { const k = this.lodeOf(b)?.type ?? 'ore'; return { workTime: MINE.time[k] / this.toolFx(v, 'pick') / this.pitPace(b), yield: MINE.yield[k] }; }
     return { workTime: HERBS.time / Math.max(0.4, Math.min(1.3, this.treesBy(b) / HERBS.full)) * (this.season.id === 'winter' ? 2 : 1), yield: HERBS.yield };
   },
   /** Taşçı madene, bahçıvan otacıya gitsin mi? Az kalan ya da oyuncunun öne aldığı yer seçilir. */
@@ -63,12 +63,12 @@ export const Goods = {
     return n;
   },
   // ---------- malların işi ----------
-  /** Akşam: bekçiler ve okçu, balista gibi kuleler demirle silahlanır. */
+  /** Akşam: bekçiler askıdaki takımı kuşanır, okçu ve balista gibi kuleler demirle silahlanır. */
   goodsDusk() {
     const eat = USES.iron, first = !this.toldIron; let n = 0;
-    for (const v of this.villagers) if (v.guard && this.res.iron >= eat) { this.res.iron -= eat; v.armed = this.day; n++; }
+    this.gearUp();
     for (const b of this.buildings) if (USES.towers.includes(b.type) && b.built && this.res.iron >= eat) { this.res.iron -= eat; b.armed = this.day; n++; }
-    if (n && first) { this.toldIron = 1; this.say(`Bekçiler ve kuleler demirle donandı: bu gece %${Math.round((USES.arms - 1) * 100)} sert vururlar.`, 'good', ...this.placeOf('smelter', 'barracks')); }
+    if (n && first) { this.toldIron = 1; this.say(`Kuleler demirle donandı: bu gece %${Math.round((USES.arms - 1) * 100)} sert vururlar.`, 'good', ...this.placeOf('smelter', 'barracks')); }
   },
   armedFx(u) { return (u.armed === this.day ? USES.arms : 1) * this.wonderFx('citadel'); },
   /** Kömür odundan önce yanar. Isınacak kişi sayısından kalanı döndürür. */

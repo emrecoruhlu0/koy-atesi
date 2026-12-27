@@ -428,3 +428,6 @@ ol.ages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns
 #bar #build > p { grid-column: 1 / -1; margin: 18px 8px; } #tabs button[hidden] { display: none; }
 .path { display: grid; justify-items: start; gap: 6px; } .path canvas { width: 64px; height: 64px; image-rendering: pixelated; } .path p { margin: 0; } .moved td { padding: 3px 12px 3px 0; }
 .pitacts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; } .pitacts[hidden] { display: none; }
+.made { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; font-size: calc(12px * var(--fs)); color: var(--dim); } .made li { padding: 2px 8px; border: 1px solid #3f4a44; border-radius: 4px; } .made li + li::before { content: '› '; } .made .did { color: var(--text); border-color: var(--good); }
+.forge h3 { margin: 8px 0 5px; } .forge .row { flex-wrap: wrap; margin-bottom: 6px; }
+.forge .piece { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; }

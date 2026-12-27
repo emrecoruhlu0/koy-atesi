@@ -31,7 +31,7 @@ test('otacı: ormana kurulur, ağaç azaldıkça yavaşlar; arılık çiçekle z
   const a = add(w, 'apiary', C - 6, C), few = w.honeyOf(a); for (let i = 0; i < 12; i++) w.bloom[at(C - 9 + i % 4, C + 3 + (i >> 2))] = 1; assert.ok(w.honeyOf(a) > few); w.day = 13; if (w.season.id === 'winter') assert.equal(w.honeyOf(a), 0);
 });
 test('malların işi: demir donatır, tuz yemeği korur, kömür ısıtır, ot hastaya, kumaş herkese', () => {
-  const w = flat(), t = add(w, 'archer', C + 4, C + 4), v = w.villagers[0]; v.guard = 1; w.res.iron = 0.5; w.goodsDusk(); assert.equal(w.res.iron, 0); assert.equal(w.armedFx(t), USES.arms); assert.equal(w.armedFx(v), USES.arms); w.day++; assert.equal(w.armedFx(t), 1);
+  const w = flat(), t = add(w, 'archer', C + 4, C + 4), v = w.villagers[0]; v.guard = 1; w.res.iron = USES.iron; w.goodsDusk(); assert.equal(w.res.iron, 0); assert.equal(w.armedFx(t), USES.arms); assert.equal(w.armedFx(v), 1); w.day++; assert.equal(w.armedFx(t), 1);
   const rot = (salt) => { const q = flat(); q.res.salt = salt; q.spoil(); return q.res.fish; }; assert.ok(rot(100) > rot(0));
   const c = flat(); c.res.coal = 2; assert.equal(c.coalHeat(10), 10 - 2 * USES.warm); assert.equal(c.res.coal, 0);
   const s = flat(), p = s.villagers[0]; p.sick = 3; const hp = p.hp; s.outbreak(); assert.equal(p.hp, hp); assert.equal(s.res.herb, 100 - USES.herb); s.res.herb = 0; p.dosed = 0; p.sick = 3; s.outbreak(); assert.ok(p.hp < hp);

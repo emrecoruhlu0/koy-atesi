@@ -664,14 +664,14 @@ export class Renderer {
     }
   }
   person(v, step, act = null, view = 's') {
-    const w = this.world; return villagerSprite(lookOf(v), { trade: w.tradeLook(v), pose: act ? act.pose : step, carry: v.carry?.res, old: w.isElder(v), cold: w.season.id === 'winter', view: act ? 's' : view });
+    const w = this.world; return villagerSprite(lookOf(v), { trade: w.tradeLook(v), pose: act ? act.pose : step, carry: v.carry?.res, old: w.isElder(v), cold: w.season.id === 'winter', view: act ? 's' : view, ...w.toolLook(v) });
   }
   /** Tarlada çalışan çiftçi: Saban biliniyorsa karık açar (yakında ağıl varsa kendi ineğiyle), bilinmiyorsa çapayla sırayı işler. Çizdiyse true. */
   plough(v, time) {
     const w = this.world, j = v.job, b = j?.kind === 'food' && w.byId.get(j.id); if (!b || b.type !== 'farm' || !b.built || this.world.season.id === 'winter' && b.grain !== 'barley') return false;
     const g = this.g, mates = w.villagers.filter((o) => o.working && o.job?.id === b.id), at = mates.indexOf(v), full = w.gatherOf('food', 'farm', b).workTime, k = Math.max(0, Math.min(1, (j.t ?? 0) / full));
     const key = `${b.id}:${at}`; let r = this.rows.get(key); if (!r) this.rows.set(key, (r = { n: (b.id + at * 3) % 6, k: 0 })); if (k < r.k - 0.3) r.n = (r.n + 1) % 6; r.k = k;
-    const X = b.x * T, Y = b.y * T + 10 + r.n * 6, ox = this.oxOf(b), drag = w.knows('plough') && (at === 0 || !ox), right = r.n % 2 === 0, dir = right ? 1 : -1;
+    const X = b.x * T, Y = b.y * T + 10 + r.n * 6, ox = this.oxOf(b), drag = mates.some((o) => w.gradeOf(o, 'share') > 0) && (at === 0 || !ox), right = r.n % 2 === 0, dir = right ? 1 : -1;
     if (drag && at > 0) return true; // ikinci çiftçi ineksiz sabanı çekiyor, ilkiyle birlikte çizilir
     const f = drag ? furrowAt(k) : { at: k, strain: false, lift: false }, len = drag ? 17 : 38, x0 = right ? X + 5 : X + 43, px = x0 + dir * f.at * len, s = this.person(v, drag && !this.calm ? Math.floor(f.at * 12) % 4 : 0, drag ? null : workPose({ ...v, job: null }, 'food'));
     g.fillStyle = '#3f2918'; if (f.at > 0) g.fillRect(Math.min(x0, px), Y - 1, Math.abs(px - x0), 3); g.fillStyle = '#8f673c'; if (f.at > 0) g.fillRect(Math.min(x0, px), Y - 2, Math.abs(px - x0), 1);

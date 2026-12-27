@@ -11,9 +11,9 @@ export const MORE_TECHS = {
   lockshot: { name: 'Kilit Atış', branch: 'war', tier: 4, needs: 'bows', also: 'numbers', cost: { plank: 50, block: 30 }, work: T4, desc: 'Her kulenin beşinci atışı üç kat hasar verir.' },
   powder: { name: 'Barut', branch: 'war', tier: 4, needs: 'traps', also: 'kiln', opens: 'cannon', cost: { block: 45, mana: 40 }, work: T4, desc: 'Topçu Kulesi açılır: uzaktan, geniş bir alanı döver.' },
   militia: { name: 'Halk Milisi', branch: 'war', tier: 4, needs: 'drill', cost: { wood: 140, stone: 110 }, work: T4, desc: 'Evine çekilen yetişkinler gece pencereden taş atar. Kalabalık ev kule gibi iş görür.' },
-  steel: { name: 'Çelik', branch: 'war', tier: 5, needs: 'powder', also: 'steam', cost: { block: 80, plank: 50, mana: 40 }, work: T5, fx: { tower: 0.2, guard: 0.25 }, desc: 'Kuleler %20, bekçiler %25 sert vurur. Bekçilerin canı da %25 artar.' },
+  steel: { name: 'Çelik', branch: 'war', tier: 5, needs: 'powder', also: 'steam', cost: { block: 80, plank: 50, mana: 40 }, work: T5, fx: { tower: 0.2 }, desc: 'Kuleler %20 sert vurur. Demirci çelik takım, balta ve kazma döver: çelik takımlı bekçinin canı ve hasarı %25 daha artar.' },
   // ---------- Emek ----------
-  plough: { name: 'Ağır Saban', branch: 'land', tier: 3, needs: 'water', rival: 'orchard', cost: { wood: 110, stone: 60 }, work: T3, desc: 'Tarlada çalışan çiftçiler %25 hızlanır.' },
+  plough: { name: 'Ağır Saban', branch: 'land', tier: 3, needs: 'water', rival: 'orchard', cost: { wood: 110, stone: 60 }, work: T3, desc: 'Saban tarifi. Tahta sabanla çalışan çiftçi %25 hızlanır. Demirci demir saban da yapar.' },
   orchard: { name: 'Meyvecilik', branch: 'land', tier: 3, needs: 'water', rival: 'plough', cost: { wood: 110, food: 70 }, work: T3, desc: 'Bahçe ve seradan her seferde 2 fazla ürün çıkar.' },
   crane: { name: 'Vinç', branch: 'land', tier: 3, needs: 'carts', cost: { wood: 140, stone: 50 }, work: T3, desc: 'Kurma ve yükseltme işleri %35 hızlanır.' },
   rails: { name: 'Raylı Yol', branch: 'land', tier: 3, needs: 'carts', cost: { wood: 130, stone: 90 }, work: T3, desc: 'Duraklar arasına ray döşenir, Buharlı Katar çalışır: çok yük alır, gece de gider.' },

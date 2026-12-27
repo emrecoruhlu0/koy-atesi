@@ -2,7 +2,7 @@
 import {
   N, GRASS, FOREST, STONE, WATER, TIME, SIEGE, START, BASE_CAP, VILLAGER, GUARD, GATHER, BUILDINGS, ENEMIES, CORE,
   SPREAD, PURIFY, SPELLS, JOB_KINDS, DEFAULT_PRIORITY, NAMES, TECHS, TECH_FX, DIFFICULTY, SKILL, RANKS, TRADES,
-  LEVELS, RAW, REFINED, CRAFT, BREAD_MOOD, FOODS, GROUPS, CROP, ANIMALS, HERD, WILD, DOGS, DOG, KIND_TRADES, TABLE, RATIONS, PLAN, TRAP, MOAT, LOOKOUT, BANNER, RIDE, RIVER, DAM, HILL, SIGHTS, AGES, WARDEN, EVENTS, EVENT, TRADES_OFFERED, RUINS, SCOUT,
+  FORGE, LEVELS, RAW, REFINED, CRAFT, BREAD_MOOD, FOODS, GROUPS, CROP, ANIMALS, HERD, WILD, DOGS, DOG, KIND_TRADES, TABLE, RATIONS, PLAN, TRAP, MOAT, LOOKOUT, BANNER, RIDE, RIVER, DAM, HILL, SIGHTS, AGES, WARDEN, EVENTS, EVENT, TRADES_OFFERED, RUINS, SCOUT,
   GENES, BLOODS, EVOLVING, MARCH, TRAITS, GOODS, BAZAAR, setSize, sizeOf, HEREDITY, FAMILY, MOURN, CLANS, HEALTH, CLEAR, EVENING, GRAVES, JOURNEY,
   BLIGHT, CLASSES, LAW_FX, ZONE, NIGHT, HEARTH, GRAINS, WELL, AGE, PATHS, ALLY, MAPS, SEASONS, SEASON_DAYS, COLD_MOOD, WITS, REGROW, LOT, PRICES, MARKET, SHIP, TAX, SERVICE,
 } from './data.js';
@@ -53,6 +53,7 @@ import { Bloodlines } from './bloodlines.js';
 import { Feats } from './feats.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Grove } from './grove.js';
+import { Forge, freshForge } from './forge.js';
 import { Materials, matOf, recipeOf, costOf } from './build.js';
 import { findPath, flowField, flood, rectDist, DIRS } from './path.js';
 
@@ -60,7 +61,7 @@ export const SAVE_VERSION = 1;
 export const DT = 0.05;
 const DAY_LEN = TIME.day + TIME.dusk + TIME.night;
 const ARRAYS = ['terrain', 'amount', 'corrupt', 'road', 'hill', 'reed', 'fog', 'bloom', 'favor', 'tread', 'zone', 'fruit', 'ripe'];
-const PLAIN = ['saplings', 'groveTold', 'featPick', 'featNo', 'featTold', 'featNag', 'breeds', 'markSeen', 'markBits', 'dogAim', 'beastDay', 'show', 'showLast', 'trophies', 'basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
+const PLAIN = ['forge', 'saplings', 'groveTold', 'featPick', 'featNo', 'featTold', 'featNag', 'breeds', 'markSeen', 'markBits', 'dogAim', 'beastDay', 'show', 'showLast', 'trophies', 'basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
   'nextId', 'morale', 'spawnQueue', 'forecast', 'stats', 'report', 'lastLosses', 'timers', 'over', 'tech', 'difficulty', 'event', 'lastEvent', 'ruins', 'seen', 'plans', 'map', 'market', 'tax', 'hired', 'table', 'ration', 'grng', 'tree', 'wish', 'graves', 'journey', 'haul', 'bedless', 'cold', 'wild', 'dogs', 'horses', 'lifts', 'rebuild', 'river', 'surges', 'places', 'sights', 'boons', 'boonDue', 'offer', 'nrng', 'prng', 'fair', 'irng', 'inv', 'lrng', 'lord', 'asks', 'relics', 'nomads', 'lastNomad', 'mrng', 'wards', 'golems', 'portals', 'strain', 'faith', 'karma', 'drng', 'pol', 'age', 'paths', 'told', 'orders', 'lastOrder', 'granted', 'allies', 'chron'];
 
 const at = (x, y) => y * N + x;
@@ -108,7 +109,7 @@ export class World {
     for (let tries = 0; ; tries++) {
       const m = generate(() => this.rand(), map);
       Object.assign(this, m);
-      this.corrupt = new Uint8Array(N * N); this.road = new Uint8Array(N * N); this.bloom = new Uint8Array(N * N); this.favor = new Uint8Array(N * N); this.zone = new Uint8Array(N * N); this.freshCity(); this.tread = new Uint8Array(N * N); this.fruit = new Uint8Array(N * N); this.ripe = new Uint8Array(N * N); this.saplings = []; this.groveTold = 0; this.favs = []; this.vigil = 1;
+      this.corrupt = new Uint8Array(N * N); this.road = new Uint8Array(N * N); this.bloom = new Uint8Array(N * N); this.favor = new Uint8Array(N * N); this.zone = new Uint8Array(N * N); this.freshCity(); this.tread = new Uint8Array(N * N); this.fruit = new Uint8Array(N * N); this.ripe = new Uint8Array(N * N); this.saplings = []; this.groveTold = 0; this.forge = freshForge(); this.favs = []; this.vigil = 1;
       const f = flood(at(c, c), (i) => this.terrain[i] < STONE);
       if (this.cores.every((k) => f[at(k.x, k.y)] < Infinity)) break;
       if (tries > 200) throw new Error('Uygun harita üretilemedi');
@@ -298,19 +299,21 @@ export class World {
     this.refreshLight();
     this.emit({ type: 'upgrade', x: b.x + b.w / 2, y: b.y + b.h / 2 });
   }
-  get guardHp() { return GUARD.hp * (1 + this.loreFx('guard')) * (this.knows('armor') ? TECH_FX.guardHp : 1); }
-  get guardDps() { return GUARD.dps * (1 + this.loreFx('guard')) * (this.knows('armor') ? TECH_FX.guardDps : 1) * this.ironFx; }
+  /** Tarifi bilinen en iyi takımla bir bekçinin canı ve hasarı. Kişinin kendisi için maxHp ve guardHit. */
+  get guardHp() { return GUARD.hp * (1 + this.loreFx('guard')) * this.gearFx(null, 'hp'); }
+  get guardDps() { return GUARD.dps * (1 + this.loreFx('guard')) * this.gearFx(null, 'dps') * this.ironFx; }
+  guardHit(v) { return (this.guardDps / this.gearFx(null, 'dps')) * this.gearFx(v, 'dps') * (v.heir?.k === 'gear' ? FORGE.heir : 1); }
   get meal() { return this.knows('cellar') ? TECH_FX.meal : VILLAGER.mealPerDay; }
   /** type: yemek işinin yapıldığı bina (tarla ya da iskele). */
-  gatherOf(kind, type = 'farm', b = null) {
+  gatherOf(kind, type = 'farm', b = null, v = null) {
     if (type === 'pen') return { ...GATHER.pen };
-    if (isPit(type) || type === 'herbalist' || type === 'nursery') return this.goodsWork(type, b);
+    if (isPit(type) || type === 'herbalist' || type === 'nursery') return this.goodsWork(type, b, v);
     const fish = kind === 'food' && type === 'dock', farm = kind === 'food' && !fish; // bahçe de toprak işidir
     const g = GATHER[kind === 'food' ? CROP[type] ?? 'food' : kind], rock = kind === 'wood' || kind === 'stone';
     const glass = type === 'greenhouse', rest = type === 'farm' && this.knows('rotation'); // sera mevsim tanımaz, nadas kışı ve kuraklığı yumuşatır
     const k = (farm && !glass && !rest && this.happening('drought') && !GRAINS[b?.grain]?.hardy && !(b && (this.dampOf(b) >= RIVER.wet || b.pumped > this.now)) ? this.spared(this.seedFx(b, 'dry'), 0.5) : 1) * (kind === 'mana' && this.happening('surge') ? 2 : 1) * (farm ? (glass ? 1.25 : this.spared(this.seedFx(b, 'cold'), rest ? Math.max(LORE.winter, this.season.farm) : this.season.farm)) * (b && this.manured(b) ? HERD.manure : 1) : fish ? this.season.fish : 1);
     return {
-      workTime: g.workTime / (rock && this.knows('tools') ? TECH_FX.workSpeed : 1) / (farm ? 1 + this.loreFx('farm') : 1) / (farm && b ? (1 + this.seedFx(b, 'quick')) * (b.blight > this.day ? BLIGHT.pace : 1) * this.soilOf(b) * this.grainPace(b) * (this.buzz(b) ? BEES.farm : 1) : 1) / (type === 'farm' && kind === 'food' && this.knows('plough') ? LORE.plough : 1),
+      workTime: g.workTime / (rock ? this.toolFx(v, kind === 'wood' ? 'axe' : 'pick') : 1) / (farm ? 1 + this.loreFx('farm') : 1) / (farm && b ? (1 + this.seedFx(b, 'quick')) * (b.blight > this.day ? BLIGHT.pace : 1) * this.soilOf(b) * this.grainPace(b) * (this.buzz(b) ? BEES.farm : 1) : 1) / (type === 'farm' && kind === 'food' ? this.toolFx(v, 'share') : 1),
       yield: Math.max(1, Math.round(k * (g.yield + (farm ? this.loreFx('crop') : 0) + (rock && this.knows('carts') ? TECH_FX.haulYield : 0) + (farm && this.knows('water') ? TECH_FX.foodYield : 0) + (kind === 'food' && this.walks('harvest') ? PATHS.harvest.fx : 0) + (this.knows('orchard') && CROP[type] === 'veg' ? LORE.orchard : 0)
         + (fish && this.knows('nets') ? TECH_FX.fishYield : 0) + (kind === 'mana' && this.knows('prayer') ? TECH_FX.manaYield : 0)))),
     };
@@ -347,14 +350,14 @@ export class World {
   refit() { for (const b of this.buildings) { const max = this.hpOf(b.type, b.lv, b.mat); if (max !== b.maxHp) { b.hp *= max / b.maxHp; b.maxHp = max; } } }
   /** v: araştırmayı bitiren. Buluş, fikri ilk bulanın adıyla anılır. */
   learn(id, v) {
-    const guards = this.guardHp, idea = this.tech.ideas[id], by = idea ? { id: idea.id, n: idea.n } : v && { id: v.id, n: v.name };
+    const guards = 1 + this.loreFx('guard'), idea = this.tech.ideas[id], by = idea ? { id: idea.id, n: idea.n } : v && { id: v.id, n: v.name };
     if (by) this.tech.by[id] = by;
     const life = 1 + this.loreFx('life');
     if (TECHS[id].deep) { (this.tech.deep ??= {})[id] = this.deepOf(id) + 1; this.tech.deepSum = (this.tech.deepSum ?? 0) + 1; } else this.tech.done.push(id);
     this.loreLearned(id);
     this.tech.active = null; this.tech.progress = 0;
     this.refit(); this.noteTech(id, by);
-    for (const v of this.villagers) { if (v.guard) v.hp *= this.guardHp / guards; if (id === 'medic') v.hp *= TECH_FX.folkHp; v.hp *= (1 + this.loreFx('life')) / life; }
+    for (const v of this.villagers) { if (v.guard) v.hp *= (1 + this.loreFx('guard')) / guards; if (id === 'medic') v.hp *= TECH_FX.folkHp; v.hp *= (1 + this.loreFx('life')) / life; }
     this.refreshLight();
     this.say(`Araştırma bitti: ${TECHS[id].name}.${by ? ` ${this.tag({ id: by.id, name: by.n })}${genitive(by.n)} buluşu.` : ''}`, 'good', ...this.placeOf('library'));
     this.emit({ type: 'research' });
@@ -955,7 +958,7 @@ export class World {
   }
 
   // ---------- bekçiler ----------
-  maxHp(v) { return (v.guard ? this.guardHp : VILLAGER.hp) * (1 + HEREDITY.step * gene(v, 'tough')) * (this.knows('medic') ? TECH_FX.folkHp : 1) * (1 + this.loreFx('life')) * (this.isChild(v) ? FAMILY.kidHp : 1); }
+  maxHp(v) { return (v.guard ? (this.guardHp / this.gearFx(null, 'hp')) * this.gearFx(v, 'hp') : VILLAGER.hp) * (1 + HEREDITY.step * gene(v, 'tough')) * (this.knows('medic') ? TECH_FX.folkHp : 1) * (1 + this.loreFx('life')) * (this.isChild(v) ? FAMILY.kidHp : 1); }
   guardsOf(b) { return this.villagers.filter((v) => v.guard === b.id); }
   setGuard(v, id) { // can oranı korunur
     const k = v.hp / this.maxHp(v);
@@ -1015,7 +1018,7 @@ export class World {
       v.run = 0;
       v.swing = (v.swing ?? 0) + dt;
       if (v.swing > 0.6) { v.swing = 0; this.emit({ type: 'clash', x: v.x, y: v.y }); }
-      foe.hp -= (v.guard ? this.guardDps * this.armedFx(v) : SCOUT.dps) * (this.rallied(v) ? BANNER.fury : 1) * (v.mount ? RIDE.dps * this.mountFx(v, 'might') : 1) * this.furyOf(v) * (0.7 + this.morale / 200) * (1 + SKILL.perLevel * this.rank(v, 'guard')) * dt;
+      foe.hp -= (v.guard ? this.guardHit(v) * this.armedFx(v) : SCOUT.dps) * (this.rallied(v) ? BANNER.fury : 1) * (v.mount ? RIDE.dps * this.mountFx(v, 'might') : 1) * this.furyOf(v) * (0.7 + this.morale / 200) * (1 + SKILL.perLevel * this.rank(v, 'guard')) * dt;
       if (v.guard) this.torched(v, foe);
       this.train(v, 'guard', dt * SKILL.fightXp);
       v.working = true; v.face = foe.x < v.x ? -1 : 1; v.path = null;
@@ -1046,7 +1049,7 @@ export class World {
     v.born = this.day - FAMILY.adult - Math.floor(this.grand() * 5);
     v.clan = CLANS[Math.floor(this.grand() * CLANS.length)];
     v.mate = 0; v.mem = [];
-    v.hp *= this.maxHp(v) / (v.guard ? this.guardHp : VILLAGER.hp);
+    v.hp *= this.maxHp(v) / (v.guard ? (this.guardHp / this.gearFx(null, 'hp')) * this.gearFx(v, 'hp') : VILLAGER.hp);
     this.enroll(v, []); this.giveTrait(v);
   }
   enroll(v, parents) { this.tree[v.id] = { n: v.name, c: v.clan, p: parents, b: v.born }; }
@@ -1156,7 +1159,7 @@ export class World {
   /** Ölenin soy kaydı ve yakınlarının yası. */
   bury(v, cause) {
     const t = this.tree[v.id], k = this.kinOf(v), word = [['mate', 'eşini'], ['parents', 'çocuğunu'], ['kids', 'ana babasını'], ['siblings', 'kardeşini']];
-    this.leaveBook(v);
+    this.leaveBook(v); this.passTools(v);
     if (v.guard) this.chronicle(`Bekçi ${this.tag(v)} köyü korurken öldü.`, 'defence');
     this.graves.push({ id: v.id, x: v.x, y: v.y, n: this.fullName(v), t: this.title(v), b: v.born, d: this.day, by: cause, w: v.nights ?? 0 });
     if (this.graves.length > GRAVES.max) this.graves.shift();
@@ -1324,6 +1327,7 @@ export class World {
     }
     if (kind === 'herd') return this.herdJob(v, ok, safe, load);
     if (kind === 'craft') {
+      const s = this.smithJob(v, ok, safe, load); if (s) return s;
       const b = this.nearest(v, this.buildings.filter((b) => CRAFT[b.type] && b.built && glows(b) && ok('b' + b.id) && load(b.id) < this.perk(b, 'slots') && !this.craftBlock(b) && this.canReach(v, b)), this.pull);
       return b && { kind, id: b.id };
     }
@@ -1441,7 +1445,7 @@ export class World {
     }
     v.working = false;
     if (v.guard && day) v.hp = Math.min(this.maxHp(v), v.hp + dt * GUARD.heal);
-    if (v.guard && !day) { if (v.hp < this.maxHp(v) * GUARD.retreat * this.trait(v, 'retreat', 1)) v.rest = true; }
+    if (v.guard && !day) { if (v.hp < this.maxHp(v) * GUARD.retreat * this.trait(v, 'retreat', 1)) { if (!v.rest && v.kit?.gear && !v.dent) { const hp = this.maxHp(v); v.dent = 1; v.hp *= this.maxHp(v) / hp; } v.rest = true; } }
     else if (!scout) { if (v.hp < this.maxHp(v) * WITS.hurt || (v.sick && this.bedFor(v))) v.rest = true; else if (v.hp >= this.maxHp(v) * GUARD.back) v.rest = false; }
     if (day && !scout && (!v.guard || v.rest)) { // tehlikeyi gören kaçar
       v.look = (v.look ?? 0) - dt;
@@ -1529,6 +1533,7 @@ export class World {
       }
       return;
     }
+    if (j.piece) return this.smithWork(v, j, b, work, beat);
     if (j.kind === 'craft') {
       const c = this.shopRecipe(b);
       if (this.craftBlock(b)) return this.dropJob(v);
@@ -1539,7 +1544,8 @@ export class World {
       this.gain(...c.make); this.featDone(b); this.deed('craft', 1, v); if (this.knows('glass') && (b.made = (b.made ?? 0) + 1) % LORE.glass === 0) this.gain(...c.make);
       return this.dropJob(v);
     }
-    const g = this.gatherOf(j.kind, b?.type, b);
+    const tool = this.toolFor(j, b); if (tool) this.takeTool(v, tool);
+    const g = this.gatherOf(j.kind, b?.type, b, v);
     j.t += work;
     if (b?.type === 'dock' && Math.floor(j.t / 3) !== Math.floor((j.t - work) / 3)) this.emit({ type: 'fish', x: b.x + b.w / 2, y: b.y + b.h / 2 });
     if (j.tile !== undefined && Math.floor(j.t / 0.9) !== beat) this.emit({ type: j.kind === 'wood' ? 'chop' : 'pick', x: (j.tile % N) + 0.5, y: ((j.tile / N) | 0) + 0.5, tile: j.tile, by: v.x });
@@ -1941,7 +1947,7 @@ export class World {
     const before = this.season;
     this.day++;
     for (const v of this.villagers) if (this.day - v.born === FAMILY.adult) this.comeOfAge(v);
-    this.nightDawn(); this.groveDawn(); this.goodsDawn(); this.mineDawn(); this.gridDawn(); this.trailsDawn(); this.cityDawn(); this.wonderDawn(); this.upkeep(); this.loreDawn(); this.dawnTribes(); this.openBazaar(); this.cheer(); this.mood(this.pride()); this.weather(); this.dawnOrders(); this.dawnAllies(); this.dawnInvent(); this.nomadDawn(); this.relicDawn(); this.powersDawn(); this.politicsDawn();
+    this.nightDawn(); this.groveDawn(); this.forgeDawn(); this.goodsDawn(); this.mineDawn(); this.gridDawn(); this.trailsDawn(); this.cityDawn(); this.wonderDawn(); this.upkeep(); this.loreDawn(); this.dawnTribes(); this.openBazaar(); this.cheer(); this.mood(this.pride()); this.weather(); this.dawnOrders(); this.dawnAllies(); this.dawnInvent(); this.nomadDawn(); this.relicDawn(); this.powersDawn(); this.politicsDawn();
     if (this.day === ALLY.from) this.say('Komşu köylerden selam geldi. Gelişim ekranındaki Komşular sekmesinden hediye ve takas yapabilirsin.', 'good', ...this.placeOf());
     if (this.season !== before) { this.say(`${this.season.name} geldi. ${this.season.text}`, 'warning', ...this.placeOf()); this.emit({ type: 'season' }); }
     this.wilt();
@@ -2253,6 +2259,7 @@ export class World {
     w.dogs ??= []; w.nrng ??= (w.seed ^ 0x2f6e2b1) >>> 0; if (!w.wild) w.populate(); // yaban hayatı öncesi kayıtlar
     if (old) { w.placeRuins(); w.markLairs(); }
     if (!w.inv) w.freshInvent(); if (!w.lord) w.freshLord(); if (!w.wards) w.freshPowers(); if (!w.pol) w.freshPolitics(); // icat ve Efendi öncesi kayıtlar
+    if (!w.forge) w.outfit(); // aletler öncesi kayıtlar
     w.boons ??= []; w.boonDue ??= 0; w.offer ??= null; w.lifts ??= []; w.rebuild ??= 'walls';
     if (!w.camps) w.placeCamps(); else w.markCamps(); // komşu yurtları öncesi kayıtlar
     w.toldIron ??= 0; if (!w.lodes) w.placeLodes(); if (!w.basins) w.placeBasins(); // özel mallar ve havzalar öncesi kayıtlar
@@ -2260,5 +2267,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Breeding, Bloodlines, Feats]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

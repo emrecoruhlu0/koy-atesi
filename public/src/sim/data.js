@@ -158,6 +158,15 @@ export const LODES = {
 };
 export const MINE = { reach: 2, deep: 0.4, time: { ore: 5.5, coal: 5, salt: 5, gem: 12, copper: 6, sulfur: 6, oil: 5, quartz: 8 }, yield: { ore: 3, coal: 3, salt: 3, gem: 1, copper: 3, sulfur: 3, oil: 3, quartz: 2 } };
 export const HERBS = { reach: 4, least: 6, full: 14, time: 6, yield: 2 }; // full: bu kadar ağaçta tam hız
+// Aletler. tech: basamağı açan buluş, fx: iş hızı, hp/dps: bekçi takımı, cost: basamağın bedeli. 1. basamak Köy Ateşi'nde, üstü Demirci'de yapılır.
+export const TOOLS = {
+  axe: { title: 'Balta', short: 'baltası', trade: 'wood', names: ['Köy baltası', 'Bilenmiş balta', 'Demir balta', 'Çelik balta'], tech: ['', 'tools', 'tools', 'steel'], fx: [1, 1.3, 1.4, 1.5], cost: [{}, { wood: 3 }, { iron: 2, wood: 1 }, { iron: 2, coal: 2 }] },
+  pick: { title: 'Kazma', short: 'kazması', trade: 'stone', names: ['Köy kazması', 'Bilenmiş kazma', 'Demir kazma', 'Çelik kazma'], tech: ['', 'tools', 'tools', 'steel'], fx: [1, 1.3, 1.4, 1.5], cost: [{}, { wood: 3 }, { iron: 2, wood: 1 }, { iron: 2, coal: 2 }] },
+  share: { title: 'Saban', short: 'sabanı', trade: 'food', names: ['Çapa', 'Tahta saban', 'Demir saban'], tech: ['', 'plough', 'plough'], fx: [1, 1.25, 1.35], cost: [{}, { wood: 6 }, { iron: 2, wood: 2 }] },
+  gear: { title: 'Bekçi takımı', short: 'mızrağı', trade: 'guard', names: ['Sopa', 'Tahta takım', 'Demir takım', 'Çelik takım'], tech: ['', 'armor', 'armor', 'steel'], hp: [1, 1.4, 1.4, 1.75], dps: [1, 1.3, 1.56, 1.95], cost: [{}, { wood: 5 }, { iron: 4 }, { iron: 5, coal: 2 }] },
+};
+// time: basamağın emeği (saniye), mend: ezik takımın onarımı, spare: sipariş yokken depoda bırakılan pay, heir: ustadan kalan aletin ek hızı
+export const FORGE = { time: [0, 5, 12, 16], mend: 5, spare: 8, queue: 8, heir: 1.05 };
 // Fidanlık. most: çevresinde baktığı en çok kare, daily: mevsiminde ağaç başına günlük meyve, full: daldaki en çok meyve, amount/wild: fidandan olan ağacın odunu (bakımlı/kendiliğinden),
 // low: köyün near kare çevresinde ağaç bundan azalınca oduncular kestikleri yere fidan diker, last: "ağaç bitiyor" uyarısı.
 export const GROVE = { reach: 5, time: 5, yield: 3, trips: 3, daily: 2, full: 6, amount: 25, wild: 14, most: { wood: 40, fruit: 12 }, near: 24, low: 70, last: 12 };
@@ -281,8 +290,10 @@ export const BUILDINGS = {
     desc: 'Bir maden yatağının ya da havzanın en çok 2 kare yanına kurulur, orada ne varsa onu çıkarır. Havzaların yalnız üst katmanına ulaşır.' },
   charcoal: { name: 'Kömürcü Ocağı', w: 2, h: 2, hp: 130, cost: { wood: 30, stone: 10 }, build: 7, slots: 1, up: { slots: 1 }, gives: ['coal'],
     desc: '3 odundan 2 kömür yakar. Yakında kömür yatağı yoksa işe yarar.' },
+  smithy: { name: 'Demirci', w: 2, h: 2, hp: 200, cost: { wood: 40, stone: 30 }, build: 10, slots: 1, up: { slots: 1 }, age: 1,
+    desc: 'Demirden balta, kazma, saban ve bekçi takımı döver, ezik takımı onarır. Tarifleri buluşlar açar. Sipariş verebilirsin, vermezsen eksik olanı yapar.' },
   smelter: { name: 'Dökümhane', w: 2, h: 2, hp: 220, cost: { wood: 40, stone: 45 }, build: 13, slots: 1, up: { slots: 1 }, age: 1, gives: ['iron'],
-    desc: '2 cevher ve 1 kömürden 2 demir döker. Demir her akşam bekçileri ve kuleleri donatır, %20 sert vururlar.' },
+    desc: '2 cevher ve 1 kömürden 2 demir döker. Demir her akşam kuleleri donatır, %20 sert vururlar. Demirci demirden alet ve bekçi takımı yapar.' },
   herbalist: { name: 'Otacı Kulübesi', w: 2, h: 2, hp: 130, cost: { wood: 35 }, build: 7, slots: 1, up: { slots: 1 }, woods: true, gives: ['herb'],
     desc: 'Ağaçların yanına kurulur, çevresinde orman kaldıkça hızlı toplar. Şifalı ot hastaları iyileştirir.' },
   nursery: { name: 'Fidanlık', w: 2, h: 2, hp: 120, cost: { wood: 30 }, build: 7, slots: 1, up: { slots: 1 }, gives: ['fruit'],
@@ -534,8 +545,8 @@ const BASE_TECHS = {
   arrows: { name: 'Demir Uçlar', branch: 'war', cost: { wood: 40, stone: 40 }, work: 60, desc: 'Bütün kuleler %30 fazla hasar verir.' },
   masonry: { name: 'Taş Ustalığı', branch: 'war', cost: { stone: 70 }, work: 60, desc: 'Duvar, kapı, kule ve kışlalar %50 daha sağlam.' },
   bows: { name: 'Gergin Yaylar', branch: 'war', needs: 'arrows', cost: { wood: 110, stone: 60 }, work: 130, desc: 'Kulelerin menzili 1,5 kare artar.' },
-  armor: { name: 'Bekçi Zırhı', branch: 'war', needs: 'masonry', cost: { wood: 60, stone: 120 }, work: 130, desc: 'Bekçilerin canı %40, hasarı %30 artar.' },
-  tools: { name: 'Keskin Aletler', branch: 'land', cost: { wood: 30, stone: 40 }, work: 60, desc: 'Odun ve taş işi %30 hızlanır.' },
+  armor: { name: 'Bekçi Zırhı', branch: 'war', needs: 'masonry', cost: { wood: 60, stone: 120 }, work: 130, desc: 'Bekçi takımı tarifi. Tahta takım giyen bekçinin canı %40, hasarı %30 artar. Demirci demir takım da döver.' },
+  tools: { name: 'Keskin Aletler', branch: 'land', cost: { wood: 30, stone: 40 }, work: 60, desc: 'Bilenmiş balta ve kazma tarifi. Köy Ateşi\'nde yapılır, kullanan %30 hızlı çalışır. Demirci demirden daha iyisini döver.' },
   water: { name: 'Sulama', branch: 'land', cost: { wood: 60, stone: 15 }, work: 60, desc: 'Tarla ve bahçeden her seferde 2 fazla ürün çıkar.' },
   carts: { name: 'El Arabası', branch: 'land', needs: 'tools', cost: { wood: 130, stone: 40 }, work: 130, opens: 'stop', desc: 'Köylüler her seferde 2 fazla odun ve taş taşır. Durak ve At Arabası hattı açılır.' },
   cellar: { name: 'Kiler', branch: 'land', needs: 'water', cost: { wood: 90, stone: 70 }, work: 130, desc: 'Köylü başına akşam yemeği 7 yerine 4 tahıl. Yemek yarı hızda bozulur, depo sınırı 150 artar.' },

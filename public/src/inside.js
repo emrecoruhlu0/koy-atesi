@@ -69,6 +69,7 @@ const ROOMS = {
   smokehouse: shop([['oven', 124, 74], ['hang', 20, 18, 90, '#c9804a'], ['hang', 188, 18, 60, '#c9804a'], ['barrels', 22, 112, 4], ['table', 170, 130, 60]], { fire: [[149, 72, 6]], steam: [[60, 40], [215, 40], [149, 30]] }),
   dryer: shop([['hang', 20, 18, 90, '#a8412f'], ['hang', 130, 18, 100, '#d98a3c'], ['table', 100, 122, 84], ['sacks', 24, 144, 5]]),
   charcoal: shop([['oven', 124, 74], ['logs', 28, 106, 6], ['sacks', 210, 120, 5]], { fire: [[149, 72, 10]], steam: [[149, 26]] }, { skin: 'stone' }),
+  smithy: shop([['oven', 40, 74], ['anvil', 130, 122], ['rack', 190, 74], ['shelf', 110, 74, 50, 44, 'tool'], ['barrels', 236, 156, 2], ['ore', 24, 150]], { fire: [[65, 72, 12]] }, { skin: 'stone' }),
   smelter: shop([['oven', 40, 74], ['oven', 196, 74], ['anvil', 136, 120], ['ore', 24, 148], ['barrels', 236, 156, 3]], { fire: [[65, 72, 12], [221, 72, 12]] }, { skin: 'stone' }),
   weaver: shop([['loom', 40, 82], ['loom', 118, 82], ['shelf', 196, 74, 54, 50, 'cloth'], ['table', 90, 134, 66], ['sacks', 20, 156, 4]]),
   herbalist: shop([['herbs', 20, 16, 90], ['herbs', 180, 16, 70], ['shelf', 124, 74, 48, 46, 'jar'], ['flasks', 60, 124], ['table', 170, 134, 60]]),

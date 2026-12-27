@@ -33,6 +33,13 @@ export const GOODS_ART = {
     p('#4a4038', 6, 28, 13, 15); p(DARK, 7, 30, 11, 13); p('#b8321a', 8, 34, 9, 8); p('#ff8a2a', 9, 36, 7, 6); p('#ffe08a', 11, 38, 3, 4); p('#ff8a2a80', 5, 43, 15, 2);
     p('#6b4526', 23, 41, 6, 4); p(IRON, 21, 37, 10, 2); p(STEEL, 21, 36, 10, 1); p(IRON, 24, 39, 4, 2); p('#ffb04a', 24, 35, 4, 1); for (const y of [30, 33]) { p(STEEL, 23, y, 6, 2); p('#e8ecf0', 23, y, 6, 1); }
   }],
+  smithy: [32, 44, (p, g, f) => { // önü açık demirhane: ocak, örs, askıda aletler
+    chimney(p, 3, 1, 16); stones(p, 1, 20, 30, 20, '#7f756a', 5); tiles(p, 0, 7, 32, 14, '#54606b', 0.9); base(p, 1, 39, 30); p(DARK, 4, 24, 24, 15); post(p, 3, 22, 18, 2); post(p, 27, 22, 18, 2); beam(p, 2, 22, 28);
+    p('#5a4a40', 5, 29, 9, 10); p('#b8321a', 6, 30, 7, 5); p('#ff8a2a', 7, 31, 5, 4); p('#ffe08a', 8, 32, 3, 2); p('#ff8a2a50', 14, 30, 3, 8);
+    p('#6b4526', 18, 36, 5, 4); p(IRON, 16, 33, 9, 2); p(STEEL, 16, 32, 9, 1); p('#ffb04a', 19, 31, 4, 1);
+    for (const [x, c] of [[16, STEEL], [20, '#e8ecf0'], [24, STEEL]]) { p('#8a6238', x + 1, 24, 1, 5); p(c, x, 24, 3, 2); }
+    p('#a5352b', 29, 28, 3, 8); p('#e2c05a', 30, 31, 1, 2);
+  }],
   herbalist: [32, 42, (p, g, f) => { // saz çatılı kulübe, saçakta demet demet ot
     planks(p, 4, 22, 24, 17, '#7f6a45'); post(p, 3, 22, 17); post(p, 27, 22, 17); base(p, 3, 38, 26); door(p, 13, 28, 7, 11, '#4f6b3a'); pane(p, f, 6, 27, 5, 6); pane(p, f, 22, 27, 4, 6); thatch(p, 0, 5, 32, 18, f.snow ? '#c9b98a' : '#8f9a4e');
     for (const [x, c] of [[4, '#7fae4a'], [8, '#b58ad8'], [21, '#e2c05a'], [25, '#7fae4a']]) { p('#6b4a2c', x + 1, 22, 1, 2); p(c, x, 24, 3, 3); p(tint(c, 0.3), x, 24, 1, 2); }
@@ -60,6 +67,7 @@ const small = (three) => ({ cut: 0, add: [0, 0, 0, 0], two: (t) => { crate(t, 0,
 const lamp = (t, x, y) => { t(IRON, x, y, 3, 1); t(LAMP, x, y + 1, 3, 3); t(IRON, x, y + 4, 3, 1); };
 export const GOODS_GROW = {
   mine: small((t) => { barrel(t, 25, 17); t(GOLD, 6, 15, 20, 1); lamp(t, 4, 21); lamp(t, 25, 12); }), charcoal: small((t) => { barrel(t, 0, 18); t(GOLD, 11, 24, 8, 1); lamp(t, 22, 19); }),
+  smithy: small((t) => { t(GOLD, 2, 21, 28, 1); lamp(t, 14, 23); pennant(t, 22, 0, '#a8432f'); }),
   smelter: small((t) => { t(GOLD, 19, 5, 11, 1); t(GOLD, 6, 28, 13, 1); lamp(t, 2, 27); pennant(t, 8, 6, '#a8432f'); }), herbalist: small((t) => { t(GOLD, 6, 6, 20, 1); lamp(t, 17, 24); barrel(t, 25, 30); }),
   nursery: small((t) => { t(GOLD, 11, 2, 18, 1); lamp(t, 9, 14); barrel(t, 25, 27); }),
   apiary: { cut: 0, add: [0, 0, 0, 0], two: (t) => { barrel(t, 0, 2); }, three: (t) => { lamp(t, 14, 6); for (const x of [2, 12, 22]) t(GOLD, x + 2, x === 12 ? 16 : 13, 4, 1); } }, weaver: small((t) => { t(GOLD, 6, 7, 20, 1); lamp(t, 13, 28); pennant(t, 24, 0, '#4f7fb0'); }),

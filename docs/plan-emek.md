@@ -20,11 +20,11 @@ Bir adım bitince burada işaretlenir, nasıl çalıştığı `docs/gelistirme.m
 - [x] Ocak tek kaynağa bağlanır. Ne kazdığı, neden durduğu ve bitince ne olacağı yazar.
 
 ### 2. Beden dili
-- [ ] Ağaç devrilir. Vuruşlar duvar saatinden değil `v.toil` işinden okunur.
-- [ ] Yürüyüş, yük altında eğilme, sırayla çift sürme.
+- [x] Ağaç devrilir. Vuruşlar duvar saatinden değil `v.toil` işinden okunur.
+- [x] Yürüyüş, yük altında eğilme, sırayla çift sürme.
 - [x] Köylü ağaç diker: Fidanlık işi, orman kuşağı ve meyve ağacı (elma, dut, ceviz). Ölçüm: son ağacına kadar kesilen orman geri gelmiyor, şehir odunsuz kalıyor.
 
-### 3. Aletler ve Demirci (buluş ağacıyla)
+### 3. Aletler ve Demirci (buluş ağacıyla) — bitti (ray ve su aletleri 4. ve 5. adımda)
 Buluş kartında üç basamak görünür: **biliniyor, yapıldı, kullanılıyor (7/12 kişi)**. Buluşun gücü kullanan kişi kadar işler, toplamı bugünküyle aynıdır.
 
 | Buluş | Açtığı alet | Yapan |

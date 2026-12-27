@@ -41,6 +41,7 @@ export const FEATS = {
   mason: { two: f('geode', 'Taş içinden taş', 'Yirmi beş işten birinde bir mücevher çıkar.', { by: { gem: 0.04 } }), three: [NIGHT, THRIFT] },
   weaver: { two: f('apprentice', 'Çırak sırası', 'Biten her iş en acemi köylüye zanaat öğretir.', { teach: 3 }), three: [NIGHT, f('lace', 'Nakış', 'Her üç işten birinde 1 altın gelir.', { gild: 0.33 })] },
   charcoal: { two: f('sealed', 'Kapalı fırın', 'Dört işten birinde odun harcanmaz.', { save: 0.25 }), three: [NIGHT, f('salts', 'Kül tuzu', 'Beş işten birinde 1 tuz çıkar.', { by: { salt: 0.2 } })] },
+  smithy: { two: f('scrap', 'Hurda kasası', 'Altı işten birinde 1 demir geri kazanılır.', { by: { iron: 0.17 } }), three: [f('drill', 'Talim meydanı', 'Her sabah 2 sivil bekçilik öğrenir.', { drill: 2 }), f('apprentice', 'Çırak sırası', 'Biten her iş en acemi köylüye zanaat öğretir.', { teach: 4 })] },
   smelter: { two: f('slag', 'Cüruf kalıbı', 'İki işten birinde cüruftan 1 taş çıkar.', { by: { stone: 0.5 } }), three: [NIGHT, THRIFT] },
   steelworks: { two: f('apprentice', 'Çırak sırası', 'Biten her iş en acemi köylüye zanaat öğretir.', { teach: 4 }), three: [NIGHT, THRIFT] },
   herbalist: { two: f('wildhoney', 'Yaban balı', 'On seferden birinde 1 bal çıkar.', { by: { honey: 0.1 } }), three: [f('roots', 'Kök sepeti', 'Üç seferden birinde 1 sebze çıkar.', { by: { veg: 0.33 } }), f('balm', 'Merhem', 'Her sabah bütün yaralı köylüler 15 can kazanır.', { balm: 15 })] },

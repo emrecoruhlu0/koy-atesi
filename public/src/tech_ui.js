@@ -70,6 +70,7 @@ export function techUi({ el, symbol, bar, costRow, nameLink, world, redraw, refr
     const box = el('aside', `detail branch ${t.branch}`), who = done ? T().by[id] : idea, again = () => { redraw(); refresh(); }, add = (label, fn, cls = '') => { const b = el('button', `do ${cls}`, label); b.onclick = () => { fn(); again(); }; box.append(b); };
     box.append(el('h2', '', t.name), el('p', '', t.desc));
     if (lv) box.append(el('p', 'by', `Şu an ${lv}. seviye.`));
+    for (const q of w.toolState(id)) { const p = el('ol', 'made'); for (const [ok, text] of [[q.known, 'Tarif biliniyor'], [q.made > 0, q.made ? `Yapıldı: ${q.made}` : 'Yapılmadı'], [q.users && q.have >= q.users, `Kullanan ${q.have}/${q.users} kişi`]]) p.append(el('li', ok ? 'did' : '', text)); box.append(el('h3', '', q.name), p); }
     if (t.opens) { const p = el('p', 'opened'), pic = el('canvas'); icon(t.opens, pic); p.append(pic, `Yeni bina: ${BUILDINGS[t.opens].name}`); box.append(p); }
     if (who) { const p = el('p', 'by'); p.append(nameLink(who.id, who.n), `${genitive(who.n)} ${done ? 'buluşu' : 'fikri'}`); box.append(p); }
     const row = (label, list) => { if (!list.length) return; const p = el('p', 'chips'); p.append(el('span', 'dim', label), ...list.map((k) => chip(k, w.knows(k)))); box.append(p); };

@@ -67,15 +67,27 @@ const JOBS = {
     tool: (p, up) => { up ? (p('#7a5a36', 9, 10, 9, 1), p('#e6ebef', 17, 9, 2, 3)) : (p('#7a5a36', 14, 0, 1, 19), p('#e6ebef', 13, -1, 3, 3)); p('#a5352b', 10, 10, 4, 6); p('#c9504a', 10, 10, 4, 1); p('#e0c068', 11, 12, 2, 2); } },
 };
 
+/** Aletin başı basamağa göre: taş, bilenmiş, demir, çelik. */
+const HEADS = [['#8f8a7e', '#aaa598'], [IRON, '#eef2f5'], ['#dfe6ec', '#ffffff'], ['#8fb4d6', '#e2f2ff']];
+/** Bekçi takımı biçimiyle ayrılır: sopa; yuvarlak kalkan; uzun kalkan ve miğfer; boydan kalkan ve sorguçlu miğfer. */
+const GEAR = [
+  { body: (p) => { p('#7a5a3c', 5, 8, 6, 7); p('#98744f', 9, 8, 1, 6); p('#5a3f28', 5, 12, 6, 1); }, hat: () => {}, tool: (p, up) => { up ? (p(WOOD, 12, 9, 6, 1), p('#6b4a2c', 16, 8, 3, 3)) : (p(WOOD, 14, 6, 1, 9), p('#6b4a2c', 13, 3, 3, 4)); } },
+  { body: (p) => { p('#7a5a3c', 5, 8, 6, 7); p('#a5352b', 7, 9, 3, 6); p('#98744f', 5, 8, 6, 1); }, hat: (p) => { p('#6b4a2c', 4, 1, 7, 3); p('#98744f', 5, 0, 5, 1); }, shield: (p) => { p('#8a6238', 10, 10, 5, 5); p('#b98350', 11, 9, 3, 1); p('#b98350', 11, 11, 2, 1); p('#5a3f28', 12, 12, 1, 1); p('#6b4a2c', 11, 15, 3, 1); } },
+  JOBS.guard,
+  { body: (p) => { p('#5f7f9c', 5, 8, 6, 7); p('#a9c8e2', 9, 8, 1, 6); p('#a5352b', 7, 9, 3, 7); p('#ffd76a', 7, 10, 3, 1); p('#5f7f9c', 4, 8, 1, 4); }, hat: (p) => { p('#5f7f9c', 4, 1, 7, 4); p('#a9c8e2', 5, 0, 5, 1); p('#5f7f9c', 4, 4, 2, 4); p('#22303c', 7, 3, 4, 1); p('#d8453a', 6, -2, 1, 3); p('#d8453a', 4, -2, 2, 2); p('#ff8a70', 6, -2, 1, 1); }, shield: (p) => { p('#5f7f9c', 10, 8, 5, 10); p('#a9c8e2', 10, 8, 5, 1); p('#a9c8e2', 10, 8, 1, 9); p('#ffd76a', 12, 11, 1, 4); p('#ffd76a', 11, 12, 3, 1); } },
+];
+const spear = (p, up, tip) => { up ? (p('#7a5a36', 9, 10, 9, 1), p(tip, 17, 9, 2, 3)) : (p('#7a5a36', 14, 0, 1, 19), p(tip, 13, -1, 3, 3)); };
+for (const [g, tip] of [[1, '#aaa598'], [3, '#cfe8ff']]) GEAR[g].tool = (p, up) => { spear(p, up, tip); GEAR[g].shield(p); };
 /** Yükün biçimi: omuzda kütük, karında taş, sırtta çuval, elde kova. */
 const HOLD = { wood: 'log', stone: 'hug', clay: 'hug', ore: 'hug', coal: 'hug', copper: 'hug', sulfur: 'hug', milk: 'pail', oil: 'pail', water: 'pail' };
 /** Savrulan aletin çapraz hali; izi açık renk. */
 const SWING = { wood: IRON, stone: DARK, build: IRON, craft: DARK, food: IRON };
 /** pose: 0-3 yürüyüş, 'a' alet yukarıda, 'b' alet işte, 'c' savrulurken. view: 's' yandan, 'f' önden, 'k' arkadan (yalnız yürürken). */
-export function villagerSprite(L, { trade = null, pose = 0, carry = null, old = false, cold = false, view = 's' } = {}) {
-  const key = `v${L.skin}${L.hair}${L.style}${L.beard}${L.skirt ? 1 : 0}${L.cloth}${trade}${pose}${carry}${old ? 'o' : ''}${cold ? 'c' : ''}${L.folk ?? ''}${view === 's' ? '' : view}`;
+export function villagerSprite(L, { trade = null, pose = 0, carry = null, old = false, cold = false, view = 's', grade = 1, dent = false } = {}) {
+  if (trade !== 'guard') dent = false;
+  const key = `v${L.skin}${L.hair}${L.style}${L.beard}${L.skirt ? 1 : 0}${L.cloth}${trade}${pose}${carry}${old ? 'o' : ''}${cold ? 'c' : ''}${L.folk ?? ''}${view === 's' ? '' : view}${trade ? `g${grade}${dent ? 'e' : ''}` : ''}`;
   return make(key, 22, 23, (raw, g) => {
-    let ox = 0, oy = 0; const p = (c, x, y, w = 1, h = 1) => raw(c, x + 3 + ox, y + 2 + oy, w, h), J = JOBS[trade], [S, Sd] = SKIN[L.skin], [H, Hl] = old ? GREY : HAIR[L.hair], [C, Cl, Cd] = FOLK[L.folk]?.cloth ?? CLOTH[L.cloth];
+    let ox = 0, oy = 0; const p = (c, x, y, w = 1, h = 1) => raw(c, x + 3 + ox, y + 2 + oy, w, h), J = trade === 'guard' ? GEAR[grade] : JOBS[trade], HEAD = HEADS[grade], tp = trade === 'guard' ? p : (c, ...q) => p(c === IRON ? HEAD[0] : c === '#eef2f5' ? HEAD[1] : c, ...q), [S, Sd] = SKIN[L.skin], [H, Hl] = old ? GREY : HAIR[L.hair], [C, Cl, Cd] = FOLK[L.folk]?.cloth ?? CLOTH[L.cloth];
     const work = typeof pose === 'string', side = view === 's', hold = carry ? HOLD[carry] ?? 'sack' : null, f = work ? 0 : pose, robe = J?.robe || (L.skirt && !J);
     const a = f === 1 ? -1 : f === 3 ? 1 : 0;
     // bacaklar
@@ -115,7 +127,7 @@ export function villagerSprite(L, { trade = null, pose = 0, carry = null, old = 
       if (hold === 'log') { p(Cl, 11, 8, 1, 3); p(S, 11, 7, 1, 1); } else if (hold === 'sack') { p(Cl, 9, 9, 2, 1); p(S, 11, 8, 1, 2); } else if (view !== 'k') { p(Cl, 10, 10, 1, 2); p(S, 10, 12, 2, 1); }
     } else if (J) {
       const up = trade === 'guard' ? pose === 'a' : work ? pose === 'a' : true;
-      if (pose === 'c' && SWING[trade]) { for (let i = 0; i < 6; i++) p(WOOD, 12 + i, 10 - i, 1, 1); p(SWING[trade], 16, 3, 3, 3); p('#eef2f5', 18, 3, 1, 3); for (const [x, y] of [[13, 1], [16, 1], [18, 7], [18, 9]]) p('#fff8', x, y, 1, 1); } else J.tool(p, up); p(J.robe ? '#0002' : Cl, 11, 9, 1, 2); p(S, 11, 11, 2, 1);
+      if (pose === 'c' && SWING[trade]) { for (let i = 0; i < 6; i++) p(WOOD, 12 + i, 10 - i, 1, 1); tp(SWING[trade], 16, 3, 3, 3); tp('#eef2f5', 18, 3, 1, 3); for (const [x, y] of [[13, 1], [16, 1], [18, 7], [18, 9]]) p('#fff8', x, y, 1, 1); } else J.tool(tp, up); if (dent) { p('#2a1c13', 14, 10, 1, 2); p('#2a1c13', 13, 11, 1, 1); p('#e0b983', 12, 14, 1, 1); } p(J.robe ? '#0002' : Cl, 11, 9, 1, 2); p(S, 11, 11, 2, 1);
     } else { p(Cl, 11, 9, 1, 4); p(S, 11, 13 - (a < 0 ? 1 : 0), 1, 2); if (old) { p(WOOD, 13, 9, 1, 10); p(WOOD, 12, 9, 2, 1); } }
     outline(g, 22, 23, 21);
     raw('#0004', 6, 21, 11, 1);
