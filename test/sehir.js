@@ -23,6 +23,7 @@ function lines() {
 function city() {
   if (w.buildings.filter((b) => !b.built).length > 3) return;
   const mines = w.buildings.filter((b) => b.type === 'mine');
+  if (w.trackOffer) for (const b of w.buildings) if (b.built && ['mine', 'shaft'].includes(b.type)) { const c = w.trackOffer(b); if (c.ok && c.dist > 7 && w.res.wood > c.cost.wood + 60) { w.layTrack(b); mark('ray'); return; } if (w.canIron(b).ok && w.res.iron > 40) { w.ironTrack(b); mark('demirray'); } if (w.airOf(b) < 0.8 && w.res.wood > 60 && w.canFit(b, 'vent').ok) { w.fit(b, 'vent'); mark('baca'); } }
   for (const type of ['ore', 'coal']) if (n('smelter') && mines.length < 6 && !mines.some((b) => { const q = w.lodeOf(b); return q?.type === type && !q.deep; })) for (const q of w.lodes.filter((q) => q.type === type && !q.tiles && q.left > 0).sort((a, b) => dist(a, C) - dist(b, C))) if (placeNear(w, 'mine', q.x, q.y, 3)) return;
   if (n('smelter')) for (const q of w.lodes.filter((q) => q.tiles && w.knowsLode(q) && !w.fog[q.y * w.size + q.x]).sort((a, b) => (w.res[a.type] ?? 0) - (w.res[b.type] ?? 0))) { // havza: petrole kule, üste açık ocak, alta kuyu
     const by = w.buildings.filter((b) => ['mine', 'openpit', 'shaft', 'derrick'].includes(b.type) && w.lodeDist(q, b) <= 2), want = q.type === 'oil' ? ['derrick'] : ['shaft', 'openpit', 'mine']; if (by.some((b) => !b.built || w.lodeOf(b) === q)) continue;

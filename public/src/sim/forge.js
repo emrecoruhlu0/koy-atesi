@@ -1,6 +1,7 @@
 // Aletler: buluş tarifi açar, köy aleti yapar, kullanan güçlenir. Yöntemler World sınıfına eklenir (world.js sonu).
 // v.kit: { axe, pick, share, gear } basamakları. v.used: aileyi en son kullandığı gün. v.dent: ezik takım bir basamak düşük sayılır.
 // w.forge: { rack: { 'axe1': n } askıdaki boş aletler, queue: [{ k, g }] oyuncunun siparişi, made: { 'axe1': n } bugüne dek yapılan, axe: baltanın son kullanıldığı gün }
+import { DELVE } from './below.js';
 import { TOOLS, FORGE } from './data.js';
 
 const LIST = Object.keys(TOOLS);
@@ -41,6 +42,7 @@ export const Forge = {
   nextPiece(b) {
     const f = this.forge, busy = this.villagers.filter((v) => v.job?.piece).map((v) => v.job.piece), making = (k, g) => busy.filter((p) => p.k === k && p.g >= g && !p.mend).length;
     const at = f.queue.findIndex((q) => !busy.some((p) => p.order === q) && this.forgeFits(b, q.k, q.g) && this.forgePays(q.k, q.g)); if (at >= 0) return { ...f.queue[at], order: f.queue[at] };
+    const rail = b.type === 'smithy' && this.stripJob(); if (rail) return { strip: rail.id };
     const hurt = this.villagers.find((v) => v.guard && v.dent && (v.kit?.gear < 2 || b.type === 'smithy') && !busy.some((p) => p.mend === v.id) && (this.res[v.kit?.gear < 2 ? 'wood' : 'iron'] ?? 0) >= 1); if (hurt) return { k: 'gear', g: hurt.kit.gear, mend: hurt.id };
     let best = null, most = 0;
     for (const k of ['gear', ...LIST.filter((q) => q !== 'gear')]) {
@@ -59,6 +61,7 @@ export const Forge = {
   },
   smithWork(v, j, b, work, beat) {
     const p = j.piece, d = TOOLS[p.k]; j.t += work; if (Math.floor(j.t / 0.9) !== beat) this.emit({ type: 'hammer', x: b.x + b.w / 2, y: b.y + b.h / 2, hot: b.type === 'smithy' });
+    if (p.strip) { if (j.t < DELVE.strip.time) return; this.dropJob(v); this.stripDone(p.strip); this.deed('craft', 1, v); this.featDone(b); return; }
     if (j.t < (p.mend ? FORGE.mend : FORGE.time[p.g])) return; this.dropJob(v);
     if (p.mend) { const o = this.villagers.find((q) => q.id === p.mend), r = p.g < 2 ? 'wood' : 'iron'; if (!o?.dent || this.res[r] < 1) return; this.res[r]--; const hp = this.maxHp(o); delete o.dent; o.hp *= this.maxHp(o) / hp; return; }
     if (!this.forgePays(p.k, p.g)) return; for (const [r, n] of Object.entries(d.cost[p.g])) this.res[r] -= n; this.deed('craft', 1, v);
@@ -108,6 +111,6 @@ export const Forge = {
     const out = [], f = this.forge; for (const k of LIST) { const u = this.toolUsers(k); if (!u.length || !this.recipeTop(k)) continue; const by = {}; for (const v of u) by[v.kit?.[k] ?? 0] = (by[v.kit?.[k] ?? 0] ?? 0) + 1; out.push(`${TOOLS[k].title}: ${Object.keys(by).sort((p, q) => q - p).map((g) => `${by[g]} ${TOOLS[k].names[g].toLocaleLowerCase('tr')}`).join(', ')}.`); }
     const rack = Object.entries(f.rack).filter(([, n]) => n > 0).map(([id, n]) => `${n} ${TOOLS[id.slice(0, -1)].names[+id.slice(-1)].toLocaleLowerCase('tr')}`); if (rack.length) out.push(`Askıda: ${rack.join(', ')}.`);
     const dent = this.villagers.filter((v) => v.guard && v.dent).length; if (dent) out.push(`${dent} ezik takım onarım bekliyor.`);
-    const p = this.villagers.find((v) => v.job?.piece && v.job.id === b.id)?.job.piece; if (p) out.push(p.mend ? 'Ezik bir kalkan dövülüyor.' : `Şimdi yapılan: ${TOOLS[p.k].names[p.g].toLocaleLowerCase('tr')}.`); return out;
+    const p = this.villagers.find((v) => v.job?.piece && v.job.id === b.id)?.job.piece; if (p) out.push(p.strip ? 'Ray için demir şerit dövülüyor.' : p.mend ? 'Ezik bir kalkan dövülüyor.' : `Şimdi yapılan: ${TOOLS[p.k].names[p.g].toLocaleLowerCase('tr')}.`); return out;
   },
 };

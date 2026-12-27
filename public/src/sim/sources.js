@@ -5,8 +5,8 @@ import { rectDist } from './path.js';
 import { isPit } from './mining.js';
 
 const key = (q) => `${q.type}@${q.x},${q.y}`, up = (s) => s[0].toLocaleUpperCase('tr') + s.slice(1);
-/** Kaynağının başında çalışılan binalar. Kuyu Ocağında iş yerin altındadır. */
-const OUTSIDE = new Set(['mine', 'openpit', 'claypit', 'herbalist']);
+/** Kaynağının başında çalışılan binalar. Maden ve Kuyu Ocağında iş yerin altındadır (below.js). */
+const OUTSIDE = new Set(['openpit', 'claypit', 'herbalist']);
 const WAYS = ['doğuda', 'güneydoğuda', 'güneyde', 'güneybatıda', 'batıda', 'kuzeybatıda', 'kuzeyde', 'kuzeydoğuda'];
 export const CLAY_REACH = 3;
 

@@ -1,5 +1,5 @@
 // Özel mallar: maden yatakları, Maden, Arılık, Otacı ve bu malların köydeki işleri. Yöntemler World sınıfına eklenir (world.js sonu).
-import { ROUTE, N, GRASS, FOREST, LODES, MINE, HERBS, GROVE, BEES, USES, CORE, BUILDINGS, sizeOf } from './data.js';
+import { STONE, ROUTE, N, GRASS, FOREST, LODES, MINE, HERBS, GROVE, BEES, USES, CORE, BUILDINGS, sizeOf } from './data.js';
 import { rectDist } from './path.js';
 import { dice } from './lore.js';
 import { isPit } from './mining.js';
@@ -48,7 +48,9 @@ export const Goods = {
   goodsJob(kind, v, ok, safe, load) {
     const fits = (b) => (kind === 'stone' ? isPit(b.type) && !(b.shut > this.day) : b.type === 'herbalist');
     if (kind === 'food' && this.meals < this.dinner * 1.5) return null; // önce karın doysun
+    const quarry = kind === 'stone' && this.res.stone < Math.min(MINE.spare, this.cap * 0.2) && this.regionTouches(STONE).has(this.getRegions().label[Math.floor(v.y) * N + Math.floor(v.x)]), team = quarry ? this.villagers.filter((o) => o !== v && o.job?.kind === 'stone') : [], enough = quarry && team.filter((o) => isPit(this.byId.get(o.job.id)?.type)).length * 2 >= team.length; // taş azken ekibin yarısı kayada kalır
     const b = this.nearest(v, this.buildings.filter((b) => {
+      if (enough && !b.first && !b.push) return false;
       if (!fits(b) || !b.built || !safe(b.x, b.y) || !ok('b' + b.id) || this.buildingCorrupted(b) || load(b.id) >= this.perk(b, 'slots')) return false;
       const k = this.cropOf(b); return !!k && this.res[k] < this.cap && (b.first || b.push || this.res[k] < this.stockGoal() || (kind === 'stone' && this.res.stone >= this.cap)) && this.canReach(v, b);
     }), this.pull);

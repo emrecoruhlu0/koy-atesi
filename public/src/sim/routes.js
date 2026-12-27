@@ -91,7 +91,7 @@ export const Routes = {
   /** Yıkılan durağın hatları kapanır. removeBuilding çağırır. */
   cutLines(b) { for (const l of this.linesOf(b)) { this.dropLine(l); this.say(`${VEHICLES[l.kind].name} hattı kapandı, durağı yok.`, 'warning', b.x, b.y); } },
   /** Ray haritası: hattın bütün kareleri. Buraya bina kurulmaz. */
-  mapLines() { this.rails = new Uint8Array(N * N); this.hops = null; for (const l of this.lines) if (VEHICLES[l.kind].rail && !VEHICLES[l.kind].under) for (const i of l.path) this.rails[i] = 1; },
+  mapLines() { this.rails = new Uint8Array(N * N); this.hops = null; for (const l of this.lines) if (VEHICLES[l.kind].rail && !VEHICLES[l.kind].under) for (const i of l.path) this.rails[i] = 1; for (const b of this.buildings) if (b.track) for (const i of b.track.path) this.rails[i] = 1; },
 
   // ---------- araç ----------
   carAt(l) {

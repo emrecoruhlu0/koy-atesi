@@ -71,16 +71,16 @@ export const Mining = {
   /** Günde bir kez, birkaç kazıdan sonra: ocak çöktü mü? */
   shaftTrouble(b, q) {
     if (b.digDay !== this.day) { b.digDay = this.day; b.digs = 0; } if (++b.digs !== PIT.after || dice(this.seed, this.day * 131 + b.id, 177) >= this.shaftRisk(b)) return false;
-    const crew = this.villagers.filter((v) => v.job?.id === b.id); for (const v of crew) { if (v.hp > PIT.least) v.hp = Math.max(PIT.least, v.hp - PIT.hurt); this.dropJob(v); }
+    const crew = this.villagers.filter((v) => v.job?.id === b.id); for (const v of crew) { if (b.canary && q.type === 'coal') { this.dropJob(v); continue; } if (v.hp > PIT.least) v.hp = Math.max(PIT.least, v.hp - PIT.hurt); this.dropJob(v); }
     b.shut = this.day + PIT.shut; b.hp = Math.max(1, b.hp - b.maxHp * PIT.wreck);
-    this.emit({ type: 'blast', x: b.x + 1, y: b.y + 1, radius: 1.5 }); this.say(`${q.type === 'coal' ? 'Grizu patladı' : 'Ocak çöktü'}: ${crew.length} madenci yaralandı, Kuyu Ocağı ${PIT.shut} gün kapalı.${b.bare ? ' Destek tahtası yoktu.' : ''}`, 'critical', b.x, b.y);
+    this.emit({ type: 'blast', x: b.x + 1, y: b.y + 1, radius: 1.5 }); this.say(`${q.type === 'coal' ? 'Grizu patladı' : 'Ocak çöktü'}: ${b.canary && q.type === 'coal' ? 'kanarya önceden sustu, herkes çıktı' : `${crew.length} madenci yaralandı`}, Kuyu Ocağı ${PIT.shut} gün kapalı.${b.bare ? ' Destek tahtası yoktu.' : ''}`, 'critical', b.x, b.y);
     return true;
   },
   /** Sabah: dün çalışan kuyular destek tahtası alır. */
   mineDawn() {
     for (const b of this.buildings) if (b.type === 'shaft' && b.built) {
       if (b.shut && b.shut <= this.day) delete b.shut; if (b.digDay !== this.day - 1) continue; const n = this.propsOf(b), was = b.bare;
-      if (this.res.plank >= n) { this.res.plank -= n; b.bare = false; } else { b.bare = true; if (!was) this.say('Kuyu Ocağına destek tahtası kalmadı. Göçük olasılığı dört katına çıktı.', 'warning', b.x, b.y); }
+      if (b.props >= n && n) { b.props -= n; b.bare = false; } else if (this.res.plank >= n) { this.res.plank -= n; b.bare = false; } else { b.bare = true; if (!was) this.say('Kuyu Ocağına destek tahtası kalmadı. Göçük olasılığı dört katına çıktı.', 'warning', b.x, b.y); }
     }
   },
   // ---------- petrol ve barut ----------

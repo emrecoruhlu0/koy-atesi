@@ -156,7 +156,7 @@ export const LODES = {
   ore: { name: 'Cevher yatağı', near: [9, 15], left: 260, count: 3 }, coal: { name: 'Kömür yatağı', near: [9, 16], left: 260, count: 2 },
   salt: { name: 'Tuz yatağı', near: [9, 16], left: 200, count: 2 }, gem: { name: 'Mücevher yatağı', near: [13, 19], left: 40, count: 2 },
 };
-export const MINE = { reach: 2, deep: 0.4, time: { ore: 5.5, coal: 5, salt: 5, gem: 12, copper: 6, sulfur: 6, oil: 5, quartz: 8 }, yield: { ore: 3, coal: 3, salt: 3, gem: 1, copper: 3, sulfur: 3, oil: 3, quartz: 2 } };
+export const MINE = { reach: 2, spare: 40, deep: 0.4, time: { ore: 5.5, coal: 5, salt: 5, gem: 12, copper: 6, sulfur: 6, oil: 5, quartz: 8 }, yield: { ore: 3, coal: 3, salt: 3, gem: 1, copper: 3, sulfur: 3, oil: 3, quartz: 2 } };
 export const HERBS = { reach: 4, least: 6, full: 14, time: 6, yield: 2 }; // full: bu kadar ağaçta tam hız
 // Aletler. tech: basamağı açan buluş, fx: iş hızı, hp/dps: bekçi takımı, cost: basamağın bedeli. 1. basamak Köy Ateşi'nde, üstü Demirci'de yapılır.
 export const TOOLS = {

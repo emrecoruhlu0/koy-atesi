@@ -22,8 +22,8 @@ test('durma nedeni yazar, yine de kaz işe yarar', () => {
   const w = flat(); lode(w, 'coal', C + 7, C + 4, 200); const b = add(w, 'mine', C + 4, C + 4); w.res.stone = 0; assert.match(w.pitState(b).text, /yeterince kömür/); assert.equal(w.pitState(b).act, 'dig'); b.first = true; assert.notEqual(w.pitState(b).act, 'dig');
   w.res.coal = w.cap; assert.match(w.pitState(b).text, /yer yok/); w.res.coal = 0; w.priority.stone = 0; assert.match(w.pitState(b).text, /önceliği kapalı/);
 });
-test('madenci, kilci ve otacı kaynağın başında çalışır; gece binanın yanında', () => {
-  for (const [type, kind, res, set] of [['mine', 'stone', 'coal', (w) => lode(w, 'coal', C + 7, C + 5, 200)], ['claypit', 'stone', 'clay', (w) => { w.terrain[at(C + 8, C + 5)] = WATER; }], ['herbalist', 'food', 'herb', (w) => { for (let k = 0; k < 8; k++) { w.terrain[at(C + 9, C + 1 + k)] = FOREST; w.amount[at(C + 9, C + 1 + k)] = 25; } }]]) {
+test('kilci ve otacı kaynağın başında çalışır; gece binanın yanında', () => {
+  for (const [type, kind, res, set] of [['claypit', 'stone', 'clay', (w) => { w.terrain[at(C + 8, C + 5)] = WATER; }], ['herbalist', 'food', 'herb', (w) => { for (let k = 0; k < 8; k++) { w.terrain[at(C + 9, C + 1 + k)] = FOREST; w.amount[at(C + 9, C + 1 + k)] = 25; } }]]) {
     const w = flat(); set(w); const b = add(w, type, C + 4, C + 4), v = w.villagers[0]; w.villagers = [v]; w.reindex(); w.res[res] = 0; v.x = C + 2.5; v.y = C + 5.5; v.job = { kind, id: b.id, t: 0 };
     assert.ok(run(w, 20, () => v.working), type); const s = v.job.spot; assert.ok(s >= 0, type); assert.ok(Math.hypot((s % N) + 0.5 - v.x, ((s / N) | 0) + 0.5 - v.y) < 2, `${type} kaynağın başında`); assert.ok(run(w, 60, () => w.res[res] > 0), `${type} mal gelir`);
     w.phase = 'night'; assert.equal(w.workRect(v, { spot: s }, b), b);

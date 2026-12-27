@@ -10,6 +10,7 @@ import { costOf } from './sim/build.js';
 import { openGL, touch } from './gl.js';
 import { villagerSprite, childSprite, beastSprite, lookOf } from './people.js';
 import { marked, markSize } from './art_marks.js';
+import { tub } from './mine_ui.js';
 import { Gait, workPose, fallAt, furrowAt, FALL } from './motion.js';
 
 // Mevsime göre çayır tonları (koyudan açığa), otlar, çiçekler ve orman altı
@@ -530,11 +531,12 @@ export class Renderer {
     const berth = this.shipIn > 0 && w.shipSpot;
     if (berth) list.push([(berth.y + 1) * T, () => { const s = sprite('ship'); g.globalAlpha = this.shipIn; g.drawImage(s, berth.x * T - 24, (berth.y + 1) * T - s.height + Math.round(Math.sin(time * 1.6)) + (1 - this.shipIn) * 26); g.globalAlpha = 1; }]);
     for (const c of w.cores) if (c.hp > 0) list.push([(c.y + 1) * T, () => this.core(c, time)]);
-    for (const v of w.villagers) if (!v.inside && near(v, 2)) { const at = this.stand(v); list.push([at[2], () => {
+    for (const v of w.villagers) if (!v.inside && !(v.under && !v.under.out) && near(v, 2)) { const at = this.stand(v); list.push([at[2], () => {
       const gait = this.gait.of(v, dt, w.isChild(v) ? 'child' : w.isElder(v) ? 'old' : 'walk'), step = v.working ? 0 : gait.step, look = lookOf(v), scene = v.working && this.plough(v, time); if (scene) return;
       const act = v.working ? workPose(v, w.tradeLook(v)) : null, X = at[0] + (act ? act.dx * (v.face === -1 ? -1 : 1) : 0), Y = at[1];
       if (shows(v, 'glow')) { g.globalAlpha = 0.28 + 0.1 * Math.sin(time * 3 + v.id); g.fillStyle = '#ffe9a3'; g.beginPath(); g.ellipse(X, Y, 10, 9, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
       const s = w.isChild(v) ? childSprite(look, step) : this.person(v, step, act, gait.view), dip = !v.working && gait.up ? (v.carry ? 0 : 1) : 0;
+      if (v.job?.tub && v.under?.out) { const q = v.job.tub, k = w.byId.get(v.job.id)?.track?.kind ?? 1; tub((c, x, y, a = 1, b = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), a, b); }, X + (v.face === -1 ? -21 : 7), Y - 3, k, q.res, q.n, k > 1 ? 24 : 12); }
       const wheel = v.path?.length ? w.wheels(v) : null;
       if (wheel) {
         const to = v.path.at(-1), up = Math.abs(((to / N) | 0) + 0.5 - v.y) > Math.abs((to % N) + 0.5 - v.x) + 0.05, Y6 = Y + 6; g.fillStyle = '#0004';
@@ -733,9 +735,10 @@ export class Renderer {
   /** Raylar ve seçili hattın yolu. Ray döşendikçe uzar. */
   tracks(view, time) {
     const g = this.g, w = this.world, [x0, x1, y0, y1] = this.seen(2), at = (i) => [(i % N) * T + 8, ((i / N) | 0) * T + 8], on = (i) => i % N >= x0 && i % N <= x1 && i / N >= y0 && i / N <= y1 + 1;
-    const sleepers = [], rails = [];
+    const sleepers = [], rails = [], planks = [], ghosts = [];
     for (const l of w.lines) if (VEHICLES[l.kind].rail && !VEHICLES[l.kind].under) for (let k = 0; k < Math.floor(l.laid) - 1; k++) { const p = l.path[k]; if (!on(p)) continue; const [a, b] = at(p), [c, d] = at(l.path[k + 1]), n = Math.hypot(c - a, d - b), u = (c - a) / n, v = (d - b) / n; for (const f of [0.25, 0.75]) { const x = a + (c - a) * f, y = b + (d - b) * f; sleepers.push([x - v * 5.5, y + u * 5.5, x + v * 5.5, y - u * 5.5]); } for (const s of [-3.5, 3.5]) rails.push([a - v * s, b + u * s, c - v * s, d + u * s]); }
-    for (const [set, c, k] of [[sleepers, '#5b4028', 2.5], [rails, '#2a2622', 2], [rails, '#b4bcc2', 1]]) if (set.length) { g.strokeStyle = c; g.lineWidth = k; for (const [a, b, x, y] of set) { g.beginPath(); g.moveTo(a, b); g.lineTo(x, y); g.stroke(); } }
+    for (const b of w.buildings) if (b.track) for (let k = 0; k < b.track.path.length - 1; k++) { const p = b.track.path[k]; if (!on(p)) continue; const [a, e] = at(p), [c, d] = at(b.track.path[k + 1]), n = Math.hypot(c - a, d - e), u = (c - a) / n, v = (d - e) / n, live = k < b.track.laid - 1; if (!live) { ghosts.push([a, e, c, d]); continue; } for (const f of [0.25, 0.75]) { const x = a + (c - a) * f, y = e + (d - e) * f; sleepers.push([x - v * 4.5, y + u * 4.5, x + v * 4.5, y - u * 4.5]); } for (const s of [-2.5, 2.5]) (b.track.kind > 1 ? rails : planks).push([a - v * s, e + u * s, c - v * s, d + u * s]); }
+    for (const [set, c, k] of [[ghosts, '#e8dcc080', 1], [sleepers, '#5b4028', 2.5], [planks, '#b98350', 1.5], [rails, '#2a2622', 2], [rails, '#b4bcc2', 1]]) if (set.length) { g.strokeStyle = c; g.lineWidth = k; for (const [a, b, x, y] of set) { g.beginPath(); g.moveTo(a, b); g.lineTo(x, y); g.stroke(); } }
     const trace = (path, c) => { g.strokeStyle = c; g.lineWidth = 2; g.setLineDash([5, 4]); g.lineDashOffset = this.calm ? 0 : -time * 10; for (let k = 0; k + 1 < path.length; k++) if (on(path[k])) { g.beginPath(); g.moveTo(...at(path[k])); g.lineTo(...at(path[k + 1])); g.stroke(); } g.setLineDash([]); };
     const b = view.selected?.building; if (b?.type === 'stop') for (const l of w.linesOf(b)) trace(l.path, '#ffe2a8'); if (view.tool?.kind === 'link' && view.tool.check?.path) trace(view.tool.check.path, view.tool.check.ok ? '#a7e065' : '#e2604f');
   }

@@ -17,6 +17,7 @@ import { CITY_BUILDINGS, ZONES, DEGREES, PIT, STRATA } from './sim/data.js';
 import { techUi } from './tech_ui.js';
 import { roomUi } from './room.js';
 import { insideUi, hasInside } from './inside.js';
+import { mineUi, hasFloor } from './mine_ui.js';
 import { ROUTE, VEHICLES } from './sim/data.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
@@ -807,8 +808,10 @@ addEventListener('keydown', (e) => {
   if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
   const menuOpen = !$('overlay').hidden;
   if (e.code === 'KeyM' && !e.repeat) return toggleMute();
+  if (mineView.on && (e.code === 'Escape' || e.code === 'KeyU')) return mineView.close();
   if ((room.on || inner.on) && e.code === 'Escape') return (room.on ? room : inner).close();
-  if (inner.on || room.on) return;
+  if (inner.on || room.on || mineView.on) return;
+  if (e.code === 'KeyU' && playing && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLInputElement)) { const pits = world.buildings.filter((b) => b.built && hasFloor(b.type)); const b = view.selected?.building && hasFloor(view.selected.building.type) && view.selected.building.built ? view.selected.building : pits[0]; if (b) enterRoom(b); else { message('Köyde henüz Maden yok.', 'warning'); sound.play('no'); } return; }
   if (!$('techs').hidden) { if (['Escape', 'KeyT'].includes(e.code) && !e.repeat) closeTechs(); return; }
   if (e.code === 'Escape') { if (!menuOpen && !$('larder').hidden) return void ($('larder').hidden = true); if (menuOpen) { $('overlay').hidden = true; setSpeed(lastSpeed || 1); } else if (view.tool || view.selected) { setTool(null); view.selected = null; info(); } else if (view.planning) setPlanning(false); else menu(); return; }
   if (e.code === 'F1') { e.preventDefault(); if (!menuOpen) help(); return; }
@@ -897,6 +900,7 @@ function planPanel() {
 let resume = 0, screenTab = 'ages';
 const techs = techUi({ el, symbol, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), nameLink: (...a) => nameLink(...a), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n) });
 const room = roomUi({ el, symbol, world: () => world, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { room.close(); go(e); }; return q; }, sound: (n) => sound.play(n), onClose: () => canvas.focus?.() });
+const mineView = mineUi({ el, world: () => world, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { mineView.close(); go(e); }; return q; }, sound: (n) => sound.play(n), low: (k) => lowName(k), icon: (k) => symbol(k), message: (...a) => message(...a), onClose: () => canvas.focus?.() });
 const inner = insideUi({ el, world: () => world, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { inner.close(); go(e); }; return q; }, sound: (n) => sound.play(n), low: (k) => lowName(k), doing: (v) => (v.job ? doingOf(v.job) : 'Çalışıyor'), titleOf: (b) => saga.nameOf(b) ?? BUILDINGS[b.type].name + LEVELS.names[b.lv], onClose: () => canvas.focus?.() });
 const canEnter = (b) => b.type === 'tavern' || hasInside(b.type);
 /** Seçili türün haritadaki sıradaki binasına gider. */
@@ -936,7 +940,7 @@ function lineBox(b) {
   };
   box.update(); return box;
 }
-function enterRoom(b) { setTool(null); view.follow = null; (b.type === 'tavern' ? room : inner).open(b); if (!speed) setSpeed(1); }
+function enterRoom(b) { setTool(null); view.follow = null; (b.type === 'tavern' ? room : hasFloor(b.type) ? mineView : inner).open(b); if (!speed) setSpeed(1); }
 const city = cityUi({ el, symbol, resName, openWorth: { on: false }, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), goal: (g) => goalGo(g), look: (x, y) => { closeTechs(); setTool(null); look(x, y); refresh(); }, nameLink: (id, n) => nameLink(id, n), show: (b) => { closeTechs(); setTool(null); view.selected = { building: b }; look(b.x + b.w / 2, b.y + b.h / 2); refresh(); }, showLayer: (id) => { closeTechs(); setLayer(id); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone${i}`, zone: i }); } });
 const saga = sagaUi({ el, symbol, icon, resName, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), refresh: () => refresh(), redraw: () => drawTechs(), look: (x, y) => look(x, y), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, build: (key) => { closeTechs(); setTool({ kind: 'build', id: 'device' }); chooseDevice(key); } });
 const SCREENS = { ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox] };
@@ -1370,7 +1374,7 @@ function info() {
       if (n < WONDER.max) { lines.push(`${n < 3 ? `${n + 1}. aşama` : `${n - 2}. görkem`}${o.off ? ' (durduruldu)' : ''}: ${Object.entries(need).map(([k, m]) => `${RES[k][0].toLocaleLowerCase('tr')} ${Math.min(m, o.given?.[k] ?? 0)}/${m}`).join(', ')}.`, n < 3 ? `Bitince: ${t[n + 1]}` : 'Bitince: gücü %5 artar.');
         const short = Object.keys(need).filter((k) => (o.given?.[k] ?? 0) < need[k] && world.wonderSpare(k) < 1); if (short.length) lines.push(`Bekleniyor: ${short.map((k) => RES[k][0].toLocaleLowerCase('tr')).join(', ')}. Köyün payına dokunulmaz.`); }
     }
-    if (BUILDINGS[o.type]?.lode && o.built) lines.push(...(o.type === 'derrick' ? [] : [world.pitState(o).text]), ...world.pitLines(o).filter((t) => !t.startsWith('Göçük temizleniyor')));
+    if (BUILDINGS[o.type]?.lode && o.built) lines.push(...(o.type === 'derrick' ? [] : [world.pitState(o).text]), ...(hasFloor(o.type) ? world.belowLines(o) : []), ...world.pitLines(o).filter((t) => !t.startsWith('Göçük temizleniyor')));
     if (o.type === 'claypit' && o.built) lines.push(world.sourceLine(o));
     if (o.type === 'herbalist' && o.built) { const n = world.treesBy(o); lines.push(`Çevresinde ${n} ağaçlık kare var${n < HERBS.full ? `, ${HERBS.full} olursa en hızlı toplar` : ''}.`); }
     if ((o.type === 'smithy' || o.type === 'barracks' || o.type === 'center') && o.built) lines.push(...world.toolLines(o).filter((t) => o.type !== 'barracks' || /takım/.test(t)));
@@ -1447,7 +1451,7 @@ function info() {
   } else if (cur.core) { const m = world.temperOf(o); title = `${m.name} çekirdek`; lines = [m.text, 'Her gece düşman gönderir. Işık kulesi menziline girince yanar, kuleler de vurur.', world.wardenOf(o) ? 'Bekçisi yaşıyor: önce onu yıkmalısın.' : o.woke ? 'Bekçisi yıkıldı, korumasız.' : 'Canı yarıya inince bekçisi uyanır.']; }
   else if (o.name) {
     title = world.fullName(o) + (o.guard ? ' (bekçi)' : ''); max = world.maxHp(o);
-    const doing = o.ride ? 'Araçta gidiyor' : o.board ? 'Durakta araç bekliyor' : o.tun ? 'Tünelden geçiyor' : world.onDuty(o) ? (o.working ? 'Dövüşüyor' : 'Nöbette') : o.scare > world.now ? 'Kaçıyor' : o.rest ? (o.inside ? 'Dinleniyor' : 'Dinlenmeye gidiyor') : o.inside ? 'Sığınakta' : o.carry && !o.job ? `${RES[o.carry.res][0]} taşıyor` : o.job ? doingOf(o.job) : world.isChild(o) ? 'Oynuyor' : 'Boşta', why = world.reason(o), way = world.errand(o), off = way && !way.here && o.job && !o.carry;
+    const doing = o.under && !o.under.out ? (o.carry ? `Yer altında, ${RES[o.carry.res][0].toLocaleLowerCase('tr')} taşıyor` : o.working ? 'Yer altında kazıyor' : 'Yer altında yürüyor') : o.job?.tub ? 'Ocak arabasını sürüyor' : o.job?.lay ? 'Ray döşüyor' : o.job?.piece ? 'Alet yapıyor' : o.ride ? 'Araçta gidiyor' : o.board ? 'Durakta araç bekliyor' : o.tun ? 'Tünelden geçiyor' : world.onDuty(o) ? (o.working ? 'Dövüşüyor' : 'Nöbette') : o.scare > world.now ? 'Kaçıyor' : o.rest ? (o.inside ? 'Dinleniyor' : 'Dinlenmeye gidiyor') : o.inside ? 'Sığınakta' : o.carry && !o.job ? `${RES[o.carry.res][0]} taşıyor` : o.job ? doingOf(o.job) : world.isChild(o) ? 'Oynuyor' : 'Boşta', why = world.reason(o), way = world.errand(o), off = way && !way.here && o.job && !o.carry;
     lines = [`${doing}${off ? ' (yolda)' : ''}${why ? `: ${why}` : ''}`, ...wayLines(o, way)];
     if (world.clad(o)) lines.push('Üstünde kışlık giysi var.');
     if (o.tired) lines.push('Dün çok çalıştı, bugün yorgun: işi yavaş.');
@@ -1487,7 +1491,7 @@ function info() {
       const all = el('button', 'all', 'Aynı tür kulelerin hepsine uygula'); all.onclick = () => { const k = world.aimOf(o); let n = 0; for (const q of world.buildings) if (q.type === o.type) { q.aim = k; n++; } message(`${n} kule artık önce ${AIMS[k].toLocaleLowerCase('tr')} düşmana atacak.`, 'good'); }; row.append(all); box.append(row);
     }
     if (cur.building && (o.type === 'workshop' || o.type === 'device')) { const b = el('button', '', 'İcatları aç'); b.onclick = () => openTechs('invent'); box.append(b, ' '); }
-    if (cur.building && o.built && canEnter(o)) { const b = el('button', 'send', 'İçeri gir'); b.title = 'Binaya çift tıklayarak da girersin.'; b.onclick = () => enterRoom(o); box.append(b, ' '); }
+    if (cur.building && o.built && canEnter(o)) { const b = el('button', 'send', hasFloor(o.type) ? 'Aşağı in' : 'İçeri gir'); b.title = hasFloor(o.type) ? 'Ocağa çift tıklayarak ya da U ile de inersin.' : 'Binaya çift tıklayarak da girersin.'; b.onclick = () => enterRoom(o); box.append(b, ' '); }
     if (cur.building && o.type === 'engine' && o.built) { const b = el('button', '', o.off ? 'Çalıştır' : 'Durdur'); b.onclick = () => { o.off = !o.off; if (o.off) delete o.hot; b.textContent = o.off ? 'Çalıştır' : 'Durdur'; info(); }; box.append(b, ' '); }
     if (cur.building && o.built && o.type === 'stop') box.append(lineBox(o));
     if (cur.building && o.built && world.isNode(o) && (o.type !== 'stop' || world.tramNeed(o))) box.append(powerBox(o));
@@ -1764,7 +1768,7 @@ function frame(now) {
     if (view.follow) { const v = view.follow, at = v.inside ? world.byId.get(v.inside) : v; if (view.selected?.unit !== v || !at || drag?.moved || held.size) view.follow = null; else { const q = Math.min(1, dt * 5); r.cam.x += (at.x - r.cam.x) * q; r.cam.y += (at.y - r.cam.y) * q; } }
     r.clamp();
     if (playing && speed) tick(dt * speed);
-    r.frame(speed || !playing ? dt : 0, now / 1000, view); if (room.on) room.frame(speed ? dt : 0); if (inner.on) inner.frame(speed ? dt : 0);
+    r.frame(speed || !playing ? dt : 0, now / 1000, view); if (room.on) room.frame(speed ? dt : 0); if (inner.on) inner.frame(speed ? dt : 0); if (mineView.on) mineView.frame(speed ? dt : 0);
     if ((uiT += dt) > 0.15) { if (playing && !world.over && $('overlay').hidden) guide.update(uiT); uiT = 0; refresh(); }
     if (playing && world.over) gameOver();
   }
