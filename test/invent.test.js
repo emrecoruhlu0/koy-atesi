@@ -74,3 +74,9 @@ test('sistemlerin yöntem adları çakışmaz', async () => {
   for (const f of fs.readdirSync(dir)) { const s = fs.readFileSync(new URL(f, dir), 'utf8').replaceAll('\r', ''), at = s.search(/^export (const [A-Z][a-z]+ = \{|class World)/m); if (at < 0 || f === 'data.js') continue; for (const m of s.slice(at).matchAll(/^  (?:get )?([a-zA-Z]+)\([^)]*\) \{/gm)) { if (['constructor', 'if', 'for'].includes(m[1])) continue; assert.ok(!seen[m[1]] || seen[m[1]] === f, `${m[1]}: ${seen[m[1]]} ve ${f}`); seen[m[1]] = f; } }
   assert.ok(Object.keys(seen).length > 200);
 });
+
+test('buluş ekranı: her buluş tek bir ihtiyacın altında, gösterdiği binalar gerçek', async () => {
+  const { NEEDS, USED, needOf } = await import('../public/src/needs.js'), { TECHS, BUILDINGS } = await import('../public/src/sim/data.js'), { WOES } = await import('../public/src/sim/minddata.js');
+  const all = Object.values(NEEDS).flatMap((q) => q[3].split(' ')); assert.equal(new Set(all).size, all.length); for (const id in TECHS) if (!TECHS[id].deep && !TECHS[id].lost) assert.ok(needOf(id), id); for (const id of all) assert.ok(TECHS[id], id);
+  for (const q of Object.values(NEEDS)) { assert.ok(BUILDINGS[q[2]], q[2]); for (const k of q[4]) assert.ok(WOES[k], k); } for (const id in USED) { assert.ok(TECHS[id], id); for (const k of USED[id]) assert.ok(BUILDINGS[k], k); }
+});

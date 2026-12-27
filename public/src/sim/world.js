@@ -357,7 +357,7 @@ export class World {
   /** v: araştırmayı bitiren. Buluş, fikri ilk bulanın adıyla anılır. */
   learn(id, v) {
     const guards = 1 + this.loreFx('guard'), idea = this.tech.ideas[id], by = idea ? { id: idea.id, n: idea.n } : v && { id: v.id, n: v.name };
-    if (by) this.tech.by[id] = by;
+    if (by) this.tech.by[id] = by; (this.tech.when ??= {})[id] = this.day;
     const life = 1 + this.loreFx('life');
     if (TECHS[id].deep) { (this.tech.deep ??= {})[id] = this.deepOf(id) + 1; this.tech.deepSum = (this.tech.deepSum ?? 0) + 1; } else this.tech.done.push(id);
     this.loreLearned(id);
