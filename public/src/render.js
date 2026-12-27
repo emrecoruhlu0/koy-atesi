@@ -11,6 +11,7 @@ import { openGL, touch } from './gl.js';
 import { villagerSprite, childSprite, beastSprite, lookOf } from './people.js';
 import { marked, markSize } from './art_marks.js';
 import { tub } from './mine_ui.js';
+import { YARD, yardOf } from './yards.js';
 import { opens, seat, bedSeat, roomArt, stockOf } from './roofs.js';
 import { Gait, workPose, fallAt, furrowAt, FALL } from './motion.js';
 
@@ -112,7 +113,7 @@ export class Renderer {
       const key = (t & 3) | (w.corrupt[i] << 2) | (w.road[i] ? 8 : 0) | (edge(w.corrupt, 1) << 4) | ((wet(x, y - 1) | (wet(x + 1, y) << 1) | (wet(x, y + 1) << 2) | (wet(x - 1, y) << 3)) << 8) | ((w.amount[i] > 12 ? 1 : 0) << 12) | (edge(w.terrain, STONE) << 13) | (season << 17) | (w.open[i] << 19) | ((way1(x, y - 1) | (way1(x + 1, y) << 1) | (way1(x, y + 1) << 2) | (way1(x - 1, y) << 3)) << 20) | (w.road[i] === 2 ? 1 << 29 : 0) | (w.ford[i] << 24) | (w.hill[i] << 25) | (w.reed[i] << 27) | (t === BLOCK && !w.hill[i] ? 1 << 28 : 0);
       const lv = w.trailOf(i), way = (a, b) => a >= 0 && b >= 0 && a < N && b < N && (w.trailOf(b * N + a) || w.road[b * N + a]) ? 1 : 0;
       const dug = (a, b) => (a >= 0 && b >= 0 && a < N && b < N && (w.ditch[b * N + a] === w.ditch[i] || (w.ditch[i] === 1 && w.terrain[b * N + a] === WATER)) ? 1 : 0), dq = w.ditch[i] ? (w.ditch[i] << 13) | (dug(x, y - 1) << 15) | (dug(x + 1, y) << 16) | (dug(x, y + 1) << 17) | (dug(x - 1, y) << 18) | (w.fed?.has(i) ? 1 << 19 : 0) : 0;
-      const top = dq | (this.soaked?.has(i) ? 1 << 20 : 0) | (w.rig[i] << 21) | w.bloom[i] | (lv && ((lv << 3) | (way(x, y - 1) << 5) | (way(x + 1, y) << 6) | (way(x, y + 1) << 7) | (way(x - 1, y) << 8))); // üst örtü: çiçek ya da patika
+      const top = dq | (this.soaked?.has(i) ? 1 << 20 : 0) | (w.rig[i] << 21) | (w.ice?.[i] ? 1 << 24 : 0) | w.bloom[i] | (lv && ((lv << 3) | (way(x, y - 1) << 5) | (way(x + 1, y) << 6) | (way(x, y + 1) << 7) | (way(x - 1, y) << 8))); // üst örtü: çiçek ya da patika
       if (old !== key || this.bk[i] !== top) {
         if (old >= 0 && this.bk[i] === top && !((old ^ key) & ~(3 << 17)) && Math.random() > 0.2) continue; // yalnızca mevsim değiştiyse araziye yavaşça yayılsın
         if (old < 0 && (++n & 63) === 0 && performance.now() > late) return; // çok kare birden açıldıysa kalanı sonraki kareye
@@ -192,7 +193,7 @@ export class Renderer {
     const g = this.lg, w = this.world, X = x * T, Y = y * T, k = this.keys[i], rot = w.corrupt[i], L = this.look, winter = L === LOOK.winter;
     const p = (c, a, b, ww = 1, hh = 1) => { g.fillStyle = c; g.fillRect(X + a, Y + b, ww, hh); };
     const h = (n) => hash(x, y, n);
-    if (t === WATER) { this.water(x, y, p, h, winter); if (w.ford[i]) this.shallow(p, h, winter); return; }
+    if (t === WATER) { this.water(x, y, p, h, winter); if (w.ice?.[i]) this.iced(p, h); if (w.ford[i]) this.shallow(p, h, winter); return; }
     const hill = w.hill[i], vein = t === BLOCK && !hill && w.sightAt(x, y)?.type === 'iron';
     g.imageSmoothingEnabled = false;
     g.drawImage(this.meadow(), (x & 127) * 8, (y & 127) * 8, 8, 8, X, Y, 16, 16);
@@ -328,6 +329,10 @@ export class Renderer {
   shallow(p, h, winter) {
     p('#8fc4c077', 0, 0, 16, 16); p('#d8c39155', 2, 2, 12, 12);
     for (let n = 0; n < 5; n++) { const a = 1 + ((h(200 + n) * 11) | 0), b = 1 + ((h(210 + n) * 11) | 0); p('#1d3c4666', a, b + 3, 5, 1); p('#7d786f', a, b, 4, 3); p(winter ? '#eef4f6' : '#b9b4a6', a, b, 4, 1); }
+  }
+  /** Donmuş kare: beyaz buz, çatlaklar, üstünde ince kar. */
+  iced(p, h) {
+    p('#cfe3ec', 0, 0, 16, 16); for (let n = 0; n < 7; n++) p(n % 2 ? '#e4f1f6' : '#bcd6e2', (h(220 + n) * 12) | 0, (h(230 + n) * 15) | 0, 3 + ((h(240 + n) * 5) | 0), 1); if (h(250) > 0.55) { const a = 2 + ((h(251) * 6) | 0), b = 2 + ((h(252) * 6) | 0); for (let k = 0; k < 6; k++) p('#8fb6c8', a + k, b + ((k * (h(253) > 0.5 ? 1 : 0)) | 0) + (k % 2), 1, 1); } if (h(254) > 0.6) p('#f6fbfd', (h(255) * 9) | 0, (h(256) * 11) | 0, 6, 3);
   }
   /** Akan su: nehrin yönünde kayan ince çizgiler. */
   current(x, y, i, time) {
@@ -515,6 +520,11 @@ export class Renderer {
       if (hit && q === this.woods[i]?.[this.woods[i].length - 1]) { const d = hit.by * T < q.x ? -1 : 1, n = w.amount[i] > 16 ? 1 : 2; g.fillStyle = '#e8c48c'; g.fillRect(q.x + (d < 0 ? -2 : 2 - n), q.y - 6, n, 2); g.fillStyle = '#2a1c1380'; g.fillRect(q.x + (d < 0 ? -2 : 2 - n), q.y - 4, n, 1); } // baltanın açtığı çentik
     }]);
     const near = (o, pad) => o.x >= vx0 - pad && o.x <= vx1 + pad && o.y >= vy0 - pad && o.y <= vy1 + pad; // ekran dışındaki çizilmez
+    if (this.yardAt !== `${w.day}/${w.buildings.length}/${w.season.id}` || this.yardOf !== w) { // günde bir ve yapı değişince dizilir
+      this.yardAt = `${w.day}/${w.buildings.length}/${w.season.id}`; this.yardOf = w; const kids = new Set(w.villagers.filter((v) => w.isChild(v)).map((v) => v.home)), used = new Set(); this.yards = [];
+      for (const b of w.buildings) { const q = yardOf(w, b, kids.has(b.id)); if (q && !used.has(q[1])) { used.add(q[1]); this.yards.push([q[0], q[1], b.id]); } }
+    }
+    for (const [kind, i, n] of this.yards) { const x = i % N, y = (i / N) | 0; if (near({ x, y }, 2) && !w.bmap[i] && !w.road[i] && !w.fog[i]) list.push([(y + 1) * T - 2, () => YARD[kind]((c, a, b, ww = 1, hh = 1) => { this.g.fillStyle = c; this.g.fillRect(a, b, ww, hh); }, x * T, (y + 1) * T - 2, this.calm ? 0 : time, n)]); }
     this.open = view.roofs ? new Set(w.buildings.filter(opens).map((b) => b.id)) : null;
     for (const b of w.buildings) if (near(b, 7)) list.push([b.type === 'farm' || b.type === 'garden' || b.type === 'pen' || b.type === 'trap' || b.type === 'moat' || w.isSpan(b.type) ? b.y * T : (b.y + b.h) * T, () => this.building(b, time)]);
     for (const b of w.buildings) if (b.type === 'passage' && b.built) list.push([b.y * T - 1, () => this.g.drawImage(sprite('passfloor'), b.x * T, b.y * T)]);
@@ -617,7 +627,7 @@ export class Renderer {
     g.fillStyle = '#d6f0f0';
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (w.terrain[y * N + x] === WATER) {
       for (const s of w.surges) { const q = s.k - w.stream[y * N + x] + 1; if (w.stream[y * N + x] && q > -1.5 && q < 7) { g.globalAlpha = q < 1 ? 0.78 : 0.6 * (1 - q / 7); g.fillStyle = q < 1 ? '#f4fbfb' : '#9fd9de'; g.fillRect(x * T, y * T, T, T); if (q < 3 && !this.calm) { g.fillStyle = '#ffffff'; for (let n = 0; n < 5; n++) g.fillRect(x * T + hash(x, y, 60 + n) * 14, y * T + hash(y, x, 70 + n) * 14 - Math.abs(Math.sin(time * 14 + n)) * 5, 3, 2); } g.fillStyle = '#d6f0f0'; } }
-      if (w.stream[y * N + x]) { if (!this.calm) this.current(x, y, y * N + x, time); continue; }
+      if (w.stream[y * N + x]) { if (!this.calm && !w.ice?.[y * N + x]) this.current(x, y, y * N + x, time); continue; }
       const h = hash(x, y, 31), f = 0.5 + 0.5 * Math.sin(time * 1.3 + (x + y) * 0.7); // kıyıya vuran köpük
       g.globalAlpha = 0.55 * f;
       if (dry(x, y - 1)) g.fillRect(x * T + 2 + h * 5, y * T + 6 - f * 2, 8, 1);

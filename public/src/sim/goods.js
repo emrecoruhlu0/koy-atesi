@@ -52,7 +52,7 @@ export const Goods = {
     const b = this.nearest(v, this.buildings.filter((b) => {
       if (enough && !b.first && !b.push) return false;
       if (!fits(b) || !b.built || !safe(b.x, b.y) || !ok('b' + b.id) || this.buildingCorrupted(b) || load(b.id) >= this.perk(b, 'slots')) return false;
-      const k = this.cropOf(b); return !!k && this.res[k] < this.cap && (b.first || b.push || this.res[k] < this.stockGoal() || (kind === 'stone' && this.res.stone >= this.cap)) && this.canReach(v, b);
+      const k = this.cropOf(b); return !!k && this.res[k] < this.cap && (b.first || b.push || b.floors?.[b.at]?.aim !== undefined || this.res[k] < this.stockGoal() || (kind === 'stone' && this.res.stone >= this.cap)) && this.canReach(v, b);
     }), this.pull);
     return b && { kind, id: b.id };
   },

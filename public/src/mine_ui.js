@@ -5,6 +5,7 @@ import { VEIN_TINT } from './art_mine.js';
 import { parts } from './art.js';
 import { villagerSprite, lookOf } from './people.js';
 import { workPose } from './motion.js';
+import { sprite } from './sprites.js';
 
 const { w: W, h: H, mouth: MOUTH } = FLOOR, S = 16, { rnd } = parts, SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export { hasFloor };
@@ -20,7 +21,7 @@ export function tub(p, x, y, kind, res, n, full) { p('#0005', x - 1, y + 9, 16, 
 
 function drawFloor(g, w, b, f, time, hover) {
   const p = pen(g), { rock } = w.rockOf(b, f), t = w.treeOf(f), q = w.lodeOf(b), [c, hi] = VEIN_TINT[q?.type ?? 'ore'] ?? VEIN_TINT.ore, track = w.trackOf(b), next = w.nextCut(b, f), crew = w.below(b).filter((v) => !v.under.out);
-  for (let i = 0; i < W * H; i++) { const x = (i % W) * S, y = ((i / W) | 0) * S, dug = t.open.has(i); rockTile(p, x, y, i, dug); if (!dug && rock[i] === ROCK.ore) for (let k = 0; k < 6; k++) { const a = x + 1 + rnd(i, k, 6) * 11, e = y + 1 + rnd(i, k, 7) * 11; p(c, a, e, 4, 3); p(hi, a, e, 2, 1); } if (!dug && rock[i] === ROCK.spring) { p('#2f6f8c', x + 5, y + 3, 5, 10); p('#7fc4d8', x + 6, y + 4 + ((time * 6 + i) % 8), 2, 2); } }
+  for (let i = 0; i < W * H; i++) { const x = (i % W) * S, y = ((i / W) | 0) * S, dug = t.open.has(i); rockTile(p, x, y, i, dug); if (!dug && rock[i] === ROCK.ore) for (let k = 0; k < 6; k++) { const a = x + 1 + rnd(i, k, 6) * 11, e = y + 1 + rnd(i, k, 7) * 11; p(c, a, e, 4, 3); p(hi, a, e, 2, 1); } if (!dug && rock[i] === ROCK.root) { const s = Math.sin(time * 1.6 + i); p('#2b1430', x + 2, y + 2, 12, 12); for (const [a, e, m, n] of [[3, 7, 10, 3], [7, 2, 3, 12], [1, 4, 5, 2], [10, 11, 5, 2]]) p('#6b2f7a', x + a, y + e, m, n); p('#c9528f', x + 6, y + 6, 4, 4); p(s > 0 ? '#ff9ad0' : '#e06aae', x + 7, y + 7, 2, 2); } if (!dug && rock[i] === ROCK.spring) { p('#2f6f8c', x + 5, y + 3, 5, 10); p('#7fc4d8', x + 6, y + 4 + ((time * 6 + i) % 8), 2, 2); } }
   for (const i of f.cut) { const x = (i % W) * S, y = ((i / W) | 0) * S; for (const [dx, dy] of SIDES) if (!t.open.has(i + dx + dy * W)) { if (dy < 0) { p('#241d18', x, y, S, 5); p('#54493e', x, y + 5, S, 1); } else if (dy > 0) p('#1d1713', x, y + S - 1, S, 2); else p('#1d1713', dx < 0 ? x : x + S - 1, y, 1, S); } }
   for (const [i, n] of Object.entries(f.part)) { const x = (i % W) * S, y = ((i / W) | 0) * S; g.globalAlpha = Math.min(0.75, n / (rock[i] === ROCK.ore ? f.unit : 2)); for (let k = 0; k < 4; k++) p('#17120f', x + 2 + rnd(+i, k, 8) * 10, y + 2 + rnd(+i, k, 9) * 10, 4, 1); g.globalAlpha = 1; }
   const path = []; for (let i = next.stand; i >= 0; i = t.up[i]) path.unshift(i);
@@ -43,9 +44,10 @@ function drawFloor(g, w, b, f, time, hover) {
     if (j?.tub && j.tub.set) tub(p, x + (v.face === -1 ? -20 : 6), y - 2, track?.kind ?? 1, j.tub.res, j.tub.n, DELVE.tub[track?.kind ?? 1]);
     p('#0005', x - 5, y + 6, 11, 2); g.save(); g.translate(Math.round(x), Math.round(y + 8 - near)); if (v.face === -1) g.scale(-1, 1); g.drawImage(s, -s.width / 2, -s.height); g.restore(); lamps.push([x, y, 34]); spots.push({ v, x, y });
   }
+  if (b.pest) for (let k = 0; k < b.pest.n; k++) { const s = sprite('burrower', { step: Math.floor(time * 7 + k) % 2 }), x = (next.tile % W) * S + 8 - k * 9, y = ((next.tile / W) | 0) * S + 14 + k * 3; p('#0006', x - 6, y - 1, 12, 2); g.drawImage(s, Math.round(x - s.width / 2), Math.round(y - s.height)); lamps.push([x, y - 5, 26]); }
   dark ??= document.createElement('canvas'); dark.width = W * S; dark.height = H * S; const d = dark.getContext('2d'); d.fillStyle = '#0a0806b4'; d.fillRect(0, 0, W * S, H * S); d.globalCompositeOperation = 'destination-out';
   for (const [x, y, r] of lamps) { const k = r * (1 + 0.04 * Math.sin(time * 9 + x)), m = d.createRadialGradient(x, y, 2, x, y, k); m.addColorStop(0, '#000'); m.addColorStop(0.55, '#000b'); m.addColorStop(1, '#0000'); d.fillStyle = m; d.fillRect(x - k, y - k, k * 2, k * 2); }
-  for (const i of f.cut) { d.fillStyle = '#0005'; d.fillRect((i % W) * S, ((i / W) | 0) * S, S, S); } for (let i = 0; i < W * H; i++) if (rock[i] && !t.open.has(i)) { d.fillStyle = rock[i] === ROCK.ore ? '#0006' : '#0004'; d.fillRect((i % W) * S, ((i / W) | 0) * S, S, S); } g.drawImage(dark, 0, 0);
+  for (const i of f.cut) { d.fillStyle = '#0005'; d.fillRect((i % W) * S, ((i / W) | 0) * S, S, S); } for (let i = 0; i < W * H; i++) if (rock[i] && !t.open.has(i)) { d.fillStyle = rock[i] === ROCK.ore ? '#0006' : rock[i] === ROCK.root ? '#000a' : '#0004'; d.fillRect((i % W) * S, ((i / W) | 0) * S, S, S); } g.drawImage(dark, 0, 0);
   const mark = (i, col) => { const x = (i % W) * S, y = ((i / W) | 0) * S; g.strokeStyle = col; g.lineWidth = 1; g.strokeRect(x + 1.5, y + 1.5, S - 3, S - 3); }; if (f.aim !== undefined) { mark(f.aim, '#fff'); const x = (f.aim % W) * S, y = ((f.aim / W) | 0) * S; p('#fffc', x + 5, y + 5, 6, 1); p('#fffc', x + 5, y + 10, 6, 1); p('#fffc', x + 7, y + 3, 1, 10); } if (hover >= 0 && !t.open.has(hover)) mark(hover, '#ffe2a8');
   return spots;
 }

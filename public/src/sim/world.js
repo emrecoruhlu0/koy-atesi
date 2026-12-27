@@ -21,6 +21,7 @@ import { Below, hasFloor } from './below.js';
 import { Waters, FLOW } from './water.js';
 import { Minds } from './mind.js';
 import { Rooms } from './rooms.js';
+import { Deep, ICE } from './deep.js';
 import { Council } from './council.js';
 import { RIG, RIGS } from './minddata.js';
 import { Tunnels } from './tunnels.js';
@@ -67,7 +68,7 @@ export const SAVE_VERSION = 1;
 export const DT = 0.05;
 const DAY_LEN = TIME.day + TIME.dusk + TIME.night;
 const ARRAYS = ['terrain', 'amount', 'corrupt', 'road', 'hill', 'reed', 'fog', 'bloom', 'favor', 'tread', 'zone', 'fruit', 'ripe', 'ditch', 'rig'];
-const PLAIN = ['belowOn', 'soak', 'circle', 'crng', 'forge', 'saplings', 'groveTold', 'featPick', 'featNo', 'featTold', 'featNag', 'breeds', 'markSeen', 'markBits', 'dogAim', 'beastDay', 'show', 'showLast', 'trophies', 'basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
+const PLAIN = ['rootsCut', 'iceBreak', 'belowOn', 'soak', 'circle', 'crng', 'forge', 'saplings', 'groveTold', 'featPick', 'featNo', 'featTold', 'featNag', 'breeds', 'markSeen', 'markBits', 'dogAim', 'beastDay', 'show', 'showLast', 'trophies', 'basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
   'nextId', 'morale', 'spawnQueue', 'forecast', 'stats', 'report', 'lastLosses', 'timers', 'over', 'tech', 'difficulty', 'event', 'lastEvent', 'ruins', 'seen', 'plans', 'map', 'market', 'tax', 'hired', 'table', 'ration', 'grng', 'tree', 'wish', 'graves', 'journey', 'haul', 'bedless', 'cold', 'wild', 'dogs', 'horses', 'lifts', 'rebuild', 'river', 'surges', 'places', 'sights', 'boons', 'boonDue', 'offer', 'nrng', 'prng', 'fair', 'irng', 'inv', 'lrng', 'lord', 'asks', 'relics', 'nomads', 'lastNomad', 'mrng', 'wards', 'golems', 'portals', 'strain', 'faith', 'karma', 'drng', 'pol', 'age', 'paths', 'told', 'orders', 'lastOrder', 'granted', 'allies', 'chron'];
 
 const at = (x, y) => y * N + x;
@@ -105,7 +106,7 @@ export class World {
     this.timers = { spread: 0 };
     this.over = null;
     this.tech = freshTech(); this.age = 0; this.paths = []; this.told = 0; this.orders = []; this.lastOrder = -1; this.granted = 0; this.chron = []; this.meetAllies(); // told: hazır olduğu haber verilen çağ
-    this.event = null; this.lastEvent = 0; this.ruins = [];
+    this.event = null; this.lastEvent = 0; this.ruins = []; this.rootsCut = 0; this.iceBreak = false;
     this.lines = []; this.far = size >= ROUTE.from; this.toldFar = false;
     this.plans = []; this.planTiles = new Set();
     this.seen = ['crawler']; // tanıtılmış düşman türleri
@@ -504,7 +505,7 @@ export class World {
   }
   claimRuin(r) {
     const d = RUINS[r.type], got = [];
-    this.ruins.splice(this.ruins.indexOf(r), 1);
+    this.ruins.splice(this.ruins.indexOf(r), 1); if (r.type === 'mine') this.wakeOldMine(r);
     for (const v of this.partyOf(r)) { this.train(v, 'guard', 20); this.remember(v, `${d.name} keşfine katıldı`); this.dropJob(v); }
     const word = { wood: 'odun', stone: 'taş', food: 'yemek', mana: 'mana' };
     for (const [k, n] of Object.entries(d.reward)) { this.res[k] += n; got.push(`${n} ${word[k]}`); }
@@ -552,7 +553,7 @@ export class World {
   // Köylü yürüme maliyeti. Şantiyeler, tarlalar ve kapılar geçilebilir.
   walkCost = (i) => {
     const b = this.bmap[i] && this.byId.get(this.bmap[i]);
-    if (this.terrain[i] >= STONE) return b && b.built && this.isSpan(b.type) ? (b.type === 'deck' ? 0.5 : 1) : this.ford[i] ? (this.rig[i] === RIG.stones ? RIGS[1].pace : RIVER.ford) : Infinity;
+    if (this.terrain[i] >= STONE) return b && b.built && this.isSpan(b.type) ? (b.type === 'deck' ? 0.5 : 1) : this.ford[i] ? (this.rig[i] === RIG.stones ? RIGS[1].pace : RIVER.ford) : this.ice?.[i] ? ICE.pace : Infinity;
     if (b && b.built && b.type !== 'farm' && b.type !== 'garden' && b.type !== 'gate' && b.type !== 'passage' && b.type !== 'tunnel' && !this.isSoft(b.type)) return Infinity;
     if (this.lair[i]) return 9;
     if (this.road[i] === 2) return STREET.cost; if (this.road[i] || (b?.built && b.type === 'passage')) return 0.5;
@@ -563,7 +564,7 @@ export class World {
   // Düşman için binalar geçilmez değil, "kırması zaman alan" karedir.
   siegeCost = (i) => {
     const b = this.bmap[i] && this.byId.get(this.bmap[i]);
-    if (this.terrain[i] >= STONE) return b?.built && b.type === 'deck' ? 0.7 : this.ford[i] ? RIVER.ford : !b?.built ? Infinity : b.type === 'bridge' ? 1 : b.type === 'dam' ? 3 + b.hp / 20 : Infinity;
+    if (this.terrain[i] >= STONE) return b?.built && b.type === 'deck' ? 0.7 : this.ford[i] ? RIVER.ford : this.ice?.[i] ? ICE.siege : !b?.built ? Infinity : b.type === 'bridge' ? 1 : b.type === 'dam' ? 3 + b.hp / 20 : Infinity;
     if (b?.type === 'moat' && b.built) return MOAT.cost;
     if (b && !this.isSoft(b.type)) return 3 + b.hp / 20; // düşman tuzağı bilmez
     if (this.hill[i] === 2) return HILL.ramp;
@@ -1729,7 +1730,7 @@ export class World {
       prey = this.byId.get(this.bmap[e.next]);
       if (prey && (this.isSoft(prey.type) || (e.type === 'burrower' && (this.isWall(prey.type) || prey.type === 'gate')))) prey = null;
       if (!prey) {
-        const c = this.ford[e.next] && !this.bmap[e.next] ? RIVER.ford : this.hill[e.next] === 2 ? HILL.pace : this.road[e.next] ? 0.75 : this.terrain[e.next] === FOREST ? 1.5 : this.corrupt[e.next] ? 0.85 : 1;
+        const c = this.ice?.[e.next] ? ICE.siege : this.ford[e.next] && !this.bmap[e.next] ? RIVER.ford : this.hill[e.next] === 2 ? HILL.pace : this.road[e.next] ? 0.75 : this.terrain[e.next] === FOREST ? 1.5 : this.corrupt[e.next] ? 0.85 : 1;
         if (this.stepToward(e, (e.next % N) + 0.5, ((e.next / N) | 0) + 0.5, (speed / c) * dt)) e.next = -1;
         return;
       }
@@ -1934,7 +1935,7 @@ export class World {
     if (this.forecast.from.some((id) => !this.cores.some((c) => c.id === id))) this.callOff(); // eski kayıtta yönsüz kalmış saldırı
     if (this.isGreat()) this.emit({ type: 'great' });
     this.say(`${this.isGreat() ? 'Büyük gece başlıyor' : 'Akşam oluyor'}. ${!this.forecast.from.length ? 'Bu gece sakin' : 'Saldırı yönü: '}${this.forecast.from.map((id) => this.approach(this.cores.find((c) => c.id === id))).join(', ')}${this.forecast.landing >= 0 ? ' ve deniz' : ''}.`, 'warning', ...((c) => (c ? [c.x, c.y] : this.placeOf()))(this.cores.find((c) => c.id === this.forecast.from[0])));
-    this.goodsDusk(); this.powderDusk(); this.featDusk(); this.hallDusk(); this.nomadDusk(); this.alliesArrive();
+    this.iceDusk(); this.goodsDusk(); this.powderDusk(); this.featDusk(); this.hallDusk(); this.nomadDusk(); this.alliesArrive();
   }
   direction(c) {
     const a = Math.atan2(c.y - N / 2, c.x - N / 2);
@@ -1972,7 +1973,7 @@ export class World {
     const before = this.season;
     this.day++;
     for (const v of this.villagers) if (this.day - v.born === FAMILY.adult) this.comeOfAge(v);
-    this.nightDawn(); this.groveDawn(); this.forgeDawn(); this.goodsDawn(); this.waterDawn(); this.belowDawn(); this.mineDawn(); this.gridDawn(); this.trailsDawn(); this.cityDawn(); this.wonderDawn(); this.upkeep(); this.loreDawn(); this.dawnTribes(); this.openBazaar(); this.cheer(); this.mood(this.pride()); this.weather(); this.dawnOrders(); this.dawnAllies(); this.dawnInvent(); this.nomadDawn(); this.relicDawn(); this.powersDawn(); this.politicsDawn();
+    this.nightDawn(); this.groveDawn(); this.forgeDawn(); this.goodsDawn(); this.waterDawn(); this.belowDawn(); this.pestDawn(); this.iceDawn(); this.mineDawn(); this.gridDawn(); this.trailsDawn(); this.cityDawn(); this.wonderDawn(); this.upkeep(); this.loreDawn(); this.dawnTribes(); this.openBazaar(); this.cheer(); this.mood(this.pride()); this.weather(); this.dawnOrders(); this.dawnAllies(); this.dawnInvent(); this.nomadDawn(); this.relicDawn(); this.powersDawn(); this.politicsDawn();
     if (this.day === ALLY.from) this.say('Komşu köylerden selam geldi. Gelişim ekranındaki Komşular sekmesinden hediye ve takas yapabilirsin.', 'good', ...this.placeOf());
     if (this.season !== before) { this.say(`${this.season.name} geldi. ${this.season.text}`, 'warning', ...this.placeOf()); this.emit({ type: 'season' }); }
     this.wilt();
@@ -2280,7 +2281,7 @@ export class World {
     w.plans ??= []; w.markPlans();
     w.map ??= 'valley'; w.market ??= {}; w.tax ??= 1; w.hired ??= 0; w.res.gold ??= 0; // harita ve ekonomi öncesi kayıtlar
     w.seen ??= Object.keys(ENEMIES).filter((t) => ENEMIES[t].from <= w.day);
-    w.river ??= null; w.surges ??= []; w.mapWater(); w.reindex();
+    w.river ??= null; w.surges ??= []; w.rootsCut ??= 0; w.iceBreak ??= false; w.mapWater(); w.reindex(); w.mapIce();
     w.dogs ??= []; w.nrng ??= (w.seed ^ 0x2f6e2b1) >>> 0; if (!w.wild) w.populate(); // yaban hayatı öncesi kayıtlar
     if (old) { w.placeRuins(); w.markLairs(); }
     if (!w.inv) w.freshInvent(); if (!w.lord) w.freshLord(); if (!w.wards) w.freshPowers(); if (!w.pol) w.freshPolitics(); // icat ve Efendi öncesi kayıtlar
@@ -2293,5 +2294,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

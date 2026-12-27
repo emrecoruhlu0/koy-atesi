@@ -1,6 +1,7 @@
 // Zaferden sonrası: köy yaşamaya devam eder, karanlık arada bir yeni bir yarıktan sızar. Yöntemler World sınıfına eklenir (world.js sonu).
 import { N, GRASS, CORE, AFTER } from './data.js';
 import { dice } from './lore.js';
+import { ROOT } from './deep.js';
 
 export const After = {
   /** Kazandıktan sonra aynı köyle oynamayı sürdürür. */
@@ -12,7 +13,7 @@ export const After = {
   /** Açık yarık (diriltilen çekirdek); yoksa undefined. */
   get rift() { return this.free ? this.cores.find((c) => c.hp > 0) : undefined; },
   /** Sabah: vakti geldiyse yeni yarık açılır. startDay, saldırı planından önce çağırır. */
-  riftDawn() { if (this.free && !this.over && this.day >= this.free.next && !this.rift) this.openRift(); },
+  riftDawn() { if (this.free && !this.rootless && !this.over && this.day >= this.free.next && !this.rift) this.openRift(); },
   /** Yarığın açılacağı yer: ışıksız, boş, köye yolu olan bir kare. */
   riftSpot() {
     const f = this.getField(), R = Math.min(N / 2 - 5, AFTER.far); let best = null, bs = -Infinity;
@@ -26,7 +27,7 @@ export const After = {
   },
   openRift() {
     const s = this.riftSpot(); if (!s) { this.free.next = this.day + 1; return null; } // bütün harita şehirse yarın yeniden dener
-    const c = this.cores[this.free.closed % this.cores.length], hp = Math.round(CORE.hp * (1 + AFTER.grow * this.free.closed));
+    const c = this.cores[this.free.closed % this.cores.length], hp = Math.round(CORE.hp * (1 + AFTER.grow * this.free.closed) * (1 - ROOT.soft * (this.rootsCut ?? 0)));
     Object.assign(c, { x: s.x, y: s.y, hp, maxHp: hp, woke: false, hit: 0, defend: 0, burning: false, creep: 0, rift: true });
     this.eachTile(s.x, s.y, CORE.startRadius, (i) => { if (!this.bmap[i] && this.terrain[i] === GRASS && !this.lit[i]) this.corrupt[i] = 1; });
     this.say(`Köyün ${this.direction(c)} yanında bir yarık açıldı. Kapanana kadar geceleri düşman gelir.`, 'critical', c.x, c.y); this.chronicle(`${this.free.closed + 1}. yarık açıldı.`, 'dark'); return c;

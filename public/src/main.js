@@ -1066,11 +1066,11 @@ setLeft(leftTab);
 /** Hedefler ve köylülerin istekleri. Yalnızca değişince çizilir, yoksa tıklamalar kaçar. */
 function goalPanel() {
   const c = world.canAdvance(), next = AGES[world.age + 1], goals = world.ageGoals(), state = world.orders.map((o) => world.orderState(o));
-  const key = JSON.stringify([world.age, c.ok, goals.map((g) => g.now), world.orders.map((o, i) => [o.id, state[i].now]), world.day, !!world.free, world.cores.filter((k) => k.hp > 0).length]), box = $('goalRows');
+  const key = JSON.stringify([world.age, c.ok, goals.map((g) => g.now), world.orders.map((o, i) => [o.id, state[i].now]), world.day, world.iceBreak, world.rootsCut, world.circle.works.map((q) => q.state).join(), !!world.free, world.cores.filter((k) => k.hp > 0).length]), box = $('goalRows');
   if (box.dataset.k === key) return;
   document.querySelector('#leftTabs [data-p="goals"]').classList.toggle('call', c.ok || world.orders.some((o, i) => o.kind === 'give' && state[i].done));
   box.dataset.k = key; box.replaceChildren();
-  if (world.free) box.append(el('p', '', world.rift ? `Yarık açık: köyün ${world.direction(world.rift)} yanında. Işık kulesiyle söndür.` : `Karanlık uykuda. ${Math.max(1, world.free.next - world.day)} gün sonra yarık açılabilir.`));
+  if (world.free) box.append(el('p', '', world.rift ? `Yarık açık: köyün ${world.direction(world.rift)} yanında. Işık kulesiyle söndür.` : world.rootless ? 'Kara kökler kesildi. Karanlık bir daha dönmeyecek.' : `Karanlık uykuda. ${Math.max(1, world.free.next - world.day)} gün sonra yarık açılabilir.`));
   else if (!next) box.append(el('p', '', `Kalan çekirdek: ${world.cores.filter((k) => k.hp > 0).length}. Işık kulelerini onlara doğru uzat.`));
   else if (c.ok) { const b = el('button', 'on wide', `${next.name}: yolunu seç`); b.onclick = () => openTechs('ages'); box.append(b); }
   else {
@@ -1078,7 +1078,8 @@ function goalPanel() {
     for (const g of goals.filter((q) => !q.done).slice(0, 4)) { const b = el('button', 'goal'); b.append(el('span', '', g.text), el('b', '', `${g.now}/${g.need}`)); b.title = 'Tıklayınca nereden yapılacağı açılır'; b.onclick = () => { goalGo(g.go); b.blur(); }; box.append(b); }
   }
   const asks = world.circle.works.filter((w) => w.state === 'ask'), busy = world.circle.works.filter((w) => w.state === 'build' || w.state === 'wait'), hall = el('button', 'wide', asks.length ? `Meclis: ${asks.length} soru` : busy.length ? `Meclis: ${busy.map((w) => w.name).join(', ')}` : 'Meclis'); hall.title = 'Köylüler ne konuşuyor, ne kuruyor? (N)'; hall.onclick = () => openTechs('circle');
-  $('orders').replaceChildren(hall, ...asks.map((w) => circle.work(w)), ...(world.orders.length ? [el('h2', '', 'İstekler')] : []), ...world.orders.map((o, i) => {
+  const ice = world.season.id === 'winter' && world.river ? el('button', `wide${world.iceBreak ? ' on' : ''}`, world.iceBreak ? 'Akşamları buz kırılıyor' : 'Akşamları buzu kır') : null; if (ice) { ice.title = 'Nehir donunca düşman üstünden geçer. Buz kırılırsa gece ancak geçitten gelir, ama geç kalan köylü de geçemez.'; ice.onclick = () => { world.setIceBreak(!world.iceBreak); refresh(); }; }
+  $('orders').replaceChildren(hall, ...(ice ? [ice] : []), ...asks.map((w) => circle.work(w)), ...(world.orders.length ? [el('h2', '', 'İstekler')] : []), ...world.orders.map((o, i) => {
     const d = el('div', 'order'), q = state[i], v = world.person(o.who), p = el('p'), foot = el('div', 'foot'), left = o.ends - world.day; if (v) p.append(nameLink(v.id, v.name), ': '); p.append(o.text);
     const gift = el('span', 'mat', 'Ödül '); for (const [k, n] of Object.entries(o.gift ?? {})) gift.append(symbol(k), `${n} `); if (o.idea) gift.append(symbol('lore'), 'fikir ');
     gift.append(symbol('mood')); gift.title = 'Köyün morali de artar'; d.append(p, gift, foot);

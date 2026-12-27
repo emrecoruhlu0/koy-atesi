@@ -77,7 +77,7 @@ export const Sources = {
     const q = this.lodeOf(b); if (!q) return this.lodesBy(b).length ? stop('yatak bitti, yarın yanındakine geçilir.', 'vein') : stop('yatak bitti.');
     const word = GOODS_WORD[q.type] ?? q.type; if (this.res[q.type] >= this.cap) return stop(`depoda ${word} için yer yok.`);
     if (crew) return { ok: true, text: 'Çalışıyor.' };
-    if (!b.first && !b.push && this.res[q.type] >= this.stockGoal() && this.res.stone < this.cap) return stop(`depoda yeterince ${word} var (${Math.floor(this.res[q.type])}).`, 'dig');
+    if (!b.first && !b.push && b.floors?.[b.at]?.aim === undefined && this.res[q.type] >= this.stockGoal() && this.res.stone < this.cap) return stop(`depoda yeterince ${word} var (${Math.floor(this.res[q.type])}).`, 'dig');
     if (!this.priority.stone) return stop('Taş işinin önceliği kapalı. Soldaki İşler sekmesinden aç.');
     return { ok: false, text: this.phase === 'night' ? 'Gece: sabahı bekliyor.' : 'Bekliyor: gelecek boş köylü yok.' };
   },
