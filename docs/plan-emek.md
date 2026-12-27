@@ -39,18 +39,18 @@ Buluş kartında üç basamak görünür: **biliniyor, yapıldı, kullanılıyor
 Demirci sipariş alır. Eski kayıtta herkes bugünkü gücüne denk aletle başlar.
 
 ### 4. Yer altı
-- [ ] Her Madenin bir katı olur. Önce oyuncunun beğenisine bir durağan resim.
-- [ ] Ağır cevher ve ray **aynı sürümde** gelir. Eski ocak ilk raya kadar bugünkü gibi taşır.
-- [ ] Ocak ambarı, yandan kesit görünüşü, hava (kuyu, körük, kanarya).
-- [ ] Sonra: eski ocak, aşağıda kule yok, kara kökler.
+- [x] Her Madenin bir katı olur. Önce oyuncunun beğenisine bir durağan resim.
+- [x] Ağır cevher ve ray **aynı sürümde** gelir. Eski ocak ilk raya kadar bugünkü gibi taşır.
+- [x] Ocak ambarı, yandan kesit görünüşü, hava (kuyu, körük, kanarya).
+- [x] Sonra: eski ocak, aşağıda kule yok, kara kökler.
 
-### 5. Su derdi
+### 5. Su derdi (bitti)
 İki yarısı var, aletleri ortaktır.
 - **Fazlası:** ocağa su dolar. Kova sırası, sonra tulumba, sonra buharlı pompa. Bakılmayan galeri dolar, kimse ölmez. Sel dere kıyısını basar, set ve hendek tutar.
 - **Azı:** kuraklıkta fıçı ve kuyu boşalır, tarla susar. Köşe fıçısı, kuyu, arık, su kulesi.
 - Aletler buluş ağacından gelir: kova, çıkrık, tulumba, su borusu.
 
-### 6. Köylünün aklı
+### 6. Köylünün aklı (bitti)
 Bugün köylü en yakın işi alır. Yeni zincir: **Dert → Çare → Söz → İş → Hüküm**.
 - **Dert:** gününden süzülür (ıslak ayak, çamur, uzak odun, ağır cevher, korku, ayrı ev). Zar değil, sayılan olaylar.
 - **Çare:** bildiği çözümlerden, huyuna ve ustalığına göre seçer. Bilmediğini öneremez.
@@ -60,11 +60,11 @@ Bugün köylü en yakın işi alır. Yeni zincir: **Dert → Çare → Söz → 
 - **Usul:** her çözümün bir zayıflığı bir sonraki derttir (taş, tahta köprü, Köprü). Yalnız kullanan öğrenir; çocuk ustadan devralır.
 - Üstüne: niyet (yarın ne yapacağım), anı, birbirine sorma, işini kendi seçme. Kartta tek satır görünür: "Derdi", "Aklında", "Denedi".
 
-### 7. İçeriler ve buluş ekranı
-- [ ] Çatıyı kaldırma (tek tuş), gündüz içeride çalışan insanlar, oda eşyası seçme.
-- [ ] Buluş ekranı: alet durumu, ne açacağı, sıradaki.
+### 7. İçeriler ve buluş ekranı (bitti)
+- [x] Çatıyı kaldırma (tek tuş), gündüz içeride çalışan insanlar, oda eşyası seçme.
+- [x] Buluş ekranı: alet durumu, ne açacağı, sıradaki.
 
-### Sonra
+### Sonra (bitti)
 Sabanı çeken kendi ineği, Devir (usta aletini çırağına bırakır), donan dere, Son ağaç uyarısı, dış ayrıntılar.
 
 ## Kurallar

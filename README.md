@@ -33,6 +33,8 @@ Dayanırsan birkaç çadır, zamanla fabrikaları ve parkları olan bir şehre d
 | ⏳ **Altı çağ** | Ocak, Zanaat, Demir, Aydınlanma, Sanayi ve Modern Çağ. Her geçişte köyün yolunu sen seçersin |
 | 💡 **128 buluş** | Dallanan bir buluş ağacı. Fikirler köylülerden çıkar, bulan kişinin adı köyün tarihine yazılır |
 | 🧬 **Yaşayan köylüler** | Adları, aileleri, huyları, meslekleri ve anıları var. Genler çocuklara, hayvanlara ve ekinlere geçer |
+| 🗣️ **Kendi kararını veren köy** | Köylüler gün içinde yaşadıklarından dert edinir, mecliste çare önerir, oylar ve imeceyle kurar. İşe yaramayanı söker, yarayanı töre yaparlar |
+| 🕯️ **Yerin altı** | Maden katlarına inersin: galeri, ray, hava, su baskını, eski bir ocak ve karanlığın kökleri |
 | 🌑 **Yayılan karanlık** | On düşman türü, büyük geceler ve planları olan bir Karanlığın Efendisi |
 | ⛏️ **Zengin ekonomi** | Tarım, hayvancılık, katmanlı madenler, petrol, çelik, enerji hatları ve makineler |
 | 🚋 **Ulaşım** | At arabası, buharlı katar, tramvay, kamyon ve metro |

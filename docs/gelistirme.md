@@ -82,15 +82,18 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 
 ## Kalınan yer (27 Aralık 2026)
 
-**27 Aralık 2026, plan-emek adımları.** Beden dili, Fidanlık, Demirci ve aletler, yer altı katı (`sim/below.js`, `mine_ui.js`) ve su derdi (`sim/water.js`) bitti, `gelistirme` dalında. 3007'ye henüz yayınlanmadı.
+**27 Aralık 2026: `docs/plan-emek.md` içindeki bütün adımlar bitti.**
 
-- **Su derdi:** `ditch` dizisi arık (1) ve set (2) tutar. İlkbahar ve sonbaharda sel bir gün önceden haber verir. Kuraklıkta köylüler kova taşır, kuyu ve fıçının suyu sayılıdır. Ocakta `f.wet` dolar, kova, tulumba ya da buharlı pompa boşaltır.
-- **Ekranda bakılmadı:** arık, fıçı, kova taşıyan köylü, ocaktaki su ve pompalar. Sel suyu ve set WebGL'de görüldü.
-- **Sırada 6. adım, köylü aklı** (`docs/fikir-turu/2-round3.md`): Dert, Çare, Söz, İş, Hüküm ve Usul. Kodu yazılmadı. Bağlanacak yerler: `reason(v)` (world.js), `errand(v)` (works.js), `wear(i)` (trails.js), `eventPanel` ve kişi kartı (main.js).
-- **Yayından önce:** 3007'deki gerçek bir eski kayıt yeni sürümde açılmalı.
+- **Köy aklı (`sim/mind.js`, `sim/council.js`, `sim/minddata.js`, `circle_ui.js`):** Dertler `aches()` ile toplanır, meclis çare seçip oylar, imece kurar, iki gün sonra hüküm verir. Durum `w.circle` içinde, köylününki `v.mind` içinde. Yeni dert `WOES`, yeni çare `CURES` satırıdır. Köy varsayılan olarak kendi karar verir (`circle.mode` 2). Eski kayıtta ilk işler iki üç gün sonra başlar, çünkü dertler önce birikir.
+- **İçeriler (`sim/rooms.js`, `roofs.js`):** `b.furn` eşya, `v.visit` ziyaret. O tuşu çatıları açar. Dolu evde uyuyanlar açık çatıda biraz üst üste biner.
+- **Buluş ekranı (`needs.js`, `tech_ui.js`):** Buluşlar köyün ihtiyacına göre dizilir.
+- **Eski ocak, kara kök, kazıcı, buz (`sim/deep.js`):** `b.old` eski ocak, `b.pest` galerideki kazıcılar, `w.rootsCut` kesilen kök, `w.iceBreak` buz kırma. `w.roots` adı kullanılmaz, o bir yöntemdir. `w.ice` kayda yazılmaz, `mapIce` günden çıkarır. Kökler `planOf` içinde en sona konur, eski katların kayası değişmez.
+- **Bina önü (`yards.js`):** Yalnız çizim. Yeni ayrıntı `YARD`, hangi binada duracağı `OF` içinde.
+- **Su derdi (`sim/water.js`):** `ditch` dizisi arık (1) ve set (2) tutar. Ocakta `f.wet` dolar.
+- **Ölçüm (27 Aralık 2026, aynı bot, tohum 2/3/5/7, 58 sn, 14-17. gün, kış dahil):** Zafer 10, 9, 11 ve 13. günde geldi, ölen yok, adım 0,5-0,6 ms.
+- **Eski kayıt:** Yayındaki sürümün botla ürettiği iki kayıt (12. ve 13. gün) yeni sürümde açıldı ve oynandı.
 
-
-- **Büyük plan:** `docs/plan-emek.md`. 1. adım (Okunur köy) bitti, sırada 2. adım: beden dili ve ağaç dikme. Fikirlerin ayrıntısı ve ölçümleri `docs/fikir-turu/` içinde.
+- **Büyük plan:** `docs/plan-emek.md`. Bütün adımları bitti. Fikirlerin ayrıntısı ve ölçümleri `docs/fikir-turu/` içinde.
 - **Alt çubuk (`bar.js`):** Yeni bina `BAR` içindeki bir sekmeye eklenmeli, yoksa `test/bar.test.js` geçmez. Sekmede en çok 12 kart. `late` sekmeler ilk binaları açılınca görünür ve sağda durur. Raf tarayıcıda `koyatesi.elalti` altında saklanır. `WAS` ve `toldMoved` geçici: eski yerleri iki oyun günü gösterir, birkaç sürüm sonra silinebilir.
 - **Bildirimler (`notices.js`):** `say(..., group)` ile aynı gruptaki haberler tek satırda birleşir (`TOGETHER`). Grupsuz haberler, ad ve sayı dışında aynıysa birleşir.
 - **Ocaklar (`sources.js`):** `b.vein` bağlı yatak, `b.dry` yatağın bittiği gün. İşçinin yeri `job.spot`, yalnız gündüz ve `OUTSIDE` binalarında. Kuyu Ocağında iş yerin altında olduğu için işçi binada kalır. Eski kayıtta bağ ilk kazıda kurulur.
