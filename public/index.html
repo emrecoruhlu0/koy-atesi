@@ -31,13 +31,17 @@
 </header>
 
 <div id="left">
-<nav id="leftTabs" class="panel" aria-label="Köy panelleri"><button data-p="goals">Hedef</button><button data-p="jobs">İşler</button><button data-p="tools">Plan</button><p id="idle"></p></nav>
+<nav id="leftTabs" class="panel" aria-label="Köy panelleri"><button data-p="goals">Hedef</button><button data-p="jobs">İşler</button><button data-p="tools">Plan</button><button data-p="events">Olay</button><p id="idle"></p></nav>
 <section id="goals" class="panel" aria-label="Hedefler">
   <div class="body"><div id="goalRows"></div><div id="orders"></div></div>
 </section>
 
 <section id="jobs" class="panel" aria-label="İş öncelikleri">
   <div class="body"><div id="jobRows"></div><div id="favInfo" hidden></div><div id="vigil" role="group" aria-label="Gece vardiyası"></div></div>
+</section>
+
+<section id="events" class="panel" aria-label="Son olaylar" hidden>
+  <div class="body" id="eventRows"></div>
 </section>
 
 <section id="tools" class="panel" aria-label="Planlama ve harita katmanları">

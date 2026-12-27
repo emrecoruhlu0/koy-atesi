@@ -159,7 +159,7 @@ export class World {
     for (const t of types) { const b = this.buildings.find((q) => q.type === t); if (b) return [b.x + b.w / 2, b.y + b.h / 2]; }
     return this.center ? [N / 2, N / 2] : [];
   }
-  say(text, level = 'info', x, y) { this.log.push({ ...untag(text), level, x, y }); if (this.log.length > 60) this.log.shift(); }
+  say(text, level = 'info', x, y, group) { this.log.push({ ...untag(text), level, x, y, group }); if (this.log.length > 60) this.log.shift(); }
   emit(e) { this.fx.push(e); if (this.fx.length > 300) this.fx.shift(); }
   eachTile(x, y, r, fn) {
     for (let ty = Math.max(0, Math.ceil(y - r)); ty <= Math.min(N - 1, y + r); ty++)
@@ -388,7 +388,7 @@ export class World {
     const now = this.rank(v, kind);
     if (now > before && now >= 3) {
       this.deed('master', 1, v);
-      this.say(`${this.tag(v)} artık ${RANKS[now]} ${TRADES[kind]}.`, 'good', v.x, v.y);
+      this.say(`${this.tag(v)} artık ${RANKS[now]} ${TRADES[kind]}.`, 'good', v.x, v.y, 'master');
       this.emit({ type: 'rank', x: v.x, y: v.y });
     }
   }

@@ -22,6 +22,7 @@ import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HER
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
 import { Sound } from './audio.js';
+import { Notices } from './notices.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -69,7 +70,7 @@ function start(w) {
   view.selected = null; setTool(null); setLayer(null); setPlanning(false);
   seenPhase = w.phase; w.fx.length = 0; sound.mood(w.phase, raiders());
   r.reset(w);
-  $('messages').replaceChildren(); $('report').hidden = true;
+  notices.clear(); rows.clear(); $('messages').replaceChildren(); eventList(); $('report').hidden = true;
   $('overlay').hidden = true; $('techs').hidden = true; $('larder').hidden = true;
   setSpeed(1); guide.stop();
   buildJobs(); refresh();
@@ -1004,7 +1005,7 @@ function techButton() {
 const LEFT_KEY = 'koyatesi.sol'; let leftTab = 'jobs';
 try { leftTab = localStorage.getItem(LEFT_KEY) ?? leftTab; } catch { /* depolama kapalı */ }
 function setLeft(id) { leftTab = id; for (const b of $('leftTabs').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.p === id); b.setAttribute('aria-expanded', b.dataset.p === id); $(b.dataset.p).hidden = b.dataset.p !== id; } try { localStorage.setItem(LEFT_KEY, id); } catch { /* depolama kapalı */ } }
-for (const b of $('leftTabs').querySelectorAll('button')) b.onclick = () => { setLeft(leftTab === b.dataset.p ? '' : b.dataset.p); b.blur(); };
+for (const b of $('leftTabs').querySelectorAll('button')) b.onclick = () => { setLeft(leftTab === b.dataset.p ? '' : b.dataset.p); eventList(); b.blur(); };
 setLeft(leftTab);
 /** Hedefler ve köylülerin istekleri. Yalnızca değişince çizilir, yoksa tıklamalar kaçar. */
 function goalPanel() {
@@ -1047,27 +1048,34 @@ function buildJobs() {
   }));
 }
 /** Yeri (ya da kişisi) olan bildirime tıklayınca kamera oraya gider. */
-function message(text, level = 'info', who, at) {
-  const m = el('div', `msg ${level}`), box = $('messages');
-  m.append(...linked({ text, who })); box.append(m);
-  if (at?.x !== undefined) {
-    const go = () => { if (!world) return; look(at.x, at.y); view.ping = { x: at.x, y: at.y, t: performance.now() }; };
-    m.classList.add('go'); m.tabIndex = 0; m.setAttribute('role', 'button'); m.title = 'Olay yerine git';
-    m.onclick = (e) => { if (!e.target.closest('button')) go(); }; // isim bağları kendi işini yapar
-    m.onkeydown = (e) => { if (e.code === 'Enter' && e.target === m) go(); };
+function noticeRow(m) {
+  const d = el('div', `msg ${m.level}`); d.append(...linked(m)); if (m.n > 1 && m.group === undefined) d.append(el('span', 'times', ` ×${m.n}`));
+  if (m.at?.x !== undefined) {
+    const go = () => { if (!world) return; look(m.at.x, m.at.y); view.ping = { x: m.at.x, y: m.at.y, t: performance.now() }; };
+    d.classList.add('go'); d.tabIndex = 0; d.setAttribute('role', 'button'); d.title = 'Olay yerine git';
+    d.onclick = (e) => { if (!e.target.closest('button')) go(); }; // isim bağları kendi işini yapar
+    d.onkeydown = (e) => { if (e.code === 'Enter' && e.target === d) go(); };
   }
-  m.title ||= m.textContent; while (box.children.length > 4) box.firstChild.remove();
-  notes.set(m, level === 'critical' ? 11 : 8);
+  d.title ||= d.textContent; return d;
 }
-const notes = new Map(), still = () => playing && !speed; // bildirim -> kalan saniye. Oyun duraklayınca süre de durur.
-function fadeNotes(dt) {
-  if (still()) return;
-  for (const [m, left] of notes) {
-    if (!m.isConnected) { notes.delete(m); continue; }
-    if (left <= dt && m.matches(':hover, :focus-within')) { notes.set(m, 1.5); continue; } // okunurken kaybolmaz
-    if (left > dt) { notes.set(m, left - dt); continue; }
-    notes.delete(m); m.style.opacity = 0; setTimeout(() => m.remove(), 700);
-  }
+const notices = new Notices(), rows = new Map(), still = () => playing && !speed; // rows: haber -> kutudaki satırı. Oyun duraklayınca süre de durur.
+function message(text, level = 'info', who, at, group) {
+  notices.room = innerWidth > 1250 ? 4 : 2; // dar ekranda kutu iki satırlıktır
+  const m = notices.push({ text, level, who, at: at?.x === undefined ? undefined : { x: at.x, y: at.y }, day: world?.day, group }), old = rows.get(m);
+  if (old) { const d = noticeRow(m); old.replaceWith(d); rows.set(m, d); }
+  drawNotices(); eventList();
+}
+function drawNotices() {
+  for (const [m, d] of rows) if (!notices.shown.includes(m)) { rows.delete(m); if (m.left > 0) d.remove(); else { d.style.opacity = 0; setTimeout(() => d.remove(), 700); } }
+  for (const m of notices.shown) if (!rows.has(m)) { const d = noticeRow(m); rows.set(m, d); $('messages').append(d); }
+}
+function fadeNotes(dt) { if (still() || !notices.shown.length) return; notices.tick(dt, (m) => rows.get(m)?.matches(':hover, :focus-within')); drawNotices(); } // okunurken kaybolmaz
+/** Sol panelin Olay sekmesi: kaçırılan haberler de burada durur. */
+function eventList() {
+  const open = !$('events').hidden, tab = document.querySelector('#leftTabs [data-p="events"]'); if (open) notices.missed = 0;
+  tab.classList.toggle('call', notices.missed > 0); tab.title = notices.missed ? `${notices.missed} uyarı kutuya sığmadı` : 'Son olaylar'; if (!open) return;
+  const out = []; let day; for (const m of [...notices.past].reverse()) { if (m.day !== day) { day = m.day; if (day) out.push(el('h2', '', `${day}. gün`)); } out.push(noticeRow(m)); }
+  $('eventRows').replaceChildren(...(out.length ? out : [el('p', 'dim', 'Henüz bir olay yok.')]));
 }
 const resNodes = {};
 function chip(id, name, box = $('resources')) {
@@ -1663,7 +1671,7 @@ function tick(seconds) { // simülasyonu ilerlet
   while (acc >= DT && !world.over) { world.step(DT); acc -= DT; }
   if (world.phase !== seenPhase) { if (world.phase === 'dusk') { sound.play('dusk'); $('report').hidden = true; } if (world.phase === 'day') sound.play('dawn'); seenPhase = world.phase; }
   sound.mood(world.phase, raiders());
-  for (const m of world.log.splice(0)) message(m.text, m.level, m.who, m);
+  for (const m of world.log.splice(0)) message(m.text, m.level, m.who, m, m.group);
   if (world.day !== seenDay) { seenDay = world.day; report(world.report); save(); if (world.offer && $('overlay').hidden) openTechs('boons'); }
 }
 let faults = 0;
