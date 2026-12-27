@@ -70,11 +70,13 @@ export const Lords = {
     this.askPlayer({ kind: 'Plan', title: `${L.name} bu gece ${d.name.toLocaleLowerCase('tr')} hazırlıyor`, text: `${v ? `${v.name} izin sonunu buldu. ` : ''}${d.tell}`, call: 'Ne yapacağına sen karar ver.', x: this.center?.x, y: this.center?.y,
       opts: [{ label: 'Hazırlığını boz', note: 'Plan suya düşer, saldırı da küçülür' }, { label: 'Pusu kur', cost: { wood: 20, stone: 8 }, note: 'Gelsinler. Düşman köye yaralı ve ağır varır' }] });
   },
+  /** Gelecek düşman kalmadı: gecenin saldırısı, planı, izi ve bekleyen plan sorusu birlikte kalkar. */
+  callOff() { this.forecast = { list: [], from: [] }; this.spawnQueue = []; this.lord.plan = null; this.lord.trace = null; this.asks = this.asks.filter((a) => a.kind !== 'Plan'); },
   onPlan(d, i) {
-    const p = this.lord.plan; if (!p) return;
+    const p = this.lord.plan; if (!p) return; if (!this.cores.some((c) => c.hp > 0)) return this.callOff();
     if (i === 1) { p.ambush = true; this.say('Yol boyuna pusu kuruldu. Gece gelenler yaralı varacak.', 'good', ...this.placeOf()); return; }
     if (i < 0) return;
-    p.off = true; this.forecast.list = p.was.slice(0, Math.max(1, Math.round(p.was.length * (1 - LORD.spoil)))); this.forecast.from = p.from.filter((id) => this.cores.some((c) => c.id === id && c.hp > 0)); if (!this.forecast.from.length) this.forecast.from = [this.cores.find((c) => c.hp > 0)?.id];
+    p.off = true; this.forecast.list = p.was.slice(0, Math.max(1, Math.round(p.was.length * (1 - LORD.spoil)))); this.forecast.from = p.from.filter((id) => this.cores.some((c) => c.id === id && c.hp > 0)); if (!this.forecast.from.length) this.forecast.from = [this.cores.find((c) => c.hp > 0).id];
     this.lord.anger = Math.min(LORD.angry, this.lord.anger + 1); this.mood(2); this.say(`${this.lord.name} hazırlığının bozulduğunu görünce öfkelendi. Bu gece saldırı küçük olacak.`, 'good', ...this.placeOf());
   },
   /** Gece başlarken plan işler. */

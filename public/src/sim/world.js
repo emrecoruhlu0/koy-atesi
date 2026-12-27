@@ -1894,6 +1894,7 @@ export class World {
       this.cold = burnt < cold;
       if (burnt < cold) { this.mood(-Math.ceil(COLD_MOOD * (cold - burnt) / heat)); this.say(`Odun yetmedi, ${cold - burnt} köylü üşüyor. Moral düştü.`, 'critical', ...this.placeOf('storage')); }
     }
+    if (this.forecast.from.some((id) => !this.cores.some((c) => c.id === id))) this.callOff(); // eski kayıtta yönsüz kalmış saldırı
     if (this.isGreat()) this.emit({ type: 'great' });
     this.say(`${this.isGreat() ? 'Büyük gece başlıyor' : 'Akşam oluyor'}. ${!this.forecast.from.length ? 'Bu gece sakin' : 'Saldırı yönü: '}${this.forecast.from.map((id) => this.approach(this.cores.find((c) => c.id === id))).join(', ')}${this.forecast.landing >= 0 ? ' ve deniz' : ''}.`, 'warning', ...((c) => (c ? [c.x, c.y] : this.placeOf()))(this.cores.find((c) => c.id === this.forecast.from[0])));
     this.goodsDusk(); this.powderDusk(); this.featDusk(); this.hallDusk(); this.nomadDusk(); this.alliesArrive();

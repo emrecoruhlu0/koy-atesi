@@ -6,7 +6,7 @@ export const After = {
   /** Kazandıktan sonra aynı köyle oynamayı sürdürür. */
   carryOn() {
     if (!this.over?.won) return false;
-    this.over = null; this.free = { from: this.day, closed: 0, next: this.day + AFTER.rest }; this.forecast = { list: [], from: [] }; this.spawnQueue = []; this.enemies = this.enemies.filter((e) => e.home);
+    this.over = null; this.free = { from: this.day, closed: 0, next: this.day + AFTER.rest }; this.callOff(); this.enemies = this.enemies.filter((e) => e.home);
     this.say(`Karanlık yenildi, köy artık senin. ${AFTER.rest} gün rahatsın, sonra yarıklar açılabilir.`, 'good', ...this.placeOf()); return true;
   },
   /** Açık yarık (diriltilen çekirdek); yoksa undefined. */
@@ -33,7 +33,7 @@ export const After = {
   },
   /** Yarık söndü: ödül ve birkaç sakin gün. */
   riftClosed(c) {
-    const q = this.free; q.closed++; q.next = this.day + AFTER.rest; this.forecast = { list: [], from: [] }; this.spawnQueue = [];
+    const q = this.free; q.closed++; q.next = this.day + AFTER.rest; this.callOff();
     const gold = AFTER.gold + AFTER.more * q.closed, gem = 1 + Math.floor(q.closed / 2); this.gain('gold', gold); this.gain('gem', gem); this.say(`Yarık kapandı: ${gold} altın ve ${gem} mücevher bulundu. ${AFTER.rest} gün rahatsınız.`, 'good', c.x, c.y);
   },
   /** Saldırı hesabında kullanılan gün: zaferden sonra zorluk yavaş artar. */
