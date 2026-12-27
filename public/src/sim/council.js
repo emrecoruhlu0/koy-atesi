@@ -178,15 +178,30 @@ export const Council = {
   /** Bitti mi? Bitince hüküm günü beklenir. */
   workCheck(w) {
     if (w.state !== 'build') return; if (w.rig ? w.laid.length < w.tiles.length : w.ids.some((id) => { const b = this.byId.get(id); return b && !b.built; })) return; if (!w.rig && !w.mine && w.ids.length && !w.ids.some((id) => this.byId.get(id))) { w.state = 'bad'; w.note = 'yıkıldı'; return; }
-    w.state = 'test'; w.done = this.day; if (TREAD.has(w.cure)) { const st = (this.circle.steps ??= {}); for (const i of w.tiles ?? w.parts.flatMap((p) => (p.type === 'bridge' ? [0, 1, N, N + 1] : [0]).map((d) => at(p.x, p.y) + d))) st[i] = 0; } const crew = (w.crew ?? []).map((id) => this.person(id)).filter(Boolean), d = CURES[w.cure]; for (const v of crew) { delete v.mind.crew; v.mind.know[d.fam] = Math.max(v.mind.know[d.fam] ?? 0, d.step); v.mind.joy = Math.min(100, v.mind.joy + 5); for (const o of crew) this.lean(v, o, 8); } // birlikte çalışan dost olur
+    w.state = 'test'; w.done = this.day; if (TREAD.has(w.cure)) { const st = (this.circle.steps ??= {}); for (const i of workTiles(w)) st[i] = 0; } const crew = (w.crew ?? []).map((id) => this.person(id)).filter(Boolean), d = CURES[w.cure]; for (const v of crew) { delete v.mind.crew; v.mind.know[d.fam] = Math.max(v.mind.know[d.fam] ?? 0, d.step); v.mind.joy = Math.min(100, v.mind.joy + 5); for (const o of crew) this.lean(v, o, 8); } // birlikte çalışan dost olur
     const by = this.person(w.by); if (by) this.emit({ type: 'idea', x: by.x, y: by.y });
   },
+  /** Dert şimdi ne durumda? was: işten önceki, now: bugünkü ağırlık; cut: azalma payı (eksi ise arttı). Yol işlerinde günde kaç kez basıldığı sayılır. */
+  workGain(w) {
+    if (!w.cure) return null; const over = ['good', 'bad'].includes(w.state), tread = TREAD.has(w.cure); if (tread) { const st = this.circle.steps ?? {}, sum = over ? null : workTiles(w).reduce((s, i) => s + (st[i] ?? 0), 0); return { tread, steps: over ? w.steps ?? 0 : Math.round(sum / Math.max(1, this.day - (w.done ?? this.day))), need: MIND.steps }; }
+    const now = over ? w.left ?? 0 : this.acheAt(w.woe, w.x, w.y); return { was: w.was, now, cut: w.was > 0 ? 1 - now / w.was : 0, need: 1 - MIND.good };
+  },
+  /** Bir derdin çaresi ne durumda? { k: live | ask | quiet | soon | none, t, work } */
+  woePlan(p) {
+    const c = this.circle, w = c.works.filter((q) => q.woe === p.k && (LIVE.has(q.state) || q.state === 'test')).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    if (w) return { k: w.state === 'ask' ? 'ask' : 'live', work: w, t: { ask: `${w.name} için senden yanıt bekliyorlar.`, wait: `${w.name} kurulacak, malzeme bekliyor.`, build: `${w.name} kuruluyor.`, test: `${w.name} kuruldu, işe yarıyor mu diye bakıyorlar.` }[w.state] };
+    const when = Math.max(1, (c.last || 0) + MIND.gap - this.day), rest = (c.quiet['~' + p.k] ?? 0) - this.day; if (p.w < 1) return { k: 'quiet', t: 'Henüz meclise getirecek kadar büyümedi.' };
+    const cures = keys(CURES).filter((id) => CURES[id].woe === p.k); if (!cures.length) return { k: 'none', t: 'Meclisin bildiği bir çaresi yok, sana kalıyor.' }; const free = cures.filter((id) => (c.quiet[id] ?? 0) <= this.day);
+    if (!free.length) { const n = Math.min(...cures.map((id) => c.quiet[id])) - this.day; return { k: 'quiet', t: `Denedikleri tutmadı ya da istenmedi. ${n} gün sonra yeniden konuşurlar.` }; } return { k: 'soon', t: `${Math.max(when, rest, 1)} gün sonraki mecliste konuşulabilir.` };
+  },
+  /** Köyün dertlerinin son günleri: her sabah tür tür toplam ağırlık. Grafik bundan çizilir. */
+  woeDawn() { const c = this.circle, w = {}; for (const p of this.aches()) w[p.k] = Math.round(((w[p.k] ?? 0) + p.w) * 100) / 100; (c.trend ??= []).push({ day: this.day, w, joy: Math.round(this.villageJoy()) }); if (c.trend.length > 10) c.trend.shift(); },
   /** Birkaç gün sonra köy işin sonucuna bakar. */
   judge() {
     const c = this.circle; for (const w of c.works) {
       if (w.state === 'build') { if (this.day - w.start > 3) { for (const v of this.villagers) if (v.mind?.crew === w.id) delete v.mind.crew; if (w.rig) w.tiles = w.tiles.filter((_, k) => w.laid.includes(k)); } this.workCheck(w); }
       if (w.state === 'ask' && this.day > w.ends) { w.state = 'bad'; w.note = 'yanıt gelmedi'; }
-      if (w.state !== 'test' || this.day - w.done < MIND.judge) continue; const steps = TREAD.has(w.cure) ? this.trodden(w) : 0, left = this.acheAt(w.woe, w.x, w.y), d = CURES[w.cure], ok = TREAD.has(w.cure) ? steps >= MIND.steps : left <= w.was * MIND.good * Math.max(1, this.villagers.length / (w.pop ?? this.villagers.length)) , by = this.person(w.by); w.steps = steps; w.left = left; w.state = ok ? 'good' : 'bad'; w.judged = this.day;
+      if (w.state !== 'test' || this.day - w.done < MIND.judge) continue; const steps = TREAD.has(w.cure) ? this.trodden(w) : 0, left = this.acheAt(w.woe, w.x, w.y), d = CURES[w.cure], ok = TREAD.has(w.cure) ? steps >= MIND.steps : left <= w.was * MIND.good * Math.max(1, this.villagers.length / (w.pop ?? this.villagers.length)) , by = this.person(w.by); w.steps = steps; w.left = left; w.state = ok ? 'good' : 'bad'; w.judged = this.day; this.say(ok ? `${w.name} işe yaradı: ${WOES[w.woe].name.toLocaleLowerCase('tr')} derdi azaldı.` : `${w.name} tutmadı, ${WOES[w.woe].name.toLocaleLowerCase('tr')} derdi sürüyor.`, ok ? 'good' : 'info', w.x, w.y);
       for (const id of new Set([w.by, ...(w.crew ?? []), ...(w.fans ?? [])])) { const v = this.person(id); if (!v?.mind) continue; v.mind.tried.push({ cure: w.cure, name: w.name, ok, day: this.day }); if (v.mind.tried.length > 5) v.mind.tried.shift(); if (by) this.lean(v, by, ok ? 7 : -5); if (ok) v.mind.know[d.fam] = Math.max(v.mind.know[d.fam] ?? 0, d.step); }
       if (by) { by.mind.stand = Math.max(-3, Math.min(6, by.mind.stand + (ok ? 1 : -1))); if (ok) by.mind.pride = 1; this.remember(by, ok ? `${w.name} fikri işe yaradı` : `${w.name} fikri tutmadı`); }
       if (ok) { if (!(c.first ??= {})[w.cure]) { c.first[w.cure] = 1; this.chronicle(`${by ? this.tag(by) : w.byName} köye ${w.name.toLocaleLowerCase('tr')} kazandırdı.`, 'tool'); } } else { w.note ??= TREAD.has(w.cure) ? 'kimse geçmedi' : 'dert sürüyor'; c.quiet[w.cure] = this.day + MIND.hush; if (w.rig && (w.rig === RIG.rag)) this.liftRigs(w); }
@@ -194,7 +209,7 @@ export const Council = {
     const old = c.works.filter((w) => !LIVE.has(w.state) && w.state !== 'test'); if (old.length > 14) { const drop = new Set(old.slice(0, old.length - 14)); c.works = c.works.filter((w) => !drop.has(w)); }
   },
   /** Yapılan yola günde kaç kez basıldı? Sayaç bundan sonra tutulmaz. */
-  trodden(w) { const st = this.circle.steps ?? {}; let s = 0; for (const i of w.tiles ?? w.parts.flatMap((p) => (p.type === 'bridge' ? [0, 1, N, N + 1] : [0]).map((d) => at(p.x, p.y) + d))) { s += st[i] ?? 0; delete st[i]; } return Math.round(s / Math.max(1, this.day - w.done)); },
+  trodden(w) { const st = this.circle.steps ?? {}; let s = 0; for (const i of workTiles(w)) { s += st[i] ?? 0; delete st[i]; } return Math.round(s / Math.max(1, this.day - w.done)); },
   liftRigs(w) { for (const i of w.tiles ?? []) if (this.rig[i] === w.rig) this.rig[i] = 0; this.indexRigs(); this.field = null; },
 
   // ---------- oyuncu ----------
@@ -214,4 +229,6 @@ export const Council = {
   },
 };
 const TREAD = new Set(['stones', 'gravel', 'road', 'bridge']);
+/** İşin kapladığı kareler. */
+const workTiles = (w) => w.tiles ?? (w.parts ?? []).flatMap((p) => (p.type === 'bridge' ? [0, 1, N, N + 1] : [0]).map((d) => at(p.x, p.y) + d));
 const MINE_WOE = new Set(['ore', 'air', 'sump']), WIDE = new Set(['roof', 'hunger', 'thirst', 'sick', 'alone', 'blunt', 'idle', 'tired', 'dry', 'flood', 'fire']);

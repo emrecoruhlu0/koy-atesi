@@ -93,7 +93,7 @@ export const Bonds = {
       this.chronicle(`${d.name} köyünden ${this.tag(v)} geldi ve ${this.tag(mate)} ile evlendi.`, 'mood');
       this.say(`${this.tag(v)}, ${d.name} köyünden gelip ${this.tag(mate)} ile evlendi. ${GENES[g].name} geni çok güçlü.`, 'good', v.x, v.y);
     }
-    if (act !== 'sage') this.jealous(a, 3);
+    if (act === 'wed') this.folkFeel(a.id, 7, 'gelin damat aldık'); if (act !== 'sage') this.jealous(a, 3);
     if (was < ALLY.kin && a.bond >= ALLY.kin) { this.chronicle(`${d.name} ile kardeş köy olduk.`, 'pop'); this.say(`${d.name} artık kardeş köyünüz. Her sabah bir hediye yollayacak.`, 'good', ...this.placeOf()); }
     this.emit({ type: 'deal' });
     return { ok: true };
@@ -102,7 +102,7 @@ export const Bonds = {
   dawnAllies() {
     for (const a of this.allies) {
       const n = a.owes + (a.bond >= ALLY.kin ? ALLY.daily : 0), d = ALLIES[a.id]; a.owes = 0;
-      if (n) { this.gain(d.gives, n); this.say(`${d.name} köyünden bir ulak geldi, armağan getirdi.`, 'good', ...this.placeOf('storage')); }
+      if (n) { this.folkFeel(a.id, 2, 'armağan yollarlar'); this.gain(d.gives, n); this.say(`${d.name} köyünden bir ulak geldi, armağan getirdi.`, 'good', ...this.placeOf('storage')); }
     }
   },
   /** Buluşun kronik satırı. */

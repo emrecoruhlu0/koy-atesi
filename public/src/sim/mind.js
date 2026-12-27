@@ -60,7 +60,7 @@ export const Minds = {
       else {
         const n = (bench ? 5 : 2) + (same ? 1 : 0) + (cross ? 6 : 0); this.lean(a, b, n); this.lean(b, a, n); ma.met = mb.met = this.day;
         for (const [p, q] of [[a, b], [b, a]]) for (const fam in p.mind.know) if ((q.mind.know[fam] ?? 0) < p.mind.know[fam] && this.crand() < 0.3) { q.mind.know[fam] = p.mind.know[fam]; line = VOICE.learn[Math.floor(this.crand() * VOICE.learn.length)]; }
-        const w = this.woeOf(a); if (w && !line) { (mb.heard ??= {})[w.k] = a.id; line = WOES[w.k].tell[(a.id + this.day) % WOES[w.k].tell.length]; } line ??= VOICE.chat[Math.floor(this.crand() * VOICE.chat.length)];
+        const w = this.woeOf(a); if (w && !line) { (mb.heard ??= {})[w.k] = a.id; line = WOES[w.k].tell[(a.id + this.day) % WOES[w.k].tell.length]; } line ??= VOICE.chat[Math.floor(this.crand() * VOICE.chat.length)]; this.shareViews(a, b); line = this.allyWord(a) ?? line;
       }
       a.words = { t: line, until: this.now + 3 }; return this.emit({ type: 'chat', x: a.x, y: a.y });
     }
@@ -127,6 +127,6 @@ export const Minds = {
     if (this.circle.speaker === v.id) out.push('Köyün sözcüsü: meclisi o açar.'); if (post.length) out.push(`${post.map((k) => POSTS[k]).join(', ')}.`);
     out.push(`Gönlü ${TRADES[m.love]} olmakta. ${m.joy >= 75 ? 'Çok mutlu' : m.joy >= 50 ? 'Hâlinden memnun' : m.joy >= 30 ? 'Biraz sıkkın' : 'Mutsuz'}.`);
     if (w) out.push(`Derdi: ${WOES[w.k].short}.`); if (job) out.push(`Aklında: ${job.name}. ${job.by === v.id ? 'Kendi fikri' : 'İmeceye katıldı'}.`);
-    const t = m.tried.at(-1); if (t) out.push(`Denedi: ${t.name}, ${t.ok ? 'işe yaradı' : 'olmadı'}.`); if (p.pal) out.push(`Dostu: ${p.pal.name}.`); if (p.foe) out.push(`Küs: ${p.foe.name}.`); return out;
+    const t = m.tried.at(-1); if (t) out.push(`Denedi: ${t.name}, ${t.ok ? 'işe yaradı' : 'olmadı'}.`); if (p.pal) out.push(`Dostu: ${p.pal.name}.`); if (p.foe) out.push(`Küs: ${p.foe.name}.`); out.push(...this.viewLines(v)); if (v.away && v.envoy) out.unshift(v.joint ? 'Komşu yurtta ortak işte çalışıyor.' : 'Komşu yurtta elçi.'); return out;
   },
 };

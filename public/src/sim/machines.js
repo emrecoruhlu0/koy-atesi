@@ -35,6 +35,21 @@ export const Machines = {
   },
   gridOf(b) { return this.grids.find((g) => g.nodes.includes(b)); },
 
+  /** Bir yapının enerjisi sözle: { k, t: ne oluyor, fix: ne yapmalı }. k: ok | slow | dead | lone | idle | off | make | low. Hatta değilse null. */
+  powerState(b) {
+    const g = b.built && this.isNode(b) && this.gridOf(b); if (!g) return null; const s = SOURCE[b.type], pct = (n) => `%${Math.round(n * 100)}`, eats = (o) => MACHINE[o.type] && (o.type !== 'stop' || this.tramNeed(o)), makers = g.nodes.filter((o) => SOURCE[o.type]), users = g.nodes.filter(eats), gap = Math.max(0, g.need - g.got).toFixed(1).replace('.', ',').replace(',0', '');
+    if (b.off) return { k: 'off', t: 'Sen durdurdun.', fix: 'Çalıştır düğmesine basınca döner.' }; if (this.buildingCorrupted(b)) return { k: 'dead', t: 'Toprağı bozuk, çalışmıyor.', fix: 'Yanına Işık Kulesi kur ya da Arındır büyüsünü kullan.' };
+    if (s) {
+      const out = this.outputOf(b); if (out <= 0) return { k: 'dead', t: b.type === 'solar' ? 'Gece enerji üretmez.' : b.type === 'engine' ? 'Sönük.' : s.per ? 'Yakacağı kalmadı.' : 'Üretemiyor.', fix: b.type === 'solar' ? 'Geceye Volan ya da kazan gerekir.' : b.type === 'reactor' ? 'Mana biriktir.' : s.per || b.type === 'engine' ? 'Kömür ya da odun biriktir.' : '' };
+      if (!users.length) return { k: 'lone', t: 'Üretebilir ama hattında makine yok.', fix: 'Makineye kadar Güç Direği çek.' };
+      if (out < s.make * 0.6) return { k: 'low', t: `Gücünün ${pct(out / s.make)} kadarını veriyor.`, fix: b.type === 'windmill' ? (this.windAt(b) < 0.75 ? 'Çevresindeki ağaçlar rüzgârı kesiyor.' : `Bugün rüzgâr ${this.windName}.`) : this.fitness(b) < 1 ? 'Yıpranmış, onarılması gerek.' : '' }; return { k: 'make', t: 'Hattı besliyor.', fix: '' };
+    }
+    if (!eats(b)) return !makers.length ? { k: 'lone', t: 'Bu hatta üreteç yok.', fix: 'Yel Değirmeni ya da Kömür Kazanı bağla.' } : g.need > g.got * 1.01 ? { k: 'slow', t: 'Hattın enerjisi yetmiyor.', fix: `${gap} enerji daha gerek.` } : { k: 'ok', t: 'Hat yeterince besleniyor.', fix: '' };
+    if (!makers.length && !g.store) return { k: 'lone', t: 'Hiçbir üretece bağlı değil.', fix: `En çok ${GRID.reach} kare yakınına Güç Direği kur, üretece kadar uzat.` };
+    if (!(b.ask > 0)) return { k: 'idle', t: 'Şu an yapacak işi yok, enerji istemiyor.', fix: '' }; if (b.pw >= 0.99) return { k: 'ok', t: 'İstediği enerjiyi alıyor.', fix: '' };
+    return { k: b.pw > 0 ? 'slow' : 'dead', t: b.pw > 0 ? `Enerjisinin ${pct(b.pw)} kadarını alıyor, o kadar yavaş çalışıyor.` : 'Enerji gelmiyor, duruyor.', fix: `Hatta ${gap} enerji daha gerek: yeni üreteç kur ya da başka bir makineyi durdur.` };
+  },
+
   // ---------- üretim ----------
   /** Günün rüzgârı, 0.3–1.35. Kışın ve sonbaharda sert, yazın durgun. */
   get wind() { return Math.min(1.35, (0.35 + 0.85 * dice(this.seed, this.day, 91)) * GRID.wind[this.season.id]); },

@@ -8,9 +8,9 @@ export const Politics = {
   drand() { return this.roll('drng'); },
   freshPolitics() { this.drng = (this.seed ^ 0x5be0cd19) >>> 0; this.pol = { caravans: [], last: 0, asked: 0, raid: null }; },
   /** İki komşu birbirini sevmez; hangileri olduğu tohumdan gelir. Üçüncü köy tarafsızdır. */
-  rivalOf(id) { const k = (this.seed >>> 5) % this.allies.length, i = this.allies.findIndex((a) => a.id === id), p = (k + 1) % this.allies.length; return i === k ? this.allies[p].id : i === p ? this.allies[k].id : null; },
+  rivalOf(id) { if (this.pol?.calm) return null; const k = (this.seed >>> 5) % this.allies.length, i = this.allies.findIndex((a) => a.id === id), p = (k + 1) % this.allies.length; return i === k ? this.allies[p].id : i === p ? this.allies[k].id : null; },
   allyOf(id) { return this.allies.find((a) => a.id === id); },
-  shiftBond(a, n) { const was = a.bond; a.bond = Math.max(-100, Math.min(100, a.bond + n)); if (a.pact && a.bond < POLITICS.pact - 20) { a.pact = false; this.say(`${ALLIES[a.id].name} ittifaktan çıktı.`, 'critical', ...this.placeOf()); } if (was > POLITICS.sour && a.bond <= POLITICS.sour) this.say(`${ALLIES[a.id].name} size küstü, artık takas yapmıyor. Bir hediye gönlünü alabilir.`, 'warning', ...this.placeOf()); },
+  shiftBond(a, n) { const was = a.bond; a.bond = Math.max(-100, Math.min(100, a.bond + n)); if (a.pact && a.bond < POLITICS.pact - 20) { a.pact = false; this.folkFeel(a.id, -15, 'ittifakı bozdular'); this.say(`${ALLIES[a.id].name} ittifaktan çıktı.`, 'critical', ...this.placeOf()); } if (was > POLITICS.sour && a.bond <= POLITICS.sour) { this.folkFeel(a.id, -8, 'bize küstüler'); this.say(`${ALLIES[a.id].name} size küstü, artık takas yapmıyor. Bir hediye gönlünü alabilir.`, 'warning', ...this.placeOf()); } },
   /** Birine yakınlaşmak rakibini kıskandırır. */
   jealous(a, n) { const r = this.rivalOf(a.id), o = r && this.allyOf(r); if (o && a.bond > POLITICS.envy) this.shiftBond(o, -n); },
   bondName(a) { const b = a.bond; return a.pact ? 'Müttefik' : b >= 80 ? 'Kardeş köy' : b >= 40 ? 'Dost' : b > POLITICS.sour ? 'Tanıdık' : b > POLITICS.war ? 'Küs' : 'Düşman'; },
@@ -20,12 +20,12 @@ export const Politics = {
   // ---------- kervanlar ----------
   sendCaravan(a) {
     const h = this.roadHome(a.id), i = this.nearestOpen(h.x, h.y); if (i < 0) return null; const d = ALLIES[a.id];
-    const c = { id: this.nextId++, ally: a.id, x: (i % N) + 0.5, y: ((i / N) | 0) + 0.5, home: i, res: d.gives, n: Math.round(POLITICS.cargo * (1 + Math.max(0, a.bond) / 100)), way: 'come', face: 1 }; this.pol.caravans.push(c); return c;
+    const c = { id: this.nextId++, ally: a.id, x: (i % N) + 0.5, y: ((i / N) | 0) + 0.5, home: i, res: d.gives, n: Math.round(POLITICS.cargo * (1 + Math.max(0, a.bond) / 100) * (this.shares(a, 'road') ? 1.4 : 1)), way: 'come', face: 1 }; this.pol.caravans.push(c); return c;
   },
   updateCaravans(dt) {
     for (const c of [...this.pol.caravans]) {
-      const home = { x: c.home % N, y: (c.home / N) | 0, w: 1, h: 1 }, r = this.walk(c, c.way === 'come' ? this.center : home, POLITICS.pace, dt); if (r === 'going') continue;
-      if (c.way === 'come' && r === 'there') { this.gain(c.res, c.n); const a = this.allyOf(c.ally); this.shiftBond(a, 2); this.say(`${ALLIES[c.ally].name} kervanı geldi: ${c.n} ${low[c.res] ?? c.res}.`, 'good', c.x, c.y); this.emit({ type: 'deal' }); c.way = 'home'; c.n = 0; c.path = null; } else this.pol.caravans = this.pol.caravans.filter((o) => o !== c);
+      const home = { x: c.home % N, y: (c.home / N) | 0, w: 1, h: 1 }, r = this.walk(c, c.way === 'come' ? this.center : home, POLITICS.pace * (this.shares(this.allyOf(c.ally), 'road') ? 1.5 : 1), dt); if (r === 'going') continue;
+      if (c.way === 'come' && r === 'there') { this.gain(c.res, c.n); const a = this.allyOf(c.ally); this.shiftBond(a, 2); this.folkFeel(a.id, 3, 'kervanları yük getirir'); this.say(`${ALLIES[c.ally].name} kervanı geldi: ${c.n} ${low[c.res] ?? c.res}.`, 'good', c.x, c.y); this.emit({ type: 'deal' }); c.way = 'home'; c.n = 0; c.path = null; } else this.pol.caravans = this.pol.caravans.filter((o) => o !== c);
     }
   },
   canRob(c) { return !this.pol.caravans.includes(c) || c.way !== 'come' ? no('Kervan boş dönüyor') : !this.hasSpareGuard() ? no('Boşta bekçi yok') : { ok: true }; },
@@ -47,25 +47,26 @@ export const Politics = {
   onHelp(d, i) {
     const a = this.allyOf(d.ally); if (!a) return; const name = ALLIES[a.id].name; if (i !== 0) { this.shiftBond(a, i < 0 ? -10 : -6); return this.say(`${name} yalnız kaldı.`, 'warning', ...this.placeOf()); }
     if (!d.hungry) for (const v of this.spareGuards().slice(0, 2)) { this.dropJob(v); v.away = this.day + 1; v.inside = this.center.id; v.path = null; }
-    this.shiftBond(a, POLITICS.helped); this.jealous(a, 4); this.swayKarma(4); this.say(`${name} bu iyiliği unutmayacak.`, 'good', ...this.placeOf());
+    this.shiftBond(a, POLITICS.helped); this.owe(a); this.folkFeel(a.id, 5, 'zor günlerinde yanlarındaydık'); this.jealous(a, 4); this.swayKarma(4); this.say(`${name} bu iyiliği unutmayacak.`, 'good', ...this.placeOf());
   },
-  comeBack(v) { v.away = 0; v.inside = 0; v.hp = Math.max(8, v.hp * 0.7); const c = this.center, i = this.nearestOpen(c.x, c.y + 3); if (i >= 0) { v.x = (i % N) + 0.5; v.y = ((i / N) | 0) + 0.5; } this.train(v, 'guard', 25); this.remember(v, 'Komşu köyü savunmaya gitti'); this.say(`${this.tag(v)} komşu köyden döndü.`, 'good', v.x, v.y); },
+  comeBack(v) { const sent = !!v.envoy; v.away = 0; v.inside = 0; if (!sent) v.hp = Math.max(8, v.hp * 0.7); const c = this.center, i = this.nearestOpen(c.x, c.y + 3); if (i >= 0) { v.x = (i % N) + 0.5; v.y = ((i / N) | 0) + 0.5; } if (sent) return this.envoyBack(v); this.train(v, 'guard', 25); this.remember(v, 'Komşu köyü savunmaya gitti'); this.say(`${this.tag(v)} komşu köyden döndü.`, 'good', v.x, v.y); },
   canPact(a) { return this.over ? no('Oyun bitti') : a.pact ? no('Zaten müttefiksiniz') : a.bond < POLITICS.pact ? no(`Dostluk ${POLITICS.pact} olunca`) : this.allies.some((o) => o.pact && this.rivalOf(o.id) === a.id) ? no('Rakibiyle müttefiksin') : { ok: true }; },
   makePact(a) { const c = this.canPact(a); if (!c.ok) return c; a.pact = true; const r = this.rivalOf(a.id); if (r) this.shiftBond(this.allyOf(r), -20); this.chronicle(`${ALLIES[a.id].name} ile ittifak kurduk.`, 'pop'); this.say(`${ALLIES[a.id].name} artık müttefikiniz. Büyük gecelerde savaşçı yollayacaklar.`, 'good', ...this.placeOf()); this.emit({ type: 'deal' }); return c; },
   canPeace(a) { return this.over ? no('Oyun bitti') : a.bond > POLITICS.sour ? no('Aranız zaten iyi') : this.res.gold < POLITICS.peace ? no('Altın yetmiyor') : { ok: true }; },
   makePeace(a) { const c = this.canPeace(a); if (!c.ok) return c; this.res.gold -= POLITICS.peace; a.bond = 0; if (this.pol.raid === a.id) this.pol.raid = null; this.say(`${ALLIES[a.id].name} ile barıştınız.`, 'good', ...this.placeOf()); return c; },
   /** Büyük gecede müttefikler köy ateşinin çevresinde durur. */
   alliesArrive() {
-    if (!this.isGreat()) return; for (const a of this.allies) if (a.pact && !this.campOf(a.id)?.lost) {
-      const h = this.roadHome(a.id), g = Math.atan2(h.y - N / 2, h.x - N / 2); for (let k = 0; k < POLITICS.troop; k++) { const i = this.nearestOpen(Math.round(N / 2 + Math.cos(g + (k - 1) * 0.4) * 7), Math.round(N / 2 + Math.sin(g + (k - 1) * 0.4) * 7)); if (i >= 0) this.golems.push({ id: this.nextId++, ally: a.id, x: (i % N) + 0.5, y: ((i / N) | 0) + 0.5, hx: i % N, hy: (i / N) | 0, hp: 130, maxHp: 130, until: this.day + 1, face: 1 }); }
-      this.say(`${ALLIES[a.id].name} savaşçıları geldi, bu gece yanınızdalar.`, 'good', ...this.placeOf());
+    for (const a of this.allies) {
+      const n = this.troopOf(a); if (!n) continue;
+      const h = this.roadHome(a.id), g = Math.atan2(h.y - N / 2, h.x - N / 2); for (let k = 0; k < n; k++) { const i = this.nearestOpen(Math.round(N / 2 + Math.cos(g + (k - 1) * 0.4) * 7), Math.round(N / 2 + Math.sin(g + (k - 1) * 0.4) * 7)); if (i >= 0) this.golems.push({ id: this.nextId++, ally: a.id, x: (i % N) + 0.5, y: ((i / N) | 0) + 0.5, hx: i % N, hy: (i / N) | 0, hp: 130, maxHp: 130, until: this.day + 1, face: 1 }); }
+      if (n > 1) { this.folkFeel(a.id, 9, 'gece yanımızda dövüştüler'); this.say(`${ALLIES[a.id].name} savaşçıları geldi, bu gece yanınızdalar.`, 'good', ...this.placeOf()); }
     }
   },
 
   // ---------- akın ----------
   raidNight() {
     const a = this.pol.raid && this.allyOf(this.pol.raid); if (!a) return; const h = this.roadHome(a.id), g = Math.atan2(h.y - N / 2, h.x - N / 2), i = this.nearestOpen(Math.round(N / 2 + Math.cos(g) * 20), Math.round(N / 2 + Math.sin(g) * 20)); if (i < 0) return;
-    const n = Math.min(7, 2 + Math.floor(this.day / 5)); for (let k = 0; k < n; k++) this.spawnQueue.push({ at: TIME.day + TIME.dusk + 5 + k, type: 'raider', spot: { x: i % N, y: (i / N) | 0 } }); this.spawnQueue.sort((p, q) => p.at - q.at);
+    const n = Math.min(7, 2 + Math.floor(this.day / 5)); for (let k = 0; k < n; k++) this.spawnQueue.push({ at: TIME.day + TIME.dusk + 5 + k, type: 'raider', spot: { x: i % N, y: (i / N) | 0 } }); this.spawnQueue.sort((p, q) => p.at - q.at); this.folkFeel(a.id, -26, 'köyümüze akın ettiler');
     this.say(`${ALLIES[a.id].name} akıncıları köye yürüyor!`, 'critical', i % N, (i / N) | 0);
   },
   raidDawn() {

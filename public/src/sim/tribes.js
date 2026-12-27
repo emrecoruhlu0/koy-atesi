@@ -92,7 +92,7 @@ export const Tribes = {
   },
   greet(p, q) {
     const a = this.allies.find((o) => o.id === q.id), d = ALLIES[q.id]; a.bond = Math.min(100, a.bond + TRIBE.warm);
-    this.gain(d.gives, TRIBE.gift); if (this.has('tavern')) this.mood(1);
+    this.folkFeel(q.id, 3, 'armağanla gelirler'); this.gain(d.gives, TRIBE.gift); if (this.has('tavern')) this.mood(1);
     this.say(`${d.name} yurdundan ${p.name} köyü ziyaret ediyor, ${TRIBE.gift} birim armağan getirdi.`, 'good', p.x, p.y);
   },
   /** Yurttan bir aile yola çıkar. */
@@ -135,7 +135,7 @@ export const Tribes = {
       if (foul && !q.lost) {
         q.lost = true; this.markCamps(); const all = this.campFolk(q), out = all.slice(0, TRIBE.refuge);
         this.kinfolk = this.kinfolk.filter((p) => !all.includes(p) || out.includes(p)); const party = this.nextId++; out.forEach((p, i) => { Object.assign(p, { way: 'join', path: null, goal: null, spot: null, hide: false, wait: i, party }); });
-        this.say(`${name} yurdu karanlığa düştü! ${out.length} kişi köyünüze sığınmaya geliyor.`, 'critical', q.x, q.y); this.chronicle(`${name} yurdu karanlığa düştü.`, 'mood'); continue;
+        this.say(`${name} yurdu karanlığa düştü! ${out.length} kişi köyünüze sığınmaya geliyor.`, 'critical', q.x, q.y); this.chronicle(`${name} yurdu karanlığa düştü.`, 'mood'); this.folkFeel(q.id, 14, 'yurtları karanlığa düştü'); continue;
       }
       if (q.lost) { if (!foul) { q.lost = false; q.moved = this.day; this.markCamps(); for (let i = 0; i < 4; i++) this.addKin(q, () => this.nrand()); this.say(`${name} yurdu arındı, halkı geri dönüyor.`, 'good', q.x, q.y); this.mood(4); } continue; }
       if (this.day % 2 === 0 && this.campFolk(q).length < TRIBE.most) this.addKin(q, () => this.nrand(), this.nrand() < 0.5);
