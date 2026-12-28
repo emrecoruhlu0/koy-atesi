@@ -80,6 +80,17 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 
 `World` yapısına kaydedilecek yeni bir alan eklersen `PLAIN` listesine de ekle. Kayıt biçimi değişirse `SAVE_VERSION` değerini artır.
 
+## İngilizce sürüm (`ceviri/`)
+
+Kaynak Türkçedir, İngilizce kopya ondan üretilir ve `/en/` altında açılır. Elle düzenlenen ikinci bir kod yoktur; kayıt iki dilde ortaktır, dil menüden değişir.
+
+- **Üretim:** `server.js` kopyayı bellekte kurar (3008 canlı kipte her istekte). GitHub Pages iş akışı `node ceviri/kur.mjs` ile `public/en/` klasörüne yazar; bu klasör git'e girmez.
+- **Yeni metin yazınca:** `ceviri/en.json` dosyasına Türkçesini anahtar, İngilizcesini değer olarak ekle. Koddaki `${…}` ifadeleri sırayla `{0}`, `{1}` olur; çoğul `{0:day|days}` diye yazılır. Aynı sözcük bir dosyada başka anlama geliyorsa anahtarın başına dosyayı koy: `sim/below.js::Demir`.
+- **Eksik ya da ölü satır:** `test/ceviri.test.js` ikisini de listeler. Eksik varsa Pages yayını da durur.
+- **Parçadan kurulan cümle:** Türkçe ekle ya da sıra değişimiyle kurulan yer sözlüğe sığmaz, `ceviri/yama.mjs` içindeki `PATCHES` listesine yazılır. Kişi ve soy adları `KEEP` ile çevrilmeden kalır. `index.html` metinleri `PAGE`, uzun adların sığması için ek stil `EXTRA`.
+- **Araçlar değişince** (`kur.mjs`, `yama.mjs`) 3008 sunucusunu yeniden başlat, sözlük değişince gerekmez.
+- **Metne bakan kod:** Türkçe metni `===` ya da düzenli ifadeyle sınayan kod İngilizcede sessizce bozulur. Test aynı tohumla iki sürümü oynatıp karşılaştırır, yine de böyle kod yazma; kimlik kullan.
+
 ## Kalınan yer (28 Aralık 2026)
 
 - **Çok büyük haritalar (`SIZES`, `WIDE`):** Ülke 512, Dünya 768, Sonsuz ova 1024 (varsayılan). Menüde 192 ve üstü görünür, küçükler eski kayıtlar ve testler için durur. `isWide()` (192 ve üstü) haritada gürültü irileşir, köyün çevresi ova olur (`mapgen.js` `ease`). 192'den küçük haritalar aynı tohumla eskisi gibi çıkar. `ring` çekirdeklerin uzaklığıdır, haritanın kalanı boş topraktır; maden, tepe ve görülecek yer `reachOfMap()` kadar yayılır. İlk oyun 256 karelik haritada başlar.

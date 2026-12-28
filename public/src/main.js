@@ -188,7 +188,7 @@ function menu() {
   if (party && !(playing && !world.over)) actions.push(['Göçe devam et', () => newGame(party)]);
   if (saved || (playing && !world.over)) actions.push(['Kaydı dosyaya indir', exportSave]);
   actions.push(['Kayıt dosyası aç', importSave]);
-  actions.push(['Yeni oyun', newGame], ['Yardım', () => help()]);
+  actions.push(['Yeni oyun', newGame], ['Yardım', () => help()], ['English', () => { save(); location.href = 'en/'; }]); // İngilizce kopyada bu düğme Türkçe sürüme döner
   const set = el('details'); set.append(el('summary', '', 'Ayarlar'), settings()); set.open = playing;
   card('Köy Ateşi', playing && !world.over ? `${world.day}. gün, ${world.level.name} zorluk.` : 'Gündüz köyünü büyüt. Gece karanlıktan gelenlere dayan. Sonra toprağı geri al.', null, actions, 'night');
   $('card').append(set);
