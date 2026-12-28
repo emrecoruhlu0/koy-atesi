@@ -470,15 +470,23 @@ ol.ages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns
 #info, #report { font-size: calc(14.5px * var(--fs)); line-height: 1.42; } #info p, #report p { margin-top: 5px; }
 #messages { left: calc(clamp(110px, 21vh, 190px) + 26px); bottom: var(--bar, 108px); width: calc(290px * var(--fs)); max-height: calc(104px * var(--fs)); }
 #mini.shut ~ #messages { left: 90px; }
-/* Kaydırma çubuğu yok: sığmayan kutu sayfa sayfa çevrilir (pages.js) */
+/* Sığmayan kutu kayar: hep görünen çubuk, altta "Aşağıda: ..." düğmesi (pages.js) */
 #techCard, #card, .folkbox, #larder, #room > .panel, #room .talk { overflow: hidden; }
-.paged::after { content: ''; display: block; height: var(--pad, 32px); }
-.pagebar { position: fixed; display: flex; align-items: flex-end; justify-content: center; gap: 12px; box-sizing: border-box; padding-bottom: 5px; font-size: calc(13px * var(--fs)); color: var(--dim); font-variant-numeric: tabular-nums; border-radius: 0 0 6px 6px; }
-.pagebar button { padding: 0 16px; font-size: calc(17px * var(--fs)); line-height: 22px; } .pagebar span { line-height: 24px; min-width: 44px; text-align: center; }
+.paged { overflow: hidden auto !important; overscroll-behavior: contain; overflow-anchor: none; scrollbar-width: auto !important; scrollbar-color: auto !important; }
+.paged::after { content: ''; display: block; flex: none; height: 40px; }
+.paged::-webkit-scrollbar { width: 11px; } .paged::-webkit-scrollbar-track { background: #0005; border-radius: 6px; }
+.paged::-webkit-scrollbar-thumb { background: #a98350; border: 2px solid #1d211f; border-radius: 6px; min-height: 34px; } .paged::-webkit-scrollbar-thumb:hover, .paged::-webkit-scrollbar-thumb:active { background: #e6bd7c; }
+@supports not selector(::-webkit-scrollbar) { .paged { scrollbar-color: #a98350 #0005 !important; } }
+.morebar { position: fixed; display: flex; align-items: flex-end; justify-content: center; padding: 0 8px 6px; pointer-events: none; border-radius: 0 0 0 6px; } .morebar.down { background: linear-gradient(transparent, var(--skin) 62%); }
+.morebar button { pointer-events: auto; display: flex; align-items: center; gap: 7px; max-width: 100%; padding: 2px 12px; border-radius: 13px; font-size: calc(12.5px * var(--fs)); line-height: 20px; color: var(--dim); }
+.morebar.down button { background: #46392a; border-color: #a98350; color: #ffe2b0; box-shadow: 0 2px 8px #0008; } .morebar.down button:hover { background: #5b4932; }
+.morebar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .morebar i { flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 0 0 2px; transform: translateY(2px) rotate(45deg); } .morebar.down i { transform: translateY(-2px) rotate(225deg); }
+.morebar.first i { animation: nudge .7s ease-in-out 4 alternate; } @keyframes nudge { to { transform: translateY(3px) rotate(225deg); } } @media (prefers-reduced-motion: reduce) { .morebar i { animation: none !important; } }
+.moretop { position: fixed; height: 14px; pointer-events: none; background: linear-gradient(#000a, transparent); transition: opacity .15s; }
 #techCard { width: min(1340px, calc(100vw - 16px)); max-height: calc(100vh - 16px); padding: 0 18px 14px; } #techCard > header { position: sticky; top: 0; z-index: 3; margin: 0 -18px 8px; padding: 9px 18px 8px; background: #272d2a; border-bottom: 1px solid var(--line); }
 .folkbox { max-height: calc(100vh - 230px); }
 #larder { max-height: calc(100vh - var(--top, 68px) - var(--bar, 108px)); }
-.bare :is(#left, #right, #mini, #build, #hint, #tip), .bare .pagebar { display: none !important; }
+.bare :is(#left, #right, #mini, #build, #hint, #tip), .bare :is(.morebar, .moretop) { display: none !important; }
 #hint { max-width: min(620px, calc(100vw - 24px)); }
 @media (max-height: 760px) { .needs { gap: 2px; } .needs button { padding: 0 8px; } .needs canvas { width: 20px; height: 20px; } .needs hr { margin: 2px 0; } .cwork { margin: 4px 0; } }
 

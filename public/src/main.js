@@ -54,7 +54,7 @@ const ctx = {
   pick: (id) => pickBuild(id), tab: (t) => openTechs(t), start: () => setSpeed(1), look: (x, y) => look(x, y), food: () => { world.priority.food = 3; buildJobs(); },
 };
 const guide = new Guide($('guide'), ctx);
-const pages = pager('#techCard, #card, .folkbox, #info, #spot, #grid, #report, #asks, #event, #larder, #left > section, #room > .panel, #room .talk'); // sığmayan kutular kaymaz, sayfa çevrilir
+const pages = pager('#techCard, #card, .folkbox, #info, #spot, #grid, #report, #asks, #event, #larder, #left > section, #room > .panel, #room .talk'); // sığmayan kutular kayar
 let world, speed = 1, lastSpeed = 1, playing = false, acc = 0, last = performance.now(), seenDay = 0;
 
 // ---------- kayıt ----------
