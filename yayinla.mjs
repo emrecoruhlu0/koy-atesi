@@ -9,7 +9,7 @@ const DEV = dirname(fileURLToPath(import.meta.url)), GAME = resolve(DEV, '../../
 const git = (dir, ...a) => execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8' }).trim(), stop = (m) => { console.error(`Aktarılmadı: ${m}`); process.exit(1); };
 if (!existsSync(join(GAME, 'server.js')) || DEV === GAME) stop('bu dosya geliştirme klasöründen çalışır');
 for (const d of [DEV, GAME]) if (git(d, 'status', '--porcelain', '--untracked-files=no')) stop(`${d} içinde kaydedilmemiş değişiklik var`);
-if (!process.argv.includes('--testler-gecti')) try { execFileSync(process.execPath, ['--test', 'test/'], { cwd: DEV, stdio: 'ignore' }); } catch { stop('testler geçmedi'); }
+if (!process.argv.includes('--testler-gecti')) try { execFileSync(process.execPath, ['test/hepsi.mjs'], { cwd: DEV, stdio: 'ignore' }); } catch { stop('testler geçmedi'); }
 git(GAME, 'merge', '--ff-only', git(DEV, 'rev-parse', 'HEAD'));
 const old = existsSync(PID) ? Number(readFileSync(PID, 'utf8')) : 0; if (old) try { process.kill(old); } catch { /* zaten kapalı */ }
 await new Promise((r) => setTimeout(r, 600));
