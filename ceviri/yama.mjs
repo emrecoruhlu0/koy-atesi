@@ -1,6 +1,7 @@
 // Cümleyi parçalardan ya da Türkçe eklerle kuran yerler: [dosya, Türkçe koddaki parça, İngilizce kopyadaki karşılığı].
 // Parça dosyada tam bir kez geçmeli; kod değişip parça bulunmazsa derleme durur. Yamanın içinde kalan sabitler sonra sözlükten geçer.
 export const PATCHES = [
+  ['main.js', "LANG = 'tr'", "LANG = 'en'"],
   ['main.js', "`${v.deal.buy ? 'ona' : 'ondan'} ${GOODS[v.deal.g].name.toLocaleLowerCase('tr')} ${v.deal.p ? `${v.deal.buy ? 'sattı' : 'aldı'}, ${v.deal.p} akçe` : v.deal.buy ? 'hediye etti' : 'hediye aldı'}.`", "`${v.deal.p ? (v.deal.buy ? 'sold them' : 'bought') : v.deal.buy ? 'gave them' : 'was given'} ${v.deal.g === 'charm' ? 'an' : 'a'} ${GOODS[v.deal.g].name.toLowerCase()}${v.deal.p ? ` for ${v.deal.p} coins` : ''}.`"],
   ['main.js', '/takım/.test(t)', '/gear/i.test(t)'],
   ['main.js', "guards: 'bekçi', beds", "guards: 'guards', beds"],
@@ -19,6 +20,7 @@ export const PATCHES = [
 // Olduğu gibi kalan aralıklar: kişi ve aile adları.
 export const KEEP = { 'sim/data.js': [/export const CLANS = \[[^\]]*\]/, /export const NAMES = \[[^\]]*\]/] };
 export const PAGE = {
+  "<script>try { if (localStorage.getItem('koyatesi.dil') === 'en') location.replace('en/' + location.hash); } catch { /* depolama kapalı */ }</script>": '', // yönlendirme yalnız ana adreste
   'lang="tr"': 'lang="en"', '<title>Köy Ateşi</title>': '<title>Village Fire</title>', '"Oyun haritası"': '"Game map"', '"Özel mallar"': '"Special goods"',
   '"Bu gece düşman kalabalık gelecek. Atlatırsan bir nimet seçersin."': '"Enemies come in large numbers tonight. Survive and you choose a boon."', '>Bu gece büyük gece<': '>Great night tonight<',
   '"Gelişim: çağlar ve buluşlar (T)"': '"Progress: ages and discoveries (T)"', '"Duraklat (Boşluk)"': '"Pause (Space)"',

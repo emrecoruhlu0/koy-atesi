@@ -507,3 +507,5 @@ ol.ages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns
 @media (max-width: 1000px) { .page .allies { grid-template-columns: 1fr; } }
 #bar #build .item[data-lock] .name, #bar #build .item[data-lock] strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.12; font-size: calc(12px * var(--fs)); }
 @media (max-width: 1000px) { .page .cmode .steps { display: flex; flex-flow: row wrap; } .page .cmode .steps button { width: auto; flex: 0 1 auto; } }
+.langs { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px; align-items: center; } .langs button { display: flex; align-items: center; justify-content: center; gap: 8px; } .flag { width: 27px; height: 18px; border-radius: 2px; box-shadow: 0 0 0 1px #0006; }
+#card summary .flag { width: 21px; height: 14px; margin-left: 8px; vertical-align: -1px; } #card summary .flag + .flag { margin-left: 4px; } #card details[open] summary .flag { display: none; }

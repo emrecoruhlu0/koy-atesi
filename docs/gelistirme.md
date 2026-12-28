@@ -82,8 +82,9 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 
 ## İngilizce sürüm (`ceviri/`)
 
-Kaynak Türkçedir, İngilizce kopya ondan üretilir ve `/en/` altında açılır. Elle düzenlenen ikinci bir kod yoktur; kayıt iki dilde ortaktır, dil menüden değişir.
+Kaynak Türkçedir, İngilizce kopya ondan üretilir ve `/en/` altında açılır. Elle düzenlenen ikinci bir kod yoktur; kayıt iki dilde ortaktır.
 
+- **Dil seçimi:** Menüdeki Ayarlar içinde, bayraklı (`langs()`, `main.js`; bayraklar `public/bayrak/`, çünkü Windows bayrak emojisi göstermez). Seçim `koyatesi.dil` altında saklanır, `index.html` ana adreste ona bakıp `/en/` sayfasına geçer. `/en/` doğrudan açılırsa hep İngilizcedir. Geçişte `koyatesi.surdur` köyü menüsüz sürdürür.
 - **Üretim:** `server.js` kopyayı bellekte kurar (3008 canlı kipte her istekte). GitHub Pages iş akışı `node ceviri/kur.mjs` ile `public/en/` klasörüne yazar; bu klasör git'e girmez.
 - **Yeni metin yazınca:** `ceviri/en.json` dosyasına Türkçesini anahtar, İngilizcesini değer olarak ekle. Koddaki `${…}` ifadeleri sırayla `{0}`, `{1}` olur; çoğul `{0:day|days}` diye yazılır. Aynı sözcük bir dosyada başka anlama geliyorsa anahtarın başına dosyayı koy: `sim/below.js::Demir`.
 - **Eksik ya da ölü satır:** `test/ceviri.test.js` ikisini de listeler. Eksik varsa Pages yayını da durur.

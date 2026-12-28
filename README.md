@@ -13,7 +13,7 @@ Oyun motoru yok, bağımlılık yok, görsel ya da ses dosyası yok: hepsi kodla
 
 </div>
 
-> **In English:** *Köy Ateşi* ("Village Fire") is a browser colony sim, city builder and tower defense game written in plain JavaScript, with no engine, no dependencies and no asset files. Grow your village by day, hold the line by night, and push back the living darkness. [Play it in English here](https://emrecoruhlu0.github.io/koy-atesi/en/), or switch languages from the menu; both versions share the same save.
+> **In English:** *Köy Ateşi* ("Village Fire") is a browser colony sim, city builder and tower defense game written in plain JavaScript, with no engine, no dependencies and no asset files. Grow your village by day, hold the line by night, and push back the living darkness. [Play it in English here](https://emrecoruhlu0.github.io/koy-atesi/en/), or pick your language in the menu under Settings (Ayarlar); both versions share the same save.
 
 ## Oyun
 

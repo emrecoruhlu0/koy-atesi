@@ -65,9 +65,10 @@ const store = {
 };
 let testing = false; // #dev ile açılan deneme dünyası oyuncunun kaydına yazılmaz
 function save(loud) {
-  if (!playing || world.over || testing) return;
+  if (!playing || world.over || testing) return true;
   const ok = store.set(world.save());
   if (loud) message(ok ? 'Oyun kaydedildi.' : 'Kaydedilemedi: tarayıcı depolamaya izin vermiyor.', ok ? 'good' : 'critical');
+  return ok;
 }
 
 function start(w) {
@@ -188,8 +189,8 @@ function menu() {
   if (party && !(playing && !world.over)) actions.push(['Göçe devam et', () => newGame(party)]);
   if (saved || (playing && !world.over)) actions.push(['Kaydı dosyaya indir', exportSave]);
   actions.push(['Kayıt dosyası aç', importSave]);
-  actions.push(['Yeni oyun', newGame], ['Yardım', () => help()], ['English', () => { save(); location.href = 'en/'; }]); // İngilizce kopyada bu düğme Türkçe sürüme döner
-  const set = el('details'); set.append(el('summary', '', 'Ayarlar'), settings()); set.open = playing;
+  actions.push(['Yeni oyun', newGame], ['Yardım', () => help()]);
+  const set = el('details'), sum = el('summary', '', 'Ayarlar'); sum.append(...Object.keys(LANGS).map(flag)); set.append(sum, settings()); set.open = playing;
   card('Köy Ateşi', playing && !world.over ? `${world.day}. gün, ${world.level.name} zorluk.` : 'Gündüz köyünü büyüt. Gece karanlıktan gelenlere dayan. Sonra toprağı geri al.', null, actions, 'night');
   $('card').append(set);
 }
@@ -216,13 +217,33 @@ function applyLooks() {
   try { localStorage.setItem(LOOK_KEY, JSON.stringify(looks)); } catch { /* depolama kapalı */ }
 }
 applyLooks();
+// Dil: İngilizce kopya /en/ altındadır (ceviri/). Seçim saklanır, index.html açılışta ona bakar.
+const LANG = 'tr', LANG_KEY = 'koyatesi.dil', BACK_KEY = 'koyatesi.surdur', LANGS = { tr: 'Türkçe', en: 'English' };
+function flag(id) { const i = el('img', 'flag'); i.src = `bayrak/${id}.svg`; i.alt = ''; return i; }
+/** Köyü kaydeder, öbür dili açar; oyun orada aynı hızla sürer. */
+function setLang(id) {
+  if (id === LANG) return;
+  if (!save()) return message('Kaydedilemedi: tarayıcı depolamaya izin vermiyor.', 'critical');
+  try { localStorage.setItem(LANG_KEY, id); if (playing && !world.over && !testing) sessionStorage.setItem(BACK_KEY, String(lastSpeed || 1)); } catch { /* depolama kapalı */ }
+  location.replace(`${LANG === 'en' ? '../' : './'}${id === 'en' ? 'en/' : ''}`); // replace: Geri tuşu eski köyü açıp kaydın üstüne yazmasın
+}
+function langs() {
+  const box = el('div', 'langs'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Dil'); box.append(el('span', '', 'Dil'));
+  for (const [id, name] of Object.entries(LANGS)) { const b = el('button', id === LANG ? 'on' : ''); b.lang = id; b.setAttribute('aria-pressed', id === LANG); b.append(flag(id), name); b.onclick = () => setLang(id); box.append(b); }
+  return box;
+}
+/** Dil değişince menüde beklemeden kaldığı yerden sürer. */
+function comeBack() {
+  let v = null; try { v = sessionStorage.getItem(BACK_KEY); sessionStorage.removeItem(BACK_KEY); } catch { /* depolama kapalı */ }
+  if (v && store.get()) try { start(World.load(store.get())); guide.resume(); setSpeed(Number(v) || 1); } catch (e) { console.error(e); playing = false; menu(); }
+}
 function settings() {
   const box = el('div', 'settings'), slide = (name, key, min, max) => { const l = el('label', '', name), i = el('input'); Object.assign(i, { type: 'range', min, max }); i.value = looks[key]; i.oninput = () => { looks[key] = Number(i.value); applyLooks(); }; l.append(i); return l; };
   const tick = (name, on, fn) => { const l = el('label', 'tick'), i = el('input'); i.type = 'checkbox'; i.checked = on; i.onchange = () => fn(i.checked); l.append(i, name); return l; };
   const row = el('div', 'volumes'), size = el('div', 'taxes');
   size.append(el('span', '', 'Yazı boyutu'), ...[['Normal', 1], ['Büyük', 1.12], ['Çok büyük', 1.25]].map(([n, v]) => { const b = el('button', looks.text === v ? 'on' : '', n); b.onclick = () => { looks.text = v; applyLooks(); for (const q of size.querySelectorAll('button')) q.classList.toggle('on', q === b); }; return b; }));
   row.append(slide('Renk canlılığı', 'color', 50, 120), slide('Gece aydınlığı', 'night', 0, 100));
-  box.append(volumes(), row, size, tick('Hareketi azalt', looks.calm, (v) => { looks.calm = v; applyLooks(); }), tick('Oyun içinde ipucu göster', guide.on, (v) => guide.setTips(v)), tick('Ekran kartıyla çiz (değişince sayfa yenilenir)', r.gpu, (v) => { if (playing) save(); useGPU(v); }));
+  box.append(langs(), volumes(), row, size, tick('Hareketi azalt', looks.calm, (v) => { looks.calm = v; applyLooks(); }), tick('Oyun içinde ipucu göster', guide.on, (v) => guide.setTips(v)), tick('Ekran kartıyla çiz (değişince sayfa yenilenir)', r.gpu, (v) => { if (playing) save(); useGPU(v); }));
   return box;
 }
 function volumes() {
@@ -1878,7 +1899,7 @@ setInterval(() => { r.inset = { l: leftTab ? $('left').getBoundingClientRect().r
 addEventListener('pagehide', () => save());
 
 // Menünün arkasında canlı bir köy görünsün.
-world = new World(11); r.reset(world); buildJobs(); refresh(); menu();
+world = new World(11); r.reset(world); buildJobs(); refresh(); menu(); comeBack();
 requestAnimationFrame(loop);
 window.koy = { get world() { return world; }, view, renderer: r, start, World, refresh, sound, Sound, guide }; // hata ayıklama
 // Geliştirirken konsoldan bakmak için: adresin sonuna #dev ekle
