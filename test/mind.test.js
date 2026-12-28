@@ -54,3 +54,7 @@ test('köy işi kendi dağıtır: yemek azalınca tarlaya çağırır, sorulsun 
 test('eski kayıt: aklı olmayan köy açılır ve düşünmeye başlar', () => {
   const o = JSON.parse(new World(4).save()); delete o.circle; delete o.crng; delete o.rig; for (const v of o.villagers) delete v.mind; const w = World.load(JSON.stringify(o)); assert.equal(w.circle.mode, 2); run(w, 60); assert.ok(w.villagers[0].mind);
 });
+test('hayvancılığı seven köylünün kartında işin adı yazar', () => {
+  const w = flat(), v = w.villagers[0]; w.mindOf(v).love = 'herd';
+  const t = w.mindLines(v).join(' '); assert.match(t, /Gönlü çoban olmakta/); assert.doesNotMatch(t, /undefined/);
+});

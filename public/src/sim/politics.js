@@ -2,7 +2,7 @@
 import { N, ALLIES, POLITICS, ACTS, POWERS, FORMS, TIME } from './data.js';
 import { keyOf, inventName } from './inventions.js';
 
-const no = (reason) => ({ ok: false, reason }), low = { wood: 'odun', stone: 'taş', food: 'tahıl', mana: 'mana', gold: 'altın', plank: 'kereste', clay: 'kil', wool: 'yün', meat: 'et', fish: 'balık', brick: 'tuğla' };
+const no = (reason) => ({ ok: false, reason }), low = { wood: 'odun', stone: 'taş', food: 'tahıl', mana: 'mana', gold: 'altın', plank: 'kereste', clay: 'kil', wool: 'yün', meat: 'et', fish: 'balık', veg: 'sebze', brick: 'tuğla' };
 
 export const Politics = {
   drand() { return this.roll('drng'); },

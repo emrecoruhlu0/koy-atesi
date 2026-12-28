@@ -5,6 +5,7 @@ import { MIND, WOES, RIGS, RIG, VOICE, POSTS } from './minddata.js';
 
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n)), keys = Object.keys;
 const KINDS = JOB_KINDS.filter((k) => k !== 'heal');
+const LOVE = { ...TRADES, herd: TRADES.herder }; // hayvancılık işi herd, çobanın adı herder
 
 const CLASH = [['bold', 'timid'], ['stingy', 'generous'], ['diligent', 'merry']]; // birbirinin huyuna gelmeyenler
 export const Minds = {
@@ -109,7 +110,7 @@ export const Minds = {
       m.joy = clamp(m.joy + (58 - m.joy) * 0.15 + good - heavy, 0, 100); delete m.pride; m.heard = {};
       for (const id in m.trust) { if (!this.person(+id)) delete m.trust[id]; else m.trust[id] *= 0.97; }
       // Haftalarca mutsuz olan başka bir işte şansını dener.
-      if (m.joy < 30 && this.day - (m.turned ?? v.born) > 6) { const best = this.bestSkill(v)?.kind, to = KINDS.includes(best) && best !== m.love ? best : KINDS[Math.floor(this.crand() * KINDS.length)]; if (to !== m.love) { m.love = to; m.turned = this.day; this.remember(v, `Gönlü artık ${TRADES[to]} olmakta`); } }
+      if (m.joy < 30 && this.day - (m.turned ?? v.born) > 6) { const best = this.bestSkill(v)?.kind, to = KINDS.includes(best) && best !== m.love ? best : KINDS[Math.floor(this.crand() * KINDS.length)]; if (to !== m.love) { m.love = to; m.turned = this.day; this.remember(v, `Gönlü artık ${LOVE[to]} olmakta`); } }
     }
     if (this.happening('drought')) for (const b of this.buildings) if (this.thirsty(b)) { const v = this.nearest({ x: b.x, y: b.y }, this.adults.filter((o) => !o.guard).map((o) => ({ x: Math.floor(o.x), y: Math.floor(o.y), w: 1, h: 1, o })))?.o; if (v) this.suffer(v, 'dry', 3, b.x + 1, b.y + 1); }
     for (const b of this.buildings) if (b.drowned === this.day) for (const v of this.adults.slice(0, 3)) this.suffer(v, 'flood', 4, b.x + 1, b.y + 1);
@@ -125,7 +126,7 @@ export const Minds = {
   mindLines(v) {
     const m = v.mind, out = []; if (!m || this.isChild(v)) return out; const w = this.woeOf(v), p = this.pals(v), job = m.crew && this.circle.works.find((q) => q.id === m.crew), post = keys(this.circle.posts).filter((k) => this.circle.posts[k] === v.id);
     if (this.circle.speaker === v.id) out.push('Köyün sözcüsü: meclisi o açar.'); if (post.length) out.push(`${post.map((k) => POSTS[k]).join(', ')}.`);
-    out.push(`Gönlü ${TRADES[m.love]} olmakta. ${m.joy >= 75 ? 'Çok mutlu' : m.joy >= 50 ? 'Hâlinden memnun' : m.joy >= 30 ? 'Biraz sıkkın' : 'Mutsuz'}.`);
+    out.push(`Gönlü ${LOVE[m.love]} olmakta. ${m.joy >= 75 ? 'Çok mutlu' : m.joy >= 50 ? 'Hâlinden memnun' : m.joy >= 30 ? 'Biraz sıkkın' : 'Mutsuz'}.`);
     if (w) out.push(`Derdi: ${WOES[w.k].short}.`); if (job) out.push(`Aklında: ${job.name}. ${job.by === v.id ? 'Kendi fikri' : 'İmeceye katıldı'}.`);
     const t = m.tried.at(-1); if (t) out.push(`Denedi: ${t.name}, ${t.ok ? 'işe yaradı' : 'olmadı'}.`); if (p.pal) out.push(`Dostu: ${p.pal.name}.`); if (p.foe) out.push(`Küs: ${p.foe.name}.`); out.push(...this.viewLines(v)); if (v.away && v.envoy) out.unshift(v.joint ? 'Komşu yurtta ortak işte çalışıyor.' : 'Komşu yurtta elçi.'); return out;
   },
