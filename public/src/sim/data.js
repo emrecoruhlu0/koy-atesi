@@ -416,6 +416,8 @@ export const BUILDINGS = {
     desc: 'Elektriği varken araştırmayı %15 hızlandırır; Güneş Kalkanı Ağı, İklim Kubbesi ve Yıldız Dizisi büyük bilim projelerini kurar.' },
   mortar: { name: 'Ağır Havan', w: 2, h: 2, hp: 340, cost: { block: 35, iron: 16, coal: 12 }, build: 16, age: 2, range: 12.5, minRange: 3.5, damage: 58, splash: 2.2, cooldown: 5.2,
     desc: 'Surların üstünden 12,5 kareye geniş alan bombası atar (3,5 kare kör nokta). Tahrip, Işık ya da Kükürt mermisi seçilebilir.' },
+  clockmaker: { name: 'Saatçi Atölyesi', w: 2, h: 2, hp: 210, cost: { plank: 25, iron: 12, gold: 40 }, build: 13, age: 2,
+    desc: 'Hassas çarklarla atölyeleri (+%20) ya da mekanik kuleleri (+%12) hızlandırır, lüks cep saati ihraç eder ve günde bir Büyük Zemberek kurar.' },
   device: { name: 'İcat', w: 2, h: 2, hp: 230, cost: {}, build: 10,
     desc: 'Mucitlerin yaptığı bir makine. Hangisini kuracağını açılan kutudan seç.' },
   cannon: { name: 'Topçu Kulesi', w: 2, h: 2, hp: 420, cost: { plank: 30, block: 40 }, build: 18, tech: 'powder', range: 10.5, damage: 78, splash: 1.5, cooldown: 4.2, up: { damage: 0.5, range: 0.5 },
