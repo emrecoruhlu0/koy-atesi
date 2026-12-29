@@ -81,9 +81,9 @@ export const Biomes = {
     return this.biomeId() === 'highland' ? 0.78 : 1;
   },
 
-  /** Kıyı Ticaret Rüzgârı satış bonusu. */
+  /** Kıyı Ticaret Rüzgârı satış bonusu (gemi günlerinde zaten %95 taban olduğu için arbitraj doğurmaz). */
   biomeTradeBonus() {
-    return this.biomeId() === 'coast' ? 1.15 : 1;
+    return this.biomeId() === 'coast' && !this.ship ? 1.15 : 1;
   },
 
   /** Mercan Atolü / Deniz haritalarında İnci ve Mercan Dalgıçlığı. */

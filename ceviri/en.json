@@ -6844,5 +6844,13 @@
   "Sarsıntı döküntüsünden +25 taş ve +8 cevher toplandı.": "Collected +25 stone and +8 ore from tremor debris.",
   "Simyacıdan Cesaret ve Taş Derisi iksiri ile +2 Gölge Özü alındı!": "Bought Valor & Stonehide Elixirs and +2 Shadow Essence from the alchemist!",
   "Simyacıdan +18 şifalı ot ve +10 bal alındı.": "Bought +18 medicinal herbs and +10 honey from the alchemist.",
-  "Gezgin simyacı selam verip ayrıldı.": "The wandering alchemist nodded and departed."
+  "Gezgin simyacı selam verip ayrıldı.": "The wandering alchemist nodded and departed.",
+  "Biyom Ruhu, Lensler, Çan ve Jeotermal": "Biome Identity, Lenses, Bell & Geothermal",
+  "Her harita türünün kendi doğası vardır: Vadi alüvyonu toprağı besler, Kıyı rüzgârı ticareti büyütür, Adalar fener ağı altın getirir, Dağlık serin hava hastalığı azaltır, Kızıl Kanyon toz fırtınasında taşı ve sur zırhını artırır, Mercan Atolünde gelgit ve İnci Dalgıçlığı yapılır.": "Each map type has its own spirit: Valley alluvium enriches soil, Coast trade winds boost prices, Islands beacon networks yield gold, Highland crisp air lowers illness, Red Canyon dust storms boost stone and wall armor, and Coral Atoll brings tides and Pearl Reef Diving.",
+  "Cam Atölyesi Kristal Lens döker; lensler Güneş Aynası, Gözlemevi, Deniz Feneri, Sera ve Işık Kulesine kalıcı olarak takılabilir.": "The Glassworks casts Crystal Lenses; lenses can be permanently fitted onto Sun Mirrors, Observatories, Lighthouses, Greenhouses, and Light Towers.",
+  "Çan Kulesi Şafak, Tehlike ya da Akşam İlahisi düzeni kurar. Jeotermal Santral yakıtsız, dumansız enerji ve kış ısısı verir; Botanik Bahçesi Ayaz Buğdayı, Altın Yonca veya Şifa Kökü yetiştirir.": "The Bell Tower sets Dawn, Alarm, or Vesper doctrines. Geothermal Plants deliver zero-fuel, smokeless power and winter warmth; Botanical Gardens cultivate Frost Wheat, Gold Clover, or Panacea Root.",
+  "Kuşatma, Simya ve Büyük Bilim Projeleri": "Siegecraft, Alchemy & Grand Science Projects",
+  "Kuşatma Atölyesi Hisar ve Ordugâhlara karşı Demirli Koçbaşı ile bekçilere 2 günlük Saha Kalkanı üretir.": "The Siege Workshop builds Ironclad Battering Rams against Citadels and Warcamps, plus 2-day Field Mantlets for guards.",
+  "Simya Mahzeni ot, bal ve manadan Cesaret İksiri (+%25 bekçi gücü), Taş Derisi İksiri (-%30 bina hasarı) ve Bereket Damlası (toprak verimi + hasat hızı) şişeler.": "The Alchemist Cellar bottles Valor Elixir (+25% guard fury), Stonehide Elixir (-30% building damage), and Bloom Drop (soil fertility + harvest speed) from herbs, honey, and mana.",
+  "Modern Çağdaki Araştırma Enstitüsü elektrikle çalışır ve üç kalıcı Büyük Bilim Projesi kurar: Güneş Kalkanı Ağı, İklim Kubbesi ve Yıldız Dizisi.": "The Modern Age Research Institute runs on power and constructs three permanent Grand Science Projects: Solar Shield Grid, Climate Dome, and Starlight Array."
 }

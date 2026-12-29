@@ -53,8 +53,6 @@ export const MODERN_BUILDINGS = {
     desc: 'Elektriği varken her sabah bir göçmen fazla gelir, moral 2 artar.' },
   skyscraper: { name: 'Gökdelen', w: 3, h: 3, hp: 620, cost: { block: 120, iron: 60, gem: 2, gold: 200 }, build: 32, housing: 30, home: 3, tech: 'skyline', grid: true,
     desc: '30 kişilik yer açar, oturanlar Konaklı sayılır. Asansörü elektrik ister, elektriksiz yarısı boş kalır.' },
-  institute: { name: 'Araştırma Enstitüsü', w: 3, h: 2, hp: 420, cost: { block: 80, iron: 35, gold: 120 }, build: 24, age: 4, grid: true,
-    desc: 'Elektriği varken araştırmayı %15 hızlandırır; Güneş Kalkanı Ağı, İklim Kubbesi ve Yıldız Dizisi büyük bilim projelerini kurar.' },
 };
 export const MODERN_SOURCE = { powerplant: { make: 45, per: 420 }, solar: { make: 16 } };
 export const MODERN_MACHINE = { factory: { fast: true, use: 10, pace: 1.6, reach: 0 }, sunlamp: { use: 8, reach: 14, time: 2.5 }, coldstore: { use: 5 }, cinema: { use: 4 }, radio: { use: 5 }, skyscraper: { use: 5 }, institute: { use: 6 } };

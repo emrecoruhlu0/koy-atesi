@@ -114,6 +114,12 @@ export function botTurn(w) {
   if (w.canStudySample?.().ok) w.studySample();
   if (w.plague?.strain && w.canBrewTonic?.().ok) w.brewTonic();
   if (w.canGrandTournament?.('archery').ok && r.food > pop * 4 && r.gold >= 40) w.holdGrandTournament('archery');
+  if (w.canDiveReef?.().ok && r.food > pop * 3) w.diveReef();
+  if (w.canRamStrike?.().ok) w.ramStrike();
+  if (w.phase === 'night' && w.raiders.length >= 6) {
+    if (w.canDrinkPotion?.('valor').ok && !((w.potions?.valorUntil ?? 0) > w.now)) w.drinkPotion('valor');
+    if (w.canDrinkPotion?.('stonehide').ok && !((w.potions?.stoneUntil ?? 0) > w.now)) w.drinkPotion('stonehide');
+  }
   if (w.adapt?.active && w.buildings.some((b) => w.canAmmoTower?.(b))) {
     const wantAmmo = w.adapt.active === 'shield' && (r.iron ?? 0) >= 8 ? 'pierce' : w.adapt.active === 'ash' && r.mana >= 30 ? 'frost' : 'std';
     for (const b of w.buildings) if (w.canAmmoTower?.(b) && w.ammoOf(b) !== wantAmmo) w.setTowerAmmo(b, wantAmmo);
