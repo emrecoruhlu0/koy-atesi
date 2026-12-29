@@ -1536,7 +1536,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1691,6 +1691,12 @@ function info() {
     if (cur.building && o.built && o.type === 'stop') box.append(lineBox(o));
     if (cur.building && o.built && world.isNode(o) && (o.type !== 'stop' || world.tramNeed(o))) box.append(powerBox(o));
     if (cur.building && o.built && world.isNode(o) && !['pole', 'engine', 'mill', 'flywheel', 'stop'].includes(o.type)) { const b = el('button', '', o.off ? 'Çalıştır' : 'Durdur'); b.onclick = () => { o.off = !o.off; refresh(); b.textContent = o.off ? 'Çalıştır' : 'Durdur'; }; box.append(b, ' '); if (!['windmill', 'boiler', 'reactor'].includes(o.type)) { const v = el('button', o.vital ? 'on' : '', 'Güç önce buraya'); v.onclick = () => { o.vital = !o.vital; v.classList.toggle('on', o.vital); refresh(); }; box.append(v, ' '); } }
+    if (cur.building && o.built && o.type === 'beacon') {
+      const hc = world.canSoundHorn(), hb = el('button', '', 'Hücum borusu çal (15 mana)');
+      hb.disabled = !hc.ok; hb.title = hc.ok ? '18 sn boyunca tüm kuleleri %18 hızlandırır, bekçileri güçlendirir ve gölgeleri açar.' : hc.reason;
+      hb.onclick = () => { const r = world.soundHorn(); if (r.ok) sound.play('horn2'); else message(r.reason, 'warning'); refresh(); };
+      box.append(hb, ' ');
+    }
     if (cur.building && o.type === 'monument' && o.built) { const b = el('button', '', 'Köyün tarihi'); b.onclick = () => openTechs('chron'); box.append(b, ' '); }
     if (cur.building && (o.type === 'center' || o.type === 'tavern') && o.built) {
       const can = world.canSeasonFest();

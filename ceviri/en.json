@@ -5824,5 +5824,22 @@
   "Kızıl Kanyon": "Red Canyon",
   "Doğal kaya duvarlı geçitler ve açık koridorlar. Savunması taktiksel, taşı boldur.": "Natural stone canyon ridges and open corridors. Tactical defense and plentiful stone.",
   "Mercan Atolü": "Coral Atoll",
-  "Hilal biçimli kıyı halkası ve geniş deniz. Deniz Feneri ve Liman için birebirdir.": "A crescent coastal ring and wide sea. Ideal for Lighthouses and Harbors."
+  "Hilal biçimli kıyı halkası ve geniş deniz. Deniz Feneri ve Liman için birebirdir.": "A crescent coastal ring and wide sea. Ideal for Lighthouses and Harbors.",
+  "İşaret Kulesi": "Signal Beacon",
+  "Gece saldırı başladığında Hücum Borusu çalar: tüm kuleler %18 hızlı atar, bekçiler %18 sert vurur ve gölgeler açığa çıkar.": "Blows the Battle Horn at nightfall: all towers fire 18% faster, guards hit 18% harder, and shadows are revealed.",
+  "İşaret fişeği": "Signal Flare",
+  "Büyük boru": "Great Warhorn",
+  "Nöbet ateşi": "Watchfire",
+  "boru": "horn",
+  "Gece başında kuleleri %18 hızlandırır, gölgeleri açar": "Boosts towers by 18% at nightfall and reveals shadows",
+  "İşaret Kulesi hücum borusunu çaldı! {0} sn boyunca tüm kuleler ve bekçiler güçlendi, gölgeler açığa çıktı.": "The Signal Beacon sounded the warhorn! For {0}s all towers and guards are empowered and shadows revealed.",
+  "Hücum borusu yalnız gece çalınır": "The battle horn only sounds at night",
+  "Aktif İşaret Kulesi yok": "No active Signal Beacon",
+  "Hücum borusu zaten yankılanıyor": "The battle horn is already echoing",
+  "{0} mana gerekli": "Needs {0} mana",
+  "Hücum borusu yeniden yankılandı! ({0} sn kule hızı, bekçi gücü ve gölge açılımı).": "The battle horn echoed again! ({0}s tower rate, guard power, and shadow reveal).",
+  "Hücum borusu yankılanıyor: {0} sn kaldı (+%18 kule hızı, +%18 bekçi gücü).": "Battle horn echoing: {0}s left (+18% tower fire rate, +18% guard power).",
+  "Gece saldırısında otomatik Hücum Borusu çalar ve {0} kare içindeki gölgeleri açar.": "Automatically sounds the Battle Horn on night raids and reveals shadows within {0} tiles.",
+  "Hücum borusu çal (15 mana)": "Sound battle horn (15 mana)",
+  "18 sn boyunca tüm kuleleri %18 hızlandırır, bekçileri güçlendirir ve gölgeleri açar.": "Boosts all towers by 18%, empowers guards, and reveals shadows for 18s."
 }
