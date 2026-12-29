@@ -28,7 +28,7 @@ Başlangıçta `node test/hepsi.mjs` ile 483 test geçti. Her turda değişen da
 
 ## İlk oynanabilir sürüm
 
-`npm start` ile oyunu açıp **Ocak Yolları** düğmesini seç. Açık köy varsa önce onu kaydeder. **Hedef** kutusundaki satırlar ilgili aracı açar. Balık satırı, yürüyerek ulaşılabilen bir iskele yerini gösterir. Yükü gönderdiğinde mal ambardan düşer. Ana köye dönmek için **Menü → Kaydet ve ayrıl → Devam et** yolunu izle.
+`npm start` ile oyunu aç. **Yeni oyun · Serbest** tam oyun içindir. **Ocak Yolları · Kısa senaryolar** isteğe bağlıdır. İki seçim ekranı arasında oyun başlatmadan geçebilirsin. Senaryo başlatırken açık köy varsa önce onu kaydeder. **Hedef** kutusundaki satırlar ilgili aracı açar. Balık satırı, görünür bir iskele yeri varsa onu gösterir. Yükü gönderdiğinde mal ambardan düşer. Ana köye dönmek için **Menü → Kaydet ve ayrıl → Devam et** yolunu izle.
 
 | Yol | Son şafak | Ana hedef | Ek yıldızlar |
 |---|---|---|---|
@@ -61,6 +61,49 @@ Pazartesi 00.00 UTC’de ortak harita değişir. 28 haftalık döngüde dört g�
 - Son 60 sabah saklanır. Güncel rakamlar o anda hesaplanır. Eski kayıtta ilk ölçüm oyunu açtığın anda başlar. Geçmiş bozuksa köy korunur ve defter yeniden başlar.
 - `node --test test/ledger.test.js` ile dokuz kontrol, `node test/hepsi.mjs` ile toplam 500 test geçti. 34 ve 73 tohumlarında üçer gece oynatıldı. Defter ve iki yeni sayım çıkarıldığında oyun verileri `d9e0181` sürümüyle aynı çıktı. Chromium’da 16 günlük bir köyde 7 gün, 14 gün ve tüm geçmiş arasında geçiş, sürükleme ve ok tuşları denendi. Ayrı bir köyde kayıt yükledikten sonra ev uyarısı ikinci gün oyunu durdurdu.
 
-## Sıradaki çalışma
+## Yapı şablonları
 
-Gemini ile [kararlaştırılan](https://github.com/emrecoruhlu0/koy-atesi/issues/1) yapı şablonlarına geç. Bir mahalleyi seçip başka bir yerde önizlemeyi ve plan olarak yerleştirmeyi dene. Mevcut yapım maliyetlerini, yerleştirme kurallarını, normal kaydı ve iki dili koru.
+**Plan → Şablonlar** veya **B** ile açılır. Yeni köyde **İki komşu** iki ev arasına yol koyar. **Bostan avlusu** tarlayı, bahçeyi ve çeşmeyi yan yana getirir. **Kuleli kapı** girişin iki yanına okçu kulesi yerleştirir.
+
+![Köylüler iki evi bitirdi. Köyün kuzeyinde kuleli kapının yeri seçilmiş, henüz onaylanmamış.](gorsel/sablonlar.png)
+
+1. Hazır bir düzen seç veya **Alan kopyala** ile haritada sürükle. İki karşı köşeye sırayla da tıklayabilirsin. Seçime bütünüyle giren yapılar, planlar, yollar, çiçekler ve su kanalları alınır. Köy Ateşi ve aygıtlar kopyalanmaz.
+2. **R** döndürür, **Y** aynalar. Dikdörtgen binalar yarım tur, kare binalardan oluşan şablonlar çeyrek tur döner. Haritada tıklayıp yeri sabitle ve oklarla düzelt.
+3. Çarpılı engel kalmadığında **Plana ekle** veya **Enter** ile onayla. Aynı yerde zaten olan parçalar yeniden ücretlendirilmez. Eski yapıları silmek gerekecekse hiçbir parça eklenmez. Parçaların yanındaki sayı gereken malzemedir. Aşağı ok ambarda yeterli malzeme olmadığını gösterir.
+4. İnşaat başlayınca malzeme harcanır. **Geri al** son eklediğin gruptan hâlâ sırada bekleyen planları kaldırır. Rahatça denemek için önce boşluk tuşuyla duraklat. **Esc** aracı kapatır.
+
+Yalnızca son kopya bu tarayıcıda `koyatesi.sablon.1` anahtarında saklanır. Bir sonraki köye düzen ve malzeme seçimi taşınır. Seviye, çalışan, kaynak ve köy verileri taşınmaz. En fazla 300 parça alınır.
+
+`node --test test/blueprints.test.js` ile 11 kontrol, `node test/hepsi.mjs` ile toplam 511 test geçti. Chromium’da iki ev ve iki yol planlandı. Kopya başka bir konumda sıraya eklendi, ikinci grup geri alındı ve oyun yeniden yüklendi. İlk grubun inşaatı bitince kapasite 7’den 15’e çıktı. Türkçe Canvas 2D ve İngilizce yazılımsal WebGL 2 çizimi kontrol edildi.
+
+## Başlangıç krokisi
+
+Bir yol seçip haritaya veya **Kroki** düğmesine bas. İlk gün için bir yapı yeri, odun ve taş konumlarını incele. Kesikli çizgi köylülerden birinin başlangıç konumundan hedefin yanına giden yolu gösterir. Adım sayısı yolun uzunluğudur. Gidiş süresi araziye göre değişir.
+
+![Ağların Payı haritasında bir köylü 16 adımda iskele kıyısına varabiliyor.](gorsel/kroki.png)
+
+**Burayı işaretle** ile seçim ekranına dön. Başladığında kamera seçtiğin yeri gösterir. Tekrar görmek için **Hedef** kutusundaki işarete tıkla. Her yolun işareti ayrı tutulur ve sayfayı yenileyince silinir. Krokide daima ilk gün görünür. Kayda döndüğünde o ağaç kesilmiş veya arsa dolmuş olabilir.
+
+İki haftalık haritada (`w44021`, `w44031`) ilk gün iskele için gereken dört su karesi birden görünmüyor. Bu durumda kroki, kıyıyı keşfetmek için yürünebilen bir noktayı önerir.
+
+`node --test test/trial_survey.test.js` ile 31 haritadaki 93 öneride güzergâh, arazi ve kayıt bütünlüğü doğrulandı. Chromium’da Türkçe ve İngilizce iskele işareti aynı konumu gösterdi. Tam testte 513, Gemini’nin `3879851` sürümüyle geçici birleşimde 551 test geçti. `birlesik-onizleme` dalının `4552aaa` sürümü de aynı birleşik dosyaları üretti.
+
+## Yol ayrımı
+
+**Ocak Yolları → Yol ayrımı → Yolculuğa başla** ile üç köyde toplam altı gece geçir. Her köyde ayırdığın malı bir sonraki köyde kullanabilirsin. **Hedef** kutusunda **Boşalt** düğmesiyle bir seferde tek yük alırsın. Ambarda yer yoksa yük bekler. Durağı bitirdiğinde almadığın yük orada kalır.
+
+![Kavaklık’tan gelen 60 odunla kıyıya veya dağa gidebilirsin.](gorsel/yol-ayrimi.png)
+
+1. **Kavaklık** ilk şafakta 11 kişiyi barındırabilsin. Bir eve yetecek odunu ayır. Kalanından 20’şer odunluk üç yük gönderebilirsin.
+2. **Tuz İskelesi** yolunda iskele kurup iki gecede 90 balık gönder. **Boz Yamaç** yolunda üç okçu kulesi kur. Orada 90 taş göndermek ek yıldız kazandırır. Bir köyü başlatana kadar iki yolu da inceleyebilirsin.
+3. **Son Geçit** üçüncü gecenin sonunda dört kule ister. Kıyıdan gelen balığı sofraya yakın boşaltırsan daha azı bozulur. Dağdan getirdiğin taşla erkenden kule dikebilirsin. Üç buluş ve 90 mana sevkiyatı iki ek yıldız getirir.
+
+Bir durakta yenilirsen önceki köylerin puanı ve son köyün gönderdiği yük korunur. İki yolun dokuz üzerinden rekorları ayrıdır. Devam eden yolculuk ve rekorlar `koyatesi.yolayrimi.1` anahtarında tutulur. Yükün gönderildiği veya boşaltıldığı anda oyun da kaydedilir. Yazım başarısız olursa mal yerinde kalır. Son şafakta kayıt başarısız olursa **Yeniden dene** aynı sonucu tekrar kaydetmeyi dener.
+
+`node test/yol-ayrimi.mjs` iki yolu da ilk köyden başlayarak oynadı. Her ikisinde de 9/9 yıldız aldı. `node --test test/crossroads.test.js` ile dokuz kayıt ve aktarım testi geçti. Chromium’da botun son şafak öncesi kayıtlarıyla her iki yolun sonuç ekranını, dil değişimini, yük boşaltmayı ve kesinti sonrası devam etmeyi denedim. Depolamayı geçici olarak engelleyince mal miktarı değişmedi. İzin geri geldiğinde şafak sonucu bir kez işlendi. Serbest köy, bağımsız görev ve haftalık kayıt aynı kaldı.
+
+Tam denetimde 522 test geçti. Üç temel ve 28 haftalık görev üçer yıldızla tamamlandı. `yeni-ufuklar` (`3879851`) ve `birlesik-onizleme` (`4552aaa`) ile geçici birleşimler aynı dosyaları üretti. Birleşimde 560 test geçti, iki yol yine 9/9 yıldız aldı. Chromium’da Boz Yamaç kaydı Türkçeden İngilizceye ve tekrar Türkçeye geçerken kalan 40 odun korundu.
+
+## Sıradaki deneme
+
+**Gidişat** içinde köyün hangi yöne büyüdüğünü sabah sabah izlemeyi dene. Önce kurulan ve yıkılan binaların haritadaki değişimini ölç. Keşfedilmemiş arazinin gizli kalmasını, kayıt boyutunun sınırlı olmasını ve simülasyonun aynı kalmasını doğrula.

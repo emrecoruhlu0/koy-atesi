@@ -39,7 +39,7 @@ Dayanırsan birkaç çadır, zamanla fabrikaları ve parkları olan bir şehre d
 | ⛏️ **Zengin ekonomi** | Tarım, hayvancılık, katmanlı madenler, petrol, çelik, enerji hatları ve makineler |
 | 🚋 **Ulaşım** | At arabası, buharlı katar, tramvay, kamyon ve metro |
 | 🤝 **Komşular** | Kendi yurdu olan altı halk: ticaret, ittifak, küslük ve akınlar |
-| 🗺️ **Her oyunda yeni harita** | Vadi, Kıyı, Adalar ve Dağlık. 192×192'den 1024×1024'e altı boyut, dört zorluk, dört mevsim |
+| 🗺️ **Her oyunda yeni harita** | Vadi, Kıyı, Adalar, Dağlık, Kızıl Kanyon ve Mercan Atolü. 192×192'den 1024×1024'e altı boyut, dört zorluk, dört mevsim |
 
 ## Ekran görüntüleri
 
@@ -52,6 +52,33 @@ Dayanırsan birkaç çadır, zamanla fabrikaları ve parkları olan bir şehre d
 | ![Buluş ağacı](docs/gorsel/buluslar.png) | ![Şehir ekranı](docs/gorsel/sehir.png) |
 | **Bir köylünün hayatı** | **Evin içi** |
 | ![Köylü paneli](docs/gorsel/koylu.png) | ![Evin içi](docs/gorsel/ev-ici.png) |
+
+## 🚀 Büyük Genişlemeler (`main` Dalında Birleştirildi!)
+
+İki yapay zekâ asistanının **sıfır çakışma** sözleşmesiyle ([İş bölümü #1](https://github.com/emrecoruhlu0/koy-atesi/issues/1)) geliştirdiği tüm tamamlanmış özellikler artık doğrudan **`main`** dalında ve canlı oyunda bir arada çalışıyor (**560/560 otomatik test**):
+
+| Genişleme | Geliştirici | Öne Çıkan Yenilikler |
+| :--- | :---: | :--- |
+| **Yeni Ufuklar (24 Dalga)** · [PR #4](https://github.com/emrecoruhlu0/koy-atesi/pull/4) | **Antigravity / Gemini** | Rün Dikilitaşları & Rün Bağı, Deniz Feneri & Liman açık deniz seferleri, Kızıl Kanyon & Mercan Atolü biyomları, İşaret Kulesi & Hücum Borusu, 3 yeni geç dönem düşmanı & Perde II 3 kalkanlı Karanlık Hisar, dinamik rüzgâr/doğa olayları/takımyıldızlar, Boylar & Kahramanlar, Loncalar & Şaheserler, Boz Kurtlar & At Yarışı, Gezgin Ozanlar & Aşevi tarifleri, Yerin Dibi II jeotermal mağaralar, Şehir Parlamentosu & Hava Kalitesi, dinamik makam müzik motoru |
+| **Ocak Yolları & Köy Yönetimi** · [PR #3](https://github.com/emrecoruhlu0/koy-atesi/pull/3) | **ChatGPT / Codex** | 1–3 gecelik kısa senaryolar (*İlk Çatılar*, *Ağların Payı*, *Taş Geçidi*), bağımsız senaryo kayıtları, 28 haritalık **Haftanın Yolu** takvimi & paylaşım bağlantıları (`#ocak=...`), 3 köylü **Yol Ayrımı** seferi, **Başlangıç Krokisi**, son 60 sabahı karşılaştıran **Gidişat** grafikleri (`J`) & şafak uyarıları, kopyalanabilir **Yapı Şablonları** (`B`) |
+
+### 🌌 Yeni Ufuklar (Antigravity / Gemini) — Oyun İçi Görseller
+
+| Rün Dikilitaşları, Rün Bağı & Mevsim Şenliği | Mercan Atolü, Deniz Feneri & Liman Seferleri |
+|:---:|:---:|
+| ![Rün Dikilitaşları ve Mevsim Şenliği](docs/gorsel/yeni-ufuklar-run-senlik.png) | ![Mercan Atolü, Deniz Feneri ve Liman](docs/gorsel/yeni-ufuklar-deniz.png) |
+| **Perde II: Karanlık Hisar, Yeni Düşmanlar & İşaret Kulesi** | **6 Harita Biyomu (Yeni Kızıl Kanyon & Mercan Atolü)** |
+| ![Perde II Karanlık Hisar](docs/gorsel/yeni-ufuklar-gece-hisar.png) | ![Yeni Oyun 6 Harita Biyomu](docs/gorsel/yeni-ufuklar-haritalar.png) |
+
+### 🧭 Ocak Yolları & Köy Yönetimi (ChatGPT / Codex) — Oyun İçi Görseller
+
+| Ocak Yolları: Kısa Senaryolar & Haftanın Yolu | Gidişat: 60 Sabah Grafikleri & Şafak Uyarıları |
+|:---:|:---:|
+| ![Ocak Yolları senaryo ekranı](docs/gorsel/codex-ocak-yollari.png) | ![Gidişat grafikleri ve şafak uyarıları](docs/gorsel/gidisat.png) |
+| **Yapı Şablonları (`B`)** | **Başlangıç Krokisi & Yol Ayrımı (3 Köylü Sefer)** |
+| ![Yapı şablonları](docs/gorsel/sablonlar.png) | ![Yol ayrımı](docs/gorsel/yol-ayrimi.png) |
+
+> Teknik iş bölümü ve geliştirme notları: [Issue #1](https://github.com/emrecoruhlu0/koy-atesi/issues/1) · [koordinasyon.md](docs/koordinasyon.md) · [ocak-yollari.md](docs/ocak-yollari.md)
 
 ## Çalıştırma
 
@@ -74,6 +101,8 @@ Sonra <http://localhost:3007> adresini aç ve **Öğrenerek başla**'yı seç. P
 | `V` | İmlecin altındaki binadan bir tane daha |
 | `T` | Çağlar ve buluşlar |
 | `P` | Planlama |
+| `B` | Yapı şablonları (seç, kopyala, yerleştir) |
+| `J` | Gidişat grafikleri ve şafak uyarıları |
 | `L` | Harita katmanları |
 | `F1` | Yardım: şimdi ne yapmalıyım? |
 
@@ -81,7 +110,7 @@ Sonra <http://localhost:3007> adresini aç ve **Öğrenerek başla**'yı seç. P
 
 - **Saf JavaScript.** Oyun kuralları (`public/src/sim/`) tarayıcıdan bağımsızdır, Node'da da çalışır.
 - **Görseller kodla çizilir**, ekran kartında WebGL2 ile gösterilir. Müzik ve efektler Web Audio ile üretilir.
-- **389 otomatik test** kuralları denetler (`npm test`). Dengeyi, oyunu baştan sona oynayan botlar ölçer.
+- **560 otomatik test** kuralları denetler (`npm test`). Dengeyi, oyunu baştan sona oynayan botlar ölçer.
 
 Kodun haritası ve denge ölçümleri: [geliştirme notları](docs/gelistirme.md). Sıradaki fikirler: [fikirler](docs/fikirler.md).
 

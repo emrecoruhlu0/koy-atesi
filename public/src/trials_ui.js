@@ -2,19 +2,26 @@
 import { DIFFICULTY, MAPS } from './sim/data.js';
 import { TRIALS, CALENDAR, canSend, dockSite, findTrial, finished, progress, sendParcel, sharedTrial, shipment, weekly } from './trials.js';
 import { trialStore } from './trial_store.js';
+import { spotName, trialChart } from './trial_chart.js';
+import { chapter, crossingStore } from './crossroads.js';
+import { crossroadsUi } from './crossroads_ui.js';
 
 const stars = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 const nights = t => `${t.nights} gece`;
 const dawn = t => `${t.nights + 1}. günün sabahı`;
 const failed = 'Kaydedilemedi. Tarayıcıda yeterli yer veya yazma izni olmayabilir.';
 
-export function trialsUi({ el, icon, card, menu, world, World, start, stop, save, message, sound,
+export function trialsUi({ el, icon, card, menu, newGame, world, World, start, stop, save, message, sound,
   drawMap, preview, closeMaps, goalGo, point, setLeft, resName, refresh }) {
   const slots = trialStore(() => localStorage);
+  const store = crossingStore(() => localStorage);
+  const roads = crossroadsUi({ el, icon, card, resName, store, launch, list: () => list(), menu,
+    closeMaps, checklist, sound, message, refresh });
   const panel = el('div', 'trial-hud');
   panel.hidden = true;
   document.getElementById('goalRows').before(panel);
   let run = null, selected = TRIALS[0];
+  const pins = new Map();
 
   function list(t = selected) {
     selected = t;
@@ -38,11 +45,27 @@ export function trialsUi({ el, icon, card, menu, world, World, start, stop, save
       };
       row.append(b);
     }
-    const slot = slots.read(t), details = el('div', 'trial-about'), map = el('div', 'trial-map'), info = el('div');
+    const slot = slots.read(t), details = el('div', 'trial-about'), map = el('button', 'trial-map'), info = el('div');
+    const mark = pins.get(t.id);
+    const sketch = el('button','trial-sketch',mark ? `Kroki · ${spotName(mark)}` : 'Kroki');
+    sketch.title = 'Başlangıç krokisini aç';
+    sketch.setAttribute('aria-label',sketch.textContent);
+    map.setAttribute('aria-label',sketch.title);
+    map.title = sketch.title;
+    map.disabled = sketch.disabled = true;
     map.append(el('span', 'dim', MAPS[t.map].name));
     drawMap(t.seed, t.map, t.size, data => {
-      if (data && map.isConnected) map.replaceChildren(preview(data));
-    });
+      if (!map.isConnected) return;
+      if (data) map.replaceChildren(preview(data));
+      if (!data?.spots?.length) { sketch.hidden = true; return; }
+      map.disabled = sketch.disabled = false;
+      map.onclick = sketch.onclick = () => trialChart(t,data,mark?.id,p => {
+        if (p === null) pins.delete(t.id);
+        else if (p) pins.set(t.id,p);
+        list(t);
+        document.querySelector('.trial-routes [aria-pressed="true"]')?.focus();
+      },{ el,card });
+    },t.id);
     info.append(el('strong', '', `${MAPS[t.map].name} · ${dawn(t)}`), el('p', '', t.story));
     details.append(map, info);
     const options = el('div', 'trial-options'), chooser = el('select');
@@ -79,10 +102,11 @@ export function trialsUi({ el, icon, card, menu, world, World, start, stop, save
         share.replaceWith(field); field.select();
       }
     };
-    options.append(chooser, share);
+    options.append(roads.entry(), chooser, sketch, share);
     body.append(row, options, details, checklist(t), el('p', 'dim', t.hint));
     if (slot.error) body.append(el('p', 'trial-warn', 'Kayıt okunamadı. Başlarsan bu yolun eski kaydı değişebilir.'));
     const actions = slot.game ? [['Yola devam et', () => resume(t)], ['Baştan başla', () => confirmRestart(t)]] : [['Yola çık', () => slot.error ? confirmRestart(t) : begin(t)]];
+    actions.push(['Yeni oyun · Serbest', () => { closeMaps(); newGame(); }]);
     actions.push(['Ana menü', () => { closeMaps(); menu(); }]);
     card('Ocak Yolları', 'İsteğe bağlı 1–3 gecelik kısa görevler. Normal tam oyun için Ana menüde Yeni oyun · Serbest seç; her yol ayrı kaydedilir, ana köyün korunur.', body, actions);
   }
@@ -109,12 +133,26 @@ export function trialsUi({ el, icon, card, menu, world, World, start, stop, save
     closeMaps();
     const w = loaded?.w ?? new World(t.seed, t.level, t.map, null, t.size);
     selected = t;
-    run = loaded?.run ?? { trial: t, sent: 0 };
+    enter(w, loaded?.run ?? { trial: t, sent: 0 });
+    if (!loaded && !save()) message(failed, 'warning');
+  }
+
+  function launch(book,t) {
+    if (!save()) return card(t.name,failed,null,[['Ana menü',menu]]);
+    closeMaps();
+    const opened = store.open(book,t,World);
+    if (!opened) { world().focus(); return roads.unavailable(); }
+    enter(opened.w,opened.run);
+  }
+
+  function enter(w,state) {
+    run = state;
     panel.replaceChildren();
     panel.hidden = false;
     setLeft('goals', false);
     start(w);
-    if (!loaded && !save()) message(failed, 'warning');
+    const target = pins.get(run.trial.id);
+    if (target) point(target,spotName(target));
   }
 
   function resume(t) {
@@ -142,6 +180,7 @@ export function trialsUi({ el, icon, card, menu, world, World, start, stop, save
   }
 
   function end(w) {
+    if (run.book) return roads.finish(run,w,leave);
     const t = run.trial, { goals, won, stars: score } = progress(run, w);
     const result = slots.finish(t, score);
     leave();
@@ -162,6 +201,14 @@ export function trialsUi({ el, icon, card, menu, world, World, start, stop, save
     if (!panel.childElementCount) {
       const title = el('strong', '', t.name);
       panel.append(title, el('p', 'dim', dawn(t)));
+      const target = pins.get(t.id);
+      if (target) {
+        const visit = el('button','wide trial-pin',`Kroki · ${spotName(target)}`);
+        visit.title = 'Krokide işaretlediğin yeri göster';
+        visit.setAttribute('aria-label',visit.textContent);
+        visit.onclick = () => point(target,spotName(target));
+        panel.append(visit);
+      }
       for (const [i, q] of goals.entries()) {
         const b = el('button', 'goal');
         b.title = q.go === 'dock' ? 'İskele yerini göster' : t.hint;
@@ -181,12 +228,14 @@ export function trialsUi({ el, icon, card, menu, world, World, start, stop, save
       const send = el('button', 'wide trial-send');
       send.title = 'Gönderilen mal geri alınamaz.';
       send.onclick = () => {
-        if (!run || !sendParcel(run, w)) return;
-        if (!save()) message(failed, 'warning');
+        if (!run || !canSend(run,w)) return;
+        if (run.book) roads.dispatch(run,w);
+        else if (sendParcel(run,w) && !save()) message(failed, 'warning');
         refresh();
       };
       panel.append(send);
     }
+    if (run.book) roads.hud(run,w,panel);
     for (const [i, b] of panel.querySelectorAll('.goal').entries()) {
       const q = goals[i], value = `${q.met ? '✓ ' : ''}${q.now}/${q.need}`;
       if (b.lastChild.textContent !== value) b.lastChild.textContent = value;
@@ -202,8 +251,14 @@ export function trialsUi({ el, icon, card, menu, world, World, start, stop, save
     get active() { return run?.trial; },
     list: () => list(), suspend, hud, end,
     shared(hash) { const t = sharedTrial(hash); if (t) list(t); },
-    resumeById(id) { const t = findTrial(id); if (t) resume(t); },
-    save: w => slots.save(run, w),
+    resumeById(id) {
+      if (chapter(id)) {
+        const book = store.read();
+        return book.now?.id === id ? launch(book,chapter(id)) : roads.board();
+      }
+      const t = findTrial(id); if (t) resume(t);
+    },
+    save: w => run.book ? store.checkpoint(run,w) : slots.save(run, w),
     done: w => !!run && finished(run, w),
   };
 }

@@ -1,6 +1,7 @@
 import { VEHICLES, TUNNEL, WONDERS, TRIBES, WILD, DOGS, N, GRASS, FOREST, STONE, WATER, BLOCK, BUILDINGS, TIME, GUARD, SCOUT, TRAP, LAYERS, SEASONS, SIGHTS } from './sim/data.js';
 import { shows } from './sim/genes.js';
 import { makeNoise } from './sim/mapgen.js';
+import { drawBlueprint } from './blueprint_art.js';
 import { MAGIC, DIVINE, POWERS, ZONES, SOURCE, GRID } from './sim/data.js';
 import { T, hash, symbol, sprite, shadowOf, treeSprite, glowSprite } from './sprites.js';
 import { bloomArt, ditchArt, rigArt } from './art_extra.js';
@@ -1283,6 +1284,7 @@ export class Renderer {
       for (const [k, c] of [['mate', '#f4a3b4'], ['parents', '#8fcaf0'], ['kids', '#bfdc84'], ['siblings', '#d8c69a']]) for (const id of kin[k]) { const o = w.person(id); if (o && !o.inside) { g.fillStyle = c; g.fillRect(o.x * T - 2, o.y * T - 16, 4, 2); g.fillRect(o.x * T - 1, o.y * T - 14, 2, 1); } }
     }
     if (!tool && selected?.building?.built && w.sourceReach(selected.building.type)) this.sources(selected.building);
+    if (tool?.kind === 'blueprint') return drawBlueprint(g, tool);
     if (!tool || !hover) return;
     if (tool.kind === 'build' && BUILDINGS[tool.id].grid && tool.at) { const d = BUILDINGS[tool.id]; g.strokeStyle = '#ffe08a'; g.lineWidth = 1.5; for (const b of w.linksFor(tool.id, tool.at.x, tool.at.y).slice(0, 6)) { g.beginPath(); g.moveTo((tool.at.x + d.w / 2) * T, (tool.at.y + d.h / 2) * T); g.lineTo((b.x + b.w / 2) * T, (b.y + b.h / 2) * T); g.stroke(); } }
     if (tool.kind === 'build' && BUILDINGS[tool.id].lode) for (const q of w.lodes) if (q.tiles && w.seesLode(q) && (w.canDig(q, { type: tool.id }) || !w.knowsLode(q))) { g.fillStyle = w.knowsLode(q) ? '#ffe2a838' : '#c9c5ba28'; for (const i of q.tiles) g.fillRect((i % N) * T, ((i / N) | 0) * T, T, T); }
