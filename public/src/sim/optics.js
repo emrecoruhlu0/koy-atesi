@@ -55,8 +55,9 @@ export const Optics = {
   mirrorRange(b) {
     const lv = b?.lv ?? 1;
     const high = this.hill?.[at(b.x, b.y)] === 1 ? OPTICS.hillBonus : 0;
-    const sky = this.sky === 'eclipse' ? OPTICS.eclipseScale : this.sky === 'blizzard' ? OPTICS.blizzardScale : this.sky === 'bloomwind' ? OPTICS.bloomScale : 1;
-    return Math.max(4, Math.floor((OPTICS.baseRange + (lv - 1) * OPTICS.perLv + high) * sky));
+    const lensBonus = b?.lens ? 5 : 0;
+    const sky = b?.lens ? (this.sky === 'bloomwind' ? OPTICS.bloomScale : 1) : (this.sky === 'eclipse' ? OPTICS.eclipseScale : this.sky === 'blizzard' ? OPTICS.blizzardScale : this.sky === 'bloomwind' ? OPTICS.bloomScale : 1);
+    return Math.max(4, Math.floor((OPTICS.baseRange + (lv - 1) * OPTICS.perLv + high + lensBonus) * sky));
   },
 
   /** Bu ayna doğrudan bir ışık kaynağından (Ateş, Işık Kulesi, Güneş Kulesi, Projektör) besleniyor mu? */

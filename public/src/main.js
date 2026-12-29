@@ -32,6 +32,7 @@ import { ARCHAEOLOGY, WINGS } from './sim/archaeology.js';
 import { AIR_MODES } from './sim/airships.js';
 import { TERRACE } from './sim/terrace.js';
 import { DIPLO2 } from './sim/diplomacy2.js';
+import { ARTISAN, LENS_TARGETS } from './sim/artisan.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1637,7 +1638,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1882,6 +1883,21 @@ function info() {
       db.disabled = !dc.ok; db.title = dc.ok ? 'Mercan resifine dalarak mücevher (inci), tuz ve balık toplar.' : dc.reason;
       db.onclick = () => { const r = world.diveReef(); if (r.ok) sound.play('splash'); else message(r.reason, 'warning'); refresh(); };
       box.append(db, ' ');
+    }
+    if (cur.building && o.built && o.type === 'glassworks') {
+      const lc = world.canCraftLens(), lb = el('button', '', 'Kristal Lens dök');
+      lb.disabled = !lc.ok; lb.title = lc.ok ? '10 taş + 6 kömür (veya 3 kuvars + 4 kömür ile 2 adet) Kristal Lens üretir.' : lc.reason;
+      lb.onclick = () => { const r = world.craftLens(); if (r.ok) sound.play('mason'); else message(r.reason, 'warning'); refresh(); };
+      const sb = el('button', '', `Lens sat (+${ARTISAN.lensSellGold} altın)`);
+      sb.disabled = (world.artisan?.lenses ?? 0) < 1;
+      sb.onclick = () => { const r = world.sellLens(); if (r.ok) sound.play('deal'); else message(r.reason, 'warning'); refresh(); };
+      box.append(lb, ' ', sb, ' ');
+    }
+    if (cur.building && o.built && LENS_TARGETS.includes(o.type) && !o.lens && (world.hasGlassworks() || (world.artisan?.lenses ?? 0) > 0)) {
+      const fc = world.canFitLens(o), fb = el('button', '', 'Kristal Lens tak');
+      fb.disabled = !fc.ok; fb.title = fc.ok ? 'Eldeki 1 Kristal Lensi bu yapıya kalıcı olarak takar.' : fc.reason;
+      fb.onclick = () => { const r = world.fitLens(o); if (r.ok) sound.play('upgrade'); else message(r.reason, 'warning'); refresh(); };
+      box.append(fb, ' ');
     }
     if (cur.building && o.built && (o.type === 'infirmary' || o.type === 'hospital' || o.type === 'townhall')) {
       const qb = el('button', world.plague?.quarantine ? 'on' : '', world.plague?.quarantine ? 'Karantina açık' : 'Karantina ilan et');
