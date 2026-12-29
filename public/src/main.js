@@ -41,6 +41,7 @@ import { POTIONS } from './sim/potions.js';
 import { MORTAR_SHELLS } from './sim/mortar.js';
 import { CLOCK_MODES, CLOCKWORK } from './sim/clockwork.js';
 import { ARCHIVE, ARCHIVE_EDICTS } from './sim/archive.js';
+import { SALTWORKS } from './sim/saltworks.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1646,7 +1647,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -2023,6 +2024,15 @@ function info() {
       cb.disabled = !cc.ok; cb.title = cc.ok ? 'Kalıcı +1 Arşiv Tomarı yazar, kadim yadigâr ya da araştırma ilerlemesi açar.' : cc.reason;
       cb.onclick = () => { const r = world.compileScroll(); if (r.ok) sound.play('upgrade'); else message(r.reason, 'warning'); refresh(); };
       box.append(cb, ' ');
+    }
+    if (cur.building && o.built && o.type === 'saltworks') {
+      const cc = world.canCureProvisions(), cb = el('button', '', `Erzak kürle (${SALTWORKS.cureRaw} balık/et, ${SALTWORKS.cureSalt} tuz)`);
+      cb.disabled = !cc.ok; cb.title = cc.ok ? 'Taze balık veya eti anında bozulmayan kışlık erzağa çevirir.' : cc.reason;
+      cb.onclick = () => { const r = world.cureProvisions(); if (r.ok) sound.play('craft'); else message(r.reason, 'warning'); refresh(); };
+      const sc = world.canSellSaltCrate(), sb = el('button', '', `Tuz sandığı sat (+${SALTWORKS.crateGold} altın)`);
+      sb.disabled = !sc.ok; sb.title = sc.ok ? `${SALTWORKS.crateSalt} tuz satıp ${SALTWORKS.crateGold} altın kazanır.` : sc.reason;
+      sb.onclick = () => { const r = world.sellSaltCrate(); if (r.ok) sound.play('coin'); else message(r.reason, 'warning'); refresh(); };
+      box.append(cb, ' ', sb, ' ');
     }
     if (cur.building && o.built && (o.type === 'infirmary' || o.type === 'hospital' || o.type === 'townhall')) {
       const qb = el('button', world.plague?.quarantine ? 'on' : '', world.plague?.quarantine ? 'Karantina açık' : 'Karantina ilan et');

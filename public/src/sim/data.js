@@ -420,6 +420,8 @@ export const BUILDINGS = {
     desc: 'Hassas çarklarla atölyeleri (+%20) ya da mekanik kuleleri (+%12) hızlandırır, lüks cep saati ihraç eder ve günde bir Büyük Zemberek kurar.' },
   archive: { name: 'Arşiv Kulesi', w: 2, h: 2, hp: 260, cost: { block: 35, plank: 30, gold: 50 }, build: 15, age: 2,
     desc: 'Ölen ustaların birikimini kalıcı Arşiv Tomarlarına yazar; Bilim, Çıraklık ya da Vekayiname fermanları ilan eder.' },
+  saltworks: { name: 'Tuzla', w: 2, h: 2, hp: 150, cost: { wood: 30, stone: 20, clay: 10 }, build: 10, age: 1, wet: true,
+    desc: 'Suya yakın kurulur. Güneşle her sabah yenilenebilir tuz buharlaştırır, yemek bozulmasını %25 azaltır ve balığı/eti bozulmayan erzağa kürler.' },
   device: { name: 'İcat', w: 2, h: 2, hp: 230, cost: {}, build: 10,
     desc: 'Mucitlerin yaptığı bir makine. Hangisini kuracağını açılan kutudan seç.' },
   cannon: { name: 'Topçu Kulesi', w: 2, h: 2, hp: 420, cost: { plank: 30, block: 40 }, build: 18, tech: 'powder', range: 10.5, damage: 78, splash: 1.5, cooldown: 4.2, up: { damage: 0.5, range: 0.5 },

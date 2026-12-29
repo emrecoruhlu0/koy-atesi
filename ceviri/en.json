@@ -6909,5 +6909,20 @@
   "Yeni bir Arşiv Tomarı derlendi ({0}/{1})!": "Compiled a new Archive Scroll ({0}/{1})!",
   "Saklanan Arşiv Tomarı: {0}/{1} (ustalaşma +%{2}, bilim +%{3}).": "Stored Archive Scrolls: {0}/{1} (training +%{2}, research +%{3}).",
   "Arşiv Kulesi": "Archive Tower",
-  "Ölen ustaların birikimini kalıcı Arşiv Tomarlarına yazar; Bilim, Çıraklık ya da Vekayiname fermanları ilan eder.": "Preserves departed masters' wisdom as permanent Archive Scrolls and proclaims Scholarship, Apprentice, or Chronicle edicts."
+  "Ölen ustaların birikimini kalıcı Arşiv Tomarlarına yazar; Bilim, Çıraklık ya da Vekayiname fermanları ilan eder.": "Preserves departed masters' wisdom as permanent Archive Scrolls and proclaims Scholarship, Apprentice, or Chronicle edicts.",
+  "Tuzla": "Saltworks",
+  "Tuzla gerekli": "Saltworks required",
+  "{0} tuz gerekli": "{0} salt required",
+  "Su kıyısında tuz buharlaştırır, bozulmayı %25 azaltır ve erzak kürler": "Evaporates coastal salt, reduces spoilage by 25%, and cures provisions",
+  "Erzak kürle ({0} balık/et, {1} tuz)": "Cure provisions ({0} fish/meat, {1} salt)",
+  "Taze balık veya eti anında bozulmayan kışlık erzağa çevirir.": "Instantly cures fresh fish or meat into non-spoiling winter provisions.",
+  "Tuz sandığı sat (+{0} altın)": "Sell salt crate (+{0} gold)",
+  "{0} tuz satıp {1} altın kazanır.": "Sells {0} salt for {1} gold.",
+  "Suya yakın kurulur. Güneşle her sabah yenilenebilir tuz buharlaştırır, yemek bozulmasını %25 azaltır ve balığı/eti bozulmayan erzağa kürler.": "Built near water. Evaporates renewable salt each dawn, cuts food spoilage by 25%, and cures fish or meat into non-spoiling provisions.",
+  "{0} taze balık veya et gerekli": "{0} fresh fish or meat required",
+  "Tuzlada {0} bozulmayan tütsü balık kürlendi!": "Cured {0} non-spoiling smoked fish at the Saltworks!",
+  "Tuzlada {0} bozulmayan kurutulmuş et kürlendi!": "Cured {0} non-spoiling jerky at the Saltworks!",
+  "Tuz sandığı kervana satıldı: +{0} altın.": "Sold a salt crate to merchants: +{0} gold.",
+  "Sabah buharlaştırması: +{0} tuz (yazın ve kuraklıkta artar; kışın sıcak tesis yakınında hızlanır).": "Dawn evaporation: +{0} salt (higher in summer/drought; faster in winter near warm buildings).",
+  "Tuzla etkin olduğu sürece tüm ambardaki yemek bozulması %25 azalır.": "While active, cuts all stored food spoilage by 25%."
 }

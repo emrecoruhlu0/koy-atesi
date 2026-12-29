@@ -335,4 +335,18 @@ export const EXTRA_ART = { ...HUTS,
     // Parşömen kabartması
     p('#f5ebd0', 12, 25, 8, 5); p('#9a8460', 13, 26, 6, 1); p('#9a8460', 13, 28, 5, 1);
   }],
+  saltworks: [32, 34, (p, g, f) => {
+    p('#0003', 1, 30, 30, 3);
+    // İki katlı buharlaştırma tavası (turkuaz salamura -> beyaz tuz)
+    stones(p, 1, 14, 30, 17, '#a89f8e', 3);
+    p('#56a8b8', 3, 16, 12, 12); p('#88d0dc', 4, 17, 10, 4);
+    p('#d9ecee', 17, 16, 12, 12); p('#f5fbfc', 18, 17, 10, 9);
+    // Beyaz tuz yığınları (küçük piramitler)
+    p('#ffffff', 21, 19, 4, 5); p('#ffffff', 22, 17, 2, 2); p('#dce8eb', 24, 20, 2, 4);
+    p('#ffffff', 18, 22, 4, 4); p('#ffffff', 19, 21, 2, 1);
+    // Ahşap savak ve küçük kulübe
+    planks(p, 14, 14, 3, 16, '#7a5230');
+    planks(p, 3, 6, 11, 9, '#8c623a'); tiles(p, 2, 3, 13, 4, '#a6543a');
+    if (f.lit) p(LAMP, 7, 10, 2, 2);
+  }],
 };

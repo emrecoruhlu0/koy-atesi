@@ -96,6 +96,7 @@ import { WorldEvents, freshWorldEv } from './worldevents.js';
 import { Mortar } from './mortar.js';
 import { Clockwork, freshClockwork } from './clockwork.js';
 import { Archive, freshArchive } from './archive.js';
+import { Saltworks } from './saltworks.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Grove } from './grove.js';
 import { Forge, freshForge } from './forge.js';
@@ -2150,7 +2151,7 @@ export class World {
     if (this.season.id === 'spring') this.regrow();
     this.boonDawn();
     this.arcanumDawn();
-    this.report.tax = this.collectTax(); this.merchantDawn(); this.financeDawn(); this.plagueDawn(); this.archDawn(); this.airshipDawn(); this.biomeDawn(); this.artisanDawn(); this.bellDawn(); this.grid2Dawn(); this.botanyDawn(); this.megaDawn(); this.potionDawn(); this.worldEventsDawn(); this.clockDawn(); this.archiveDawn();
+    this.report.tax = this.collectTax(); this.merchantDawn(); this.financeDawn(); this.plagueDawn(); this.archDawn(); this.airshipDawn(); this.biomeDawn(); this.artisanDawn(); this.bellDawn(); this.grid2Dawn(); this.botanyDawn(); this.megaDawn(); this.potionDawn(); this.worldEventsDawn(); this.clockDawn(); this.archiveDawn(); this.saltworksDawn();
     this.hired = 0; this.driftPrices();
     if (this.ship) { this.say('Ticaret gemisi iskeleye yanaştı. Akşama kadar iyi fiyat veriyor.', 'good', ...(this.has('harbor') ? this.placeOf('harbor') : this.placeOf('dock'))); this.emit({ type: 'ship' }); }
     this.voyageDawn();
@@ -2238,7 +2239,7 @@ export class World {
   }
   turn(v) { return (this.isChild(v) ? 0 : v.guard ? 1 : 2) - (v.hungry ? 0.5 : 0); }
   spoil() {
-    const k = (this.season.spoil ?? 1) * (this.knows('cellar') ? 0.5 : 1) * (this.knows('salt') ? LORE.salt : 1) * (this.live('coldstore') ? MODERN.cold : 1) * this.cool() * this.coolFeat();
+    const k = (this.season.spoil ?? 1) * (this.knows('cellar') ? 0.5 : 1) * (this.knows('salt') ? LORE.salt : 1) * (this.live('coldstore') ? MODERN.cold : 1) * this.saltworksSpoilFx() * this.cool() * this.coolFeat();
     const salt = this.salted(Object.keys(FOODS).reduce((s, f) => s + (this.res[f] ?? 0) * FOODS[f].spoil * k, 0));
     for (const f in FOODS) if (FOODS[f].spoil && this.res[f]) this.res[f] *= 1 - FOODS[f].spoil * k * salt;
   }
@@ -2481,5 +2482,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents, Mortar, Clockwork, Archive]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents, Mortar, Clockwork, Archive, Saltworks]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);
