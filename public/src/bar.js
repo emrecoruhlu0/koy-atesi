@@ -5,7 +5,7 @@ export const BAR = {
   food: { name: 'Yemek', cards: row('farm garden dock pen kitchen bakery smokehouse dryer apiary pump greenhouse channel') },
   town: { name: 'Köy', cards: row('house storage market tavern infirmary well graveyard school coldstore barrel levee leanto') },
   war: { name: 'Savunma', cards: row('archer light wall gate barracks moat trap cauldron banner lookout rampart') },
-  lore: { name: 'Bilgi', cards: row('shrine library workshop device magetower observatory runestone') },
+  lore: { name: 'Bilgi', cards: row('shrine library workshop device magetower observatory runestone sunmirror') },
   craft: { name: 'Atölye', cards: row('sawmill mason weaver charcoal smelter smithy automat steelworks factory') },
   heavy: { name: 'Ağır silah', cards: row('ballista catapult frost spark floodlight cannon coil balloon howitzer beacon') },
   source: { name: 'Kaynak', cards: row('claypit mine herbalist nursery autosaw drill openpit shaft derrick') },

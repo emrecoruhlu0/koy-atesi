@@ -65,6 +65,7 @@ import { Wilds2 } from './wilds2.js';
 import { Folklore } from './folklore.js';
 import { Arcanum } from './arcanum.js';
 import { Siege } from './siege.js';
+import { Optics } from './optics.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Grove } from './grove.js';
 import { Forge, freshForge } from './forge.js';
@@ -569,7 +570,7 @@ export class World {
     for (const b of this.buildings) if (this.isTower(b.type)) b.eye = eyes.some((o) => Math.hypot(o.x + 0.5 - b.x - b.w / 2, o.y + 0.5 - b.y - b.h / 2) <= this.reachOf(o)); // gözcünün baktığı kuleler
     const c = this.center;
     if (c) this.eachTile(c.x + 1, c.y + 1, 3 + c.lv, (i) => { this.lit[i] = 1; }); // köy ateşi
-    this.lightDevices(); this.refreshGlow(); this.glowDevices(); this.shineLamps();
+    this.lightDevices(); this.refreshGlow(); this.glowDevices(); this.shineLamps(); this.refreshOptics();
   }
 
   // Köylü yürüme maliyeti. Şantiyeler, tarlalar ve kapılar geçilebilir.
@@ -998,7 +999,8 @@ export class World {
       this.end(false, 'Köy ateşi söndü.');
       return;
     }
-    this.removeBuilding(b); if (b.type === 'reactor' && b.built) this.burst(b);
+    const prevLit = b.type === 'sunmirror' ? this.buildings.filter((q) => q.type === 'sunmirror' && q.id !== b.id && q.mirrorLit).map((q) => q.id) : null;
+    this.removeBuilding(b); if (prevLit) this.noteMirrorBreak(b, prevLit); if (b.type === 'reactor' && b.built) this.burst(b);
   }
   gain(r, n) {
     const v = this.res[r] ?? 0; this.res[r] = Math.max(0, Math.min(Math.max(this.cap, v), v + n));
@@ -2336,7 +2338,7 @@ export class World {
     this.timers.grid = (this.timers.grid ?? 0) + dt;
     if (this.timers.grid >= GRID.tick) { this.timers.grid = 0; this.gridTick(); }
     this.timers.muster = (this.timers.muster ?? 0) + dt;
-    if (this.timers.muster >= 1) { this.timers.muster = 0; this.napFoes(); this.musterGuards(); if (this.horses.length) this.assignHorses(); this.kinTick(); this.watchAge(); this.lookAround(); this.runQueue(); this.checkOrders(); this.expireAsks(); this.mageTick(); this.loreTick(); this.featTick(); this.cityTick(); this.hallTick(); this.merchantTick(); this.skyTick(); }
+    if (this.timers.muster >= 1) { this.timers.muster = 0; this.napFoes(); this.musterGuards(); if (this.horses.length) this.assignHorses(); this.kinTick(); this.watchAge(); this.lookAround(); this.runQueue(); this.checkOrders(); this.expireAsks(); this.mageTick(); this.loreTick(); this.featTick(); this.cityTick(); this.hallTick(); this.merchantTick(); this.skyTick(); this.opticsTick(); }
     for (const v of this.villagers) this.updateVillager(v, dt);
     if (this.lines.length) this.updateLines(dt);
     for (const a of this.wild) this.updateWild(a, dt);
@@ -2423,5 +2425,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

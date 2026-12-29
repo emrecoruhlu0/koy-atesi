@@ -74,6 +74,7 @@ export const TIPS = [
   { id: 'runestone', title: 'Rün Dikilitaşı kurabilirsin', when: (w) => day(w) && w.age >= 1 && w.res.mana >= 15 && !w.buildings.some((b) => b.type === 'runestone'), text: 'Bilgi sekmesindeki Rün Dikilitaşına Alev, Bereket, Kalkan ya da Yel rünü kazınır. Farklı iki taş yakın durunca Rün Bağı kurar.', act: ['Dikilitaşı seç', (c) => c.pick('runestone')] },
   { id: 'wolves', title: 'Ormanda boz kurtlar göründü', when: (w) => day(w) && (w.wolves?.length ?? 0) > 0, text: 'Aç kurtlar korumasız ağıllara yaklaşır. Çoban köpekleri, özellikle Kangal ve bekçiler onları kovup et ile kürk kazandırır.', act: ['Kurdu göster', (c) => { const q = c.world.wolves?.[0]; if (q) c.look(q.x, q.y); }] },
   { id: 'beacon', title: 'İşaret Kulesi açıldı', when: (w) => day(w) && w.age >= 1 && (w.res.iron ?? 0) >= 4 && !w.buildings.some((b) => b.type === 'beacon'), text: 'İşaret Kulesi gece saldırı başında Hücum Borusu çalar, tüm kuleleri ve bekçileri hızlandırır, karanlık gölgeleri açığa çıkarır.', act: ['İşaret Kulesini seç', (c) => c.pick('beacon')] },
+  { id: 'sunmirror', title: 'Güneş Aynası ile ışığı yansıt', when: (w) => day(w) && w.age >= 1 && w.has('light') && !w.buildings.some((b) => b.type === 'sunmirror'), text: 'Güneş Aynası mana yakmadan ışığı seçtiğin yöne huzme olarak taşır. İki huzmeyi kesiştirirsen zırhlı düşmanları eriten Yakıcı Odak doğar.', act: ['Güneş Aynasını seç', (c) => c.pick('sunmirror')] },
 ];
 
 export const TOPICS = [

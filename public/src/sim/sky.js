@@ -67,6 +67,7 @@ export const Skies = {
         this.mood(SKY.bloomMood);
       }
     }
+    if (this.buildings?.some((b) => b.type === 'sunmirror' && b.built)) this.refreshLight();
     if (this.has('observatory') || this.live?.('radio')) {
       const tomorrow = this.skyForDay(this.day + 1);
       if (tomorrow && tomorrow !== next) {

@@ -388,6 +388,8 @@ export const BUILDINGS = {
     desc: 'Üstüne dört kadim ründen biri kazınır: Alev, Bereket, Kalkan ya da Yel. Farklı iki rün taşı yakın durunca aralarında Rün Bağı oluşur.' },
   beacon: { name: 'İşaret Kulesi', w: 1, h: 1, hp: 220, cost: { wood: 30, stone: 35, iron: 4 }, build: 11, age: 1, range: 9, up: { range: 1 },
     desc: 'Gece saldırı başladığında Hücum Borusu çalar: tüm kuleler %18 hızlı atar, bekçiler %18 sert vurur ve gölgeler açığa çıkar.' },
+  sunmirror: { name: 'Güneş Aynası', w: 1, h: 1, hp: 140, cost: { wood: 16, stone: 24, mana: 10 }, build: 8, age: 1, range: 14, up: { range: 3 },
+    desc: 'Ateşten, Işık Kulesinden ya da başka bir aynadan aldığı ışığı seçilen yöne huzme olarak yansıtır. İki huzme kesişirse Yakıcı Odak doğar; ön ayna kırılırsa arkası kararır.' },
   device: { name: 'İcat', w: 2, h: 2, hp: 230, cost: {}, build: 10,
     desc: 'Mucitlerin yaptığı bir makine. Hangisini kuracağını açılan kutudan seç.' },
   cannon: { name: 'Topçu Kulesi', w: 2, h: 2, hp: 420, cost: { plank: 30, block: 40 }, build: 18, tech: 'powder', range: 10.5, damage: 78, splash: 1.5, cooldown: 4.2, up: { damage: 0.5, range: 0.5 },

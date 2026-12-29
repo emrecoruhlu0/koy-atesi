@@ -67,6 +67,7 @@ export const Lore = {
   scorch(e, dt) {
     if (e.burn > 0) { e.burn -= dt; e.hp -= e.burnK * dt; }
     if (this.lit[Math.floor(e.y) * N + Math.floor(e.x)] && !e.home && this.knows('mirror')) e.hp -= LORE.scorch * dt;
+    this.beamScorch?.(e, dt);
   },
   /** Saniyede bir: evden atılan taşlar ve kendini onaran duvarlar. */
   loreTick() {

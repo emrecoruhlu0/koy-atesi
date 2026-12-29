@@ -21,6 +21,7 @@ import { insideUi, hasInside } from './inside.js';
 import { mineUi, hasFloor } from './mine_ui.js';
 import { ROUTE, VEHICLES, VOYAGES } from './sim/data.js';
 import { RUNES } from './sim/runes.js';
+import { OPTIC_DIRS } from './sim/optics.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1665,7 +1666,7 @@ function info() {
   }
   else { title = ENEMIES[o.type].name; const d = ENEMIES[o.type]; lines = [o.type === 'warden' ? `Her vuruşta çevresindeki binalara ${WARDEN.building} hasar` : `Hasar ${d.dps}/sn`]; if (d.tell) lines.push(d.tell); if (o.slow > 0) lines.push('Tuzağa bastı, yavaşladı.'); }
   const ally = cur.camp && world.allies.find((a) => a.id === o.id);
-  const stamp = ((cur.building && o.built) || cur.dog ? breedStamp(world, o) : '') + (cur.building && o.built ? featStamp(world, o) : '') + (ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.type === 'smithy' || o.type === 'center' ? world.forge.queue.map((q) => q.k + q.g) : ''}/${o.make}/${o.grove}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'runestone' && o.rune}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '');
+  const stamp = ((cur.building && o.built) || cur.dog ? breedStamp(world, o) : '') + (cur.building && o.built ? featStamp(world, o) : '') + (ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.type === 'smithy' || o.type === 'center' ? world.forge.queue.map((q) => q.k + q.g) : ''}/${o.make}/${o.grove}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'runestone' && o.rune}/${o.type === 'sunmirror' && `${o.dir}:${o.mirrorLit}:${o.mirrorReach}`}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '');
   if (infoFor !== o || box.dataset.s !== stamp) {
     infoFor = o; box.dataset.s = stamp;
     const m = el('div', 'meter'); m.append(el('i'));
@@ -1721,6 +1722,22 @@ function info() {
         b.onclick = () => { const r = world.setRune(o, k); if (r.ok) sound.play('spellcast'); refresh(); };
         row.append(b);
       }
+      box.append(row);
+    }
+    if (cur.building && o.built && o.type === 'sunmirror') {
+      const d = world.mirrorDir(o), infoLine = o.mirrorLit
+        ? `Işık bağlı: ${OPTIC_DIRS[d].name} yönüne ${o.mirrorReach} kare huzme${world.focalPoints?.length ? ` (${world.focalPoints.length} Yakıcı Odak)` : ''}.`
+        : 'Işık kaynağına bağlı değil: Köy Ateşi, Işık Kulesi ya da başka bir ayna huzmesinin içine kur.';
+      box.append(el('p', o.mirrorLit ? '' : 'dim', infoLine));
+      const row = el('div', 'aims'); row.append(el('span', 'dim', 'Yansıtma yönü:'));
+      for (const od of OPTIC_DIRS) {
+        const b = el('button', d === od.id ? 'on' : '', od.name);
+        b.onclick = () => { const r = world.setMirrorDir(o, od.id); if (r.ok) sound.play('place'); refresh(); };
+        row.append(b);
+      }
+      const rot = el('button', 'all', 'Çevir ↻');
+      rot.onclick = () => { world.setMirrorDir(o, (d + 1) % 8); sound.play('place'); refresh(); };
+      row.append(rot);
       box.append(row);
     }
     if (cur.building && o.built && world.isTower(o.type) && !BUILDINGS[o.type].splash) { // tek hedefli kule: kime atsın
