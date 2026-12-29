@@ -6717,5 +6717,20 @@
   "Aşırı yükte kalan santral kıvılcım çıkardı ve alev aldı!": "An overdriven power plant threw sparks and caught fire!",
   "Sıcak su / çatlak üstünde: +{0} temiz enerji ve 10 kare kış ısıtması.": "On hot spring/vent: +{0} clean power and 10-tile winter heating.",
   "Jeotermal buhar: +{0} temiz enerji (kaplıca/çatlak yakını +34 verir) ve 10 kare ısıtma.": "Geothermal steam: +{0} clean power (+34 near spring/vent) and 10-tile heating.",
-  "Aşırı yük açık (+%35 çıkış, üst üste {0} gün — sabah yıpranır).": "Overdrive active (+35% output, {0} consecutive days — wears at dawn)."
+  "Aşırı yük açık (+%35 çıkış, üst üste {0} gün — sabah yıpranır).": "Overdrive active (+35% output, {0} consecutive days — wears at dawn).",
+  "melez": "hybrids",
+  "Ayaz Buğdayı, Altın Yonca ya da Şifa Kökü yetiştirir": "Cultivates Frost Wheat, Gold Clover, or Panacea Root",
+  "Melez kültür:": "Hybrid crop:",
+  "Ayaz Buğdayı": "Frost Wheat",
+  "Kışın açık tarla ve bahçeler +%25 hızlı büyür, soğuğa direnir.": "Open farms and gardens grow +25% faster in winter and resist frost.",
+  "Altın Yonca": "Gold Clover",
+  "Her sabah tüm tarlaların verimi +8 artar; her arılık +3 ek bal verir.": "Restores +8 fertility to all farms each dawn; each apiary yields +3 bonus honey.",
+  "Şifa Kökü": "Panacea Root",
+  "Her sabah +4 şifalı ot yetiştirir ve köyde hastalık riskini %20 azaltır.": "Grows +4 herbs each dawn and cuts village sickness risk by 20%.",
+  "Kurulu bir Botanik Bahçesi gerekli": "Requires a built Botanical Garden",
+  "Geçersiz melez program": "Invalid hybrid crop program",
+  "Botanik Bahçesi yeni kültüre geçti: {0}.": "Botanical Garden switched cultivation to: {0}.",
+  "Aktif melez kültür: {0} — {1}": "Active hybrid crop: {0} — {1}",
+  "Botanik Bahçesi": "Botanical Garden",
+  "Cam kubbeli melez ekin bahçesi. Ayaz Buğdayı, Altın Yonca ya da Şifa Kökü yetiştirir; turist çeker ve mahalleyi güzelleştirir.": "Glass-domed conservatory growing Frost Wheat, Gold Clover, or Panacea Root; attracts tourists and beautifies the district."
 }

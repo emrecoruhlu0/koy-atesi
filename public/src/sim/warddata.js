@@ -39,7 +39,7 @@ export const TREATY = { value: 6, grow: 0.5, gain: 1.15, air: 1.1, trust: 15, wa
 // look: bir yerde durulan süre, gap: turistlerin geliş aralığı, walk: duraksız gelenin yürüdüğü yer, home: akşamdan kaç saniye önce otele dönülür, air: havaalanının getirdiği, purse: bir turistin günlük parası, gifts: alınan hediyelikler, spare: depoda bu paydan çoksa satılır
 export const TOUR = { beds: 5, per: 6, variety: 1.5, fame: 40, swing: 12, purse: 16, stay: 5, look: 5, gap: 4, speed: 2.6, walk: 20, home: 22, air: 6, sale: 1.1, spare: 0.1, gifts: { cloth: 5, honey: 5, gem: 14 } };
 // Gezilecek yerler: [çekicilik, kişi başı altın]
-export const SIGHTSEE = { park: [3, 1], theatre: [4, 4], museum: [6, 5], bath: [3, 3], monument: [3, 1], tavern: [2, 2], market: [2, 2], observatory: [3, 2], cinema: [5, 5], university: [2, 1], skyscraper: [4, 3], dock: [1, 1], lighthouse: [3, 4], harbor: [2, 3], runestone: [2, 2], radio: [1, 1], sunspire: [8, 4], citadel: [8, 4], forum: [8, 4], lifetree: [8, 4], greatwheel: [8, 4], magetower: [3, 2], greenhouse: [1, 1], balloon: [3, 3] };
+export const SIGHTSEE = { park: [3, 1], theatre: [4, 4], museum: [6, 5], botanical: [4, 3], bath: [3, 3], monument: [3, 1], tavern: [2, 2], market: [2, 2], observatory: [3, 2], cinema: [5, 5], university: [2, 1], skyscraper: [4, 3], dock: [1, 1], lighthouse: [3, 4], harbor: [2, 3], runestone: [2, 2], radio: [1, 1], sunspire: [8, 4], citadel: [8, 4], forum: [8, 4], lifetree: [8, 4], greatwheel: [8, 4], magetower: [3, 2], greenhouse: [1, 1], balloon: [3, 3] };
 export const MAYOR = { builder: 1.25, trade: 1.2, mind: 1.15, green: 1.5, guard: 1.1, bread: 1.05, calm: 8 };
 // Şehir olayları. ward: bir mahallede geçer. opts sırası civic.js içindeki TOWN işlerinin sırasıdır.
 export const TOWN_EVENTS = {

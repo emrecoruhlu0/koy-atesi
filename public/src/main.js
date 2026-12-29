@@ -34,6 +34,7 @@ import { TERRACE } from './sim/terrace.js';
 import { DIPLO2 } from './sim/diplomacy2.js';
 import { ARTISAN, LENS_TARGETS } from './sim/artisan.js';
 import { BELL_MODES } from './sim/bells.js';
+import { BOTANY_MODES } from './sim/botany.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1639,7 +1640,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1920,6 +1921,17 @@ function info() {
       ob.title = 'Santral çıkışını %35 artırır; sabaha kadar açık bırakılırsa yıpranır ve yangın çıkarabilir.';
       ob.onclick = () => { const r = world.toggleOverdrive(o); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); refresh(); };
       box.append(ob, ' ');
+    }
+    if (cur.building && o.built && o.type === 'botanical') {
+      const m = world.botanyMode(), row = el('div', 'aims');
+      row.append(el('span', 'dim', 'Melez kültür:'));
+      for (const [bk, bd] of Object.entries(BOTANY_MODES)) {
+        const b = el('button', m === bk ? 'on' : '', bd.name);
+        b.title = bd.text;
+        b.onclick = () => { world.setBotanyMode(bk); sound.play('place'); refresh(); };
+        row.append(b);
+      }
+      box.append(row);
     }
     if (cur.building && o.built && (o.type === 'infirmary' || o.type === 'hospital' || o.type === 'townhall')) {
       const qb = el('button', world.plague?.quarantine ? 'on' : '', world.plague?.quarantine ? 'Karantina açık' : 'Karantina ilan et');

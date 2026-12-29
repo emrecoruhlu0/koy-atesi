@@ -257,4 +257,16 @@ export const EXTRA_ART = { ...HUTS,
     p('#eef7fa', 5, 6, 4, 6); p('#ffffff', 6, 4, 3, 4); // temiz beyaz buhar
     p('#eef7fa', 23, 7, 4, 5);
   }],
+  botanical: [32, 40, (p, g, f) => {
+    p('#0003', 1, 36, 30, 3);
+    stones(p, 2, 26, 28, 11, '#d8ceb4', 4);
+    p('#4c8e58', 5, 22, 22, 7); p('#70b868', 7, 19, 18, 6);
+    p('#f2d050', 8, 23, 2, 2); p('#e86a60', 15, 21, 2, 2); p('#d88ce0', 22, 23, 2, 2); // çiçekler
+    // Cam kubbe kaburgaları
+    for (let i = 0; i < 12; i++) { const w = Math.round(Math.sqrt(1 - ((11 - i) / 12) ** 2) * 14); p(f.lit ? '#c2edf5' : '#96ccd8', 16 - w, 8 + i, w * 2, 1); }
+    p('#d8e2e6', 2, 20, 28, 2); p('#ffffff', 11, 10, 2, 8);
+    p('#56747d', 15, 8, 2, 18); p('#56747d', 8, 11, 1, 15); p('#56747d', 23, 11, 1, 15);
+    p(GOLD, 15, 5, 2, 3);
+    door(p, 13, 28, 6, 8, '#3f6d50');
+  }],
 };

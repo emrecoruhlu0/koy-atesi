@@ -406,6 +406,8 @@ export const BUILDINGS = {
     desc: 'Köyün ritmini ve alarmını yönetir: Şafak Çanı gündüz işi hızlandırır, Tehlike Çanı baskında bekçileri coşturur, Akşam İlahisi moral ve huzur verir.' },
   geothermal: { grid: true, name: 'Jeotermal Santral', w: 2, h: 2, hp: 280, cost: { block: 35, iron: 14, copper: 6 }, build: 18, age: 2,
     desc: 'Yakıtsız ve dumansız yeraltı buharı enerjisi üretir (22 güç; kaplıca ya da jeotermal çatlak yakınında 34) ve 10 kare çevresindeki evleri ısıtır.' },
+  botanical: { name: 'Botanik Bahçesi', w: 2, h: 2, hp: 210, cost: { plank: 30, block: 20, herb: 8 }, build: 14, age: 2,
+    desc: 'Cam kubbeli melez ekin bahçesi. Ayaz Buğdayı, Altın Yonca ya da Şifa Kökü yetiştirir; turist çeker ve mahalleyi güzelleştirir.' },
   device: { name: 'İcat', w: 2, h: 2, hp: 230, cost: {}, build: 10,
     desc: 'Mucitlerin yaptığı bir makine. Hangisini kuracağını açılan kutudan seç.' },
   cannon: { name: 'Topçu Kulesi', w: 2, h: 2, hp: 420, cost: { plank: 30, block: 40 }, build: 18, tech: 'powder', range: 10.5, damage: 78, splash: 1.5, cooldown: 4.2, up: { damage: 0.5, range: 0.5 },
