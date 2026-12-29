@@ -8,7 +8,7 @@ const nights = t => `${t.nights} gece`;
 const dawn = t => `${t.nights + 1}. günün sabahı`;
 const failed = 'Kaydedilemedi. Tarayıcıda yeterli yer veya yazma izni olmayabilir.';
 
-export function trialsUi({ el, icon, card, menu, world, World, start, stop, save, message, sound,
+export function trialsUi({ el, icon, card, menu, newGame, world, World, start, stop, save, message, sound,
   drawMap, preview, closeMaps, goalGo, point, setLeft, resName, refresh }) {
   const slots = trialStore(() => localStorage);
   const panel = el('div', 'trial-hud');
@@ -83,8 +83,9 @@ export function trialsUi({ el, icon, card, menu, world, World, start, stop, save
     body.append(row, options, details, checklist(t), el('p', 'dim', t.hint));
     if (slot.error) body.append(el('p', 'trial-warn', 'Kayıt okunamadı. Başlarsan bu yolun eski kaydı değişebilir.'));
     const actions = slot.game ? [['Yola devam et', () => resume(t)], ['Baştan başla', () => confirmRestart(t)]] : [['Yola çık', () => slot.error ? confirmRestart(t) : begin(t)]];
+    actions.push(['Yeni oyun · Serbest', () => { closeMaps(); newGame(); }]);
     actions.push(['Ana menü', () => { closeMaps(); menu(); }]);
-    card('Ocak Yolları', 'Kısa bir yol seç. Her yol ayrı kaydedilir, ana köyün korunur.', body, actions);
+    card('Ocak Yolları', 'İsteğe bağlı 1–3 gecelik kısa görevler. Normal tam oyun için Ana menüde Yeni oyun · Serbest seç; her yol ayrı kaydedilir, ana köyün korunur.', body, actions);
   }
 
   function checklist(t, goals) {
