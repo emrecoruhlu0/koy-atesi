@@ -31,7 +31,7 @@ export const Services = {
       let left = this.binsOf(o); for (const b of homes.filter((b) => b.trash > 0 && gap(b, o) <= TRASH.reach).sort((p, q) => q.trash - p.trash)) { const n = Math.min(left, b.trash); b.trash -= n; left -= n; got += n; if (left <= 0) break; }
       o.took = this.binsOf(o) - left;
     }
-    this.city.took = got; if (got && this.knows('recycling')) { const n = Math.floor(got * TRASH.reuse); this.gain('wood', n); this.gain('iron', Math.floor(n / 2)); }
+    this.city.took = got; if (got) this.addCompost?.(got); if (got && this.knows('recycling')) { const n = Math.floor(got * TRASH.reuse); this.gain('wood', n); this.gain('iron', Math.floor(n / 2)); }
     const bad = homes.filter((b) => b.trash >= TRASH.stink); if (bad.length > homes.length / 4 && (this.city.toldTrash ?? -9) < this.day - 4) { this.city.toldTrash = this.day; this.say(`${bad.length} evin önünde çöp birikti: değerleri düşüyor, hastalık artıyor. Temizlik Ocağı kur ya da temizlik bütçesini artır.`, 'warning', bad[0].x + 1, bad[0].y + 1); }
   },
 

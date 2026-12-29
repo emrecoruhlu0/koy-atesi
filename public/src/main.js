@@ -24,6 +24,7 @@ import { RUNES } from './sim/runes.js';
 import { OPTIC_DIRS } from './sim/optics.js';
 import { ADAPT, MUTATIONS } from './sim/adapt.js';
 import { OUTPOST, OUTPOST_ROLES } from './sim/outposts.js';
+import { SOIL_MODES } from './sim/soil.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1668,7 +1669,7 @@ function info() {
   }
   else { title = ENEMIES[o.type].name; const d = ENEMIES[o.type]; lines = [o.type === 'warden' ? `Her vuruşta çevresindeki binalara ${WARDEN.building} hasar` : `Hasar ${d.dps}/sn`]; if (d.tell) lines.push(d.tell); if (o.slow > 0) lines.push('Tuzağa bastı, yavaşladı.'); }
   const ally = cur.camp && world.allies.find((a) => a.id === o.id);
-  const stamp = ((cur.building && o.built) || cur.dog ? breedStamp(world, o) : '') + (cur.building && o.built ? featStamp(world, o) : '') + (ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.type === 'smithy' || o.type === 'center' ? world.forge.queue.map((q) => q.k + q.g) : ''}/${o.make}/${o.grove}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'runestone' && o.rune}/${o.type === 'sunmirror' && `${o.dir}:${o.mirrorLit}:${o.mirrorReach}`}/${o.type === 'outpost' && `${o.role}:${o.escort}:${world.outpostStockSum(o)}:${world.convoys?.length}`}/${o.type === 'riverport' && `${o.cargo}:${world.barges?.length}:${world.frozen}:${world.iceBreak}`}/${(o.type === 'library' || o.type === 'university' || o.type === 'lookout') && `${world.adapt?.active}:${world.adapt?.samples}:${world.adapt?.doctrines?.length}`}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '');
+  const stamp = ((cur.building && o.built) || cur.dog ? breedStamp(world, o) : '') + (cur.building && o.built ? featStamp(world, o) : '') + (ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.type === 'smithy' || o.type === 'center' ? world.forge.queue.map((q) => q.k + q.g) : ''}/${o.make}/${o.grove}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${o.type === 'farm' && `${o.rot}:${o.fert}:${o.autoClover}:${world.compost}`}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'runestone' && o.rune}/${o.type === 'sunmirror' && `${o.dir}:${o.mirrorLit}:${o.mirrorReach}`}/${o.type === 'outpost' && `${o.role}:${o.escort}:${world.outpostStockSum(o)}:${world.convoys?.length}`}/${o.type === 'riverport' && `${o.cargo}:${world.barges?.length}:${world.frozen}:${world.iceBreak}`}/${(o.type === 'library' || o.type === 'university' || o.type === 'lookout') && `${world.adapt?.active}:${world.adapt?.samples}:${world.adapt?.doctrines?.length}`}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '');
   if (infoFor !== o || box.dataset.s !== stamp) {
     infoFor = o; box.dataset.s = stamp;
     const m = el('div', 'meter'); m.append(el('i'));
@@ -1896,6 +1897,17 @@ function info() {
       const row = el('div', 'aims grains'); row.append(el('span', 'dim', `Ne ekilsin? (${GRAIN.seed} tahıl tohum)`));
       for (const [k, d] of Object.entries(GRAINS)) { const b = el('button', o.grain === k ? 'on' : '', d.name); b.title = d.text; b.onclick = () => { const c = world.sow(o, k); if (c.ok) sound.play('place'); else { message(`${c.reason}.`, 'warning'); sound.play('no'); } refresh(); }; row.append(b); }
       box.append(row);
+      const fert = world.soilFert(o), mode = world.soilMode(o), phase = world.soilPhase(o);
+      const moodWord = fert >= 110 ? 'Çok bereketli' : fert >= 80 ? 'Sağlam' : fert >= 58 ? 'Yoruluyor' : 'Yorgun';
+      box.append(el('p', fert < 58 ? 'dim' : '', `Toprak gücü: %${fert} (${moodWord})${phase === 'clover' ? ' — Baklagil/Yonca ekili' : phase === 'fallow' ? ' — Nadasta dinleniyor' : ''}.${world.compost > 0 ? ` Şehir kompostu: ${world.compost}.` : ''}`));
+      const r2 = el('div', 'aims'); r2.append(el('span', 'dim', 'Ekim nöbeti:'));
+      for (const [k, sm] of Object.entries(SOIL_MODES)) {
+        const b = el('button', mode === k ? 'on' : '', sm.name);
+        b.title = sm.text;
+        b.onclick = () => { world.setSoilMode(o, k); sound.play('place'); refresh(); };
+        r2.append(b);
+      }
+      box.append(r2);
     }
     if (cur.building && o.built && BUILDINGS[o.type].lode) { box.querySelector('.lines').after(strataBox(o)); if (o.type !== 'derrick') box.querySelector('.lines').after(pitActs(o)); }
     if (cur.building && o.type === 'university' && o.built) box.append(city.courses(o, () => { infoFor = null; refresh(); }));

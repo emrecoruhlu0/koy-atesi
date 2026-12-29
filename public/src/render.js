@@ -1020,6 +1020,14 @@ export class Renderer {
       if (bg.steam) { g.fillStyle = '#474340'; g.fillRect(X + 3, Y - 12 + bob, 3, 6); g.globalAlpha = 0.6; g.fillStyle = '#eef2f5'; g.beginPath(); g.arc(X + 4, Y - 15 + bob - ((t * 8) % 6), 3, 0, 7); g.fill(); g.globalAlpha = 1; }
       if (bg.grounded) { g.fillStyle = '#ff5b45'; g.fillRect(X - 2, Y - 13, 4, 4); }
     }
+    for (const b of w.buildings) if (b.built && b.type === 'farm') {
+      const phase = w.soilPhase?.(b), fert = w.soilFert?.(b) ?? 100;
+      const X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T;
+      if (phase === 'clover') { g.globalAlpha = 0.25; g.fillStyle = '#5ad47a'; g.fillRect(X + 2, Y + 2, W - 4, H - 4); g.globalAlpha = 1; }
+      else if (phase === 'fallow') { g.globalAlpha = 0.32; g.fillStyle = '#8b7355'; g.fillRect(X + 2, Y + 2, W - 4, H - 4); g.globalAlpha = 1; }
+      else if (fert >= 110) { g.globalAlpha = 0.18; g.fillStyle = '#7eff9e'; g.fillRect(X + 2, Y + 2, W - 4, H - 4); g.globalAlpha = 1; }
+      else if (fert < 55) { g.globalAlpha = 0.28; g.fillStyle = '#c49052'; g.fillRect(X + 2, Y + 2, W - 4, H - 4); g.globalAlpha = 1; }
+    }
     if (w.festDay === w.day && w.center) {
       const cx = (w.center.x + 1) * T, cy = (w.center.y + 1) * T, cols = ['#ff6b5a', '#ffd257', '#6fd8a8', '#f29ac0'];
       for (let i = 0; i < 12; i++) {

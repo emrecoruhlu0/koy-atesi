@@ -16,6 +16,7 @@ export const Blights = {
       return true;
     }
     this.corrupt[i] = 0; this.taint[i] = 0;
+    this.markAshTile?.(i);
     this.emit({ type: 'cleanse', x: (i % N) + 0.5, y: ((i / N) | 0) + 0.5 });
     return true;
   },

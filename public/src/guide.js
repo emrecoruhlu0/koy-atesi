@@ -78,6 +78,7 @@ export const TIPS = [
   { id: 'adapt', title: 'Karanlık savunmana uyum sağladı', when: (w) => day(w) && !!w.adapt?.active && !w.hasDoctrine(w.adapt.active) && (w.adapt.samples ?? 0) >= 3, text: 'Mutasyonlu düşmanlardan yeterli Karanlık Örneği toplandı. Bilge Evi ya da Üniversiteye tıklayıp karşı-doktrin geliştirebilirsin.' },
   { id: 'outpost', title: 'Uzak topraklara Uç Ocağı kur', when: (w) => day(w) && w.age >= 1 && w.size >= 96 && !w.buildings.some((b) => b.type === 'outpost'), text: 'Uzak havza ya da kıyılara Uç Ocağı dikersen köylüler orada barınır ve yükler İkmal Kervanıyla ana köye taşınır.', act: ['Uç Ocağını seç', (c) => c.pick('outpost')] },
   { id: 'riverport', title: 'Nehirde sal ve mavna çalıştır', when: (w) => day(w) && !!w.river && w.age >= 1 && !w.buildings.some((b) => b.type === 'riverport'), text: 'Nehir kıyısına Nehir İskelesi kurarsan tomruk salları ve mavnalar akıntıyla yük taşır; kışın buz kırılmazsa kızaklar kayar.', act: ['Nehir İskelesini seç', (c) => c.pick('riverport')] },
+  { id: 'soil', title: 'Bir tarlanın toprağı yoruldu', when: (w) => day(w) && w.buildings.some((b) => b.type === 'farm' && b.built && w.soilFert(b) < 60), text: 'Sürekli tahıl toprağı yorar. Tarlaya tıklayıp Baklagil ya da Nadas seç; ağıl gübresi, sel alüvyonu ve şehir kompostu da toprağı canlandırır.' },
 ];
 
 export const TOPICS = [
