@@ -61,7 +61,7 @@ export const Frontier = {
     v.working = true;
     v.swing = (v.swing ?? 0) + dt;
     if (v.swing > 0.65) { v.swing = 0; this.emit({ type: 'clash', x: wc.x + 0.5, y: wc.y + 0.5 }); }
-    this.hurtWarcamp(FRONTIER.campDps * this.heroAura(v) * dt, v);
+    this.hurtWarcamp(FRONTIER.campDps * this.heroAura(v) * (this.siegeRaidDpsFx?.() ?? 1) * dt, v);
   },
   hurtWarcamp(dmg, by = null) {
     const wc = this.warcamp;

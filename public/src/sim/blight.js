@@ -157,7 +157,7 @@ export const Blights = {
     if (v.swing >= 0.7) { v.swing = 0; this.emit({ type: 'clash', x: c.x + 0.5, y: c.y + 0.5 }); }
     const dps = (v.guard ? this.guardHit(v) : SCOUT.dps) * (1 + 0.15 * this.rank(v, 'guard'));
     this.train(v, 'guard', dt * 2);
-    this.hurtCyst(c, dps * dt, v);
+    this.hurtCyst(c, dps * (this.siegeRaidDpsFx?.() ?? 1) * dt, v);
   },
 
   hurtCyst(c, dmg, by = null) {

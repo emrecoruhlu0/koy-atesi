@@ -408,6 +408,8 @@ export const BUILDINGS = {
     desc: 'Yakıtsız ve dumansız yeraltı buharı enerjisi üretir (22 güç; kaplıca ya da jeotermal çatlak yakınında 34) ve 10 kare çevresindeki evleri ısıtır.' },
   botanical: { name: 'Botanik Bahçesi', w: 2, h: 2, hp: 210, cost: { plank: 30, block: 20, herb: 8 }, build: 14, age: 2,
     desc: 'Cam kubbeli melez ekin bahçesi. Ayaz Buğdayı, Altın Yonca ya da Şifa Kökü yetiştirir; turist çeker ve mahalleyi güzelleştirir.' },
+  siegeworks: { name: 'Kuşatma Atölyesi', w: 2, h: 2, hp: 250, cost: { plank: 35, block: 20, iron: 12 }, build: 16, age: 2,
+    desc: 'Karanlık Hisar, Ordugâh ve Çıbanlara karşı Demirli Koçbaşı ve 2 günlük Saha Kalkanı üretir.' },
   device: { name: 'İcat', w: 2, h: 2, hp: 230, cost: {}, build: 10,
     desc: 'Mucitlerin yaptığı bir makine. Hangisini kuracağını açılan kutudan seç.' },
   cannon: { name: 'Topçu Kulesi', w: 2, h: 2, hp: 420, cost: { plank: 30, block: 40 }, build: 18, tech: 'powder', range: 10.5, damage: 78, splash: 1.5, cooldown: 4.2, up: { damage: 0.5, range: 0.5 },
