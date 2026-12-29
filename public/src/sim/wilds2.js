@@ -111,7 +111,16 @@ export const Wilds2 = {
       if (!target) { w.flee = true; continue; }
       const tx = target.x + target.w / 2, ty = target.y + target.h / 2;
       if (Math.hypot(tx - w.x, ty - w.y) <= 1.6) {
-        target.herd = Math.max(1, (target.herd ?? 1) - 1);
+        const flock = this.flockOf(target);
+        if (flock.length > 1) {
+          const free = flock.filter((a) => !a.keep && !target.mate?.includes(a.id));
+          const victim = free.length ? free[free.length - 1] : flock[flock.length - 1];
+          target.flock = flock.filter((a) => a !== victim);
+          target.herd = target.flock.length;
+          if (target.mate?.includes(victim.id)) target.mate = null;
+        } else {
+          target.herd = Math.max(1, (target.herd ?? 1) - 1);
+        }
         w.flee = true;
         this.say(`Boz kurt korumasız ağıldan bir ${ANIMALS[target.animal]?.name.toLocaleLowerCase('tr') ?? 'hayvan'} kaptı!`, 'warning', tx, ty);
         this.emit({ type: 'bark', x: tx, y: ty });

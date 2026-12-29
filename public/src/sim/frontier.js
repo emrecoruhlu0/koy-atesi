@@ -89,6 +89,7 @@ export const Frontier = {
     }
     this.gain('gold', FRONTIER.campGold);
     this.gain('mana', FRONTIER.campMana);
+    this.gainEssence?.(2);
     this.mood(FRONTIER.campMood);
     const champ = by ?? party[0];
     if (champ && !champ.hero) this.crownHero?.(champ, 'shadow');

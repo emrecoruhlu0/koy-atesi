@@ -190,7 +190,7 @@ export const Citadel = {
   },
   onOldLetter(d, i) {
     if (i < 0) return;
-    const vet = this.villagers.find((v) => (v.mem ?? []).some((m) => /göçtü/.test(m.text))) ?? this.adults[0];
+    const vet = this.villagers.find((v) => (v.born ?? 1) <= 0 || (v.mem ?? []).some((m) => /göçtü|migrated/i.test(m.text))) ?? this.adults[0];
     if (d.askAid && i === 0) {
       this.gain('gold', 25);
       this.mood(8);

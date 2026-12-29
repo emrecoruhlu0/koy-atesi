@@ -187,6 +187,7 @@ export const Blights = {
     this.eachTile(c.x, c.y, TAINT.burst, (i) => { this.corrupt[i] = 0; this.taint[i] = 0; });
     this.gain('mana', TAINT.mana);
     this.gain('gem', TAINT.gem);
+    this.gainEssence?.(2);
     this.mood(TAINT.mood);
     this.refreshLight();
     this.emit({ type: 'cystpop', x: c.x + 0.5, y: c.y + 0.5 });

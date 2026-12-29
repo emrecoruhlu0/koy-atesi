@@ -1188,10 +1188,25 @@ export class Renderer {
         for (let step = 3; step <= 12; step += 3) glow(x + Math.cos(a) * step, y + Math.sin(a) * step, 3.6, 0.55);
       }
       else if (b.type === 'harbor') glow(x, y, 4.2 + flick, 0.8);
+      else if (b.type === 'outpost') glow(x, y, 6.5 + flick, 0.92);
+      else if (b.type === 'beacon') glow(x, y, 4.5 + flick, 0.8);
+      else if (b.type === 'runestone') glow(x, y, 3.8 + flick, 0.72);
+      else if (b.type === 'sunmirror' && b.mirrorLit) glow(x, y, 3.8 + flick, 0.8);
+      else if (b.type === 'siphon' && !b.off) glow(x, y, 3.4 + flick, 0.65);
+      else if (b.type === 'riverport') glow(x, y, 3.4 + flick, 0.7);
       else if (b.type === 'house' || b.type === 'library' || b.type === 'infirmary' || b.type === 'kitchen' || b.type === 'market' || b.type === 'dock') glow(x, y, 3.2 + flick, 0.75);
       else if (BUILDINGS[b.type].damage) glow(x, y, 3, 0.6);
       else if (b.type === 'shrine') glow(x, y, 3, 0.6);
     }
+    for (const s of w.mirrorSegments ?? []) {
+      const len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0);
+      const steps = Math.max(1, Math.min(8, Math.ceil(len / 3)));
+      for (let k = 1; k <= steps; k++) {
+        const f = k / steps;
+        glow(s.x0 + (s.x1 - s.x0) * f, s.y0 + (s.y1 - s.y0) * f, 2.2, 0.55);
+      }
+    }
+    for (const fp of w.focalPoints ?? []) glow(fp.x + 0.5, fp.y + 0.5, 3.2 + flick, 0.88);
     for (const c of w.cores) if (c.hp > 0) glow(c.x + 0.5, c.y, 3.5, 0.5);
     for (const c of w.cysts ?? []) if (c.hp > 0) glow(c.x + 0.5, c.y + 0.5, 2.2, 0.4);
     for (const gh of w.ghosts ?? []) if (gh.hp > 0) glow(gh.x, gh.y, 3.2, 0.55);

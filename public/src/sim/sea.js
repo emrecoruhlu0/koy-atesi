@@ -1,5 +1,5 @@
 // Deniz ufukları: Deniz Feneri, Liman, açık deniz keşif/ticaret seferleri ve geceleri kıyıya yaklaşan hayalet gemiler.
-import { N, WATER, BUILDINGS, SCOUT, SEA, VOYAGES } from './data.js';
+import { N, WATER, BUILDINGS, ENEMIES, LORE, SCOUT, SEA, VOYAGES } from './data.js';
 import { rectDist, DIRS } from './path.js';
 import { dice } from './lore.js';
 
@@ -130,11 +130,13 @@ export const Seas = {
     if (!q) return;
     if (this.day >= q.ends && !this.villagers.some((v) => v.away && v.sail)) {
       const harbor = this.byId.get(q.harborId) ?? this.buildings.find((b) => b.type === 'harbor' && b.built) ?? this.center;
+      if (!harbor) return;
       return this.finishVoyage(harbor);
     }
     if (q.kind === 'wreck' && !q.asked && this.day < q.ends) {
       q.asked = true;
-      const harbor = this.byId.get(q.harborId) ?? this.center;
+      const harbor = this.byId.get(q.harborId) ?? this.buildings.find((b) => b.type === 'harbor' && b.built) ?? this.center;
+      if (!harbor) return;
       this.askPlayer({
         kind: 'Voyage',
         title: 'Sisli Boğazda Batık Kadırga',
@@ -234,5 +236,5 @@ export const Seas = {
 };
 
 function ENEMIES_HP_DROWNED(w) {
-  return Math.round(62 * (1 + Math.max(0, w.warDay - 5) * 0.06));
+  return Math.round(ENEMIES.drowned.hp * (1 + Math.max(0, w.warDay - 5) * 0.06) * (w.knows('dimstar') ? LORE.dim : 1));
 }
