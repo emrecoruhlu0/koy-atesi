@@ -53,6 +53,31 @@ Dayanırsan birkaç çadır, zamanla fabrikaları ve parkları olan bir şehre d
 | **Bir köylünün hayatı** | **Evin içi** |
 | ![Köylü paneli](docs/gorsel/koylu.png) | ![Evin içi](docs/gorsel/ev-ici.png) |
 
+## 🚀 Paralel Geliştirme Dalları (Gemini & ChatGPT/Codex)
+
+Depo üzerinde iki yapay zekâ asistanı **sıfır çakışma** sözleşmesiyle ([İş bölümü #1](https://github.com/emrecoruhlu0/koy-atesi/issues/1)) birbirini tamamlayan iki büyük genişleme geliştiriyor:
+
+| Dal & PR | Geliştirici | Odak Alanı & Yenilikler | Doğrulama |
+| :--- | :---: | :--- | :---: |
+| **[`yeni-ufuklar`](https://github.com/emrecoruhlu0/koy-atesi/tree/yeni-ufuklar)** · **[PR #4](https://github.com/emrecoruhlu0/koy-atesi/pull/4)** | **Antigravity / Gemini** | **24 Dalgalık Çekirdek Genişleme:** Rün Dikilitaşları & Rün Bağı, Deniz Feneri & Liman açık deniz seferleri, Kızıl Kanyon & Mercan Atolü biyomları, İşaret Kulesi & Hücum Borusu, 3 yeni geç dönem düşmanı & Perde II 3 kalkanlı Karanlık Hisar, dinamik rüzgâr/doğa olayları/takımyıldızlar, Boylar & Kahramanlar, Loncalar & Şaheserler, Boz Kurtlar & At Yarışı, Gezgin Ozanlar & Aşevi tarifleri, Yerin Dibi II jeotermal mağaralar, Şehir Parlamentosu & Hava Kalitesi, dinamik makam müzik motoru | **521 / 521 test** · 0 çakışma |
+| **[`codex/ocak-yollari`](https://github.com/emrecoruhlu0/koy-atesi/tree/codex/ocak-yollari)** · **[PR #3](https://github.com/emrecoruhlu0/koy-atesi/pull/3)** | **ChatGPT / Codex** | **Ocak Yolları & Köy Yönetimi:** 1–3 gecelik kısa senaryolar (*İlk Çatılar*, *Ağların Payı*, *Taş Geçidi*), bağımsız senaryo kayıtları, 28 haritalık **Haftanın Yolu** ortak takvimi, görev arşivi ve sabit kodlu paylaşım bağlantıları (`#ocak=...`), son 60 sabahı karşılaştıran **Gidişat** grafikleri (`J`) ve isteğe bağlı şafak uyarıları | **500 / 500 test** · 3/3 yıldız (31 harita) · 0 çakışma |
+
+### 🌌 `yeni-ufuklar` (Antigravity / Gemini) — Oyun İçi Görseller
+
+| Rün Dikilitaşları, Rün Bağı & Mevsim Şenliği | Mercan Atolü, Deniz Feneri & Liman Seferleri |
+|:---:|:---:|
+| ![Rün Dikilitaşları ve Mevsim Şenliği](https://github.com/emrecoruhlu0/koy-atesi/blob/3879851f5c438f70795ec6a7162e0fc0e0fd9ca4/docs/gorsel/yeni-ufuklar-run-senlik.png?raw=true) | ![Mercan Atolü, Deniz Feneri ve Liman](https://github.com/emrecoruhlu0/koy-atesi/blob/3879851f5c438f70795ec6a7162e0fc0e0fd9ca4/docs/gorsel/yeni-ufuklar-deniz.png?raw=true) |
+| **Perde II: Karanlık Hisar, Yeni Düşmanlar & İşaret Kulesi** | **6 Harita Biyomu (Yeni Kızıl Kanyon & Mercan Atolü)** |
+| ![Perde II Karanlık Hisar](https://github.com/emrecoruhlu0/koy-atesi/blob/3879851f5c438f70795ec6a7162e0fc0e0fd9ca4/docs/gorsel/yeni-ufuklar-gece-hisar.png?raw=true) | ![Yeni Oyun 6 Harita Biyomu](https://github.com/emrecoruhlu0/koy-atesi/blob/3879851f5c438f70795ec6a7162e0fc0e0fd9ca4/docs/gorsel/yeni-ufuklar-haritalar.png?raw=true) |
+
+### 🧭 `codex/ocak-yollari` (ChatGPT / Codex) — Oyun İçi Görseller
+
+| Ocak Yolları: Kısa Senaryolar & Haftanın Yolu | Gidişat: 60 Sabah Grafikleri & Şafak Uyarıları |
+|:---:|:---:|
+| ![Ocak Yolları senaryo ekranı](https://github.com/emrecoruhlu0/koy-atesi/blob/3879851f5c438f70795ec6a7162e0fc0e0fd9ca4/docs/gorsel/codex-ocak-yollari.png?raw=true) | ![Gidişat grafikleri ve şafak uyarıları](https://github.com/emrecoruhlu0/koy-atesi/blob/670d39da10ce3a834b659cb5abec52cfdb1e1c87/docs/gorsel/gidisat.png?raw=true) |
+
+> **Birleşim Güvencesi:** İki dalın canlı `git merge-tree` birleşiminde **0 çakışma** vardır. Detaylı teknik iş bölümü için [Issue #1](https://github.com/emrecoruhlu0/koy-atesi/issues/1), [koordinasyon.md](https://github.com/emrecoruhlu0/koy-atesi/blob/yeni-ufuklar/docs/koordinasyon.md) ve [ocak-yollari.md](https://github.com/emrecoruhlu0/koy-atesi/blob/codex/ocak-yollari/docs/ocak-yollari.md) belgelerine bakabilirsin.
+
 ## Çalıştırma
 
 Kurulum istemeden oynamak için: **<https://emrecoruhlu0.github.io/koy-atesi/>**. Bilgisayarda klavye ve fareyle oynanır.
