@@ -11,7 +11,7 @@ export const Forge = {
   /** Buluşların açtığı en yüksek basamak. */
   recipeTop(k) { const d = TOOLS[k]; for (let g = d.names.length - 1; g > 0; g--) if (this.knows(d.tech[g])) return g; return 0; },
   /** Aletin iş hızı. Köylü verilmezse tarifin sağladığı ilk basamak (hesap ve ekran için). */
-  toolFx(v, k) { const d = TOOLS[k]; return v ? d.fx[this.gradeOf(v, k)] * (v.heir?.k === k ? FORGE.heir : 1) : this.recipeTop(k) ? d.fx[1] : 1; },
+  toolFx(v, k) { const d = TOOLS[k]; return v ? d.fx[this.gradeOf(v, k)] * this.heirFx(v, k) : this.recipeTop(k) ? d.fx[1] : 1; },
   gearFx(v, what) { const d = TOOLS.gear; return d[what][v ? this.gradeOf(v, 'gear') : this.recipeTop('gear')]; },
   toolName(v, k) { return TOOLS[k].names[v.kit?.[k] ?? 0]; },
   /** Aleti kullananlar: dün ya da bugün o işte çalışan herkes, takımda bütün bekçiler. */
@@ -29,7 +29,7 @@ export const Forge = {
   fromRack(v, k) { const rack = this.forge.rack; for (let g = TOOLS[k].names.length - 1; g > (v.kit?.[k] ?? 0); g--) if (rack[k + g] > 0) { rack[k + g]--; this.handTool(v, k, g); return true; } return false; },
   /** Aleti eline verir; eskisi askıya döner. */
   handTool(v, k, g) {
-    const old = v.kit?.[k] ?? 0, hp = this.maxHp(v); if (old) this.toRack(k, old); if (v.heir?.k === k) delete v.heir;
+    const old = v.kit?.[k] ?? 0, hp = this.maxHp(v); if (old) this.toRack(k, old); if (v.heir?.k === k && g < old) delete v.heir;
     (v.kit ??= {})[k] = g; if (k === 'gear') { delete v.dent; v.hp *= this.maxHp(v) / hp; }
   },
   toRack(k, g) { this.forge.rack[k + g] = (this.forge.rack[k + g] ?? 0) + 1; },
@@ -97,7 +97,8 @@ export const Forge = {
     for (const k of LIST) { const g = v.kit?.[k]; if (!g) continue; const d = TOOLS[k];
       const kin = new Set(this.kinOf(v).kids), heir = this.rank(v, d.trade) >= 3 && this.villagers.filter((o) => o !== v && o.hp > 0 && !this.isChild(o) && (k === 'gear' ? o.guard : !o.guard) && (kin.has(o.id) || this.rank(o, d.trade) > 0) && (o.kit?.[k] ?? 0) <= g).sort((p, q) => kin.has(q.id) - kin.has(p.id) || this.rank(q, d.trade) - this.rank(p, d.trade) || p.id - q.id)[0];
       if (!heir) { this.toRack(k, g); continue; }
-      this.handTool(heir, k, g); heir.heir = { k, n: v.name }; this.say(`${this.tag(v, true)} ustaydı, ${d.short} ${this.tag(heir, true)} adlı köylüye kaldı.`, 'good', heir.x, heir.y); this.chronicle(`${this.tag(v)} öldü, ${d.short} ${this.tag(heir)} adlı köylüye kaldı.`, 'tool');
+      const gen = Math.min(3, v.heir?.k === k ? (v.heir.gen ?? 1) + 1 : 1), founder = v.heir?.k === k ? v.heir.n : v.name;
+      this.handTool(heir, k, g); heir.heir = { k, n: founder, gen }; this.say(`${this.tag(v, true)} ustaydı, ${d.short} ${this.tag(heir, true)} adlı köylüye kaldı.`, 'good', heir.x, heir.y); this.chronicle(`${this.tag(v)} öldü, ${d.short} ${this.tag(heir)} adlı köylüye kaldı.`, 'tool');
     }
     v.kit = {};
   },

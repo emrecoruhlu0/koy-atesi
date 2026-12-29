@@ -52,7 +52,7 @@ export const Lore = {
   techGate(d) { return d.tech && !this.knows(d.tech) ? `${TECHS[d.tech].name} buluşu gerekli` : null; },
   /** Yanan buhar makinelerinden gelen hız payı. */
   steamAt(b, share = ENGINE.speed) { return this.knows('steam') && this.buildings.some((m) => m.type === 'engine' && m.built && m.hot === this.day && rectDist(m.x, m.y, b) <= ENGINE.reach + 1) ? share : 0; },
-  lorePace() { return (1 + this.loreFx('lore')) * this.wardLore() * this.serviceFx('learn') * this.degreeFx('teacher') * (this.law('study') ? LAW_FX.study : 1) * (this.has('university') ? 1 + MODERN.study : 1) * (this.walks('science') ? PATHS.science.fx : 1) * (this.knows('starmap') && this.has('observatory') ? 1 + OBSERVATORY.lore : 1); },
+  lorePace() { return this.guildFx('lore') * (1 + this.loreFx('lore')) * this.wardLore() * this.serviceFx('learn') * this.degreeFx('teacher') * (this.law('study') ? LAW_FX.study : 1) * (this.has('university') ? 1 + MODERN.study : 1) * (this.walks('science') ? PATHS.science.fx : 1) * (this.knows('starmap') && this.has('observatory') ? 1 + OBSERVATORY.lore : 1); },
 
   // ---------- savaş ----------
   /** Kule vuruşunun buluşlardan gelen katsayısı; yakan oku da işler. */
@@ -101,7 +101,9 @@ export const Lore = {
     if (this.knows('forestry') && this.season.id !== 'winter') this.regrow(LORE.trees);
     if (this.knows('dreamweave')) for (const v of this.adults) { const s = v.guard ? 'guard' : v.trade; if (s) this.train(v, s, LORE.dream); }
     for (const b of this.buildings) if (b.type === 'engine' && b.built) {
-      const coal = Math.ceil(ENGINE.heat / USES.warm); if (!b.off && (this.res.coal >= coal || this.res.wood >= ENGINE.heat)) { if (this.res.coal >= coal) this.res.coal -= coal; else this.res.wood -= ENGINE.heat; b.hot = this.day; } else delete b.hot;
+      const coal = Math.ceil(ENGINE.heat / USES.warm);
+      if (!b.off && this.geoSteam?.(b)) b.hot = this.day;
+      else if (!b.off && (this.res.coal >= coal || this.res.wood >= ENGINE.heat)) { if (this.res.coal >= coal) this.res.coal -= coal; else this.res.wood -= ENGINE.heat; b.hot = this.day; } else delete b.hot;
     }
   },
   /** Efendi planını kurduktan sonra: gözlemevi planı görebilir. */

@@ -23,7 +23,7 @@ export const Modern = {
   darkNear(b, R = MACHINE.sunlamp.reach) { let best = -1, bd = Infinity; this.eachTile(b.x, b.y, R, (i, x, y) => { const d = Math.hypot(x - b.x, y - b.y); if (this.corrupt[i] && d < bd) { bd = d; best = i; } }); return best; },
   runSun(b, t) {
     b.t = (b.t ?? 0) + t * (1 + this.loreFx('purify')); if (b.t < MACHINE.sunlamp.time) return; b.t = 0;
-    const i = this.darkNear(b); if (i >= 0) { this.corrupt[i] = 0; this.emit({ type: 'cleanse', x: (i % N) + 0.5, y: ((i / N) | 0) + 0.5 }); }
+    const i = this.darkNear(b); if (i >= 0) this.cleanseAt(i, true);
   },
   /** Hastaneye yakın evde oturanın hastalık çarpanı. */
   wardRisk(v) { const h = v.home && this.byId.get(v.home); return h && this.buildings.some((b) => b.type === 'hospital' && b.built && rectDist(h.x + 1, h.y + 1, b) <= MODERN.ward) ? MODERN.wardRisk : 1; },

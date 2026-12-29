@@ -64,6 +64,8 @@ export const MAPS = {
   coast: { name: 'Kıyı', water: 9, rock: 0.71, wood: 0.57, attack: 1, sea: true, desc: 'Bir yan deniz. Balık ve ticaret gemisi var, ama denizden de saldırırlar.' },
   islands: { name: 'Adalar', water: 9, rock: 0.73, wood: 0.55, attack: 0.9, sea: true, desc: 'Dar geçitli küçük bir ada. Geçidi tutmak kolay, toprak az.' },
   highland: { name: 'Dağlık', water: 0.88, rock: 0.6, wood: 0.6, attack: 0.9, desc: 'Taş bol, orman ve tarla yeri az. Boğazlar doğal duvardır.' },
+  canyon: { name: 'Kızıl Kanyon', water: 0.9, rock: 0.65, wood: 0.61, attack: 0.95, desc: 'Doğal kaya duvarlı geçitler ve açık koridorlar. Savunması taktiksel, taşı boldur.' },
+  atoll: { name: 'Mercan Atolü', water: 9, rock: 0.74, wood: 0.56, attack: 0.95, sea: true, desc: 'Hilal biçimli kıyı halkası ve geniş deniz. Deniz Feneri ve Liman için birebirdir.' },
 };
 
 // Mevsimler. farm/fish: ürün çarpanı, price: pazarın yöneldiği fiyat oranı.
@@ -283,6 +285,10 @@ export const BUILDINGS = {
     desc: 'Köyün bilim evi. 2 bilge seçtiğin buluşu araştırır, araştırma yokken biri fikir arar. Ekranı T ile aç.' },
   dock: { name: 'İskele', w: 2, h: 2, hp: 180, cost: { wood: 40, stone: 5 }, build: 9, slots: 2, up: { slots: 1 }, depot: true, shore: true,
     desc: 'Geniş suyun kıyısına, suyun üstüne kurulur. 2 balıkçı çalışır, yük de bırakılır. Denizde üç günde bir ticaret gemisi yanaşır.' },
+  lighthouse: { name: 'Deniz Feneri', w: 2, h: 2, hp: 280, cost: { stone: 35, wood: 20, mana: 15 }, build: 14, age: 1, glow: 11, wet: true, up: { tough: 0.35 },
+    desc: 'Suya yakın kurulur. Kıyı sisini açar, balıkçıları hızlandırır, ticaret gemilerini sıklaştırır ve hayalet gemileri zayıflatır.' },
+  harbor: { name: 'Liman', w: 2, h: 2, hp: 320, cost: { plank: 24, block: 14, iron: 6 }, build: 16, age: 2, depot: true, cap: 80, shore: true, up: { cap: 50 },
+    desc: 'Açık denize keşif ve ticaret gemileri yollar; kıyı ambarı olarak yük alır ve ticaret gemilerini ağırlar.' },
   market: { name: 'Pazar', w: 2, h: 2, hp: 170, cost: { wood: 45, stone: 15 }, build: 10,
     desc: 'Malzeme alıp satar, vergi toplar. Altınla göçmen ve onarım ustası çağırır.' },
   infirmary: { name: 'Şifahane', w: 2, h: 2, hp: 180, cost: { wood: 50, stone: 25 }, build: 11, slots: 1, beds: 4, up: { beds: 2 },
@@ -378,6 +384,10 @@ export const BUILDINGS = {
     desc: 'Köyün mucidi burada çalışır. Ona bir dert anlatabilir ya da kendi aklına geleni yapmasını beklersin. Denemeler her zaman beklendiği gibi bitmez.' },
   magetower: { name: 'Büyücü Kulesi', w: 2, h: 2, hp: 240, cost: { wood: 25, stone: 45, mana: 20 }, build: 14,
     desc: 'Mana işine en yatkın köylü burada büyücü olur. Büyüler onun gücüyle yapılır, her sabah da biraz mana getirir.' },
+  runestone: { name: 'Rün Dikilitaşı', w: 1, h: 1, hp: 180, cost: { stone: 22, mana: 15 }, build: 9, age: 1, range: 6, up: { range: 1 },
+    desc: 'Üstüne dört kadim ründen biri kazınır: Alev, Bereket, Kalkan ya da Yel. Farklı iki rün taşı yakın durunca aralarında Rün Bağı oluşur.' },
+  beacon: { name: 'İşaret Kulesi', w: 1, h: 1, hp: 220, cost: { wood: 30, stone: 35, iron: 4 }, build: 11, age: 1, range: 9, up: { range: 1 },
+    desc: 'Gece saldırı başladığında Hücum Borusu çalar: tüm kuleler %18 hızlı atar, bekçiler %18 sert vurur ve gölgeler açığa çıkar.' },
   device: { name: 'İcat', w: 2, h: 2, hp: 230, cost: {}, build: 10,
     desc: 'Mucitlerin yaptığı bir makine. Hangisini kuracağını açılan kutudan seç.' },
   cannon: { name: 'Topçu Kulesi', w: 2, h: 2, hp: 420, cost: { plank: 30, block: 40 }, build: 18, tech: 'powder', range: 10.5, damage: 78, splash: 1.5, cooldown: 4.2, up: { damage: 0.5, range: 0.5 },
@@ -461,7 +471,7 @@ export const BUILD = {
     span: { names: ['Ayaklar çakılıyor', 'Kirişler uzatılıyor', 'Döşeme kaplanıyor'], from: [0, 0.35, 0.65] },
     wall: { names: ['Temel atılıyor', 'Gövde örülüyor'], from: [0, 0.35] },
   },
-  kinds: { farm: 'flat', garden: 'flat', pen: 'flat', graveyard: 'flat', claypit: 'flat', trap: 'flat', moat: 'flat', bridge: 'span', dam: 'span', deck: 'span', dock: 'span', wall: 'wall', rampart: 'wall', gate: 'wall', passage: 'wall', tunnel: 'wall', pole: 'wall', pump: 'wall', floodlight: 'wall', stop: 'flat', flywheel: 'wall', automat: 'wall', heater: 'wall', coil: 'wall', lantern: 'wall', monument: 'wall', well: 'wall', banner: 'wall', park: 'flat', streetlamp: 'wall' },
+  kinds: { farm: 'flat', garden: 'flat', pen: 'flat', graveyard: 'flat', claypit: 'flat', trap: 'flat', moat: 'flat', bridge: 'span', dam: 'span', deck: 'span', dock: 'span', harbor: 'span', wall: 'wall', rampart: 'wall', gate: 'wall', passage: 'wall', tunnel: 'wall', pole: 'wall', pump: 'wall', floodlight: 'wall', stop: 'flat', flywheel: 'wall', automat: 'wall', heater: 'wall', coil: 'wall', lantern: 'wall', monument: 'wall', well: 'wall', banner: 'wall', runestone: 'wall', beacon: 'wall', park: 'flat', streetlamp: 'wall' },
 };
 export const REBUILD = { off: 'Kapalı', walls: 'Duvarlar', all: 'Hepsi' }; // gece yıkılanın sabah kendiliğinden plana girmesi
 export const PLAN = { max: 300, every: 0.5, clearFirst: 30 }; // clearFirst: planlı ağaç ve kayanın iş seçimindeki önceliği (kare)
@@ -517,8 +527,59 @@ export const LAYERS = {
   power: { name: 'Enerji', good: [255, 214, 90], bad: [226, 60, 45], text: 'Sarı: buraya kurulan makine hatta bağlanır. Kırmızı: hattın enerjisi yetmiyor.' },
   damp: { name: 'Verim', good: [90, 200, 90], bad: [0, 0, 0], text: 'Yeşil: suya yakın toprak. Tarla ve bahçe %30\'a kadar hızlı ürün verir. Boş: her zamanki verim.' },
   worth: { name: 'Mahalle', good: [110, 220, 120], bad: [226, 90, 60], text: 'Yeşil: değerli mahalle, evler burada sınıf atlar. Kırmızı: duman, koku ve gürültü.' },
+  tracks: { name: 'Gecenin izi', good: [70, 225, 205], bad: [226, 60, 45], text: 'Turkuaz: kulelerin ve bekçilerin düşman devirdiği yerler. Kırmızı: düşmanın yürüdüğü ve yapıların zorlandığı hat.' },
+  air: { name: 'Hava kalitesi', good: [100, 225, 170], bad: [165, 110, 85], text: 'Yeşil: orman, park ve yeşil alanların temizlediği hava. Kahverengi: kazan, fabrika ve dumanlı tesislerin is bulutu.' },
   names: { name: 'Yerler', good: [240, 210, 120], bad: [0, 0, 0], text: 'Yer adları ve bulduğun özel yerler. Sisli yere tıklayıp gözcü yollayabilirsin.' },
 };
+export const TAINT = { from: 4, grow1: 0.28, grow2: 0.22, cystFrom: 5, cystChance: 0.45, maxCysts: 4, minCenter: 13, cystGap: 10, cystHp: 140, dimReach: 9, dim: 1, burnDps: 9, party: 2, burst: 3.5, mana: 12, gem: 1, mood: 4, veinChance: 0.35, veinMana: 2, veinGem: 0.14 };
+export const SEA = { fogReach: 18, fishPace: 1.25, shipEvery: 2, beaconBonus: 1.25, ghostFrom: 8, ghostChance: 0.3, ghostHp: 240, beaconWeak: 0.55, ghostRange: 8, ghostDmg: 16, shotEvery: 3.2, boardEvery: 18, lootGold: 25, lootMana: 15 };
+export const VOYAGES = {
+  coral: { name: 'Mercan Adaları', days: 2, crew: 2, cost: { food: 20, plank: 8 }, text: 'Sığ kayalıklardan bol balık, mücevher ve şifalı ot getirir.' },
+  wreck: { name: 'Sisli Batık Boğazı', days: 2, crew: 3, cost: { food: 26, plank: 12 }, text: 'Eski kadırga enkazlarını arar: demir, altın, mana ve kadim bilgi şansı.' },
+  trade: { name: 'Uzak Kıyı Limanları', days: 3, crew: 2, cost: { food: 24, plank: 10, cloth: 6 }, text: 'Deniz aşırı ticaret yapar: bol altın ve komşu halklarla dostluk getirir.' },
+};
+export const WINDS = ['Doğu Yeli', 'Keşişleme Yeli', 'Kıble Yeli', 'Lodos Yeli', 'Batı Yeli', 'Karayel Esintisi', 'Kuzey Rüzgârı', 'Poyraz Yeli'];
+export const STARS = [
+  { id: 'sheaf', name: 'Bereket Başağı', key: 'farm', fx: 0.1, text: 'tarla ve bahçe hasadı hızlanır' },
+  { id: 'anvil', name: 'Demir Örs', key: 'tower', fx: 0.08, text: 'savunma kuleleri daha sert vurur' },
+  { id: 'lantern', name: 'Kuğu Feneri', key: 'mana', fx: 0.12, text: 'tapınak duaları daha çok mana verir' },
+  { id: 'shepherd', name: 'Çoban Takımı', key: 'pace', fx: 0.07, text: 'köylüler daha çevik yürür' },
+];
+export const SKY = { from: 5, eclipseFrom: 10, eclipseChance: 0.09, eventChance: 0.24, blizzardHeat: 1.25, blizzardPace: 0.85, blizzardWind: 1.45, tempestWind: 1.25, stormCharge: 160, tickCharge: 4, coilBoost: 1.25, eclipseSolar: 0.2, eclipseMana: 1.6, bloomFarm: 1.2, bloomMood: 4 };
+export const SKY_EVENTS = {
+  blizzard: { name: 'Kara Kış Tipisi', text: 'Rüzgâr türbinleri coşar ama taş yol dışında yürümek zorlaşır, akşam yakacak ihtiyacı artar.', warn: 'Odun ve kömür ayır, ana hatlara taş yol döşe.' },
+  tempest: { name: 'Yıldırım Fırtınası', text: 'Yangınları söndürür, volanları yıldırım gücüyle doldurur ve Elektrik Kulelerini güçlendirir.', warn: 'Volan ve Elektrik Kulesi hatlarını açık tut.' },
+  eclipse: { name: 'Kızıl Tutulma', text: 'Güneş kararır: Güneş Tarlaları yavaşlar ama tapınak ve büyü manası %60 coşar.', warn: 'Enerji için volan ya da yakıt hazırla, manayı değerlendir.' },
+  bloomwind: { name: 'Bereket Meltemi', text: 'Ilık polen rüzgârı meyveleri olgunlaştırır, tarlaları hızlandırır ve köye neşe verir.', warn: 'Tarla ve fidanlık işlerine öncelik ver.' },
+};
+export const DYNASTY = { need: 9, max: 3, heirStep: 0.05, heirMax: 3, heroNights: 8, heroMood: 4, heroSelf: 1.15, heroNear: 1.12, auraReach: 4.5 };
+export const DYNASTY_KINDS = {
+  martial: { name: 'Savaşçı Boy', fx: 0.1, text: 'dövüş gücü +%10' },
+  craft: { name: 'Zanaatkâr Boy', fx: 0.1, kinds: ['craft', 'build'], text: 'üretim ve inşaat +%10' },
+  earth: { name: 'Toprak Boyu', fx: 0.1, kinds: ['food', 'wood', 'stone', 'herd'], text: 'hasat ve toplama +%10' },
+  lore: { name: 'Bilge Boyu', fx: 0.12, kinds: ['lore', 'mana', 'heal'], text: 'bilim ve mana +%12' },
+};
+export const HERO_TITLES = {
+  warden: 'Bekçi Deviren',
+  root: 'Kök Kıran',
+  shadow: 'Gölge Avcısı',
+  vigil: 'Şafak Kalkanı',
+};
+export const GUILD_CFG = { minMembers: 2, dailyXp: 5, dues: 2, mwMorale: 65, mwChance: 0.22, mwMood: 5, worth: 2.5, worthReach: 11, charm: 4, festFood: 25, festGold: 10, festMood: 8, halls: ['tavern', 'library', 'shrine', 'townhall', 'theatre', 'hotel', 'monument'] };
+export const GUILDS = {
+  smiths: { name: 'Demirciler Loncası', trades: ['craft', 'stone'], key: 'smith', fx: 0.08, text: 'üretim ve taşçılık +%8, her sabah bir çırağa ders' },
+  builders: { name: 'Yapıcılar Loncası', trades: ['build', 'wood'], key: 'build', fx: 0.1, text: 'inşaat hızı +%10, her sabah bir çırağa ders' },
+  merchants: { name: 'Tüccarlar Loncası', trades: ['food', 'herder', 'fisher', 'gardener'], key: 'trade', fx: 0.15, text: 'çarşı el işi bolluğu ve Pazar varken +2 altın aidat' },
+  scholars: { name: 'Bilgeler Loncası', trades: ['lore', 'mana', 'heal'], key: 'lore', fx: 0.1, text: 'araştırma hızı +%10, her sabah bir çırağa ders' },
+};
+export const MASTERWORKS = [
+  { id: 'epic', name: 'Ateş Destanı' },
+  { id: 'astrolabe', name: 'Şafak Usturlabı' },
+  { id: 'carpet', name: 'Altın Başak Halısı' },
+  { id: 'relief', name: 'Gölge Kıran Kabartması' },
+  { id: 'fresco', name: 'Yıldızlı Kubbe Nakşı' },
+  { id: 'banneret', name: 'Gümüş İlmek Sancağı' },
+];
 export const MOAT = { pace: 0.6, cost: 2 }; // pace: içindeki düşmanın hızı, cost: düşmanın yol hesabındaki ağırlığı
 export const LOOKOUT = { haste: 1.2 }, BANNER = { fury: 1.25, armor: 0.8 };
 export const AIMS = { front: 'En öndeki', strong: 'En sağlam', weak: 'En zayıf' }; // tek hedefli kulelerin seçimi
@@ -535,6 +596,9 @@ export const ENEMIES = {
   shade: { name: 'Gölge', hp: 36, speed: 1.5, dps: 9, budget: 2.5, from: 9, tell: 'Gölgeleri kuleler ancak ışıkta görür. Kulelerinin yanına ışık kulesi dik.' },
   drowned: { name: 'Boğulmuş', hp: 55, speed: 1.2, dps: 9, budget: 2.5, from: 5, sea: true, tell: 'Boğulmuşlar denizden kıyıya çıkar. Sarı işaretli kıyıya da kule dik.' },
   raider: { name: 'Akıncı', hp: 60, speed: 1.6, dps: 9, budget: 3, from: Infinity, tell: 'Akıncılar düşman komşudan gelir. Sabaha sağ kalan her biri ambardan mal kaçırır.' },
+  wing: { name: 'Kanatlı Gölge', hp: 42, speed: 1.9, dps: 8, budget: 3.5, from: 11, flies: true, tell: 'Kanatlı gölgeler duvar ve hendeğin üstünden uçar. Tepedeki kuleler ve Balon Direği onlara çok ağır vurur.' },
+  sapper: { name: 'Lağımcı', hp: 58, speed: 1.3, dps: 14, budget: 4, from: 12, tell: 'Lağımcılar duvarlara iki kat vurur ve yıkılırken yanındaki suru sarsar. Yaklaşmadan durdur.' },
+  herald: { name: 'Karanlık Sancaktar', hp: 95, speed: 1.0, dps: 6, budget: 4.5, from: 13, tell: 'Karanlık Sancaktar yanındaki tüm yaratıkları hızlandırır ve güçlendirir. Önce onu devir.' },
   warden: { name: 'Çekirdek Bekçisi', hp: 750, speed: 0.75, dps: 0, budget: 99, from: Infinity, tell: 'Yaşadığı sürece çekirdeği zarar görmez. Çevresindeki her şeye birden vurur.' },
 };
 export const WARDEN = { wakeAt: 0.5, reach: 2, every: 2.4, building: 42, villager: 15, mana: 40, mood: 8 };
@@ -632,6 +696,12 @@ export const BOONS = {
   guest: { name: 'Açık kapı', icon: 'pop', fx: 1, text: 'Göçmen geldiği sabahlar bir kişi fazla gelir.' },
   loot: { name: 'Ganimet', icon: 'gold', fx: 1, text: 'Gece devrilen her düşman 1 altın bırakır.' },
   spark: { name: 'Parlak akıl', icon: 'lore', fx: 1.3, text: 'Araştırma ve fikir arama %30 hızlanır.' },
+  runesmith: { name: 'Rün ustalığı', icon: 'mana', fx: 1.35, text: 'Rün Dikilitaşlarının gücü %35 artar.', when: (w) => w.has('runestone') },
+  harvestmoon: { name: 'Hasat ayı', icon: 'food', fx: 1.2, text: 'Yaz ve sonbaharda tarlalar %20 daha hızlı yetişir.' },
+  ironwill: { name: 'Demir irade', icon: 'defence', fx: 0.85, text: 'Tüm duvarlar ve kuleler gece %15 daha az hasar alır.' },
+  starlight: { name: 'Yıldız ışığı', icon: 'lore', fx: 1.25, text: 'Büyü gücü ve iyileştirme etkisi %25 artar.' },
+  windsail: { name: 'Açık yelken', icon: 'fish', fx: 1.35, text: 'Balıkçılık ve deniz seferleri %35 daha hızlı ve bereketli olur.', when: (w) => !!w.atSea },
+  beekeep: { name: 'Altın kovan', icon: 'honey', fx: 1.5, text: 'Arılıklar her sabah ek bal verir.', when: (w) => w.has('apiary') },
 };
 // Köylülerin istekleri. Yerine gelmeyen istek ceza vermeden kalkar. kind: give (malzeme ver), deed (köy şu kadar iş yapsın), build (bina kur), table (sofra çeşidi).
 export const ORDER = { from: 2, max: 2, days: 4, mood: 5, idea: 0.2 };
@@ -783,6 +853,9 @@ export const GOODS = {
   charm: { name: 'Muska', price: 8, days: 6, by: ['mana', 'lore', 'heal'], text: 'düşmandan %10 az yara aldırır' },
   toy: { name: 'Oyuncak', price: 5, days: 99, by: ['build', 'fisher'], text: 'çocuğu sevindirir, moral verir' },
   treat: { name: 'Tatlı', price: 3, days: 0, by: ['food', 'gardener'], text: 'karnını doyurur, moral verir' },
+  book: { name: 'El yazması', price: 15, days: 10, rank: 3, by: ['lore', 'mana'], text: 'bilgisini artırır, araştırmayı %10 hızlandırır' },
+  lute: { name: 'İnce saz', price: 14, days: 9, rank: 3, by: ['wood', 'build'], text: 'akşamları neşe saçar, sabah moralini artırır' },
+  ring: { name: 'İşlemeli yüzük', price: 18, days: 12, rank: 3, by: ['stone', 'craft'], text: 'sahibine şevk verir, %5 hızlı çalıştırır' },
 };
 // toil: kaç saniye iş 1 akçe eder, wage: günde en çok kazanç, watch: bir gecelik nöbet, cut: vergi oranıyla çarpılıp köy kasasına giren pay
 export const BAZAAR = { takesAfter: 0.75, craft: 0.5, craftMarket: 0.75, toil: 70, wage: 2, watch: 1, purse: 60, spreadOut: 110, closes: 206, walk: 26, patience: 25, haggle: 0.9, cut: 0.15, joy: 1, cheerTo: 75, cheerMax: 3, tool: 1.06, charm: 0.9 };

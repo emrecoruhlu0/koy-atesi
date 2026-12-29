@@ -10,6 +10,7 @@ import { costOf } from './sim/build.js';
 import { openGL, touch } from './gl.js';
 import { villagerSprite, childSprite, beastSprite, lookOf } from './people.js';
 import { marked, markSize } from './art_marks.js';
+import { RUNES } from './sim/runes.js';
 import { tub } from './mine_ui.js';
 import { YARD, yardOf } from './yards.js';
 import { opens, seat, bedSeat, roomArt, stockOf } from './roofs.js';
@@ -25,10 +26,10 @@ const LOOK = {
 // Bacası tüten binalar: çatıdaki yeri ve dumanın koyuluğu
 const SMOKE = { boiler: [26, 0, 0.6], engine: [25, 0, 0.6], powerplant: [10, 0, 1], factory: [40, 0, 0.7], house: [25, 1, 0.24], tavern: [6, 0, 0.3], kitchen: [26, 0, 0.3], bakery: [26, 0, 0.34], smokehouse: [16, 0, 0.5] };
 // Gece ışığı: renk, yarıçap (kare), yükseklik (piksel)
-const LAMPS = { floodlight: ['#fff0c0', 7, 14], reactor: ['#5fe0d6', 3.4, 18], greenhouse: ['#d8f0a0', 2.8, 6], observatory: ['#a9c4ff', 3, 26], engine: ['#ff8a3c', 3, 4], balloon: ['#ffb050', 3.4, 44], center: ['#ff9a3c', 7.5, 0], lantern: ['#ffd98a', 4.5, 16], tavern: ['#ffb050', 3, 6], school: ['#ffb050', 2.4, 6], dryer: ['#ffc878', 2.6, 14], light: ['#ffd98a', 5, 20], house: ['#ffb050', 2.6, 6], library: ['#ffb050', 2.8, 8], infirmary: ['#ffc878', 2.6, 6], kitchen: ['#ff8a3c', 2.8, 0], bakery: ['#ff8a3c', 2.8, 0], smokehouse: ['#ff7a3c', 2.2, 0], market: ['#ffb050', 2.4, 0], dock: ['#ffc060', 2.4, 6], shrine: ['#5fe0d6', 3, 4], barracks: ['#ffb050', 2, 6], cauldron: ['#ff8a3c', 2.6, 8], frost: ['#8fd8f0', 2.4, 22], spark: ['#8fb0ff', 3.2, 26], lookout: ['#ffc060', 1.8, 30] };
-const EYES = { crawler: '#ff5a80', runner: '#ffb04a', brute: '#ff6a3a', corruptor: '#e85ab0', burrower: '#ffb04a', shade: '#8ac8ff', drowned: '#9affd0', spitter: '#b8f050', warden: '#ff5ab0' };
+const LAMPS = { lighthouse: ['#ffe699', 8.5, 38], harbor: ['#ffc060', 3.2, 8], runestone: ['#9ee6ff', 3.2, 18], beacon: ['#ffb84d', 6.5, 32], floodlight: ['#fff0c0', 7, 14], reactor: ['#5fe0d6', 3.4, 18], greenhouse: ['#d8f0a0', 2.8, 6], observatory: ['#a9c4ff', 3, 26], engine: ['#ff8a3c', 3, 4], balloon: ['#ffb050', 3.4, 44], center: ['#ff9a3c', 7.5, 0], lantern: ['#ffd98a', 4.5, 16], tavern: ['#ffb050', 3, 6], school: ['#ffb050', 2.4, 6], dryer: ['#ffc878', 2.6, 14], light: ['#ffd98a', 5, 20], house: ['#ffb050', 2.6, 6], library: ['#ffb050', 2.8, 8], infirmary: ['#ffc878', 2.6, 6], kitchen: ['#ff8a3c', 2.8, 0], bakery: ['#ff8a3c', 2.8, 0], smokehouse: ['#ff7a3c', 2.2, 0], market: ['#ffb050', 2.4, 0], dock: ['#ffc060', 2.4, 6], shrine: ['#5fe0d6', 3, 4], barracks: ['#ffb050', 2, 6], cauldron: ['#ff8a3c', 2.6, 8], frost: ['#8fd8f0', 2.4, 22], spark: ['#8fb0ff', 3.2, 26], lookout: ['#ffc060', 1.8, 30] };
+const EYES = { crawler: '#ff5a80', runner: '#ffb04a', brute: '#ff6a3a', corruptor: '#e85ab0', burrower: '#ffb04a', shade: '#8ac8ff', drowned: '#9affd0', spitter: '#b8f050', wing: '#d096ff', sapper: '#ff9640', herald: '#ff4a68', warden: '#ff5ab0' };
 const SOLID = new Set(['bridge', 'dam', 'deck', 'farm', 'garden', 'pen', 'trap', 'moat', 'graveyard', 'center']); // yere gölge düşürmeyenler
-const LIFE = { gizmo: 0.35, gust: 0.5, spellcast: 0.9, divine: 1, blink: 0.5, blast: 0.8, barter: 1.6, calm: 0.9, birth: 1.2, scare: 0.8, heal: 0.8, timber: FALL, chop: 0.35, plant: 0.5, pick: 0.35, hammer: 0.3, clash: 0.2, bash: 0.3,  rank: 1, slam: 0.6, trap: 0.4, warden: 1.4, upgrade: 0.9, treasure: 1.2, arrow: 0.16, bolt: 0.2, rock: 0.45, splash: 0.7, fish: 0.6, craft: 0.4, spit: 0.3, lightning: 0.5, mend: 0.8, purify: 0.8, cleanse: 0.7, kill: 0.45, death: 1, zap: 0.28, oil: 0.5, frost: 0.55, age: 2.6, built: 0.6, collapse: 0.8, coredeath: 2, mana: 0.9 };
+const LIFE = { fest: 1.8, cystpop: 1.1, gizmo: 0.35, gust: 0.5, spellcast: 0.9, divine: 1, blink: 0.5, blast: 0.8, barter: 1.6, calm: 0.9, birth: 1.2, scare: 0.8, heal: 0.8, timber: FALL, chop: 0.35, plant: 0.5, pick: 0.35, hammer: 0.3, clash: 0.2, bash: 0.3,  rank: 1, slam: 0.6, trap: 0.4, warden: 1.4, upgrade: 0.9, treasure: 1.2, arrow: 0.16, bolt: 0.2, rock: 0.45, splash: 0.7, fish: 0.6, craft: 0.4, spit: 0.3, lightning: 0.5, mend: 0.8, purify: 0.8, cleanse: 0.7, kill: 0.45, death: 1, zap: 0.28, oil: 0.5, frost: 0.55, age: 2.6, built: 0.6, collapse: 0.8, coredeath: 2, mana: 0.9 };
 
 const FRUIT_TINT = [['#c22f28', '#ff9a7a'], ['#4a1f4f', '#a86ab0'], ['#6b4a26', '#c9a468']]; // elma, dut, ceviz
 const SEASON_IDS = SEASONS.map((s) => s.id);
@@ -113,7 +114,7 @@ export class Renderer {
       const key = (t & 3) | (w.corrupt[i] << 2) | (w.road[i] ? 8 : 0) | (edge(w.corrupt, 1) << 4) | ((wet(x, y - 1) | (wet(x + 1, y) << 1) | (wet(x, y + 1) << 2) | (wet(x - 1, y) << 3)) << 8) | ((w.amount[i] > 12 ? 1 : 0) << 12) | (edge(w.terrain, STONE) << 13) | (season << 17) | (w.open[i] << 19) | ((way1(x, y - 1) | (way1(x + 1, y) << 1) | (way1(x, y + 1) << 2) | (way1(x - 1, y) << 3)) << 20) | (w.road[i] === 2 ? 1 << 29 : 0) | (w.ford[i] << 24) | (w.hill[i] << 25) | (w.reed[i] << 27) | (t === BLOCK && !w.hill[i] ? 1 << 28 : 0);
       const lv = w.trailOf(i), way = (a, b) => a >= 0 && b >= 0 && a < N && b < N && (w.trailOf(b * N + a) || w.road[b * N + a]) ? 1 : 0;
       const dug = (a, b) => (a >= 0 && b >= 0 && a < N && b < N && (w.ditch[b * N + a] === w.ditch[i] || (w.ditch[i] === 1 && w.terrain[b * N + a] === WATER)) ? 1 : 0), dq = w.ditch[i] ? (w.ditch[i] << 13) | (dug(x, y - 1) << 15) | (dug(x + 1, y) << 16) | (dug(x, y + 1) << 17) | (dug(x - 1, y) << 18) | (w.fed?.has(i) ? 1 << 19 : 0) : 0;
-      const top = dq | (this.soaked?.has(i) ? 1 << 20 : 0) | (w.rig[i] << 21) | (w.ice?.[i] ? 1 << 24 : 0) | w.bloom[i] | (lv && ((lv << 3) | (way(x, y - 1) << 5) | (way(x + 1, y) << 6) | (way(x, y + 1) << 7) | (way(x - 1, y) << 8))); // üst örtü: çiçek ya da patika
+      const top = dq | (this.soaked?.has(i) ? 1 << 20 : 0) | (w.rig[i] << 21) | (w.ice?.[i] ? 1 << 24 : 0) | ((w.taint?.[i] ?? 0) << 9) | (t === STONE && w.hasShadowVein?.(i) ? 1 << 11 : 0) | w.bloom[i] | (lv && ((lv << 3) | (way(x, y - 1) << 5) | (way(x + 1, y) << 6) | (way(x, y + 1) << 7) | (way(x - 1, y) << 8))); // üst örtü: çiçek, patika ya da çürüme kabuğu
       if (old !== key || this.bk[i] !== top) {
         if (old >= 0 && this.bk[i] === top && !((old ^ key) & ~(3 << 17)) && Math.random() > 0.2) continue; // yalnızca mevsim değiştiyse araziye yavaşça yayılsın
         if (old < 0 && (++n & 63) === 0 && performance.now() > late) return; // çok kare birden açıldıysa kalanı sonraki kareye
@@ -208,15 +209,15 @@ export class Renderer {
       }
       if (h(44) > 0.955) { p('#0003', 4, 12, 6, 1); p('#8d8779', 4, 9, 5, 3); p('#b9b4a6', 4, 8, 4, 2); p('#d6d1c5', 5, 8, 2, 1); }
     }
-    if (rot) { // karanlık: temiz komşuya bakan kenarlar tırtıklı ve kor gibi
-      const m = (k >> 4) & 15;
+    if (rot) { // karanlık: temiz komşuya bakan kenarlar tırtıklı ve kor gibi; olgunlaştıkça koyulaşıp kristal diken verir
+      const m = (k >> 4) & 15, tier = w.taint?.[i] ?? 0;
       for (let a = 0; a < 16; a += 2) for (let b = 0; b < 16; b += 2) {
         const e = Math.min(m & 1 ? 9 : b, m & 2 ? 9 : 14 - a, m & 4 ? 9 : 14 - b, m & 8 ? 9 : a), r = hash(x * 8 + a / 2, y * 8 + b / 2, 3);
         if (e < 5 && r > 0.35 + e * 0.13) continue;
-        p(e < 3 && r > 0.18 ? '#4b3150' : r < 0.55 ? '#2d2036' : r < 0.9 ? '#31233a' : '#37283f', a, b, 2, 2);
+        p(e < 3 && r > 0.18 ? '#4b3150' : tier >= 2 ? (r < 0.5 ? '#1b1024' : '#251532') : tier === 1 ? (r < 0.55 ? '#23162d' : '#2c1d38') : r < 0.55 ? '#2d2036' : r < 0.9 ? '#31233a' : '#37283f', a, b, 2, 2);
       }
-      if (h(50) > 0.86) { const a = 1 + ((h(51) * 6) | 0), b = 3 + ((h(52) * 7) | 0); p('#5f3d63', a, b, 5, 1); p('#5f3d63', a + 4, b - 2, 1, 3); p('#77497a', a + 5, b - 3, 3, 1); p('#77497a', a + 1, b + 1, 1, 2); }
-      else if (h(50) < 0.12 && t === GRASS) { p('#140a18', 5, 12, 7, 2); p('#5d2f70', 6, 6, 2, 6); p('#8d4a9a', 6, 5, 1, 5); p('#5d2f70', 9, 8, 2, 4); p('#d28ae0', 6, 5); }
+      if (h(50) > (tier ? 0.65 : 0.86)) { const a = 1 + ((h(51) * 6) | 0), b = 3 + ((h(52) * 7) | 0); p(tier >= 2 ? '#8f3ca8' : '#5f3d63', a, b, 5, 1); p('#5f3d63', a + 4, b - 2, 1, 3); p(tier ? '#b556cf' : '#77497a', a + 5, b - 3, 3, 1); p('#77497a', a + 1, b + 1, 1, 2); }
+      else if ((h(50) < (tier >= 2 ? 0.34 : tier === 1 ? 0.2 : 0.12)) && t === GRASS) { p('#140a18', 5, 12, 7, 2); p('#5d2f70', 6, 6, 2, 6); p(tier >= 2 ? '#b85ad4' : '#8d4a9a', 6, 5, 1, 5); p('#5d2f70', 9, 8, 2, 4); p('#e59cff', 6, 5); }
     }
     if (hill === 3) this.cliff(x, y, p, rot, winter); else if (hill === 2) this.ramp(x, y, p, h, rot); else if (hill === 1) p(rot ? '#ffffff0a' : '#fff6cf2e', 0, 0, 16, 16);
     else for (const [a, b, q] of [[0, -1, [0, 0, 16, 4]], [-1, 0, [0, 0, 3, 16]]]) if (x + a >= 0 && y + b >= 0 && w.hill[(y + b) * N + x + a] === 3) p('#00000038', ...q); // yamacın gölgesi
@@ -230,7 +231,10 @@ export class Renderer {
       if (!rot && !winter) for (let n = 0; n < 5; n++) p(n % 2 ? L.blade[1] : L.flowers === LOOK.autumn.flowers ? L.flowers[n % 3] : '#6d5a35', (h(n + 30) * 14) | 0, (h(n + 35) * 14) | 0, 2, 1);
       g.fillStyle = winter ? '#5d748455' : '#0f1f1455';
       for (const q of this.treesAt(x, y, i)) { const W = q.big ? 9 : 6; g.beginPath(); g.ellipse(q.x + 3, q.y, W, W * 0.42, 0, 0, 7); g.fill(); }
-    } else if (t === STONE || vein) this.rock(x, y, p, h, k, rot, winter);
+    } else if (t === STONE || vein) {
+      this.rock(x, y, p, h, k, rot, winter);
+      if ((this.bk[i] >> 11) & 1) for (let n = 0; n < 5; n++) { const a = 2 + ((h(330 + n) * 11) | 0), b = 2 + ((h(340 + n) * 10) | 0); p('#3b184d', a, b + 1, 2, 2); p('#a855d8', a, b, 2, 1); p('#f2b8ff', a, b); } // gölge damarı
+    }
     if (vein) for (let n = 0; n < 7; n++) { const a = 2 + ((h(300 + n) * 11) | 0), b = 2 + ((h(310 + n) * 10) | 0); p('#5a2a1c', a, b + 1, 3, 2); p(n % 2 ? '#c4643a' : '#a34a2c', a, b, 3, 1); p('#f0b48a', a, b); }
   }
   /** Su: kıyıya uzaklığa göre kum, köpük, sığ ve derin tonlar. */
@@ -419,8 +423,8 @@ export class Renderer {
     if (this.calm) return;
     const g = this.g, w = this.world, cold = w.season.id === 'winter' || w.phase !== 'day';
     for (const b of w.buildings) if (b.built && SMOKE[b.type] && (b.type !== 'house' || cold) && (b.type !== 'engine' || b.hot === w.day) && ((b.type !== 'boiler' && b.type !== 'powerplant') || b.load > 0) && (b.type !== 'factory' || b.pw > 0)) {
-      const [ox, oy, a] = SMOKE[b.type], X = b.x * T + ox, Y = (b.y + b.h) * T - sprite(b.type, { lv: b.lv }).height + oy;
-      for (let i = 0; i < 6; i++) { const t = (time * 0.22 + i / 6 + hash(b.id, 5)) % 1, s = 2 + t * 5; g.globalAlpha = a * (1 - t) * Math.min(1, t * 8); g.fillStyle = i % 2 ? '#d8d4cc' : '#b9b4aa'; g.fillRect(X - s / 2 + t * 9 + Math.sin(time + i * 2 + b.id) * t * 3, Y - t * 24 - s / 2, s, s); }
+      const [ox, oy, a] = SMOKE[b.type], X = b.x * T + ox, Y = (b.y + b.h) * T - sprite(b.type, { lv: b.lv }).height + oy, wv = w.windVec ?? { dx: 1, dy: 0 };
+      for (let i = 0; i < 6; i++) { const t = (time * 0.22 + i / 6 + hash(b.id, 5)) % 1, s = 2 + t * 5; g.globalAlpha = a * (1 - t) * Math.min(1, t * 8); g.fillStyle = i % 2 ? '#d8d4cc' : '#b9b4aa'; g.fillRect(X - s / 2 + t * (9 * wv.dx * w.wind) + Math.sin(time + i * 2 + b.id) * t * 3, Y - t * 24 + t * (5 * wv.dy * w.wind) - s / 2, s, s); }
     }
     const c = w.center;
     if (c) for (let i = 0; i < 9; i++) { const t = (time * (0.35 + hash(i, 3) * 0.3) + hash(i, 4)) % 1; g.globalAlpha = 1 - t; g.fillStyle = i % 2 ? '#ffd873' : '#ff9a3c'; g.fillRect(c.x * T + 24 + (hash(i, 5) - 0.5) * 16 + Math.sin(time * 2 + i) * 4 * t, c.y * T + 24 - t * 34, 1.3, 1.3); }
@@ -454,7 +458,7 @@ export class Renderer {
   mood(ox, oy, z) {
     const g = this.g, w = this.world, wash = (c, a) => { if (a < 0.01) return; g.globalAlpha = a; g.fillStyle = c; g.fillRect(0, 0, this.canvas.width, this.canvas.height); };
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'soft-light';
-    if (w.phase === 'day') { wash('#ffb04a', 0.5 * Math.max(0, 1 - w.clock / 16)); wash('#ff9a4a', 0.35 * Math.max(0, 1 - w.phaseLeft / 14)); if (w.season.id === 'winter') wash('#7fb0ff', 0.2); }
+    if (w.phase === 'day') { wash('#ffb04a', 0.5 * Math.max(0, 1 - w.clock / 16)); wash('#ff9a4a', 0.35 * Math.max(0, 1 - w.phaseLeft / 14)); if (w.season.id === 'winter') wash('#7fb0ff', 0.2); if (w.sky === 'eclipse') wash('#a82444', 0.55); else if (w.sky === 'tempest') wash('#5c7ea8', 0.28); else if (w.sky === 'bloomwind') wash('#ffd468', 0.18); }
     else if (w.phase === 'dusk') wash('#ff6a3a', 0.35 + 0.35 * Math.sin((1 - w.phaseLeft / TIME.dusk) * Math.PI));
     g.globalCompositeOperation = 'multiply'; wash(w.isGreat() ? '#c4848c' : '#8f8cc4', 0.6 * this.night); // aydınlık yerde de gece olduğu anlaşılsın
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.setTransform(z, 0, 0, z, ox, oy);
@@ -546,11 +550,20 @@ export class Renderer {
     this.shipIn = Math.max(0, Math.min(1, (this.shipIn ?? 0) + (w.ship ? dt : -dt) / 5)); // yanaşma ve ayrılma
     const berth = this.shipIn > 0 && w.shipSpot;
     if (berth) list.push([(berth.y + 1) * T, () => { const s = sprite('ship'); g.globalAlpha = this.shipIn; g.drawImage(s, berth.x * T - 24, (berth.y + 1) * T - s.height + Math.round(Math.sin(time * 1.6)) + (1 - this.shipIn) * 26); g.globalAlpha = 1; }]);
+    for (const b of w.buildings) if ((b.type === 'dock' || b.type === 'harbor') && b.built && near(b, 6)) {
+      const spot = (b._boat ??= w.boatWaterOf?.(b));
+      if (spot && w.phase !== 'night') list.push([spot.y * T + 4, () => this.seaBoat(b, spot, time)]);
+    }
+    for (const gh of w.ghosts ?? []) if (gh.hp > 0) list.push([gh.y * T + 10, () => this.ghostShip(gh, time)]);
     for (const c of w.cores) if (c.hp > 0) list.push([(c.y + 1) * T, () => this.core(c, time)]);
+    for (const c of w.cysts ?? []) if (c.hp > 0 && !w.fog[c.y * N + c.x]) list.push([(c.y + 1) * T, () => this.cyst(c, time)]);
+    if (w.warcamp?.hp > 0 && !w.fog[w.warcamp.y * N + w.warcamp.x]) list.push([(w.warcamp.y + 1) * T, () => this.warcamp(w.warcamp, time)]);
+    if (w.citadelBoss?.hp > 0 && !w.fog[w.citadelBoss.y * N + w.citadelBoss.x]) list.push([(w.citadelBoss.y + 1) * T, () => this.citadelFort(w.citadelBoss, time)]);
     for (const v of w.villagers) if (!v.inside && !(v.under && !v.under.out) && near(v, 2) && !(v.working && this.open?.has(v.job?.id))) { const at = this.stand(v); list.push([at[2], () => {
       const gait = this.gait.of(v, dt, w.isChild(v) ? 'child' : w.isElder(v) ? 'old' : 'walk'), step = v.working ? 0 : gait.step, look = lookOf(v), scene = v.working && this.plough(v, time); if (scene) return;
       const act = v.working ? workPose(v, w.tradeLook(v)) : null, X = at[0] + (act ? act.dx * (v.face === -1 ? -1 : 1) : 0), Y = at[1];
       if (shows(v, 'glow')) { g.globalAlpha = 0.28 + 0.1 * Math.sin(time * 3 + v.id); g.fillStyle = '#ffe9a3'; g.beginPath(); g.ellipse(X, Y, 10, 9, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+      if (v.hero) { g.fillStyle = '#ffd257'; g.fillRect(X - 2, Y - 20, 4, 2); g.fillRect(X - 1, Y - 21, 2, 4); }
       const s = w.isChild(v) ? childSprite(look, step) : this.person(v, step, act, gait.view), dip = !v.working && gait.up ? (v.carry ? 0 : 1) : 0;
       if (v.job?.tub && v.under?.out) { const q = v.job.tub, k = w.byId.get(v.job.id)?.track?.kind ?? 1; tub((c, x, y, a = 1, b = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), a, b); }, X + (v.face === -1 ? -21 : 7), Y - 3, k, q.res, q.n, k > 1 ? 24 : 12); }
       if (v.job?.act === 'water') { const a = X + (v.face === -1 ? -10 : 5), q = (c, x, y, u, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), u, h); }; q('#4b2f1c', a, Y - 1, 6, 6); q('#a67a4c', a + 1, Y - 1, 3, 6); if (v.job.full) { q('#3f87a8', a, Y - 2, 6, 2); q('#9fdcea', a + 1, Y - 2, 2, 1); } q('#5b3b24', a + 1, Y - 4, 4, 1); }
@@ -591,9 +604,20 @@ export class Renderer {
       this.flip(s, X + (o.biting ? Math.sin(time * 14) * 1.5 : 0), Y, o.face);
       if (o.hp < o.maxHp * 0.97) this.bar(X, Y - s.height - 3, 10, o.hp / o.maxHp);
     }]);
+    for (const wl of w.wolves ?? []) if (wl.hp > 0) list.push([wl.y * T, () => {
+      const X = wl.x * T, Y = wl.y * T + 5, bob = Math.sin(time * 11 + wl.id) * 1;
+      g.fillStyle = '#0004'; g.fillRect(X - 5, Y - 1, 10, 2);
+      g.fillStyle = '#6f7782'; g.fillRect(X - 5, Y - 6 + bob, 10, 4);
+      g.fillStyle = '#9aa3b0'; g.fillRect(X - 4, Y - 6 + bob, 8, 2);
+      g.fillStyle = '#4e5560'; g.fillRect(X + (wl.face > 0 ? 3 : -6), Y - 8 + bob, 3, 3);
+      g.fillStyle = '#ffd04d'; g.fillRect(X + (wl.face > 0 ? 4 : -5), Y - 7 + bob, 1, 1);
+      g.fillStyle = '#4e5560'; g.fillRect(X - 4, Y - 2, 2, 2); g.fillRect(X + 2, Y - 2, 2, 2);
+      if (wl.hp < wl.maxHp) this.bar(X, Y - 11, 10, wl.hp / wl.maxHp);
+    }]);
     this.gait.tidy(); this.scenes(list, time); this.saga(list, time); this.cars(list, time);
     for (const e of w.enemies) list.push([e.y * T + (e.home ? 24 : 0), () => {
-      const big = e.type === 'warden', s = sprite(e.type, { step: Math.floor(time * (big ? 3 : e.attacking ? 9 : 6) + e.id) % 2 }), o = big ? 0 : ((e.id * 7) % 7) - 3, hop = e.type === 'shade' ? 2 + Math.sin(time * 3 + e.id) * 2 : e.attacking && !big ? Math.abs(Math.sin(time * 14 + e.id)) * 2 : 0;
+      const big = e.type === 'warden', s = sprite(e.type, { step: Math.floor(time * (big ? 3 : e.attacking ? 9 : 6) + e.id) % 2 }), o = big ? 0 : ((e.id * 7) % 7) - 3, hop = e.type === 'wing' ? 7 + Math.sin(time * 5 + e.id) * 2.5 : e.type === 'shade' ? 2 + Math.sin(time * 3 + e.id) * 2 : e.attacking && !big ? Math.abs(Math.sin(time * 14 + e.id)) * 2 : 0;
+      if (e.type === 'herald') { g.globalAlpha = 0.16; g.fillStyle = '#ff4a68'; g.beginPath(); g.ellipse(e.x * T + o, e.y * T + 5, 42, 26, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
       if (!w.visible(e)) g.globalAlpha = 0.3;
       else if (e.type === 'burrower' && ['wall', 'rampart', 'gate'].includes(w.buildingAt(Math.floor(e.x), Math.floor(e.y))?.type)) g.globalAlpha = 0.4;
       g.fillStyle = '#0005'; g.beginPath(); g.ellipse(e.x * T + o, e.y * T + 5, s.width / 2 - 1, big ? 5 : 2.5, 0, 0, 7); g.fill();
@@ -641,16 +665,46 @@ export class Renderer {
     }
     g.globalAlpha = 1;
   }
-  /** Kışın kar, sonbaharda yaprak. */
+  /** Kışın kar ve tipi, fırtınada sağanak, baharda çiçek ve polen, gece kayan yıldız. */
   weather(time) {
-    const id = this.world.season.id;
-    if (this.calm || id === 'summer') return;
-    const g = this.g, vw = innerWidth / this.px * T, vh = innerHeight / this.px * T, X = this.cam.x * T - vw / 2, Y = this.cam.y * T - vh / 2, snow = id === 'winter';
-    for (let i = 0; i < (snow ? 170 : id === 'autumn' ? 30 : 16); i++) {
-      const s = snow ? 14 + hash(i, 3) * 16 : 9 + hash(i, 3) * 8, m = (v, n) => ((v % n) + n) % n;
-      const px = m(hash(i, 1) * vw + Math.sin(time * 0.8 + i) * 9 + time * 5 - X, vw), py = m(hash(i, 2) * vh + time * s - Y, vh);
-      g.fillStyle = snow ? '#f3f8fa' : id === 'spring' ? (i % 2 ? '#f7c4d6' : '#ffe6ee') : i % 2 ? '#c8652b' : '#d9a441'; g.globalAlpha = 0.75;
-      g.fillRect(X + px, Y + py, snow ? 1.2 : 2, snow ? 1.2 : 1.4);
+    const w = this.world, id = w.season.id, sky = w.sky;
+    if (this.calm) return;
+    const g = this.g, vw = innerWidth / this.px * T, vh = innerHeight / this.px * T, X = this.cam.x * T - vw / 2, Y = this.cam.y * T - vh / 2, m = (v, n) => ((v % n) + n) % n;
+    const wv = w.windVec ?? { dx: 0.6, dy: 0.2 };
+    if (this.night > 0.45 && w.has('observatory')) { // kayan yıldız
+      const st = (time * 0.11) % 1;
+      if (st < 0.08) {
+        const k = st / 0.08, sx = X + vw * (0.2 + 0.5 * k), sy = Y + vh * (0.12 + 0.25 * k);
+        g.strokeStyle = '#fff8d8'; g.lineWidth = 1.5; g.globalAlpha = (1 - k) * this.night;
+        g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - 24, sy - 12); g.stroke(); g.globalAlpha = 1;
+      }
+    }
+    if (sky === 'tempest') {
+      g.strokeStyle = '#bfdcf0'; g.lineWidth = 1; g.globalAlpha = 0.55;
+      g.beginPath();
+      for (let i = 0; i < 160; i++) {
+        const px = X + m(hash(i, 11) * vw + time * (110 * wv.dx + 45) - X, vw), py = Y + m(hash(i, 12) * vh + time * 210 - Y, vh);
+        g.moveTo(px, py); g.lineTo(px + wv.dx * 5 + 2, py + 9);
+      }
+      g.stroke(); g.globalAlpha = 1;
+      return;
+    }
+    if (sky === 'bloomwind') {
+      for (let i = 0; i < 55; i++) {
+        const px = m(hash(i, 21) * vw + time * (26 * wv.dx + 12) + Math.sin(time + i) * 10 - X, vw), py = m(hash(i, 22) * vh + time * 8 + Math.cos(time * 0.8 + i) * 8 - Y, vh);
+        g.fillStyle = i % 2 ? '#ffe680' : '#ffd0e0'; g.globalAlpha = 0.8;
+        g.fillRect(X + px, Y + py, 1.8, 1.8);
+      }
+      g.globalAlpha = 1;
+      return;
+    }
+    if (id === 'summer') return;
+    const snow = id === 'winter', gale = sky === 'blizzard';
+    for (let i = 0; i < (gale ? 280 : snow ? 170 : id === 'autumn' ? 30 : 16); i++) {
+      const s = (gale ? 34 : snow ? 14 : 9) + hash(i, 3) * (gale ? 26 : 14);
+      const px = m(hash(i, 1) * vw + Math.sin(time * 0.8 + i) * 9 + time * (gale ? 65 * wv.dx + 35 : 8 * wv.dx + 4) - X, vw), py = m(hash(i, 2) * vh + time * s - Y, vh);
+      g.fillStyle = snow ? '#f3f8fa' : id === 'spring' ? (i % 2 ? '#f7c4d6' : '#ffe6ee') : i % 2 ? '#c8652b' : '#d9a441'; g.globalAlpha = gale ? 0.88 : 0.75;
+      g.fillRect(X + px, Y + py, gale ? 2.2 : snow ? 1.2 : 2, snow ? 1.2 : 1.4);
     }
     g.globalAlpha = 1;
   }
@@ -824,6 +878,7 @@ export class Renderer {
     if (b.type === 'well' && !this.calm) { g.fillStyle = '#e6fbff'; const t = (time * 2 + b.id) % 1; g.fillRect(X + 7, Y + H - 19 + t * 7, 2, 2); g.fillRect(X + 3 + t * 8, Y + H - 12, 2, 1); }
     if (b.type === 'pen') this.herd(b, time);
     if (b.type === 'light' && b.dim) { g.fillStyle = '#2b2622c0'; g.fillRect(X + 5, Y + H - s.height + 3, 6, 8); }
+    if (b.type === 'light' && !b.dim && (b.waxed ?? 0) > this.world.now && this.world.res.mana < 0.5) { g.fillStyle = '#ffb845'; g.fillRect(X + 6, Y + H - s.height + 5, 4, 5); g.fillStyle = '#fff3b0'; g.fillRect(X + 7, Y + H - s.height + 4, 2, 3); }
     if (b.up !== undefined) { // iskele
       scaffold(g, X, Y, W, H, s.height * (0.4 + 0.55 * b.up));
       this.bar(X + W / 2, Y + H + 1, W - 4, b.up);
@@ -831,6 +886,13 @@ export class Renderer {
     if (b.fire > 0) { this.flame(X + W * 0.35, Y + H - s.height * 0.62, 4, time + b.id); this.flame(X + W * 0.7, Y + H - s.height * 0.45, 3, time * 1.2 + b.id); g.fillStyle = '#3b3631'; for (let i = 0; i < 4 && !this.calm; i++) { const t = (time * 0.5 + i / 4) % 1; g.globalAlpha = 0.4 * (1 - t); g.fillRect(X + W / 2 + Math.sin(i * 3 + time) * 4, Y + H - s.height * 0.7 - t * 20, 4 + t * 4, 4 + t * 4); } g.globalAlpha = 1; }
     if (b.type === 'moat') { // yalnız dış kenarlara toprak yığını; bitişik hendekler birleşir
       const joined = (x, y) => { const o = this.world.buildingAt(x, y); return o?.type === 'moat' && o.built; };
+      if (b.wetMoat) {
+        g.fillStyle = '#2b6e8f'; g.fillRect(X + 1, Y + 1, 14, 14);
+        g.fillStyle = '#7ed2ea'; const sh = this.calm ? 0 : Math.floor((time * 4 + b.x + b.y) % 5); g.fillRect(X + 3 + sh, Y + 5, 4, 1); g.fillRect(X + 8 - sh * 0.5, Y + 10, 4, 1);
+      } else if (b.icedMoat) {
+        g.fillStyle = '#9fd3e8'; g.fillRect(X + 1, Y + 1, 14, 14);
+        g.fillStyle = '#e8f9ff'; g.fillRect(X + 3, Y + 4, 5, 1); g.fillRect(X + 8, Y + 9, 4, 1);
+      }
       g.fillStyle = '#8a7250'; if (!joined(b.x, b.y - 1)) g.fillRect(X, Y, 16, 3); if (!joined(b.x, b.y + 1)) g.fillRect(X, Y + 14, 16, 2); if (!joined(b.x - 1, b.y)) g.fillRect(X, Y, 2, 16); if (!joined(b.x + 1, b.y)) g.fillRect(X + 14, Y, 2, 16);
       return;
     }
@@ -879,6 +941,48 @@ export class Renderer {
       else { g.fillStyle = '#2a120a60'; g.beginPath(); g.arc(X, Y, 17, 0, 7); g.fill(); for (const [x, y, r] of [[-9, 2, 4], [2, -5, 5], [10, 4, 4], [-1, 8, 4]]) this.flame(X + x, Y + y, r, t + x); }
     }
     for (const b of w.buildings) if (b.lv > 2 && w.needsPick(b) && !w.isBarrier(b.type)) { const X = (b.x + b.w / 2) * T, Y = b.y * T - 10 + Math.sin(t * 3 + b.id) * 2; g.fillStyle = '#17130fd8'; g.beginPath(); g.arc(X, Y, 7.5, 0, 7); g.fill(); g.fillStyle = '#ffd257'; for (const [x, y, a, h] of [[-1, -5, 2, 10], [-5, -2, 10, 2], [-3, 0, 6, 2], [-4, 2, 2, 3], [2, 2, 2, 3]]) g.fillRect(X + x, Y + y, a, h); }
+    for (const b of w.buildings) if (b.built && b.masterwork) { const X = (b.x + b.w / 2) * T, Y = (b.y + b.h) * T - 10; g.fillStyle = '#f7cf62'; g.fillRect(X - 3, Y - 2, 6, 3); g.fillStyle = '#fff8d6'; g.fillRect(X - 1, Y - 3, 2, 2); }
+    if (w.season.id !== 'winter' && w.phase !== 'night') for (const b of w.buildings) if (b.type === 'apiary' && b.built) {
+      const cx = (b.x + 1) * T, cy = (b.y + 1) * T;
+      for (let i = 0; i < 4; i++) {
+        const a = t * (2.2 + i * 0.4) + b.id + i * 1.7, r = 10 + (i % 2) * 14 + Math.sin(t * 1.7 + i) * 6;
+        const bx = cx + Math.cos(a) * r, by = cy + Math.sin(a * 1.3) * (r * 0.65) - 6;
+        g.fillStyle = '#ffd84d'; g.fillRect(bx, by, 2, 1.5);
+        g.fillStyle = '#2a1d0f'; g.fillRect(bx + 1, by, 1, 1.5);
+      }
+    }
+    if (w.campSiege) {
+      const sx = (w.campSiege.x + 0.5) * T, sy = (w.campSiege.y - 1) * T;
+      this.flame(sx, sy, 6, t * 1.4);
+      g.globalAlpha = 0.35 + 0.25 * Math.sin(t * 4); g.fillStyle = '#ff9838'; g.beginPath(); g.arc(sx, sy - 6, 12, 0, 7); g.fill(); g.globalAlpha = 1;
+    }
+    for (const b of w.buildings) if (b.built && b.type === 'runestone' && !w.buildingCorrupted(b)) {
+      const col = RUNES[w.runeOf(b)]?.color ?? '#9ee6ff', X = (b.x + 0.5) * T, Y = (b.y + 1) * T - 20;
+      g.globalAlpha = 0.45 + 0.25 * Math.sin(t * 3 + b.id);
+      g.fillStyle = col; g.beginPath(); g.arc(X, Y + Math.sin(t * 2 + b.id) * 1.5, 3.2, 0, 7); g.fill();
+      g.globalAlpha = 1;
+    }
+    for (const [a, b] of w.runeLinks?.() ?? []) {
+      const ax = (a.x + 0.5) * T, ay = (a.y + 1) * T - 18, bx = (b.x + 0.5) * T, by = (b.y + 1) * T - 18;
+      g.globalAlpha = 0.35 + 0.2 * Math.sin(t * 3.5 + a.id);
+      g.strokeStyle = '#d8b4ff'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+      const k = (t * 0.45 + a.id * 0.23) % 1;
+      g.fillStyle = '#fff5cc'; g.fillRect(ax + (bx - ax) * k - 1.5, ay + (by - ay) * k - 1.5, 3, 3);
+      g.globalAlpha = 1;
+    }
+    if ((w.hornUntil ?? 0) > w.now) for (const b of w.buildings) if (b.built && b.type === 'beacon') {
+      const X = (b.x + 0.5) * T, Y = (b.y + 1) * T - 26, k = (t * 0.9 + b.id * 0.3) % 1;
+      g.globalAlpha = (1 - k) * 0.65; g.strokeStyle = '#ffd257'; g.lineWidth = 1.8;
+      g.beginPath(); g.ellipse(X, Y, 6 + k * 42, (6 + k * 42) * 0.72, 0, 0, 7); g.stroke(); g.globalAlpha = 1;
+    }
+    if (w.festDay === w.day && w.center) {
+      const cx = (w.center.x + 1) * T, cy = (w.center.y + 1) * T, cols = ['#ff6b5a', '#ffd257', '#6fd8a8', '#f29ac0'];
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + t * 0.25, lx = cx + Math.cos(a) * 44, ly = cy + Math.sin(a) * 32 - 8 + Math.sin(t * 3 + i) * 1.5;
+        g.fillStyle = cols[i % 4]; g.fillRect(lx - 2, ly - 2, 4, 5);
+        g.fillStyle = '#fff6d8'; g.fillRect(lx - 1, ly - 1, 2, 2);
+      }
+    }
   }
   /** Teller, dönen parçalar ve araç eldeyken kurulacak bağlantılar. */
   machines(time) {
@@ -914,6 +1018,70 @@ export class Renderer {
     if (c.hp < c.maxHp) this.bar(X, Y - 45, 26, c.hp / c.maxHp);
   }
 
+  cyst(c, time) {
+    const g = this.g, X = c.x * T + 8, Y = c.y * T + 13, pulse = this.calm ? 0.6 : 0.5 + 0.5 * Math.sin(time * 3.1 + c.id);
+    g.fillStyle = '#14081c'; g.beginPath(); g.ellipse(X, Y, 8, 4.5, 0, 0, 7); g.fill();
+    g.fillStyle = '#3b194a'; g.fillRect(X - 5, Y - 11, 10, 10);
+    g.fillStyle = '#682b7d'; g.fillRect(X - 4, Y - 15, 8, 11); g.fillRect(X - 7, Y - 8, 3, 6); g.fillRect(X + 4, Y - 9, 3, 7);
+    g.globalAlpha = 0.55 + pulse * 0.45;
+    g.fillStyle = '#d46bff'; g.fillRect(X - 2, Y - 13, 4, 6);
+    g.fillStyle = '#ffe0ff'; g.fillRect(X - 1, Y - 12, 2, 3);
+    g.globalAlpha = 1;
+    if (c.hp < c.maxHp) this.bar(X, Y - 20, 18, c.hp / c.maxHp);
+  }
+
+  warcamp(wc, time) {
+    const g = this.g, X = wc.x * T + 8, Y = wc.y * T + 14, pulse = this.calm ? 0.6 : 0.5 + 0.5 * Math.sin(time * 3.6);
+    g.fillStyle = '#180912'; g.beginPath(); g.ellipse(X, Y, 10, 5, 0, 0, 7); g.fill();
+    g.fillStyle = '#2d1626'; g.fillRect(X - 4, Y - 22, 8, 20);
+    g.fillStyle = '#4c243a'; g.fillRect(X - 3, Y - 26, 6, 16);
+    g.fillStyle = '#a82236'; g.fillRect(X + 3, Y - 24, 7, 5);
+    g.globalAlpha = 0.55 + pulse * 0.45;
+    g.fillStyle = '#ff4a5e'; g.fillRect(X - 1, Y - 20, 2, 8);
+    g.globalAlpha = 1;
+    if (wc.hp < wc.maxHp) this.bar(X, Y - 30, 22, wc.hp / wc.maxHp);
+  }
+
+  citadelFort(cb, time) {
+    const g = this.g, X = cb.x * T + 8, Y = cb.y * T + 16, t = this.calm ? 0 : time;
+    g.fillStyle = '#120616'; g.beginPath(); g.ellipse(X, Y, 16, 8, 0, 0, 7); g.fill();
+    g.fillStyle = '#24102c'; g.fillRect(X - 11, Y - 24, 22, 22);
+    g.fillStyle = '#3b1a47'; g.fillRect(X - 8, Y - 36, 16, 30); g.fillRect(X - 13, Y - 18, 5, 16); g.fillRect(X + 8, Y - 18, 5, 16);
+    g.fillStyle = '#5c286d'; g.fillRect(X - 4, Y - 42, 8, 22);
+    g.fillStyle = '#ff5a9c'; g.fillRect(X - 2, Y - 32, 4, 10);
+    for (let i = 0; i < (cb.shields ?? 0); i++) {
+      const a = t * 1.8 + (i * Math.PI * 2) / Math.max(1, cb.shields), sx = X + Math.cos(a) * 18, sy = Y - 20 + Math.sin(a) * 9;
+      g.fillStyle = '#7ce8ff'; g.fillRect(sx - 2, sy - 2, 4, 4);
+      g.fillStyle = '#ffffff'; g.fillRect(sx - 1, sy - 1, 2, 2);
+    }
+    this.bar(X, Y - 47, 34, cb.hp / cb.maxHp);
+  }
+
+  seaBoat(b, spot, time) {
+    const g = this.g, t = this.calm ? 0 : time * 0.55 + b.id, X = spot.x * T + Math.cos(t) * 8, Y = spot.y * T + Math.sin(t * 1.3) * 4;
+    g.globalAlpha = 0.35; g.fillStyle = '#dff6f8'; g.fillRect(X - 9, Y + 2, 18, 1); g.globalAlpha = 1;
+    g.fillStyle = '#5c3a20'; g.fillRect(X - 7, Y - 2, 14, 4);
+    g.fillStyle = '#8b5d36'; g.fillRect(X - 6, Y - 3, 12, 2);
+    if (b.type === 'harbor') {
+      g.fillStyle = '#4a311e'; g.fillRect(X - 1, Y - 13, 1, 10);
+      g.fillStyle = '#f2ead7'; g.beginPath(); g.moveTo(X, Y - 12); g.lineTo(X + 6, Y - 6); g.lineTo(X, Y - 5); g.fill();
+    }
+    if (this.world.phase === 'dusk') { g.fillStyle = '#ffd968'; g.fillRect(X + 5, Y - 5, 2, 2); }
+  }
+
+  ghostShip(gh, time) {
+    const g = this.g, bob = this.calm ? 0 : Math.sin(time * 2 + gh.id) * 2, X = gh.x * T, Y = gh.y * T + bob;
+    g.globalAlpha = 0.82;
+    g.fillStyle = '#14383f'; g.fillRect(X - 14, Y - 4, 28, 7);
+    g.fillStyle = '#2d6e75'; g.fillRect(X - 12, Y - 6, 24, 4);
+    g.fillStyle = '#1d4d54'; g.fillRect(X - 5, Y - 24, 2, 20); g.fillRect(X + 5, Y - 20, 2, 16);
+    g.fillStyle = '#7bf0df'; g.globalAlpha = 0.55;
+    g.fillRect(X - 10, Y - 21, 9, 10); g.fillRect(X + 2, Y - 18, 8, 9);
+    g.globalAlpha = 0.9; g.fillStyle = '#b6fff4'; g.fillRect(X - 1, Y - 9, 3, 3);
+    g.globalAlpha = 1;
+    if (gh.hp < gh.maxHp) this.bar(X, Y - 28, 26, gh.hp / gh.maxHp);
+  }
+
   darkness(dt, time, z, ox, oy) {
     const w = this.world, want = w.phase === 'night' ? 1 : w.phase === 'dusk' ? 0.15 + 0.6 * (1 - w.phaseLeft / TIME.dusk) : 0;
     this.night += (want - this.night) * Math.min(1, dt * 1.5);
@@ -937,12 +1105,20 @@ export class Renderer {
     for (const b of w.buildings) if (b.built) {
       const x = b.x + b.w / 2, y = b.y + b.h / 2;
       if (b.type === 'center') glow(x, y, 8 + flick, 1);
-      else if (b.type === 'light') glow(x, y, b.dim ? 3 : w.rangeOf('light', b.lv) + 1.5, b.dim ? 0.5 : 0.95);
+      else if (b.type === 'light') glow(x, y, b.dim ? 3 : Math.max(3, w.rangeOf('light', b.lv) - w.lightDimOf(b)) + 1.5, b.dim ? 0.5 : 0.95);
+      else if (b.type === 'lighthouse') {
+        glow(x, y, 11, 0.95);
+        const a = this.calm ? 0.5 : time * 0.65 + b.id;
+        for (let step = 3; step <= 12; step += 3) glow(x + Math.cos(a) * step, y + Math.sin(a) * step, 3.6, 0.55);
+      }
+      else if (b.type === 'harbor') glow(x, y, 4.2 + flick, 0.8);
       else if (b.type === 'house' || b.type === 'library' || b.type === 'infirmary' || b.type === 'kitchen' || b.type === 'market' || b.type === 'dock') glow(x, y, 3.2 + flick, 0.75);
       else if (BUILDINGS[b.type].damage) glow(x, y, 3, 0.6);
       else if (b.type === 'shrine') glow(x, y, 3, 0.6);
     }
     for (const c of w.cores) if (c.hp > 0) glow(c.x + 0.5, c.y, 3.5, 0.5);
+    for (const c of w.cysts ?? []) if (c.hp > 0) glow(c.x + 0.5, c.y + 0.5, 2.2, 0.4);
+    for (const gh of w.ghosts ?? []) if (gh.hp > 0) glow(gh.x, gh.y, 3.2, 0.55);
     for (const v of w.villagers) if (v.guard && !v.inside) glow(v.x, v.y, 2.6 + flick, 0.6);
     for (const e of w.enemies) if (w.visible(e)) glow(e.x, e.y, e.type === 'warden' ? 3.5 : 1.1, e.type === 'warden' ? 0.7 : 0.45);
     for (const e of this.fx) if (e.type === 'lightning') glow(e.x, e.y, 6, 1 - e.age / e.life);
@@ -958,7 +1134,7 @@ export class Renderer {
     const g = this.g;
     if (dt) { for (const e of this.fx) e.age += dt; this.fx = this.fx.filter((e) => e.age < e.life); }
     for (const e of this.fx) {
-      const k = e.age / e.life, X = e.x * T, Y = e.y * T, glow = ['gust', 'spellcast', 'divine', 'blink', 'blast', 'lightning', 'mend', 'purify', 'cleanse', 'spit', 'coredeath', 'mana', 'rank', 'treasure', 'age'].includes(e.type);
+      const k = e.age / e.life, X = e.x * T, Y = e.y * T, glow = ['fest', 'cystpop', 'gust', 'spellcast', 'divine', 'blink', 'blast', 'lightning', 'mend', 'purify', 'cleanse', 'spit', 'coredeath', 'mana', 'rank', 'treasure', 'age'].includes(e.type);
       if (glow !== bright) continue;
       const burst = (n, r, c, size = 2, rise = 0) => {
         g.fillStyle = c; g.globalAlpha = 1 - k;
@@ -997,6 +1173,8 @@ export class Renderer {
         g.globalAlpha = (1 - k) * 0.9; g.strokeStyle = e.type === 'mend' ? '#b8dc78' : '#fff0b8'; g.lineWidth = 2;
         g.beginPath(); g.arc(X, Y, e.radius * T * (0.3 + 0.7 * k), 0, 7); g.stroke(); burst(22, e.radius * T, g.strokeStyle, 2, 10);
       } else if (e.type === 'cleanse') burst(6, 9, '#ffe9a3', 1.5, 9);
+      else if (e.type === 'cystpop') { burst(22, 34, '#d46bff', 2.5, 12); burst(14, 24, '#ffe9a3', 2, 16); g.globalAlpha = (1 - k) * 0.8; g.strokeStyle = '#f2b8ff'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 44 * k, 0, 7); g.stroke(); }
+      else if (e.type === 'fest') { burst(28, 60, '#ffd257', 2.5, 22); burst(18, 48, '#ff7a68', 2, 26); }
       else if (e.type === 'rank') burst(8, 10, '#f7cf62', 2, 14);
       else if (e.type === 'age') { burst(44, 120, '#ffe2a0', 2.5, 26); g.globalAlpha = (1 - k) * 0.7; g.strokeStyle = '#ffe2a0'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 150 * k, 0, 7); g.stroke(); }
       else if (e.type === 'treasure') burst(26, 34, '#ffe08a', 2, 14);

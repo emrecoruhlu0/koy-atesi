@@ -9,6 +9,7 @@ export class Sound {
     this.prefs = { music: 0.6, sfx: 0.8, muted: false };
     try { Object.assign(this.prefs, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* varsayılanlar kalır */ }
     this.ctx = null; this.last = {}; this.phase = 'day'; this.danger = 0; this.step = 0; this.motif = null;
+    this.scene = { season: 'spring', sky: null, fest: false, boss: false };
   }
   /** Tarayıcı kuralı: ilk tıklama ya da tuştan sonra çağrılır. */
   init(ctx) {
@@ -99,7 +100,8 @@ export class Sound {
   }
 
   // ---------- müzik ----------
-  mood(phase, danger) { this.phase = phase; this.danger = danger; }
+  mood(phase, danger, scene) { this.phase = phase; this.danger = danger; if (scene) this.setScene(scene); }
+  setScene(s) { if (s) Object.assign(this.scene, s); }
   pluck(t, f, g) {
     this.tone(this.music, t, f, { type: 'triangle', g, a: 0.005, d: 1.1, lp: 1800 });
     this.tone(this.music, t, f * 2, { g: g * 0.35, a: 0.003, d: 0.4 });
@@ -112,33 +114,54 @@ export class Sound {
     const c = this.ctx;
     if (c.state === 'suspended' && c.constructor === globalThis.AudioContext) return;
     if (this.nextNote < c.currentTime) this.nextNote = c.currentTime + 0.05;
-    while (this.nextNote < until) { this.beat(this.nextNote, this.step++); this.nextNote += this.phase === 'day' ? 0.36 : 0.42; }
+    const sc = this.scene ?? {};
+    const stepLen = sc.fest && this.phase === 'day' ? 0.29 : this.phase === 'day' ? (sc.season === 'winter' ? 0.41 : 0.36) : 0.42;
+    while (this.nextNote < until) { this.beat(this.nextNote, this.step++); this.nextNote += stepLen; }
   }
-  /** Sekizlik nota. Gündüz hüseyniye yakın sakin bir ezgi, gece hicaz ve davul. */
+  /** Sekizlik nota: mevsim, şenlik, doğa olayı ve gece tehlikesine göre dinamik makam ve atmosfer. */
   beat(t, n) {
-    const i = n % 16, bar = Math.floor(n / 16), night = this.phase !== 'day', root = 146.83; // re
-    const scale = night ? [0, 1, 4, 5, 7, 8, 10, 12] : [0, 2, 3, 5, 7, 9, 10, 12];
-    if (i === 0 && (bar % 4 === 0 || !this.motif || this.motif.night !== night)) {
-      let k = 4; // dört ölçü tekrar edecek kısa bir ezgi
-      this.motif = Array.from({ length: 16 }, (_, s) => {
+    const sc = this.scene ?? {}, night = this.phase !== 'day', fest = !!sc.fest && !night, dread = sc.sky === 'eclipse' || !!sc.boss;
+    const cycle = fest ? 14 : 16, i = n % cycle, bar = Math.floor(n / cycle), root = dread ? 130.81 : sc.season === 'winter' ? 164.81 : 146.83;
+    const key = `${night ? 'n' : 'd'}:${sc.season}:${fest ? 1 : 0}:${dread ? 1 : 0}`;
+    const scale = dread ? [0, 1, 4, 6, 7, 8, 10, 12]
+      : night ? [0, 1, 4, 5, 7, 8, 10, 12]
+      : fest ? [0, 2, 4, 5, 7, 9, 11, 12]
+      : sc.season === 'summer' ? [0, 2, 4, 7, 9, 12, 14, 16]
+      : sc.season === 'autumn' ? [0, 2, 3, 5, 7, 8, 10, 12]
+      : sc.season === 'winter' ? [0, 2, 3, 7, 8, 10, 12, 15]
+      : [0, 2, 3, 5, 7, 9, 10, 12];
+    if (i === 0 && (bar % 4 === 0 || !this.motif || this.motif.key !== key)) {
+      let k = 4;
+      this.motif = Array.from({ length: cycle }, (_, s) => {
         k = Math.max(0, Math.min(7, k + Math.floor(Math.random() * 5) - 2));
-        return Math.random() < (night ? (s % 4 === 0 ? 0.5 : 0.12) : s % 2 === 0 ? 0.62 : 0.2) ? k : -1;
+        const p = fest ? (s % 2 === 0 ? 0.78 : 0.4) : night ? (s % 4 === 0 ? 0.5 : 0.12) : s % 2 === 0 ? 0.62 : 0.2;
+        return Math.random() < p ? k : -1;
       });
-      this.motif[0] = night ? 0 : 4; this.motif.night = night;
+      this.motif[0] = night || dread ? 0 : 4; this.motif.key = key;
     }
     if (i === 0) {
-      this.pad(t, root / 2, 5.6, night ? 0.1 : 0.06);
-      this.pad(t, semi(root / 2, night && bar % 2 ? 8 : 7), 5.6, night ? 0.06 : 0.045);
+      this.pad(t, root / 2, 5.6, night || dread ? 0.11 : 0.06);
+      this.pad(t, semi(root / 2, dread ? 6 : night && bar % 2 ? 8 : 7), 5.6, night || dread ? 0.065 : 0.045);
     }
     const k = this.motif?.[i] ?? -1;
-    if (k >= 0 && !(bar % 4 === 3 && i > 9)) this.pluck(t, semi(night ? root : root * 2, scale[k]), i % 4 === 0 ? 0.2 : 0.14);
-    if (night && this.danger > 0) { // düm - - tek - - düm tek
-      const p = i % 8, g = Math.min(1, 0.55 + this.danger * 0.04);
-      if (p === 0 || p === 6) this.tone(this.music, t, 105, { to: 48, g: 0.6 * g, d: 0.3 });
+    if (k >= 0 && !(bar % 4 === 3 && i > cycle - 6)) {
+      const freq = semi(night ? root : root * 2, scale[k]);
+      if (sc.season === 'winter' && !fest) this.tone(this.music, t, freq * 2, { type: 'sine', g: 0.08, a: 0.008, d: 1.3 });
+      else this.pluck(t, freq, i % 4 === 0 ? 0.2 : 0.14);
+    }
+    if (fest) { // 7/8 aksak şenlik davulu ve tefi (2+2+3)
+      const p = i % 7;
+      if (p === 0 || p === 4) this.tone(this.music, t, 128, { to: 58, g: 0.34, d: 0.22 });
+      if (p === 2 || p === 5 || p === 6) this.noise(this.music, t, 2400, { q: 2.2, g: 0.13, d: 0.05 });
+    }
+    if ((night && this.danger > 0) || (dread && night)) { // düm - - tek - - düm tek
+      const p = i % 8, g = Math.min(1, 0.55 + Math.max(this.danger, dread ? 4 : 0) * 0.04);
+      if (p === 0 || p === 6) this.tone(this.music, t, dread ? 92 : 105, { to: 44, g: 0.6 * g, d: 0.3 });
       if (p === 3 || p === 7) this.noise(this.music, t, 1700, { q: 2, g: 0.22 * g, d: 0.07 });
     }
-    if (night && !this.danger && Math.random() < 0.3) for (let c = 0; c < 3; c++) this.tone(this.music, t + c * 0.055, 4300, { g: 0.018, d: 0.03 }); // cırcır böceği
-    if (!night && Math.random() < 0.035) { // kuş
+    if ((sc.season === 'winter' || sc.sky === 'blizzard') && i % 8 === 0 && Math.random() < 0.45) this.noise(this.music, t, 480, { to: 920, q: 1.4, g: 0.07, a: 0.4, d: 1.4 });
+    if (night && !this.danger && !dread && Math.random() < 0.3) for (let c = 0; c < 3; c++) this.tone(this.music, t + c * 0.055, 4300, { g: 0.018, d: 0.03 }); // cırcır böceği
+    if (!night && sc.season !== 'winter' && Math.random() < 0.035) { // kuş
       const f = 2200 + Math.random() * 900;
       for (let c = 0; c < 3; c++) this.tone(this.music, t + c * 0.11, f, { to: f * (c % 2 ? 0.8 : 1.25), g: 0.035, d: 0.07 });
     }
@@ -199,6 +222,13 @@ export const FX = {
   lightning: (s, o, t) => { s.noise(o, t, 5000, { type: 'highpass', g: 0.6, d: 0.09 }); s.noise(o, t + 0.04, 1500, { to: 70, type: 'lowpass', g: 1, d: 1.3 }); s.tone(o, t + 0.03, 85, { to: 32, g: 0.6, d: 0.8 }); },
   mend: (s, o, t) => { chord(s, o, t, 523, [0, 4, 7, 12], 0.07, { g: 0.13, a: 0.02, d: 0.6 }); },
   purify: (s, o, t) => { chord(s, o, t, 659, [0, 5, 7, 12, 17], 0.06, { g: 0.11, a: 0.01, d: 0.7 }); s.noise(o, t, 2000, { to: 7000, q: 2, g: 0.1, a: 0.2, d: 0.5 }); },
+  cystpop: (s, o, t) => { s.noise(o, t, 2800, { to: 420, q: 2, g: 0.35, d: 0.35 }); chord(s, o, t + 0.05, 587, [0, 4, 7, 12, 16], 0.07, { type: 'triangle', g: 0.16, d: 0.65 }); },
+  horn: (s, o, t) => { s.tone(o, t, 146, { to: 165, type: 'sawtooth', g: 0.24, a: 0.08, d: 0.75, lp: 540 }); s.tone(o, t + 0.12, 220, { to: 222, type: 'triangle', g: 0.16, a: 0.1, d: 0.7 }); },
+  thunder: (s, o, t) => { s.noise(o, t, 1400, { to: 65, type: 'lowpass', g: 0.75, a: 0.03, d: 1.5 }); s.tone(o, t + 0.04, 72, { to: 28, type: 'triangle', g: 0.45, d: 1.1 }); },
+  fest: (s, o, t) => { chord(s, o, t, 392, [0, 4, 7, 12, 16, 19], 0.09, { type: 'triangle', g: 0.19, d: 0.85 }); },
+  citadel: (s, o, t) => { chord(s, o, t, 262, [0, 7, 12, 16, 19, 24], 0.12, { type: 'triangle', g: 0.24, d: 1.4 }); s.tone(o, t + 0.1, 131, { type: 'sawtooth', g: 0.2, a: 0.1, d: 1.3, lp: 700 }); },
+  bard: (s, o, t) => { chord(s, o, t, 294, [0, 4, 7, 12, 14], 0.08, { type: 'triangle', g: 0.18, d: 0.75 }); },
+  horn2: (s, o, t) => { for (const [d, f] of [[0, 196], [0.22, 247], [0.48, 294]]) s.tone(o, t + d, f, { type: 'sawtooth', g: 0.2, a: 0.05, d: 0.55, lp: 760 }); },
   coredeath: (s, o, t) => { s.tone(o, t, 220, { to: 28, type: 'sawtooth', g: 0.45, d: 1.6, lp: 900 }); s.noise(o, t, 2500, { to: 80, type: 'lowpass', g: 0.7, d: 1.8 }); chord(s, o, t + 0.7, 440, [0, 7, 12, 16], 0.12, { type: 'triangle', g: 0.17, d: 1 }); },
   idea: (s, o, t) => { chord(s, o, t, 660, [0, 4, 9], 0.07, { type: 'triangle', g: 0.08, d: 0.3 }); },
   research: (s, o, t) => { chord(s, o, t, 440, [0, 3, 7, 12, 15], 0.1, { type: 'triangle', g: 0.17, d: 0.6 }); },

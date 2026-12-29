@@ -1,5 +1,6 @@
 // Köylülerin huyları ve aralarındaki alışveriş. Yöntemler World sınıfına eklenir (world.js sonu).
 import { gene, blood } from './genes.js';
+import { dice } from './lore.js';
 import { PATHS, TECH_FX, GENES, GENE_USE, BLOODS, EVOLVING, DOG, TRAITS, EVOLVE, GOODS, BAZAAR, TAX } from './data.js';
 
 export const Folk = {
@@ -81,6 +82,11 @@ export const Folk = {
     if (!this.owns(v, 'toy') && this.kidsAtHome(v)) want.push(['toy', 2.5]);
     if (!this.owns(v, 'charm') && (v.guard || this.acts(v, 'timid'))) want.push(['charm', 2.8]);
     if (!this.owns(v, 'tool')) want.push(['tool', v.guard ? 0.8 : 2]);
+    if (v.coin >= 16) {
+      if (!this.owns(v, 'book')) want.push(['book', 2.6]);
+      if (!this.owns(v, 'lute')) want.push(['lute', 2.4]);
+      if (!this.owns(v, 'ring')) want.push(['ring', 2.7]);
+    }
     want.push(['treat', this.acts(v, 'glutton') || this.acts(v, 'merry') ? 2.2 : 0.9]);
     const stock = new Set(this.villagers.filter((o) => o !== v && o.ware).map((o) => o.ware));
     return want.filter(([g]) => stock.has(g)).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
@@ -88,12 +94,13 @@ export const Folk = {
   /** Sabah: kazanç dağılır, eşyalar eskir, evde yapılan el işleri ortaya çıkar, herkes ne istediğine karar verir. */
   openBazaar() {
     this.fair.today = 0; this.fair.turnover = 0; this.fair.first ??= this.traitTally(); this.fair.genes ??= this.geneTally(); // ilk halkın huyları, evrim buna göre gösterilir
-    const folk = this.adults, chance = this.has('market') ? BAZAAR.craftMarket : BAZAAR.craft;
+    const folk = this.adults, chance = Math.min(0.95, (this.has('market') ? BAZAAR.craftMarket : BAZAAR.craft) + (this.guildOf?.('merchants') ? 0.15 : 0));
     for (const v of folk) {
       if (!v.trait) this.giveTrait(v);
       for (const g of Object.keys(v.own)) if (g === 'toy' ? !this.kidsAtHome(v) : --v.own[g] <= 0) delete v.own[g];
       v.coin = Math.min(BAZAAR.purse, v.coin + Math.min(BAZAAR.wage, Math.round((v.toil ?? 0) / BAZAAR.toil)) + (v.guard ? BAZAAR.watch : 0)); v.toil = 0;
-      const s = this.bestSkill(v), make = s?.rank && Object.keys(GOODS).find((g) => GOODS[g].by.includes(s.kind));
+      const s = this.bestSkill(v), list = s?.rank ? Object.keys(GOODS).filter((g) => GOODS[g].by.includes(s.kind) && (!GOODS[g].rank || s.rank >= GOODS[g].rank)) : [];
+      const make = list.length ? list[Math.floor(dice(this.seed, this.day * 41 + v.id, 951) * list.length)] : null;
       if (make && !v.ware && !v.guard && !v.sick && this.prand() < chance) v.ware = make;
     }
     for (const v of folk) { v.buy = v.sick ? null : this.wishOf(v); v.shopAt = 3 + this.prand() * BAZAAR.spreadOut; }
@@ -128,7 +135,7 @@ export const Folk = {
     if (p > v.coin) { v.buy = null; return this.dropJob(v); }
     v.coin -= p; s.coin = Math.min(BAZAAR.purse, s.coin + p); this.res.gold += due;
     s.ware = null; v.buy = null;
-    if (g === 'treat') { v.hungry = 0; this.mood(BAZAAR.joy); } else { v.own[g] = GOODS[g].days; if (g === 'toy') this.mood(BAZAAR.joy); }
+    if (g === 'treat') { v.hungry = 0; this.mood(BAZAAR.joy); } else { v.own[g] = GOODS[g].days; if (g === 'toy' || g === 'lute') this.mood(BAZAAR.joy); }
     v.deal = { day: this.day, who: s.name, id: s.id, g, p, buy: true }; s.deal = { day: this.day, who: v.name, id: v.id, g, p, buy: false };
     this.fair.today++; this.fair.turnover += p;
     if (!this.fair.total++) this.say(`${this.tag(v)}, ${this.tag(s)} adlı köylüden ${GOODS[g].name.toLocaleLowerCase('tr')} aldı. Köylüler artık aralarında alışveriş yapıyor.`, 'good', v.x, v.y);
@@ -136,5 +143,5 @@ export const Folk = {
     this.dropJob(v);
   },
   /** Neşeli köylüler sabahları morali toplar. */
-  cheer() { if (this.morale < BAZAAR.cheerTo) this.mood(Math.min(BAZAAR.cheerMax, this.adults.reduce((s, v) => s + (this.acts(v, 'merry') ? v.gift ?? 1 : 0), 0))); },
+  cheer() { if (this.morale < BAZAAR.cheerTo) this.mood(Math.min(BAZAAR.cheerMax + 2, this.adults.reduce((s, v) => s + (this.acts(v, 'merry') ? v.gift ?? 1 : 0) + (this.owns(v, 'lute') ? 1 : 0), 0))); },
 };

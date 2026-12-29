@@ -52,7 +52,7 @@ export const Machines = {
 
   // ---------- üretim ----------
   /** Günün rüzgârı, 0.3–1.35. Kışın ve sonbaharda sert, yazın durgun. */
-  get wind() { return Math.min(1.35, (0.35 + 0.85 * dice(this.seed, this.day, 91)) * GRID.wind[this.season.id]); },
+  get wind() { return Math.min(1.6, (0.35 + 0.85 * dice(this.seed, this.day, 91)) * GRID.wind[this.season.id] * (this.sky === 'blizzard' ? 1.45 : this.sky === 'tempest' ? 1.25 : 1)); },
   get windName() { const k = this.wind; return k < 0.5 ? 'durgun' : k < 0.8 ? 'hafif' : k < 1.1 ? 'iyi' : 'sert'; },
   /** Yelin önü açık mı? Çevredeki ağaç keser, tepe artırır. */
   windAt(b) {
@@ -68,7 +68,7 @@ export const Machines = {
   rawOutput(b) {
     const s = SOURCE[b.type]; if (!s || !b.built || b.off || this.buildingCorrupted(b)) return 0;
     if (b.type === 'windmill') return s.make * this.wind * this.windAt(b) * this.fitness(b);
-    if (b.type === 'solar') return this.phase === 'day' ? s.make * (this.season.id === 'winter' ? 0.5 : 1) * this.fitness(b) : 0;
+    if (b.type === 'solar') return this.phase === 'day' ? s.make * (this.season.id === 'winter' ? 0.5 : 1) * (this.sky === 'eclipse' ? 0.2 : 1) * this.fitness(b) : 0;
     if (b.type === 'mill') return s.make * this.millPower(b);
     if (b.type === 'engine') return b.hot === this.day ? s.make : 0;
     return this.fuelOf(b) ? s.make * this.fitness(b) : 0;
@@ -76,12 +76,14 @@ export const Machines = {
   /** Kazanın şimdi yakacağı şey. Kömür bitince, köyün payına dokunmadan odun. */
   fuelOf(b) {
     if (b.type === 'reactor') return this.res.mana >= 1 + GRID.manaLeft ? 'mana' : null;
+    if ((b.type === 'boiler' || b.type === 'powerplant') && this.geoSteam?.(b)) return 'geo';
     if (this.res.oil >= 1 && this.knows('cracking')) return 'oil';
     return this.res.coal >= 1 ? 'coal' : this.res.wood >= 3 + GRID.woodLeft ? 'wood' : null;
   },
   burnFuel(b, l, dt) {
+    if (this.fuelOf(b) === 'geo') return;
     b.soot = (b.soot ?? 0) + (l * dt) / SOURCE[b.type].per; if (b.type !== 'reactor') b.smoked = this.day;
-    while (b.soot >= 1) { const f = this.fuelOf(b); b.soot--; if (!f) return; this.res[f] -= f === 'wood' ? 3 : f === 'oil' ? 1 / FUEL.oil : 1; }
+    while (b.soot >= 1) { const f = this.fuelOf(b); b.soot--; if (!f || f === 'geo') return; this.res[f] -= f === 'wood' ? 3 : f === 'oil' ? 1 / FUEL.oil : 1; }
   },
 
   // ---------- tüketim ----------
@@ -143,8 +145,8 @@ export const Machines = {
     for (const [b, o] of fuel.sort((p, q) => (p[0].type === 'reactor') - (q[0].type === 'reactor'))) { const l = Math.max(0, Math.min(left, o)); b.load = l; left -= l; if (dt && l) this.burnFuel(b, l, dt); }
     g.got = g.need - Math.max(0, left); g.store = wheels.reduce((s, w) => s + w.charge, 0); g.room = wheels.length * GRID.store;
     let pool = g.got;
-    for (const vital of [true, false]) {
-      const list = uses.filter((u) => u[1] && !!u[0].vital === vital), sum = list.reduce((s, u) => s + u[1], 0), k = sum ? Math.min(1, pool / sum) : 0;
+    for (const tier of [0, 1, 2, 3]) {
+      const list = uses.filter((u) => u[1] && (this.gridTierOf ? this.gridTierOf(u[0]) : u[0].vital ? 0 : 1) === tier), sum = list.reduce((s, u) => s + u[1], 0), k = sum ? Math.min(1, pool / sum) : 0;
       for (const [b] of list) b.pw = k < GRID.least ? 0 : k; pool -= sum * k;
     }
   },
@@ -219,7 +221,7 @@ export const Machines = {
     else if (SOURCE[b.type]) {
       const o = this.outputOf(b);
       if (b.type === 'windmill') { const k = this.windAt(b); out.push(`Bugün rüzgâr ${this.windName}. Üretim ${n(o)} enerji.`); if (k < 0.85) out.push(`Çevredeki ağaçlar rüzgârı kesiyor: %${Math.round((1 - k) * 100)} kayıp.`); else if (k > 1) out.push('Tepede: rüzgârı bol.'); }
-      else if (SOURCE[b.type].per) { const f = this.fuelOf(b); out.push(!f ? `Yakıt yok. ${b.type === 'reactor' ? 'Mana' : 'Kömür ya da odun'} bekliyor.` : b.load > 0 ? `${n(b.load)}/${n(o)} enerji veriyor, ${res[f]} yakıyor.` : 'Hazır bekliyor. İhtiyaç olunca yakar.'); if (b.type !== 'reactor' && this.smokyHomes()) out.push('Dumanı evlere geliyor, sabahları moral düşürür.'); }
+      else if (SOURCE[b.type].per) { const f = this.fuelOf(b); out.push(!f ? `Yakıt yok. ${b.type === 'reactor' ? 'Mana' : 'Kömür ya da odun'} bekliyor.` : f === 'geo' ? `${n(b.load)}/${n(o)} enerji veriyor, jeotermal buharla yakıtsız çalışıyor.` : b.load > 0 ? `${n(b.load)}/${n(o)} enerji veriyor, ${res[f]} yakıyor.` : 'Hazır bekliyor. İhtiyaç olunca yakar.'); if (b.type !== 'reactor' && f !== 'geo' && this.smokyHomes()) out.push('Dumanı evlere geliyor, sabahları moral düşürür.'); }
       else if (g.nodes.length > 1) out.push(`Hatta ${n(o)} enerji veriyor.`);
     } else if (b.type === 'flywheel') out.push(`Dolu: %${Math.round(((b.charge ?? 0) / GRID.store) * 100)}`);
     else if (MACHINE[b.type]) {

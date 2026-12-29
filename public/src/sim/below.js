@@ -149,7 +149,7 @@ export const Below = {
     if (track) { (b.heap ??= {})[kind] = (b.heap[kind] ?? 0) + n; return; }
     j.res = kind; j.n = (j.n ?? 0) + n; j.trips = (j.trips ?? 0) + 1; if (b.easy ? j.trips >= this.loadsFor(v) : j.n >= DELVE.hand) this.dropJob(v);
   },
-  openCut(b, f, i) { f.cut.push(i); delete f.part[i]; },
+  openCut(b, f, i) { f.cut.push(i); delete f.part[i]; this.abyssCheck?.(b, f, i); },
   loadTub(v, b, track) { const j = v.job, k = Object.keys(b.heap).find((q) => b.heap[q] > 0), n = Math.min(DELVE.tub[track.kind], b.heap[k]); b.heap[k] -= n; if (!b.heap[k]) delete b.heap[k]; const f = this.floorOf(b); j.tub = { res: k, n, s: 0, dir: 1, face: f ? this.nextCut(b, f).stand : MOUTH }; delete j.cut; },
   /** İş yarıda kalırsa araba ağızda durur, yük yığına döner. */
   leaveTub(v, b) { const q = v.job?.tub; if (!q) return; if (q.n) (b.heap ??= {})[q.res] = (b.heap[q.res] ?? 0) + q.n; delete v.job.tub; if (v.under?.out) delete v.under; },
@@ -173,6 +173,6 @@ export const Below = {
     const f = this.floorOf(b, false); if (!f) return []; const d = this.faceDist(b), t = this.trackOf(b), air = this.airOf(b), out = [], n = this.below(b).filter((v) => !v.under.out).length;
     if (n) out.push(`Aşağıda ${n} kişi var.`); out.push(`Kazı yeri ağızdan ${d} kare içeride. ${t ? `${t.kind > 1 ? 'Demir' : 'Tahta'} rayda araba ${DELVE.tub[t.kind]} birim taşıyor.` : b.track ? `Ray döşeniyor: ${Math.floor(b.track.laid)}/${b.track.path.length} kare.` : b.easy ? 'Yük eski usul taşınıyor.' : 'Cevher sırtta taşınıyor, yüklü madenci yavaş yürür.'}`);
     if (b.pest) out.push(`Galeride ${b.pest.n > 1 ? 'iki kazıcı' : 'bir kazıcı'} var, kazı durdu.`); { const k = this.rootsIn(b, f); if (k) out.push(`${k} kara kök görünüyor. Üstüne tıklarsan kesilir, karanlık zayıflar.`); } if (b.old) out.push(`Bu ocağı ilk ${b.old} kazmış.`);
-    if (air < 0.95) out.push(`Hava ağır: iş %${Math.round((1 - air) * 100)} yavaş.`); if (this.heapOf(b)) out.push(`Aşağıda ${this.heapOf(b)}/${this.heapCap(b)} birim yığılı.`); out.push(...this.wetLines(b)); return out;
+    if (air < 0.95) out.push(`Hava ağır: iş %${Math.round((1 - air) * 100)} yavaş.`); if (this.heapOf(b)) out.push(`Aşağıda ${this.heapOf(b)}/${this.heapCap(b)} birim yığılı.`); out.push(...this.wetLines(b), ...(this.abyssLines?.(b) ?? [])); return out;
   },
 };

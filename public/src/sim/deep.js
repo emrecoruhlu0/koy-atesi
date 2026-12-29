@@ -28,7 +28,7 @@ export const Deep = {
   /** Kök koptu: karanlık acır. Zaferden sonra yarıklar seyrekleşir, üç kökten sonra hiç açılmaz. */
   rootCut(b, v) {
     this.rootsCut = (this.rootsCut ?? 0) + 1; this.gain('mana', ROOT.mana); this.emit({ type: 'cleanse', x: b.x + 1, y: b.y + 1 }); this.mood(4); const left = Math.max(0, ROOT.need - this.rootsCut);
-    for (const c of this.cores) if (c.hp > 0) c.hp = Math.max(1, c.hp - c.maxHp * ROOT.burn); if (this.free && left) this.free.next += ROOT.rest; if (v) this.remember(v, 'Yerin dibinde kara kökü kesti');
+    for (const c of this.cores) if (c.hp > 0) c.hp = Math.max(1, c.hp - c.maxHp * ROOT.burn); if (this.free && left) this.free.next += ROOT.rest; if (v) { this.remember(v, 'Yerin dibinde kara kökü kesti'); this.crownHero(v, 'root'); }
     this.say(left ? `Kara kök kesildi, yukarıdaki çekirdekler sarsıldı. ${left} kök daha kesilirse karanlık bir daha dönemez.` : 'Son kök de kesildi. Karanlık bu toprağa bir daha kök salamaz.', 'good', b.x, b.y); this.chronicle(left ? 'Yerin dibinde bir kara kök kesildi.' : 'Karanlığın son kökü kesildi.', 'dark');
   },
   get rootless() { return (this.rootsCut ?? 0) >= ROOT.need; },
@@ -36,15 +36,15 @@ export const Deep = {
   // ---------- kazıcılar ----------
   pestDawn() {
     for (const b of this.buildings) {
-      if (!b.floors || b.pest || this.day < PEST.day || !this.cores.some((c) => c.hp > 0) || !this.lodeOf(b)) continue; const f = this.floorOf(b, false); if (!f || this.faceDist(b) < PEST.far || dice(this.seed, this.day * 31 + b.id, 821) > PEST.chance) continue;
-      const n = 1 + (dice(this.seed, this.day * 31 + b.id, 822) < 0.4 ? 1 : 0); b.pest = { n, hp: PEST.hp * n * (b.canary ? 0.6 : 1) };
+      if (!b.floors || b.pest || this.day < PEST.day || !this.cores.some((c) => c.hp > 0) || !this.lodeOf(b)) continue; const f = this.floorOf(b, false); if (!f || this.faceDist(b) < PEST.far || dice(this.seed, this.day * 31 + b.id, 821) > PEST.chance * (b.mineGate ? 0.5 : 1)) continue;
+      const n = 1 + (dice(this.seed, this.day * 31 + b.id, 822) < 0.4 ? 1 : 0); b.pest = { n, hp: PEST.hp * n * (b.canary ? 0.6 : 1) * (b.mineGate ? 0.6 : 1) };
       this.say(`${BUILDINGS[b.type].name}: galerinin dibinden ${n > 1 ? 'iki kazıcı' : 'bir kazıcı'} çıktı.${b.canary ? ' Kanarya erken haber verdi.' : ''} Madenciler kazmayla kovalıyor.`, 'warning', b.x, b.y);
     }
   },
   /** Kazı yerindeki madenci kazıcıya vurur. Kimse ölmez: canı azalan yukarı çıkar. Kovalanıyorsa true. */
   chasePest(v, b, f, dt) {
     const p = b.pest; if (!p) return false; p.hp -= dt * PEST.dps * (1 + (v.kit?.pick ?? 0) * 0.25) * this.trait(v, 'dps', 1); v.working = true; p.t = (p.t ?? 0) + dt; if (Math.floor(p.t * 1.2) !== Math.floor((p.t - dt) * 1.2)) { v.hit = this.now; this.emit({ type: 'pick', x: b.x + 0.5, y: b.y + 0.5, deep: 1 }); }
-    if (p.t > 4) { p.t = 0; const low = this.maxHp(v) * PEST.least; if (v.hp > low) v.hp = Math.max(low, v.hp - PEST.hurt); this.suffer(v, 'fear', 1, b.x, b.y); if (v.hp <= low + 1) { v.rest = true; this.dropJob(v); return true; } }
+    if (p.t > 4) { p.t = 0; const low = this.maxHp(v) * PEST.least; if (v.hp > low) v.hp = Math.max(low, v.hp - PEST.hurt * (b.mineGate ? 0.5 : 1)); this.suffer(v, 'fear', 1, b.x, b.y); if (v.hp <= low + 1) { v.rest = true; this.dropJob(v); return true; } }
     if (p.hp <= 0) { delete b.pest; this.gain('stone', PEST.stone); for (const o of this.below(b)) this.remember(o, 'Galeride kazıcı kovaladı'); this.say('Kazıcılar kovalandı, açtıkları delik taşla örüldü.', 'good', b.x, b.y); } return true;
   },
 
@@ -57,6 +57,7 @@ export const Deep = {
     if (old?.some((q, i) => q !== a[i]) ?? a.some((q) => q)) { this.field = this.regions = null; this.unreachable?.clear(); }
     if (old) for (const v of this.villagers) if (!v.inside && !v.under && old[Math.floor(v.y) * N + Math.floor(v.x)] && this.walkCost(Math.floor(v.y) * N + Math.floor(v.x)) === Infinity) { const i = this.nearestOpen(Math.floor(v.x), Math.floor(v.y)); if (i >= 0) { v.x = (i % N) + 0.5; v.y = ((i / N) | 0) + 0.5; } v.path = null; }
     if (old) for (const e of this.enemies) { const i = Math.floor(e.y) * N + Math.floor(e.x); if (old[i] && !a[i]) { e.hp = Math.max(1, e.hp * (1 - ICE.hurt)); const k = this.nearestOpen(Math.floor(e.x), Math.floor(e.y)); if (k >= 0) { e.x = (k % N) + 0.5; e.y = ((k / N) | 0) + 0.5; } e.next = undefined; e.path = null; } }
+    this.mapMoats?.();
   },
   iceDawn() {
     const d = (this.day - 1) % SEASON_DAYS, was = this.ice?.some((q) => q); this.mapIce(); if (!this.river || this.season.id !== 'winter') return; const [x, y] = [this.river.path[(this.river.path.length / 2) | 0] % N, (this.river.path[(this.river.path.length / 2) | 0] / N) | 0];

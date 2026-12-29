@@ -45,6 +45,7 @@ export const Materials = {
   },
   ignite(b, first = true) {
     if (!this.burns(b) || b.fire > 0) return false;
+    if (!first && this.moatFireSafe?.(b)) return false;
     b.fire = FIRE.time; b.leapt = !first;
     if (first) this.say(`${BUILDINGS[b.type].name} tutuştu! Komşular söndürmeye koşuyor.`, 'warning', b.x, b.y);
     if (first && !this.buildings.some((q) => q.built && (q.type === 'well' || q.type === 'barrel') && rectDist(b.x, b.y, q) <= 6)) for (const v of this.adults.slice(0, 3)) this.suffer(v, 'fire', 4, b.x + 1, b.y + 1);
@@ -61,13 +62,14 @@ export const Materials = {
     b.hp = Math.max(Math.min(b.hp, b.maxHp * FIRE.floor), b.hp - b.maxHp * FIRE.burn * (this.knows('brick') ? TECH_FX.burn : 1) * dt);
     if (!b.leapt && b.fire < FIRE.time / 2) {
       b.leapt = true;
-      const next = this.buildings.find((o) => o !== b && this.burns(o) && !(o.fire > 0) && touching(b, o));
+      const wv = this.windVec ?? { dx: 0, dy: 0 }, foes = this.buildings.filter((o) => o !== b && this.burns(o) && !(o.fire > 0) && touching(b, o));
+      const next = foes.sort((p, q) => ((q.x - b.x) * wv.dx + (q.y - b.y) * wv.dy) - ((p.x - b.x) * wv.dx + (p.y - b.y) * wv.dy))[0];
       if (next && this.prand() < FIRE.leap) this.ignite(next, false);
     }
     if (b.fire <= 0) { delete b.fire; delete b.leapt; }
   },
   douse(b, v, work) {
-    b.fire -= work * FIRE.douse * (this.buildings.some((q) => q.built && ((q.type === 'well' && rectDist(b.x, b.y, q) <= WELL.reach) || (q.type === 'barrel' && rectDist(b.x, b.y, q) <= 5))) ? WELL.douse : 1);
+    b.fire -= work * FIRE.douse * (this.moatFireSafe?.(b) || this.buildings.some((q) => q.built && ((q.type === 'well' && rectDist(b.x, b.y, q) <= WELL.reach) || (q.type === 'barrel' && rectDist(b.x, b.y, q) <= 5))) ? WELL.douse : 1);
     if (b.fire > 0) return;
     delete b.fire; delete b.leapt;
     this.deed('douse', 1, v); this.mood(FIRE.mood); this.remember(v, `${BUILDINGS[b.type].name} yangınını söndürdü`);

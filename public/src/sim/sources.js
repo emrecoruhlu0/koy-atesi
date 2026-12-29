@@ -83,8 +83,11 @@ export const Sources = {
   },
   /** Çıplak kaya ya da ağaca tıklayınca ne olduğu; başka yerde null. */
   groundLine(x, y) {
-    const i = y * N + x, t = this.terrain[i], n = this.amount[i]; const young = t === GRASS && this.saplings.find((q) => q.i === i); if (young) return `${young.kind === 'wood' ? 'Fidan' : `${GROVE_KINDS[young.kind].name} fidanı`}: ${Math.max(1, young.left)} gün sonra ağaç olur.`; if (t !== FOREST && t === GRASS) return null;
+    const i = y * N + x, t = this.terrain[i], n = this.amount[i], dark = this.taintLine(x, y);
+    const young = t === GRASS && this.saplings.find((q) => q.i === i); if (young) return `${young.kind === 'wood' ? 'Fidan' : `${GROVE_KINDS[young.kind].name} fidanı`}: ${Math.max(1, young.left)} gün sonra ağaç olur.`;
+    if (t === GRASS) return dark;
     const f = this.fruitAt(i); if (f) return `${GROVE_KINDS[f].name} ağacı: dalında ${this.ripe[i]} meyve. Oduncular kesmez, öncelik verirsen keser.`;
-    return t === FOREST ? `Ağaç: ${n} odun. ${this.zone[i] ? 'Yeşil alandaysa kesilmez.' : 'Oduncular kendiliğinden keser.'}` : t === WATER || !n ? null : `Kaya: ${n} taş. Taşçılar kendiliğinden kırar. İçinden cevher çıkmaz, cevher için Maden bir yatağın yanına kurulur.`;
+    const base = t === FOREST ? `Ağaç: ${n} odun. ${this.zone[i] ? 'Yeşil alandaysa kesilmez.' : 'Oduncular kendiliğinden keser.'}` : t === WATER || !n ? null : `Kaya: ${n} taş. Taşçılar kendiliğinden kırar. İçinden cevher çıkmaz, cevher için Maden bir yatağın yanına kurulur.`;
+    return base && dark ? `${base} ${dark}` : base ?? dark;
   },
 };

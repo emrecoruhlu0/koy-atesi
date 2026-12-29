@@ -102,6 +102,7 @@ export const Rivers = {
       for (const i of ring) for (let d = 0; d < 4; d++) { const x = (i % N) + DIRS[d][0], y = ((i / N) | 0) + DIRS[d][1], j = at(x, y); if (inside(x, y) && !damp[j] && this.terrain[j] < STONE && !this.hill[j]) { damp[j] = v; next.push(j); } }
       ring = next;
     }
+    this.mapMoats?.();
   },
   /** Alanın ortalama nemi (0–4). */
   dampOf(b) { let s = 0; for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (inside(x, y)) s += this.damp[at(x, y)]; return s / (b.w * b.h); },

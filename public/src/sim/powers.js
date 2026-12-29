@@ -39,7 +39,7 @@ export const Powers = {
     if (id === 'charm') { c.b.charm = this.day + 1; c.b.charmK = 1 + MAGIC.charm.power * k; }
     if (id === 'golem') { const hp = Math.round(MAGIC.golem.power * k * (1 + this.day * 0.02)); this.golems.push({ id: this.nextId++, x: (c.spot % N) + 0.5, y: ((c.spot / N) | 0) + 0.5, hx: c.spot % N, hy: (c.spot / N) | 0, hp, maxHp: hp, until: this.day + 2, face: 1 }); }
     if (id === 'portal') { if (this.portals.length >= 2) this.portals = []; this.portals.push({ x: Math.floor(x), y: Math.floor(y), w: 1, h: 1 }); }
-    v.mage.ready = this.now + MAGE.rest; v.mage.casts++; this.train(v, 'mana', 8); this.emit({ type: 'spellcast', x, y, radius: MAGIC[id].radius ?? 1.5 });
+    v.mage.ready = this.now + MAGE.rest * (this.runeMageCool?.() ?? 1); v.mage.casts++; this.train(v, 'mana', 8); this.emit({ type: 'spellcast', x, y, radius: MAGIC[id].radius ?? 1.5 });
     if (++this.strain > MAGE.calm && this.prand2() < (this.strain - MAGE.calm) * MAGE.wild) this.wildMagic(v, x, y);
     return { ok: true, mage: v };
   },

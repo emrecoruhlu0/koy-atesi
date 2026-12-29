@@ -13,7 +13,7 @@ export const CITY = { up: 2, down: 3, same: 2, worth: [0, 2, 5, 9, 13], pipe: 70
 // Mahalle değeri: [değer, etki alanı]. Yaklaştıkça artar. Eksi olanlar gürültü, koku ve duman.
 export const WORTH = {
   well: [1, 9], market: [1.5, 14], monument: [1.5, 9], tavern: [1.5, 12], infirmary: [1, 14], school: [1.5, 14], library: [1, 12], shrine: [1, 10], lantern: [0.5, 5], forum: [4, 20], lifetree: [4, 20], sunspire: [3, 18], greatwheel: [2, 16], citadel: [2, 16],
-  townhall: [2, 18], park: [3.5, 10], theatre: [2.5, 16], bath: [2, 14], streetlamp: [0.8, 5], firehouse: [1, 16], cleaner: [-1, 5], bank: [1.5, 14], post: [1, 14], barracks: [0.5, 10], observatory: [1.5, 12],
+  townhall: [2, 18], park: [3.5, 10], theatre: [2.5, 16], bath: [2, 14], streetlamp: [0.8, 5], firehouse: [1, 16], cleaner: [-1, 5], bank: [1.5, 14], post: [1, 14], barracks: [0.5, 10], observatory: [1.5, 12], lighthouse: [2, 12], harbor: [1.5, 10],
   boiler: [-4, 9], smelter: [-3.5, 9], charcoal: [-3, 8], smokehouse: [-2, 6], mine: [-2, 7], claypit: [-1.5, 6], pen: [-1.5, 6], sawmill: [-1.5, 6], autosaw: [-2, 7], drill: [-2.5, 7], engine: [-2.5, 8], dryer: [-1, 5], graveyard: [-1, 6], reactor: [-4, 10], mason: [-1.5, 6], trap: [-0.5, 3],
 };
 // Yerleşim rütbesi. homes: [en az sınıf, orada oturan kaç kişi], has: gereken binalar. Rütbe düşmez.
