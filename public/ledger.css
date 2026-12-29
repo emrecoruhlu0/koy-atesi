@@ -55,6 +55,36 @@
 .ledger-watches label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .ledger-watches input { margin: 0; accent-color: var(--ember); width: 1.15em; height: 1.15em; }
 .ledger-foot { margin-top: -6px; }
+.town-view { display: grid; grid-template-columns: minmax(0,2.7fr) minmax(288px,1fr); gap: 14px; }
+.town-outlook { border-radius: 5px; background: #1d2522; border: 1px solid #4c574f; overflow: hidden; align-self: start; }
+.town-map { display: block; width: 100%; height: auto; cursor: crosshair; }
+.town-tools { padding: 10px 12px; display: flex; gap: 15px; align-items: center; }
+.town-tools button { min-width: 7em; padding: 6px 10px; }
+.town-seek { margin: 0; min-width: 0; flex: 1; accent-color: #f2bf78; cursor: pointer; }
+.town-play, .town-visit { color: #ffe0a6; border-color: #9b8057; background: #4e412c; }
+.town-side { gap: 16px; justify-content: center; min-width: 0; }
+.town-counts { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 20px; padding-bottom: 12px; border-bottom: 1px solid #505e53; }
+.town-counts strong { flex-basis: 100%; font: 600 calc(28px * var(--fs))/1.1 var(--serif); }
+.town-new { color: #a3ebc5; }
+.town-gone { color: #f4b3a4; }
+.town-facts { display: flex; gap: 14px; align-items: center; }
+.town-facts canvas { width: 66px; height: 66px; image-rendering: pixelated; background: #242d28; border: 1px solid #515f54; border-radius: 4px; padding: 6px; }
+.town-list { background: #222a26; color: #ede8d9; padding: 8px 10px; border: 1px solid #626f63; border-radius: 4px; font: inherit; min-width: 0; width: 100%; }
+.town-trace { display: flex; gap: 6px; }
+.town-trace button { flex: 1; font-size: calc(13px * var(--fs)); line-height: 1.25; padding: 6px; }
+.town-trace button:disabled { opacity: 1; background: #252d28; color: #b6c5bc; }
+.town-list:focus-visible, .town-seek:focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; }
+@media (max-height: 730px), (max-width: 1120px) {
+  .town-side { gap: 8px; }
+  .town-counts { gap: 5px 12px; padding-bottom: 8px; }
+  .town-counts strong { font-size: calc(21px * var(--fs)); }
+  .town-facts canvas { width: 48px; height: 48px; }
+  .ledger-top { gap: 6px 12px; }
+  .ledger-top button { padding: 4px 8px; }
+}
+@media (max-width: 850px) {
+  .town-view { grid-template-columns: minmax(0,1fr); }
+}
 @media (max-height: 730px), (max-width: 1120px) {
   .ledger { gap: 8px; }
   .ledger-top h2 { font-size: calc(19px * var(--fs)); }

@@ -1,5 +1,6 @@
 // Köy defteri. Her sabah, gece hesabı ve sabah olayları bittikten sonra tek satır.
 // Çizim ve çeviri katmanı bu dosyaya girmez. Hiçbir okuma rastgele sayı tüketmez.
+import { recordSites, restoreSites } from './town_history.js';
 export const LEDGER_DAYS = 60;
 const count = n => Math.round(n * 1000) / 1000;
 
@@ -15,7 +16,9 @@ function snapshot(w) {
 
 // İlk açılan eski kayıt gün ortasında olabilir. Önceki günleri veya sabahı uydurma.
 export function freshLedger(w) {
-  return { rows: [{ ...snapshot(w), start: true, partial: w.clock > 0 }], watch: {} };
+  const rows = [{ ...snapshot(w), start: true, partial: w.clock > 0 }];
+  recordSites(w,rows,LEDGER_DAYS);
+  return { rows, watch: {} };
 }
 
 export function recordDawn(w) {
@@ -28,6 +31,7 @@ export function recordDawn(w) {
   };
   if (Number.isFinite(w.stats.eaten)) row.eaten = count(w.stats.eaten);
   rows.push(row);
+  recordSites(w,rows,LEDGER_DAYS);
   if (rows.length > LEDGER_DAYS) rows.shift();
 }
 
@@ -62,7 +66,8 @@ export function restoreLedger(w) {
   const book = w.ledger;
   if (!Array.isArray(book?.rows) || !book.rows.length) return freshLedger(w);
   const rows = [], watch = {};
-  for (const r of book.rows.slice(-LEDGER_DAYS)) {
+  const source = book.rows.slice(-LEDGER_DAYS);
+  for (const r of source) {
     if (!Number.isSafeInteger(r?.day) || r.day <= (rows.at(-1)?.day ?? 0) || r.day > w.day) return freshLedger(w);
     const fields = r.start === true ? basic : [...basic, ...night];
     if (!fields.every(k => Number.isFinite(r[k]) && Math.abs(r[k]) <= Number.MAX_SAFE_INTEGER)) return freshLedger(w);
@@ -71,6 +76,7 @@ export function restoreLedger(w) {
     else if (Number.isFinite(r.eaten) && r.eaten >= 0 && r.eaten <= Number.MAX_SAFE_INTEGER) row.eaten = r.eaten;
     rows.push(row);
   }
+  if (book.rows.length <= LEDGER_DAYS) restoreSites(w,rows,source);
   for (const [key, day] of Object.entries(book.watch ?? {})) {
     if (WATCHES.includes(key) && Number.isSafeInteger(day) && day > 0 && day <= w.day) watch[key] = day;
   }

@@ -1,5 +1,6 @@
 import { balance, LEDGER_DAYS, setWatch, timeline, watchReasons, WATCHES } from './sim/ledger.js';
 import { ledgerChart, seasonOf } from './ledger_chart.js';
+import { townView } from './town_view.js';
 
 const metrics = [
   { key: 'people', name: 'Nüfus', compare: 'beds', second: 'Barınma kapasitesi', icon: 'pop', color: '#97d2b4', build: 'house', action: 'Ev kur' },
@@ -68,7 +69,7 @@ function advice(row, key) {
 }
 
 // Gidişat sayfası açıkken oyun durur. Zaman seçimi ve grafiğin çizimi simülasyonu değiştirmez.
-export function ledgerBox(w, { el, symbol, icon, go, save, message }) {
+export function ledgerBox(w, { el, symbol, icon, go, save, message, show }) {
   const root = el('section', 'ledger'), all = timeline(w), head = el('div', 'ledger-top');
   const title = el('div'), date = el('h2'), delta = el('span', 'dim');
   title.append(date, delta);
@@ -79,10 +80,26 @@ export function ledgerBox(w, { el, symbol, icon, go, save, message }) {
   prev.setAttribute('aria-label', 'Önceki ölçüm'); next.setAttribute('aria-label', 'Sonraki ölçüm');
   const now = el('button', '', 'Şimdi');
   pager.append(prev, next, now);
-  head.append(title, ranges, pager);
+  const modes = el('div','ledger-ranges'), numbers = el('button','','Grafikler'), places = el('button','ledger-town','Köyün büyümesi');
+  modes.append(numbers,places);
+  head.append(title, modes, ranges, pager);
   body.append(graph, detail);
   const live = all.at(-1), keys = [];
   let length = 14, rows, selected = all.length > 2 ? all.at(-2) : live, metric = metrics[0], chart;
+  let town, mapping = false;
+  numbers.onclick = () => { mapping = false; draw(); };
+  places.onclick = () => {
+    if (!town) {
+      town = townView(w,all,{el,icon,when,show,onSelect:select,onTrace(row) {
+        selected = row;
+        if (!rows.includes(row)) length = LEDGER_DAYS;
+        draw();
+      }});
+      root.append(town.box);
+    }
+    mapping = true;
+    draw();
+  };
 
   for (const n of [7,14,LEDGER_DAYS]) {
     const b = el('button', '', n === LEDGER_DAYS ? 'Tümü' : `${n} gün`);
@@ -119,6 +136,10 @@ export function ledgerBox(w, { el, symbol, icon, go, save, message }) {
     }
     prev.disabled = i === 0;
     next.disabled = now.disabled = i === rows.length - 1;
+    if (mapping) {
+      if (town.firstRow===selected) delta.textContent = 'İlk yapı görüntüsü';
+      return town.move(i);
+    }
     chart.move(i, `${when(selected)} · ${metric.name} ${fmt(selected[metric.key])}`);
     heading.textContent = selected.live ? 'Köyün şu anki durumu' : selected.start ? 'Başlangıç' : `${selected.day - 1}. gecenin ardından`;
     panel.replaceChildren(...facts(selected, before, metric.key).map(([label, n]) => {
@@ -128,17 +149,27 @@ export function ledgerBox(w, { el, symbol, icon, go, save, message }) {
     }));
     note.textContent = advice(selected, metric.key);
   }
-  prev.onclick = () => select(rows.indexOf(selected) - 1);
-  next.onclick = () => select(rows.indexOf(selected) + 1);
-  now.onclick = () => select(rows.length - 1);
+  const jump = i => { town?.stop(); select(i); };
+  prev.onclick = () => jump(rows.indexOf(selected) - 1);
+  next.onclick = () => jump(rows.indexOf(selected) + 1);
+  now.onclick = () => jump(rows.length - 1);
 
   function draw() {
     rows = all.filter(row => row.day > live.day - length);
     if (rows.length < 2) rows = all.slice(-2);
+    numbers.setAttribute('aria-pressed',!mapping);
+    places.setAttribute('aria-pressed',mapping);
+    strip.hidden = body.hidden = watches.hidden = help.hidden = mapping;
+    if (town) {
+      town.stop();
+      town.box.hidden = !mapping;
+      if (mapping) rows = town.range(rows);
+    }
     if (!rows.includes(selected)) selected = rows[0];
     root.style.setProperty('--series', metric.color);
     for (const { m, button } of keys) button.setAttribute('aria-pressed', m === metric);
     for (const b of ranges.children) b.setAttribute('aria-pressed', Number(b.dataset.days) === length);
+    if (mapping) return select(rows.indexOf(selected));
     chart = ledgerChart({ el, fmt, rows, metric, onSelect: select });
     graph.replaceChildren(chart.box, el('p', 'dim', 'Gün seçmek için grafiğe tıkla veya ok tuşlarını kullan.'));
     icon(metric.build, mini);
