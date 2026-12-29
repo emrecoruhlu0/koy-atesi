@@ -57,8 +57,8 @@ Dal: `yeni-ufuklar` (Çalışma ağacı: `.claude/worktrees/yeni-ufuklar`, Canl�
 - [x] **Dalga 4**: Boylar (Hanedanlar), Yaşayan Usta Yadigârları ve Ünvanlı Köy Kahramanları
 - [x] **Dalga 5**: Zanaat Loncaları, İsimli Şaheserler, Lüks Çarşı Eşyaları ve Mevsim Şenlikleri
 - [x] **Dalga 6**: Arıcılık & Balmumu Mum Işığı, Sulak/Donan Hendekler ve Toprak Bereketi Sinerjisi
-- [ ] **Dalga 7**: Çok Aşamalı Kadim Mahzen Seferleri, Komşu Yurt Kurtarma Kuşatmaları ve Kervansaraylar
-- [ ] **Dalga 8**: Karanlığın Efendisi Haritada (Fiziksel Kuşatma Ordugâhları & Dikilitaşlar) ve Fiziksel Casusluk / Karşı-İstihbarat
+- [x] **Dalga 7**: Çok Aşamalı Kadim Mahzen Seferleri, Komşu Yurt Kurtarma Kuşatmaları ve Kervansaraylar
+- [x] **Dalga 8**: Karanlığın Efendisi Haritada (Fiziksel Kuşatma Ordugâhları & Dikilitaşlar) ve Fiziksel Casusluk / Karşı-İstihbarat
 - [ ] **Dalga 9**: Yerin Dibi Cilt II — Jeotermal Buhar Çatlakları, Kristal Mağaralar ve Derin Galeri Savunması
 - [ ] **Dalga 10**: Ocak Meclisinden Şehir Parlamentosuna, Kent Dertleri (`WOES`/`CURES`) ve Hava Kalitesi / Ekoloji (`LAYERS.air`)
 - [ ] **Dalga 11**: Büyü-Sanayi Sentezi (Elektrikli İcatlar, Mana-Şebeke Rezonansı) ve 3 Kademeli Akıllı Enerji Şebekesi

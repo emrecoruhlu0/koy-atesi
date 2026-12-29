@@ -556,6 +556,7 @@ export class Renderer {
     for (const gh of w.ghosts ?? []) if (gh.hp > 0) list.push([gh.y * T + 10, () => this.ghostShip(gh, time)]);
     for (const c of w.cores) if (c.hp > 0) list.push([(c.y + 1) * T, () => this.core(c, time)]);
     for (const c of w.cysts ?? []) if (c.hp > 0 && !w.fog[c.y * N + c.x]) list.push([(c.y + 1) * T, () => this.cyst(c, time)]);
+    if (w.warcamp?.hp > 0 && !w.fog[w.warcamp.y * N + w.warcamp.x]) list.push([(w.warcamp.y + 1) * T, () => this.warcamp(w.warcamp, time)]);
     for (const v of w.villagers) if (!v.inside && !(v.under && !v.under.out) && near(v, 2) && !(v.working && this.open?.has(v.job?.id))) { const at = this.stand(v); list.push([at[2], () => {
       const gait = this.gait.of(v, dt, w.isChild(v) ? 'child' : w.isElder(v) ? 'old' : 'walk'), step = v.working ? 0 : gait.step, look = lookOf(v), scene = v.working && this.plough(v, time); if (scene) return;
       const act = v.working ? workPose(v, w.tradeLook(v)) : null, X = at[0] + (act ? act.dx * (v.face === -1 ? -1 : 1) : 0), Y = at[1];
@@ -937,6 +938,11 @@ export class Renderer {
         g.fillStyle = '#2a1d0f'; g.fillRect(bx + 1, by, 1, 1.5);
       }
     }
+    if (w.campSiege) {
+      const sx = (w.campSiege.x + 0.5) * T, sy = (w.campSiege.y - 1) * T;
+      this.flame(sx, sy, 6, t * 1.4);
+      g.globalAlpha = 0.35 + 0.25 * Math.sin(t * 4); g.fillStyle = '#ff9838'; g.beginPath(); g.arc(sx, sy - 6, 12, 0, 7); g.fill(); g.globalAlpha = 1;
+    }
     if (w.festDay === w.day && w.center) {
       const cx = (w.center.x + 1) * T, cy = (w.center.y + 1) * T, cols = ['#ff6b5a', '#ffd257', '#6fd8a8', '#f29ac0'];
       for (let i = 0; i < 12; i++) {
@@ -990,6 +996,18 @@ export class Renderer {
     g.fillStyle = '#ffe0ff'; g.fillRect(X - 1, Y - 12, 2, 3);
     g.globalAlpha = 1;
     if (c.hp < c.maxHp) this.bar(X, Y - 20, 18, c.hp / c.maxHp);
+  }
+
+  warcamp(wc, time) {
+    const g = this.g, X = wc.x * T + 8, Y = wc.y * T + 14, pulse = this.calm ? 0.6 : 0.5 + 0.5 * Math.sin(time * 3.6);
+    g.fillStyle = '#180912'; g.beginPath(); g.ellipse(X, Y, 10, 5, 0, 0, 7); g.fill();
+    g.fillStyle = '#2d1626'; g.fillRect(X - 4, Y - 22, 8, 20);
+    g.fillStyle = '#4c243a'; g.fillRect(X - 3, Y - 26, 6, 16);
+    g.fillStyle = '#a82236'; g.fillRect(X + 3, Y - 24, 7, 5);
+    g.globalAlpha = 0.55 + pulse * 0.45;
+    g.fillStyle = '#ff4a5e'; g.fillRect(X - 1, Y - 20, 2, 8);
+    g.globalAlpha = 1;
+    if (wc.hp < wc.maxHp) this.bar(X, Y - 30, 22, wc.hp / wc.maxHp);
   }
 
   seaBoat(b, spot, time) {
