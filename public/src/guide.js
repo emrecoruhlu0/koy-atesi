@@ -77,6 +77,7 @@ export const TIPS = [
   { id: 'sunmirror', title: 'Güneş Aynası ile ışığı yansıt', when: (w) => day(w) && w.age >= 1 && w.has('light') && !w.buildings.some((b) => b.type === 'sunmirror'), text: 'Güneş Aynası mana yakmadan ışığı seçtiğin yöne huzme olarak taşır. İki huzmeyi kesiştirirsen zırhlı düşmanları eriten Yakıcı Odak doğar.', act: ['Güneş Aynasını seç', (c) => c.pick('sunmirror')] },
   { id: 'adapt', title: 'Karanlık savunmana uyum sağladı', when: (w) => day(w) && !!w.adapt?.active && !w.hasDoctrine(w.adapt.active) && (w.adapt.samples ?? 0) >= 3, text: 'Mutasyonlu düşmanlardan yeterli Karanlık Örneği toplandı. Bilge Evi ya da Üniversiteye tıklayıp karşı-doktrin geliştirebilirsin.' },
   { id: 'outpost', title: 'Uzak topraklara Uç Ocağı kur', when: (w) => day(w) && w.age >= 1 && w.size >= 96 && !w.buildings.some((b) => b.type === 'outpost'), text: 'Uzak havza ya da kıyılara Uç Ocağı dikersen köylüler orada barınır ve yükler İkmal Kervanıyla ana köye taşınır.', act: ['Uç Ocağını seç', (c) => c.pick('outpost')] },
+  { id: 'riverport', title: 'Nehirde sal ve mavna çalıştır', when: (w) => day(w) && !!w.river && w.age >= 1 && !w.buildings.some((b) => b.type === 'riverport'), text: 'Nehir kıyısına Nehir İskelesi kurarsan tomruk salları ve mavnalar akıntıyla yük taşır; kışın buz kırılmazsa kızaklar kayar.', act: ['Nehir İskelesini seç', (c) => c.pick('riverport')] },
 ];
 
 export const TOPICS = [

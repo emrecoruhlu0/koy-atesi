@@ -1668,7 +1668,7 @@ function info() {
   }
   else { title = ENEMIES[o.type].name; const d = ENEMIES[o.type]; lines = [o.type === 'warden' ? `Her vuruşta çevresindeki binalara ${WARDEN.building} hasar` : `Hasar ${d.dps}/sn`]; if (d.tell) lines.push(d.tell); if (o.slow > 0) lines.push('Tuzağa bastı, yavaşladı.'); }
   const ally = cur.camp && world.allies.find((a) => a.id === o.id);
-  const stamp = ((cur.building && o.built) || cur.dog ? breedStamp(world, o) : '') + (cur.building && o.built ? featStamp(world, o) : '') + (ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.type === 'smithy' || o.type === 'center' ? world.forge.queue.map((q) => q.k + q.g) : ''}/${o.make}/${o.grove}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'runestone' && o.rune}/${o.type === 'sunmirror' && `${o.dir}:${o.mirrorLit}:${o.mirrorReach}`}/${o.type === 'outpost' && `${o.role}:${o.escort}:${world.outpostStockSum(o)}:${world.convoys?.length}`}/${(o.type === 'library' || o.type === 'university' || o.type === 'lookout') && `${world.adapt?.active}:${world.adapt?.samples}:${world.adapt?.doctrines?.length}`}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '');
+  const stamp = ((cur.building && o.built) || cur.dog ? breedStamp(world, o) : '') + (cur.building && o.built ? featStamp(world, o) : '') + (ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.type === 'smithy' || o.type === 'center' ? world.forge.queue.map((q) => q.k + q.g) : ''}/${o.make}/${o.grove}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'runestone' && o.rune}/${o.type === 'sunmirror' && `${o.dir}:${o.mirrorLit}:${o.mirrorReach}`}/${o.type === 'outpost' && `${o.role}:${o.escort}:${world.outpostStockSum(o)}:${world.convoys?.length}`}/${o.type === 'riverport' && `${o.cargo}:${world.barges?.length}:${world.frozen}:${world.iceBreak}`}/${(o.type === 'library' || o.type === 'university' || o.type === 'lookout') && `${world.adapt?.active}:${world.adapt?.samples}:${world.adapt?.doctrines?.length}`}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '');
   if (infoFor !== o || box.dataset.s !== stamp) {
     infoFor = o; box.dataset.s = stamp;
     const m = el('div', 'meter'); m.append(el('i'));
@@ -1800,6 +1800,22 @@ function info() {
       eb.title = 'Kervana atlı koruma verir: baskını püskürtür ve daha hızlı yürür.';
       eb.onclick = () => { world.toggleOutpostEscort(o); sound.play('place'); refresh(); };
       box.append(sb, ' ', eb, ' ');
+    }
+    if (cur.building && o.built && o.type === 'riverport') {
+      const cargo = world.bargeCargoKind(o), nav = world.riverNavState(world.bankOf(o));
+      const status = nav === 'ice' ? 'Nehir dondu: buz kızağı işler.' : nav === 'broken' ? 'Buz kırıldı: sefer durdu.' : nav === 'low' ? 'Kapalı baraj akışı kesti: mavna karaya oturdu.' : 'Nehir açık: sal ve mavnalar akıntıyla iner.';
+      box.append(el('p', nav === 'low' || nav === 'broken' ? 'dim' : '', status));
+      const row = el('div', 'aims'); row.append(el('span', 'dim', 'Sal yükü:'));
+      for (const k of ['wood', 'stone', 'food', 'ore']) {
+        const b = el('button', cargo === k ? 'on' : '', RES[k][0]);
+        b.onclick = () => { world.setBargeCargo(o, k); sound.play('place'); refresh(); };
+        row.append(b);
+      }
+      box.append(row);
+      const cb = world.canLaunchBarge(o), lb = el('button', '', nav === 'ice' ? 'Buz kızağı yolla' : 'Sal / Mavna sal');
+      lb.disabled = !cb.ok; lb.title = cb.ok ? 'Nehir boyunca yük seferi başlatır.' : cb.reason;
+      lb.onclick = () => { const r = world.launchBarge(o); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); refresh(); };
+      box.append(lb, ' ');
     }
     if (cur.building && o.type === 'monument' && o.built) { const b = el('button', '', 'Köyün tarihi'); b.onclick = () => openTechs('chron'); box.append(b, ' '); }
     if (cur.building && (o.type === 'center' || o.type === 'tavern') && o.built) {

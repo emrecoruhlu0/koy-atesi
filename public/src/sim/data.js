@@ -392,6 +392,8 @@ export const BUILDINGS = {
     desc: 'Ateşten, Işık Kulesinden ya da başka bir aynadan aldığı ışığı seçilen yöne huzme olarak yansıtır. İki huzme kesişirse Yakıcı Odak doğar; ön ayna kırılırsa arkası kararır.' },
   outpost: { name: 'Uç Ocağı', w: 2, h: 2, hp: 380, cost: { wood: 45, stone: 35, food: 20 }, build: 14, age: 1, housing: 8, cap: 120, depot: true, glow: 6, up: { housing: 4, cap: 60 },
     desc: 'Uzak havza ve kıyılarda ikincil ocak yakar: 8 köylüyü barındırır, yerel ambar olur ve ana köye İkmal Kervanı yollar. Yıkılırsa yerel stok yiter.' },
+  riverport: { name: 'Nehir İskelesi', w: 2, h: 2, hp: 180, cost: { wood: 35, stone: 15 }, build: 10, bank: true, depot: true, age: 1, cap: 80, up: { cap: 50 },
+    desc: 'Nehir kıyısına kurulur. Akıntıyla tomruk salı ve mavna, kışın donmuş nehirde buz kızağı yollar. Yukarıda kapalı baraj varsa mavnalar karaya oturur.' },
   device: { name: 'İcat', w: 2, h: 2, hp: 230, cost: {}, build: 10,
     desc: 'Mucitlerin yaptığı bir makine. Hangisini kuracağını açılan kutudan seç.' },
   cannon: { name: 'Topçu Kulesi', w: 2, h: 2, hp: 420, cost: { plank: 30, block: 40 }, build: 18, tech: 'powder', range: 10.5, damage: 78, splash: 1.5, cooldown: 4.2, up: { damage: 0.5, range: 0.5 },
