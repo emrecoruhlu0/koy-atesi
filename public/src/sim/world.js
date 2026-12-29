@@ -967,6 +967,8 @@ export class World {
     else if (id === 'tracks') return this.tracksLayer();
     else if (id === 'air') return this.airLayer();
     else if (id === 'heat') return this.heatLayer();
+    else if (id === 'soil') return this.soilLayer();
+    else if (id === 'optics') return this.opticsLayer();
     else if (id === 'haul') {
       const depots = this.buildings.filter((b) => b.built && BUILDINGS[b.type].depot);
       for (const b of depots) for (let y = Math.max(0, b.y - 12); y < Math.min(N, b.y + b.h + 12); y++) for (let x = Math.max(0, b.x - 12); x < Math.min(N, b.x + b.w + 12); x++) if (this.terrain[at(x, y)] !== WATER) out[at(x, y)] = Math.max(out[at(x, y)], 1 - rectDist(x, y, b) / 12);

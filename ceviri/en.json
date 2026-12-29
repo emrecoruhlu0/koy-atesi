@@ -6973,5 +6973,9 @@
   "Altın Çağ": "Golden Age",
   "En az 15 buluş ve 85+ morale ulaş.": "Reach at least 15 discoveries and 85+ morale.",
   "Nişan kazanıldı: {0}.": "Honor earned: {0}.",
-  "Köy Nişanı açıldı: {0}!": "Village Honor unlocked: {0}!"
+  "Köy Nişanı açıldı: {0}!": "Village Honor unlocked: {0}!",
+  "Toprak verimi": "Soil fertility",
+  "Yeşil: dinç tarla, su kemeri, kül ve gübreli bereketli toprak. Kırmızı: yorgun tarla ya da çürümüş arazi.": "Green: fertile farms, aqueducts, ash, and manured land. Red: exhausted soil or corrupted ground.",
+  "Optik ağ": "Optical grid",
+  "Altın: Güneş Aynası huzmeleri ve Yakıcı Odak noktaları. Mor: ışıksız kopuk ayna, karanlık çıban ya da derin kabuk.": "Gold: Sun Mirror beams and Focal Burn points. Purple: unlit mirrors, blight cysts, or deep crust."
 }

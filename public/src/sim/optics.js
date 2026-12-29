@@ -177,4 +177,30 @@ export const Optics = {
     if (this.warcamp?.hp > 0) { const d = burn(this.warcamp.x, this.warcamp.y); if (d) this.hurtWarcamp(d * 1.2); }
     if (this.citadelBoss?.hp > 0) { const d = burn(this.citadelBoss.x, this.citadelBoss.y); if (d) this.hurtCitadel(d * 1.3); }
   },
+
+  /** Harita katmanı (LAYERS.optics): [-1, 1] güneş aynası huzmeleri, Yakıcı Odaklar, kopuk aynalar ve çıbanlar. */
+  opticsLayer() {
+    const out = new Float32Array(N * N);
+    for (let i = 0; i < N * N; i++) {
+      if (this.corrupt[i] && (this.taint?.[i] ?? 0) >= 1 && !this.lit[i]) out[i] = -0.65;
+    }
+    if (this.beamTiles) {
+      for (const [idx, cnt] of this.beamTiles.entries()) {
+        if (idx >= 0 && idx < N * N) out[idx] = cnt >= 2 ? 1 : 0.6;
+      }
+    }
+    for (const b of this.buildings) {
+      if (!b.built) continue;
+      if (b.type === 'sunmirror') {
+        const idx = at(b.x, b.y);
+        out[idx] = b.mirrorLit ? 0.85 : -0.95;
+      } else if (b.lens) {
+        this.eachTile(b.x + b.w / 2 - 0.5, b.y + b.h / 2 - 0.5, 4, (i) => { if (out[i] >= 0) out[i] = Math.max(out[i], 0.4); });
+      }
+    }
+    for (const q of this.cysts ?? []) {
+      if (q.hp > 0) this.eachTile(q.x, q.y, 2, (i) => { out[i] = -1; });
+    }
+    return out;
+  },
 };

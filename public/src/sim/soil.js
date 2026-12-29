@@ -144,4 +144,30 @@ export const Soil = {
       }
     }
   },
+
+  /** Harita katmanı (LAYERS.soil): [-1, 1] toprak bereketi ve yorgunluğu. */
+  soilLayer() {
+    const out = new Float32Array(N * N);
+    for (let i = 0; i < N * N; i++) {
+      if (this.corrupt[i]) { out[i] = -0.75; continue; }
+      if (this.damp?.[i] > 0) out[i] = Math.min(0.45, (this.damp[i] / 5) * 0.45);
+    }
+    if (this.ashTiles) {
+      for (const [k, exp] of Object.entries(this.ashTiles)) {
+        const idx = Number(k);
+        if (exp >= this.day && idx >= 0 && idx < N * N && !this.corrupt[idx]) out[idx] = Math.max(out[idx], 0.6);
+      }
+    }
+    for (const b of this.buildings) {
+      if (!b.built) continue;
+      if (b.type === 'pen' && b.herd > 0) {
+        this.eachTile(b.x + 1, b.y + 1, 4, (i) => { if (!this.corrupt[i]) out[i] = Math.max(out[i], 0.4); });
+      } else if (b.type === 'farm') {
+        const f = this.soilFert(b);
+        const val = f >= 80 ? 0.35 + ((f - 80) / 40) * 0.65 : -0.35 - ((80 - f) / 45) * 0.65;
+        for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) out[at(b.x + dx, b.y + dy)] = Math.max(-1, Math.min(1, val));
+      }
+    }
+    return out;
+  },
 };
