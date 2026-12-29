@@ -55,12 +55,12 @@ export const MODERN_BUILDINGS = {
     desc: '30 kişilik yer açar, oturanlar Konaklı sayılır. Asansörü elektrik ister, elektriksiz yarısı boş kalır.' },
 };
 export const MODERN_SOURCE = { powerplant: { make: 45, per: 420 }, solar: { make: 16 } };
-export const MODERN_MACHINE = { factory: { fast: true, use: 10, pace: 1.6, reach: 0 }, sunlamp: { use: 8, reach: 14, time: 2.5 }, coldstore: { use: 5 }, cinema: { use: 4 }, radio: { use: 5 }, skyscraper: { use: 5 }, institute: { use: 6 } };
+export const MODERN_MACHINE = { factory: { fast: true, use: 10, pace: 1.6, reach: 0 }, sunlamp: { use: 8, reach: 14, time: 2.5 }, coldstore: { use: 5 }, cinema: { use: 4 }, radio: { use: 5 }, skyscraper: { use: 5 }, institute: { use: 6 }, autohub: { use: 7 } };
 export const MODERN_WORTH = {
-  university: [3, 26], hospital: [2, 24], precinct: [1.5, 18], newsroom: [1, 12], cinema: [3, 18], radio: [0.5, 10], skyscraper: [2, 10], apartment: [0.5, 5], sunlamp: [1, 12], institute: [3.5, 22],
+  university: [3, 26], hospital: [2, 24], precinct: [1.5, 18], newsroom: [1, 12], cinema: [3, 18], radio: [0.5, 10], skyscraper: [2, 10], apartment: [0.5, 5], sunlamp: [1, 12], institute: [3.5, 22], autohub: [2.5, 18],
   powerplant: [-5, 13], factory: [-4, 11], howitzer: [-1.5, 6], coldstore: [-0.5, 5],
 };
-export const MODERN_UPKEEP = { university: 4, hospital: 4, precinct: 2, newsroom: 1, cinema: 2, radio: 2, institute: 5 };
+export const MODERN_UPKEEP = { university: 4, hospital: 4, precinct: 2, newsroom: 1, cinema: 2, radio: 2, institute: 5, autohub: 4 };
 export const MODERN_VEHICLES = {
   lorry: { name: 'Kamyon', tech: 'motor', needs: 'İçten Yanmalı Motor', cost: { iron: 18, plank: 15 }, speed: 6.5, cargo: 90, seats: 8, coal: 60, night: true, text: 'Ray istemez, gece de gider. Taş yolda iki kat hızlıdır, petrol yakar, yoksa kömür ya da odun.' },
   metro: { name: 'Metro', tech: 'metro', needs: 'Metro', cost: { plank: 20, iron: 20 }, rail: { block: 1, iron: 0.25 }, speed: 16, cargo: 220, seats: 30, power: 7, night: true, under: true, text: 'Yerin altından dümdüz gider: evlerin, suyun ve kayaların altından geçer, düşman dokunamaz. Durağı enerji hattına bağlanır.' },

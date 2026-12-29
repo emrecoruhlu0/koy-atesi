@@ -58,7 +58,7 @@ export const Grid2 = {
       if (!b.built || !b.overdrive) continue;
       b.odDays = (b.odDays ?? 0) + 1;
       b.hp = Math.max(10, Math.round(b.hp - b.maxHp * GRID2.overdriveWear));
-      if (b.odDays >= 2 && !(b.fire > 0) && dice(this.seed, this.day * 47 + b.id * 13, 971) < GRID2.overdriveFire) {
+      if (b.odDays >= 2 && !(b.fire > 0) && !this.autohubGuardsGrid?.() && dice(this.seed, this.day * 47 + b.id * 13, 971) < GRID2.overdriveFire) {
         b.fire = 3;
         this.say('Aşırı yükte kalan santral kıvılcım çıkardı ve alev aldı!', 'critical', b.x + 1, b.y + 1);
       }

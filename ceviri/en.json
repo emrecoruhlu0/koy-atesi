@@ -6924,5 +6924,20 @@
   "Tuzlada {0} bozulmayan kurutulmuş et kürlendi!": "Cured {0} non-spoiling jerky at the Saltworks!",
   "Tuz sandığı kervana satıldı: +{0} altın.": "Sold a salt crate to merchants: +{0} gold.",
   "Sabah buharlaştırması: +{0} tuz (yazın ve kuraklıkta artar; kışın sıcak tesis yakınında hızlanır).": "Dawn evaporation: +{0} salt (higher in summer/drought; faster in winter near warm buildings).",
-  "Tuzla etkin olduğu sürece tüm ambardaki yemek bozulması %25 azalır.": "While active, cuts all stored food spoilage by 25%."
+  "Tuzla etkin olduğu sürece tüm ambardaki yemek bozulması %25 azalır.": "While active, cuts all stored food spoilage by 25%.",
+  "Otomasyon Merkezi": "Automation Hub",
+  "akıllı": "smart",
+  "Otomatik yangın/onarım, Sıfır Atık veya Akıllı Şebeke yönetir": "Runs automated fire/repair, Zero-Waste recycling, or Smart Grid",
+  "Otomasyon düzeni:": "Automation mode:",
+  "Acil Müdahale": "Emergency Dispatch",
+  "Yangınları otomatik söndürür, hasarlı binaları (+18 can/sn) onarır ve her sabah 2 hastayı iyileştirir.": "Auto-douses fires, repairs damaged buildings (+18 hp/s), and cures 2 sick villagers each dawn.",
+  "Sıfır Atık": "Zero Waste",
+  "Her sabah +10 odun, +10 taş, +6 demir ve +15 kompost geri dönüştürür; ev çöpünü yarıya indirir.": "Recycles +10 wood, +10 stone, +6 iron, and +15 compost each dawn; halves home waste.",
+  "Akıllı Şebeke": "Smart Grid",
+  "Tüm işleri +%12 hızlandırır ve Aşırı Yükteki santrallerin yangın çıkarmasını engeller.": "Speeds all work by +12% and prevents fires on overdriven power plants.",
+  "Geçersiz otomasyon modu": "Invalid automation mode",
+  "Elektrik kesik: akıllı kent otomasyonu beklemede.": "No power: smart-city automation standing by.",
+  "Etkin düzen: {0} — {1}": "Active mode: {0} — {1}",
+  "Otomatik müdahale kaydı: {0} yangın söndürüldü, {1} onarım döngüsü.": "Auto-dispatch log: {0} fires doused, {1} repair cycles.",
+  "Elektriği varken yangın söndürür ve binaları otomatik onarır. Acil Müdahale, Sıfır Atık geri dönüşümü ya da Akıllı Şebeke modunda çalışır.": "When powered, auto-douses fires and repairs buildings. Operates in Emergency Dispatch, Zero Waste, or Smart Grid mode."
 }

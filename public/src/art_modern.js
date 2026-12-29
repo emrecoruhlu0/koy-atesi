@@ -67,6 +67,18 @@ export const MODERN_ART = {
     p(f.lit ? LAMP : GLASS, 19, 48, 10, 13); p('#4b6f7f', 24, 48, 1, 13);
     p('#4a93ad', 2, 28, 13, 2); p('#4a93ad', 33, 28, 13, 2); snowTop(p, f, 2, 27, 12); snowTop(p, f, 34, 27, 12);
   }],
+  autohub: [48, 60, (p, g, f) => {
+    base(p, 1, 55, 46); concrete(p, 2, 22, 44, 34, '#6b7780'); concrete(p, 10, 14, 28, 42, '#8b99a3');
+    // Çatı röle antenleri ve yeşil-cam kontrol kuşağı
+    p(STEEL, 15, 3, 2, 12); p(STEEL, 31, 5, 2, 10);
+    disc(p, 16, 4, 2, f.lit ? '#6ef0c8' : '#3d8f7a'); disc(p, 32, 6, 2, f.lit ? '#ffd56a' : '#b89440');
+    p('#2c3a42', 13, 18, 22, 8);
+    for (let x = 15; x < 33; x += 4) p(f.lit ? '#6ef0c8' : '#4a8f82', x, 20, 2, 4);
+    for (const x of [5, 39]) { win(p, f, x, 28, 4, 7); win(p, f, x, 40, 4, 7); }
+    p(f.lit ? '#9ef7db' : GLASS, 18, 34, 12, 6);
+    door(p, 20, 44, 8, 11, '#2f454d'); p(GOLD, 18, 42, 12, 2);
+    snowTop(p, f, 10, 13, 28);
+  }],
   lorry: [30, 22, (p, g, f) => { p('#7a5230', 1, 4, 17, 12); planks(p, 2, 5, 15, 10, '#a87843'); p('#8a6a34', 2, 2, 14, 3); p('#3f6d86', 18, 6, 10, 10); p('#5f93ae', 18, 6, 10, 1); p(f.lit ? LAMP : GLASS, 21, 8, 5, 4); p(IRON, 1, 16, 28, 2); p(f.lit ? '#fff0b8' : GOLD, 28, 13, 1, 2); for (const x of [6, 23]) { disc(p, x, 18, 3, '#1c1a18'); p(STEEL, x, 18, 1, 1); } }],
   lorryV: [16, 26, (p, g, f) => { p('#7a5230', 2, 2, 12, 14); planks(p, 3, 3, 10, 12, '#a87843'); p('#3f6d86', 2, 15, 12, 8); p(f.lit ? LAMP : GLASS, 4, 16, 8, 3); p(f.lit ? '#fff0b8' : GOLD, 3, 21, 2, 1); p(f.lit ? '#fff0b8' : GOLD, 11, 21, 2, 1); p('#1c1a18', 1, 20, 2, 5); p('#1c1a18', 13, 20, 2, 5); }],
 };
