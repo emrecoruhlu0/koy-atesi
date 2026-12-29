@@ -531,6 +531,20 @@ export const VOYAGES = {
   wreck: { name: 'Sisli Batık Boğazı', days: 2, crew: 3, cost: { food: 26, plank: 12 }, text: 'Eski kadırga enkazlarını arar: demir, altın, mana ve kadim bilgi şansı.' },
   trade: { name: 'Uzak Kıyı Limanları', days: 3, crew: 2, cost: { food: 24, plank: 10, cloth: 6 }, text: 'Deniz aşırı ticaret yapar: bol altın ve komşu halklarla dostluk getirir.' },
 };
+export const WINDS = ['Doğu Yeli', 'Keşişleme Yeli', 'Kıble Yeli', 'Lodos Yeli', 'Batı Yeli', 'Karayel Esintisi', 'Kuzey Rüzgârı', 'Poyraz Yeli'];
+export const STARS = [
+  { id: 'sheaf', name: 'Bereket Başağı', key: 'farm', fx: 0.1, text: 'tarla ve bahçe hasadı hızlanır' },
+  { id: 'anvil', name: 'Demir Örs', key: 'tower', fx: 0.08, text: 'savunma kuleleri daha sert vurur' },
+  { id: 'lantern', name: 'Kuğu Feneri', key: 'mana', fx: 0.12, text: 'tapınak duaları daha çok mana verir' },
+  { id: 'shepherd', name: 'Çoban Takımı', key: 'pace', fx: 0.07, text: 'köylüler daha çevik yürür' },
+];
+export const SKY = { from: 5, eclipseFrom: 10, eclipseChance: 0.09, eventChance: 0.24, blizzardHeat: 1.25, blizzardPace: 0.85, blizzardWind: 1.45, tempestWind: 1.25, stormCharge: 160, tickCharge: 4, coilBoost: 1.25, eclipseSolar: 0.2, eclipseMana: 1.6, bloomFarm: 1.2, bloomMood: 4 };
+export const SKY_EVENTS = {
+  blizzard: { name: 'Kara Kış Tipisi', text: 'Rüzgâr türbinleri coşar ama taş yol dışında yürümek zorlaşır, akşam yakacak ihtiyacı artar.', warn: 'Odun ve kömür ayır, ana hatlara taş yol döşe.' },
+  tempest: { name: 'Yıldırım Fırtınası', text: 'Yangınları söndürür, volanları yıldırım gücüyle doldurur ve Elektrik Kulelerini güçlendirir.', warn: 'Volan ve Elektrik Kulesi hatlarını açık tut.' },
+  eclipse: { name: 'Kızıl Tutulma', text: 'Güneş kararır: Güneş Tarlaları yavaşlar ama tapınak ve büyü manası %60 coşar.', warn: 'Enerji için volan ya da yakıt hazırla, manayı değerlendir.' },
+  bloomwind: { name: 'Bereket Meltemi', text: 'Ilık polen rüzgârı meyveleri olgunlaştırır, tarlaları hızlandırır ve köye neşe verir.', warn: 'Tarla ve fidanlık işlerine öncelik ver.' },
+};
 export const MOAT = { pace: 0.6, cost: 2 }; // pace: içindeki düşmanın hızı, cost: düşmanın yol hesabındaki ağırlığı
 export const LOOKOUT = { haste: 1.2 }, BANNER = { fury: 1.25, armor: 0.8 };
 export const AIMS = { front: 'En öndeki', strong: 'En sağlam', weak: 'En zayıf' }; // tek hedefli kulelerin seçimi

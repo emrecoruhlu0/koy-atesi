@@ -53,7 +53,7 @@ Dal: `yeni-ufuklar` (Çalışma ağacı: `.claude/worktrees/yeni-ufuklar`, Canl�
 
 - [x] **Dalga 1**: Yaşayan Karanlık Ekolojisi (Kademeli Çürüme 1..3, Kara Kristal Hasadı, Karanlık Çıbanlar) & Gecenin İzi Katmanı (`LAYERS.tracks`)
 - [x] **Dalga 2**: Deniz Ufukları — Deniz Feneri, Tersane/Liman, Yüzen Tekneler, Açık Deniz Seferleri ve Hayalet Gemiler
-- [ ] **Dalga 3**: Dinamik Gökyüzü, Yönlü Rüzgâr ve Büyük Doğa Olayları (Kara Kış Tipisi, Yıldırım Fırtınası, Kızıl Tutulma, Bereket Yağmuru)
+- [x] **Dalga 3**: Dinamik Gökyüzü, Yönlü Rüzgâr ve Büyük Doğa Olayları (Kara Kış Tipisi, Yıldırım Fırtınası, Kızıl Tutulma, Bereket Yağmuru)
 - [ ] **Dalga 4**: Boylar (Hanedanlar), Yaşayan Usta Yadigârları ve Ünvanlı Köy Kahramanları
 - [ ] **Dalga 5**: Zanaat Loncaları, İsimli Şaheserler, Lüks Çarşı Eşyaları ve Mevsim Şenlikleri
 - [ ] **Dalga 6**: Arıcılık & Balmumu Mum Işığı, Sulak/Donan Hendekler ve Toprak Bereketi Sinerjisi

@@ -422,8 +422,8 @@ export class Renderer {
     if (this.calm) return;
     const g = this.g, w = this.world, cold = w.season.id === 'winter' || w.phase !== 'day';
     for (const b of w.buildings) if (b.built && SMOKE[b.type] && (b.type !== 'house' || cold) && (b.type !== 'engine' || b.hot === w.day) && ((b.type !== 'boiler' && b.type !== 'powerplant') || b.load > 0) && (b.type !== 'factory' || b.pw > 0)) {
-      const [ox, oy, a] = SMOKE[b.type], X = b.x * T + ox, Y = (b.y + b.h) * T - sprite(b.type, { lv: b.lv }).height + oy;
-      for (let i = 0; i < 6; i++) { const t = (time * 0.22 + i / 6 + hash(b.id, 5)) % 1, s = 2 + t * 5; g.globalAlpha = a * (1 - t) * Math.min(1, t * 8); g.fillStyle = i % 2 ? '#d8d4cc' : '#b9b4aa'; g.fillRect(X - s / 2 + t * 9 + Math.sin(time + i * 2 + b.id) * t * 3, Y - t * 24 - s / 2, s, s); }
+      const [ox, oy, a] = SMOKE[b.type], X = b.x * T + ox, Y = (b.y + b.h) * T - sprite(b.type, { lv: b.lv }).height + oy, wv = w.windVec ?? { dx: 1, dy: 0 };
+      for (let i = 0; i < 6; i++) { const t = (time * 0.22 + i / 6 + hash(b.id, 5)) % 1, s = 2 + t * 5; g.globalAlpha = a * (1 - t) * Math.min(1, t * 8); g.fillStyle = i % 2 ? '#d8d4cc' : '#b9b4aa'; g.fillRect(X - s / 2 + t * (9 * wv.dx * w.wind) + Math.sin(time + i * 2 + b.id) * t * 3, Y - t * 24 + t * (5 * wv.dy * w.wind) - s / 2, s, s); }
     }
     const c = w.center;
     if (c) for (let i = 0; i < 9; i++) { const t = (time * (0.35 + hash(i, 3) * 0.3) + hash(i, 4)) % 1; g.globalAlpha = 1 - t; g.fillStyle = i % 2 ? '#ffd873' : '#ff9a3c'; g.fillRect(c.x * T + 24 + (hash(i, 5) - 0.5) * 16 + Math.sin(time * 2 + i) * 4 * t, c.y * T + 24 - t * 34, 1.3, 1.3); }
@@ -457,7 +457,7 @@ export class Renderer {
   mood(ox, oy, z) {
     const g = this.g, w = this.world, wash = (c, a) => { if (a < 0.01) return; g.globalAlpha = a; g.fillStyle = c; g.fillRect(0, 0, this.canvas.width, this.canvas.height); };
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'soft-light';
-    if (w.phase === 'day') { wash('#ffb04a', 0.5 * Math.max(0, 1 - w.clock / 16)); wash('#ff9a4a', 0.35 * Math.max(0, 1 - w.phaseLeft / 14)); if (w.season.id === 'winter') wash('#7fb0ff', 0.2); }
+    if (w.phase === 'day') { wash('#ffb04a', 0.5 * Math.max(0, 1 - w.clock / 16)); wash('#ff9a4a', 0.35 * Math.max(0, 1 - w.phaseLeft / 14)); if (w.season.id === 'winter') wash('#7fb0ff', 0.2); if (w.sky === 'eclipse') wash('#a82444', 0.55); else if (w.sky === 'tempest') wash('#5c7ea8', 0.28); else if (w.sky === 'bloomwind') wash('#ffd468', 0.18); }
     else if (w.phase === 'dusk') wash('#ff6a3a', 0.35 + 0.35 * Math.sin((1 - w.phaseLeft / TIME.dusk) * Math.PI));
     g.globalCompositeOperation = 'multiply'; wash(w.isGreat() ? '#c4848c' : '#8f8cc4', 0.6 * this.night); // aydınlık yerde de gece olduğu anlaşılsın
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.setTransform(z, 0, 0, z, ox, oy);
@@ -650,16 +650,46 @@ export class Renderer {
     }
     g.globalAlpha = 1;
   }
-  /** Kışın kar, sonbaharda yaprak. */
+  /** Kışın kar ve tipi, fırtınada sağanak, baharda çiçek ve polen, gece kayan yıldız. */
   weather(time) {
-    const id = this.world.season.id;
-    if (this.calm || id === 'summer') return;
-    const g = this.g, vw = innerWidth / this.px * T, vh = innerHeight / this.px * T, X = this.cam.x * T - vw / 2, Y = this.cam.y * T - vh / 2, snow = id === 'winter';
-    for (let i = 0; i < (snow ? 170 : id === 'autumn' ? 30 : 16); i++) {
-      const s = snow ? 14 + hash(i, 3) * 16 : 9 + hash(i, 3) * 8, m = (v, n) => ((v % n) + n) % n;
-      const px = m(hash(i, 1) * vw + Math.sin(time * 0.8 + i) * 9 + time * 5 - X, vw), py = m(hash(i, 2) * vh + time * s - Y, vh);
-      g.fillStyle = snow ? '#f3f8fa' : id === 'spring' ? (i % 2 ? '#f7c4d6' : '#ffe6ee') : i % 2 ? '#c8652b' : '#d9a441'; g.globalAlpha = 0.75;
-      g.fillRect(X + px, Y + py, snow ? 1.2 : 2, snow ? 1.2 : 1.4);
+    const w = this.world, id = w.season.id, sky = w.sky;
+    if (this.calm) return;
+    const g = this.g, vw = innerWidth / this.px * T, vh = innerHeight / this.px * T, X = this.cam.x * T - vw / 2, Y = this.cam.y * T - vh / 2, m = (v, n) => ((v % n) + n) % n;
+    const wv = w.windVec ?? { dx: 0.6, dy: 0.2 };
+    if (this.night > 0.45 && w.has('observatory')) { // kayan yıldız
+      const st = (time * 0.11) % 1;
+      if (st < 0.08) {
+        const k = st / 0.08, sx = X + vw * (0.2 + 0.5 * k), sy = Y + vh * (0.12 + 0.25 * k);
+        g.strokeStyle = '#fff8d8'; g.lineWidth = 1.5; g.globalAlpha = (1 - k) * this.night;
+        g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - 24, sy - 12); g.stroke(); g.globalAlpha = 1;
+      }
+    }
+    if (sky === 'tempest') {
+      g.strokeStyle = '#bfdcf0'; g.lineWidth = 1; g.globalAlpha = 0.55;
+      g.beginPath();
+      for (let i = 0; i < 160; i++) {
+        const px = X + m(hash(i, 11) * vw + time * (110 * wv.dx + 45) - X, vw), py = Y + m(hash(i, 12) * vh + time * 210 - Y, vh);
+        g.moveTo(px, py); g.lineTo(px + wv.dx * 5 + 2, py + 9);
+      }
+      g.stroke(); g.globalAlpha = 1;
+      return;
+    }
+    if (sky === 'bloomwind') {
+      for (let i = 0; i < 55; i++) {
+        const px = m(hash(i, 21) * vw + time * (26 * wv.dx + 12) + Math.sin(time + i) * 10 - X, vw), py = m(hash(i, 22) * vh + time * 8 + Math.cos(time * 0.8 + i) * 8 - Y, vh);
+        g.fillStyle = i % 2 ? '#ffe680' : '#ffd0e0'; g.globalAlpha = 0.8;
+        g.fillRect(X + px, Y + py, 1.8, 1.8);
+      }
+      g.globalAlpha = 1;
+      return;
+    }
+    if (id === 'summer') return;
+    const snow = id === 'winter', gale = sky === 'blizzard';
+    for (let i = 0; i < (gale ? 280 : snow ? 170 : id === 'autumn' ? 30 : 16); i++) {
+      const s = (gale ? 34 : snow ? 14 : 9) + hash(i, 3) * (gale ? 26 : 14);
+      const px = m(hash(i, 1) * vw + Math.sin(time * 0.8 + i) * 9 + time * (gale ? 65 * wv.dx + 35 : 8 * wv.dx + 4) - X, vw), py = m(hash(i, 2) * vh + time * s - Y, vh);
+      g.fillStyle = snow ? '#f3f8fa' : id === 'spring' ? (i % 2 ? '#f7c4d6' : '#ffe6ee') : i % 2 ? '#c8652b' : '#d9a441'; g.globalAlpha = gale ? 0.88 : 0.75;
+      g.fillRect(X + px, Y + py, gale ? 2.2 : snow ? 1.2 : 2, snow ? 1.2 : 1.4);
     }
     g.globalAlpha = 1;
   }

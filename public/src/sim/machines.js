@@ -52,7 +52,7 @@ export const Machines = {
 
   // ---------- üretim ----------
   /** Günün rüzgârı, 0.3–1.35. Kışın ve sonbaharda sert, yazın durgun. */
-  get wind() { return Math.min(1.35, (0.35 + 0.85 * dice(this.seed, this.day, 91)) * GRID.wind[this.season.id]); },
+  get wind() { return Math.min(1.6, (0.35 + 0.85 * dice(this.seed, this.day, 91)) * GRID.wind[this.season.id] * (this.sky === 'blizzard' ? 1.45 : this.sky === 'tempest' ? 1.25 : 1)); },
   get windName() { const k = this.wind; return k < 0.5 ? 'durgun' : k < 0.8 ? 'hafif' : k < 1.1 ? 'iyi' : 'sert'; },
   /** Yelin önü açık mı? Çevredeki ağaç keser, tepe artırır. */
   windAt(b) {
@@ -68,7 +68,7 @@ export const Machines = {
   rawOutput(b) {
     const s = SOURCE[b.type]; if (!s || !b.built || b.off || this.buildingCorrupted(b)) return 0;
     if (b.type === 'windmill') return s.make * this.wind * this.windAt(b) * this.fitness(b);
-    if (b.type === 'solar') return this.phase === 'day' ? s.make * (this.season.id === 'winter' ? 0.5 : 1) * this.fitness(b) : 0;
+    if (b.type === 'solar') return this.phase === 'day' ? s.make * (this.season.id === 'winter' ? 0.5 : 1) * (this.sky === 'eclipse' ? 0.2 : 1) * this.fitness(b) : 0;
     if (b.type === 'mill') return s.make * this.millPower(b);
     if (b.type === 'engine') return b.hot === this.day ? s.make : 0;
     return this.fuelOf(b) ? s.make * this.fitness(b) : 0;

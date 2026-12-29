@@ -201,6 +201,7 @@ export const FX = {
   purify: (s, o, t) => { chord(s, o, t, 659, [0, 5, 7, 12, 17], 0.06, { g: 0.11, a: 0.01, d: 0.7 }); s.noise(o, t, 2000, { to: 7000, q: 2, g: 0.1, a: 0.2, d: 0.5 }); },
   cystpop: (s, o, t) => { s.noise(o, t, 2800, { to: 420, q: 2, g: 0.35, d: 0.35 }); chord(s, o, t + 0.05, 587, [0, 4, 7, 12, 16], 0.07, { type: 'triangle', g: 0.16, d: 0.65 }); },
   horn: (s, o, t) => { s.tone(o, t, 146, { to: 165, type: 'sawtooth', g: 0.24, a: 0.08, d: 0.75, lp: 540 }); s.tone(o, t + 0.12, 220, { to: 222, type: 'triangle', g: 0.16, a: 0.1, d: 0.7 }); },
+  thunder: (s, o, t) => { s.noise(o, t, 1400, { to: 65, type: 'lowpass', g: 0.75, a: 0.03, d: 1.5 }); s.tone(o, t + 0.04, 72, { to: 28, type: 'triangle', g: 0.45, d: 1.1 }); },
   coredeath: (s, o, t) => { s.tone(o, t, 220, { to: 28, type: 'sawtooth', g: 0.45, d: 1.6, lp: 900 }); s.noise(o, t, 2500, { to: 80, type: 'lowpass', g: 0.7, d: 1.8 }); chord(s, o, t + 0.7, 440, [0, 7, 12, 16], 0.12, { type: 'triangle', g: 0.17, d: 1 }); },
   idea: (s, o, t) => { chord(s, o, t, 660, [0, 4, 9], 0.07, { type: 'triangle', g: 0.08, d: 0.3 }); },
   research: (s, o, t) => { chord(s, o, t, 440, [0, 3, 7, 12, 15], 0.1, { type: 'triangle', g: 0.17, d: 0.6 }); },
