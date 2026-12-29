@@ -59,7 +59,7 @@ Dal: `yeni-ufuklar` (Çalışma ağacı: `.claude/worktrees/yeni-ufuklar`, Canl�
 - [x] **Dalga 6**: Arıcılık & Balmumu Mum Işığı, Sulak/Donan Hendekler ve Toprak Bereketi Sinerjisi
 - [x] **Dalga 7**: Çok Aşamalı Kadim Mahzen Seferleri, Komşu Yurt Kurtarma Kuşatmaları ve Kervansaraylar
 - [x] **Dalga 8**: Karanlığın Efendisi Haritada (Fiziksel Kuşatma Ordugâhları & Dikilitaşlar) ve Fiziksel Casusluk / Karşı-İstihbarat
-- [ ] **Dalga 9**: Yerin Dibi Cilt II — Jeotermal Buhar Çatlakları, Kristal Mağaralar ve Derin Galeri Savunması
+- [x] **Dalga 9**: Yerin Dibi Cilt II — Jeotermal Buhar Çatlakları, Kristal Mağaralar ve Derin Galeri Savunması
 - [ ] **Dalga 10**: Ocak Meclisinden Şehir Parlamentosuna, Kent Dertleri (`WOES`/`CURES`) ve Hava Kalitesi / Ekoloji (`LAYERS.air`)
 - [ ] **Dalga 11**: Büyü-Sanayi Sentezi (Elektrikli İcatlar, Mana-Şebeke Rezonansı) ve 3 Kademeli Akıllı Enerji Şebekesi
 - [ ] **Dalga 12**: Yeni Düşman Arketipleri (Kanatlı Gölge, Lağımcı, Karanlık Sancaktar) ve Taktiksel İrtifa / Sur Savunması

@@ -36,15 +36,15 @@ export const Deep = {
   // ---------- kazıcılar ----------
   pestDawn() {
     for (const b of this.buildings) {
-      if (!b.floors || b.pest || this.day < PEST.day || !this.cores.some((c) => c.hp > 0) || !this.lodeOf(b)) continue; const f = this.floorOf(b, false); if (!f || this.faceDist(b) < PEST.far || dice(this.seed, this.day * 31 + b.id, 821) > PEST.chance) continue;
-      const n = 1 + (dice(this.seed, this.day * 31 + b.id, 822) < 0.4 ? 1 : 0); b.pest = { n, hp: PEST.hp * n * (b.canary ? 0.6 : 1) };
+      if (!b.floors || b.pest || this.day < PEST.day || !this.cores.some((c) => c.hp > 0) || !this.lodeOf(b)) continue; const f = this.floorOf(b, false); if (!f || this.faceDist(b) < PEST.far || dice(this.seed, this.day * 31 + b.id, 821) > PEST.chance * (b.mineGate ? 0.5 : 1)) continue;
+      const n = 1 + (dice(this.seed, this.day * 31 + b.id, 822) < 0.4 ? 1 : 0); b.pest = { n, hp: PEST.hp * n * (b.canary ? 0.6 : 1) * (b.mineGate ? 0.6 : 1) };
       this.say(`${BUILDINGS[b.type].name}: galerinin dibinden ${n > 1 ? 'iki kazıcı' : 'bir kazıcı'} çıktı.${b.canary ? ' Kanarya erken haber verdi.' : ''} Madenciler kazmayla kovalıyor.`, 'warning', b.x, b.y);
     }
   },
   /** Kazı yerindeki madenci kazıcıya vurur. Kimse ölmez: canı azalan yukarı çıkar. Kovalanıyorsa true. */
   chasePest(v, b, f, dt) {
     const p = b.pest; if (!p) return false; p.hp -= dt * PEST.dps * (1 + (v.kit?.pick ?? 0) * 0.25) * this.trait(v, 'dps', 1); v.working = true; p.t = (p.t ?? 0) + dt; if (Math.floor(p.t * 1.2) !== Math.floor((p.t - dt) * 1.2)) { v.hit = this.now; this.emit({ type: 'pick', x: b.x + 0.5, y: b.y + 0.5, deep: 1 }); }
-    if (p.t > 4) { p.t = 0; const low = this.maxHp(v) * PEST.least; if (v.hp > low) v.hp = Math.max(low, v.hp - PEST.hurt); this.suffer(v, 'fear', 1, b.x, b.y); if (v.hp <= low + 1) { v.rest = true; this.dropJob(v); return true; } }
+    if (p.t > 4) { p.t = 0; const low = this.maxHp(v) * PEST.least; if (v.hp > low) v.hp = Math.max(low, v.hp - PEST.hurt * (b.mineGate ? 0.5 : 1)); this.suffer(v, 'fear', 1, b.x, b.y); if (v.hp <= low + 1) { v.rest = true; this.dropJob(v); return true; } }
     if (p.hp <= 0) { delete b.pest; this.gain('stone', PEST.stone); for (const o of this.below(b)) this.remember(o, 'Galeride kazıcı kovaladı'); this.say('Kazıcılar kovalandı, açtıkları delik taşla örüldü.', 'good', b.x, b.y); } return true;
   },
 

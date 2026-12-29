@@ -76,12 +76,14 @@ export const Machines = {
   /** Kazanın şimdi yakacağı şey. Kömür bitince, köyün payına dokunmadan odun. */
   fuelOf(b) {
     if (b.type === 'reactor') return this.res.mana >= 1 + GRID.manaLeft ? 'mana' : null;
+    if ((b.type === 'boiler' || b.type === 'powerplant') && this.geoSteam?.(b)) return 'geo';
     if (this.res.oil >= 1 && this.knows('cracking')) return 'oil';
     return this.res.coal >= 1 ? 'coal' : this.res.wood >= 3 + GRID.woodLeft ? 'wood' : null;
   },
   burnFuel(b, l, dt) {
+    if (this.fuelOf(b) === 'geo') return;
     b.soot = (b.soot ?? 0) + (l * dt) / SOURCE[b.type].per; if (b.type !== 'reactor') b.smoked = this.day;
-    while (b.soot >= 1) { const f = this.fuelOf(b); b.soot--; if (!f) return; this.res[f] -= f === 'wood' ? 3 : f === 'oil' ? 1 / FUEL.oil : 1; }
+    while (b.soot >= 1) { const f = this.fuelOf(b); b.soot--; if (!f || f === 'geo') return; this.res[f] -= f === 'wood' ? 3 : f === 'oil' ? 1 / FUEL.oil : 1; }
   },
 
   // ---------- tüketim ----------
@@ -219,7 +221,7 @@ export const Machines = {
     else if (SOURCE[b.type]) {
       const o = this.outputOf(b);
       if (b.type === 'windmill') { const k = this.windAt(b); out.push(`Bugün rüzgâr ${this.windName}. Üretim ${n(o)} enerji.`); if (k < 0.85) out.push(`Çevredeki ağaçlar rüzgârı kesiyor: %${Math.round((1 - k) * 100)} kayıp.`); else if (k > 1) out.push('Tepede: rüzgârı bol.'); }
-      else if (SOURCE[b.type].per) { const f = this.fuelOf(b); out.push(!f ? `Yakıt yok. ${b.type === 'reactor' ? 'Mana' : 'Kömür ya da odun'} bekliyor.` : b.load > 0 ? `${n(b.load)}/${n(o)} enerji veriyor, ${res[f]} yakıyor.` : 'Hazır bekliyor. İhtiyaç olunca yakar.'); if (b.type !== 'reactor' && this.smokyHomes()) out.push('Dumanı evlere geliyor, sabahları moral düşürür.'); }
+      else if (SOURCE[b.type].per) { const f = this.fuelOf(b); out.push(!f ? `Yakıt yok. ${b.type === 'reactor' ? 'Mana' : 'Kömür ya da odun'} bekliyor.` : f === 'geo' ? `${n(b.load)}/${n(o)} enerji veriyor, jeotermal buharla yakıtsız çalışıyor.` : b.load > 0 ? `${n(b.load)}/${n(o)} enerji veriyor, ${res[f]} yakıyor.` : 'Hazır bekliyor. İhtiyaç olunca yakar.'); if (b.type !== 'reactor' && f !== 'geo' && this.smokyHomes()) out.push('Dumanı evlere geliyor, sabahları moral düşürür.'); }
       else if (g.nodes.length > 1) out.push(`Hatta ${n(o)} enerji veriyor.`);
     } else if (b.type === 'flywheel') out.push(`Dolu: %${Math.round(((b.charge ?? 0) / GRID.store) * 100)}`);
     else if (MACHINE[b.type]) {

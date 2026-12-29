@@ -101,7 +101,9 @@ export const Lore = {
     if (this.knows('forestry') && this.season.id !== 'winter') this.regrow(LORE.trees);
     if (this.knows('dreamweave')) for (const v of this.adults) { const s = v.guard ? 'guard' : v.trade; if (s) this.train(v, s, LORE.dream); }
     for (const b of this.buildings) if (b.type === 'engine' && b.built) {
-      const coal = Math.ceil(ENGINE.heat / USES.warm); if (!b.off && (this.res.coal >= coal || this.res.wood >= ENGINE.heat)) { if (this.res.coal >= coal) this.res.coal -= coal; else this.res.wood -= ENGINE.heat; b.hot = this.day; } else delete b.hot;
+      const coal = Math.ceil(ENGINE.heat / USES.warm);
+      if (!b.off && this.geoSteam?.(b)) b.hot = this.day;
+      else if (!b.off && (this.res.coal >= coal || this.res.wood >= ENGINE.heat)) { if (this.res.coal >= coal) this.res.coal -= coal; else this.res.wood -= ENGINE.heat; b.hot = this.day; } else delete b.hot;
     }
   },
   /** Efendi planını kurduktan sonra: gözlemevi planı görebilir. */

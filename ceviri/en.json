@@ -5642,5 +5642,17 @@
   "Baskın sürüyor: %{0}": "Raid in progress: {0}%",
   "Casus yolla (12 altın, 2 gün)": "Send spy (12 gold, 2 days)",
   "Zeki bir köylüyü gizlice istihbarat toplamaya yollar.": "Dispatches a clever villager undercover to gather intelligence.",
-  "Ordugâha baskın yap (3 kişi)": "Raid warcamp (3 villagers)"
+  "Ordugâha baskın yap (3 kişi)": "Raid warcamp (3 villagers)",
+  "Madenin derininde Jeotermal Buhar Çatlağı açıldı! Yakındaki buhar makineleri ve kazanlar yakıtsız çalışır.": "A Geothermal Steam Vent opened deep in the mine! Nearby steam engines and boilers run fuel-free.",
+  "Derin galeride jeotermal buhar çatlağı keşfedildi.": "A geothermal steam vent was discovered in the deep gallery.",
+  "Madenin dibinde parıldayan bir Kristal Mağara bulundu! Her sabah mana ve arada mücevher verir.": "A glowing Crystal Grotto was uncovered deep in the mine! Yields daily mana and occasional gems.",
+  "Yerin altında kristal mağara bulundu.": "A crystal grotto was found underground.",
+  "Ocak hazır değil": "Mine is not ready",
+  "Galeri ağzına demir kapı takıldı: yer altı kazıcılarına karşı güçlü koruma sağlar.": "Iron gallery gate installed: strongly protects miners from subterranean burrowers.",
+  "Jeotermal buhar çatlağı açık: {0} kare içindeki buhar makineleri ve kazanlar yakıtsız, dumansız çalışır.": "Geothermal steam vent active: steam engines and boilers within {0} tiles run fuel-free and smokeless.",
+  "Kristal mağara bulundu: her sabah +{0} mana ve arada mücevher verir.": "Crystal grotto uncovered: grants +{0} mana each morning and occasional gems.",
+  "Galeri demir kapısı takılı: yer altı kazıcıları zayıflar.": "Iron gallery gate installed: weakens underground burrowers.",
+  "{0}/{1} enerji veriyor, jeotermal buharla yakıtsız çalışıyor.": "Supplying {0}/{1} power, running fuel-free on geothermal steam.",
+  "Galeri kapısı": "Gallery gate",
+  "Yer altı kazıcılarını yarı yarıya azaltır ve madencileri korur.": "Halves subterranean burrower raids and shields miners."
 }
