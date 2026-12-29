@@ -27,6 +27,7 @@ import { OUTPOST, OUTPOST_ROLES } from './sim/outposts.js';
 import { SOIL_MODES } from './sim/soil.js';
 import { ALCHEMY, FORBIDDEN } from './sim/alchemy.js';
 import { AMMO_KINDS, FORTIFY } from './sim/fortify.js';
+import { CONTRACT_GOODS } from './sim/finance.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1485,8 +1486,40 @@ function tradeBox(o) {
       button(`Göçmen çağır (${SERVICE.settler} altın)`, () => world.hire(), (b) => { const c = world.canHire(); b.classList.toggle('off', !c.ok); b.title = c.reason ?? ''; }),
       button('', () => world.repairAll(), (b) => { const n = world.repairCost; put(b, n ? `Her yeri onart (${n} altın)` : 'Hasarlı bina yok'); b.classList.toggle('off', !n || world.res.gold < n); }));
   }
-  goods.update = rare.update = foods.update = () => {}; box.update = () => live.forEach((f) => f()); box.update();
-  return [...inTab('Köy işleri', box), ...inTab('Malzeme', goods), ...inTab('Özel mallar', rare), ...inTab('Yiyecek', foods)];
+  const fin = el('div', 'trade');
+  if (o.type === 'market' || o.type === 'bank') {
+    const fNote = el('p', 'dim');
+    live.push(() => {
+      const f = world.finance, d = world.totalDebt();
+      put(fNote, d > 0
+        ? `Toplam borç: ${d} altın · Günlük faiz: %${Math.round(world.loanRate() * 100)} · İtibar: ${f?.credit ?? 0}`
+        : `Borç yok · Günlük faiz: %${Math.round(world.loanRate() * 100)} · İtibar: ${f?.credit ?? 0}`);
+    });
+    fin.append(
+      fNote,
+      button('', () => world.takeLoan(), (b) => { const c = world.canTakeLoan(); put(b, `Lonca tahvili (+${world.loanOffer()} altın)`); b.classList.toggle('off', !c.ok); b.title = c.reason ?? ''; }),
+      button('', () => world.repayLoan(), (b) => { const c = world.canRepayLoan(); put(b, world.totalDebt() > 0 ? `Borç öde (${c.ok ? c.pay : 0} altın)` : 'Ödenecek borç yok'); b.classList.toggle('off', !c.ok); b.title = c.reason ?? ''; }),
+      button('', () => world.toggleInsurance(), (b) => { put(b, `Ambar sigortası (${world.insureCost()} altın/gün): ${world.finance?.insured ? 'açık' : 'kapalı'}`); b.classList.toggle('on', !!world.finance?.insured); }),
+      el('p', 'dim', 'Emtia vadeli kontratları (3 gün sonra primli teslim):'),
+    );
+    for (const k of CONTRACT_GOODS) {
+      fin.append(button('', () => world.signContract(k), (b) => {
+        const q = world.contractQuote(k), c = world.canSignContract(k);
+        put(b, q ? `${RES[k][0]} (${q.qty} → ${q.payout} altın)` : RES[k][0]);
+        b.classList.toggle('off', !c.ok); b.title = c.reason ?? '';
+      }));
+    }
+    const cList = el('p', 'dim');
+    live.push(() => {
+      const cs = world.finance?.contracts ?? [];
+      put(cList, cs.length ? `Açık kontratlar: ${cs.map((k) => `${k.qty} ${RES[k.res][0]} (${k.due}. gün → ${k.payout} altın)`).join(' · ')}` : 'Açık vadeli kontrat yok.');
+    });
+    fin.append(cList);
+  }
+  goods.update = rare.update = foods.update = fin.update = () => {}; box.update = () => live.forEach((f) => f()); box.update();
+  const tabs = [...inTab('Köy işleri', box), ...inTab('Malzeme', goods), ...inTab('Özel mallar', rare), ...inTab('Yiyecek', foods)];
+  if (o.type === 'market' || o.type === 'bank') tabs.push(...inTab('Kredi', fin));
+  return tabs;
 }
 function info() {
   const box = $('info'), s = view.selected;
@@ -1585,7 +1618,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1700,7 +1733,7 @@ function info() {
     if (cur.citadel) { const b = el('button', 'send', 'Hisara kuşatma düzenle (4 kişi)'); b.onclick = () => { const c = world.raidCitadel(); if (c.ok) sound.play('place'); else message(c.reason, 'warning'); refresh(); }; box.append(b); }
     if (cur.plan) { const row = el('div', 'row'), a = el('button', '', 'Öne al'), b = el('button', '', 'Vazgeç'); a.onclick = () => { world.hastenPlan(o); info(); }; b.onclick = () => { world.removePlan(o); view.selected = null; refresh(); }; row.append(a, b); box.append(row); }
     if (cur.building && world.needsPick(o)) { const p = el('button', 'wide star', 'Uzmanlık seç'); p.onclick = () => { const q = box.querySelector('.feats'); infoTab = 'Yükselt'; [...box.querySelectorAll('.infotabs button')].find((t) => t.textContent === 'Yükselt')?.click(); q?.scrollIntoView({ block: 'nearest' }); }; box.append(...inTab('Durum', p)); }
-    if (cur.building && o.built && (o.type === 'market' || ((o.type === 'dock' || o.type === 'harbor') && world.ship))) box.append(...tradeBox(o));
+    if (cur.building && o.built && (o.type === 'market' || o.type === 'bank' || ((o.type === 'dock' || o.type === 'harbor') && world.ship))) box.append(...tradeBox(o));
     if (cur.building && o.built && o.type === 'harbor') {
       const sec = el('section', 'voyages');
       if (world.voyage) {
