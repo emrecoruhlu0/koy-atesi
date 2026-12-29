@@ -71,6 +71,7 @@ import { Guilds } from './guilds.js';
 import { Hearthcraft, HEARTHCRAFT } from './hearthcraft.js';
 import { Frontier } from './frontier.js';
 import { Abyss } from './abyss.js';
+import { Parliament } from './parliament.js';
 import { findPath, flowField, flood, rectDist, stillJoined, DIRS } from './path.js';
 
 export const SAVE_VERSION = 1;
@@ -917,6 +918,7 @@ export class World {
     else if (id === 'paths') { for (let i = 0; i < N * N; i++) out[i] = this.tread[i] >= TRAIL.at[0] / 2 ? this.tread[i] / TRAIL.most : 0; for (const b of this.passSpots()) out[at(b.x, b.y)] = -1; }
     else if (id === 'power') { for (const g of this.grids) for (const b of g.nodes) { const r = b.type === 'pole' ? GRID.reach : 0; for (let y = Math.max(0, b.y - r); y < Math.min(N, b.y + b.h + r); y++) for (let x = Math.max(0, b.x - r); x < Math.min(N, b.x + b.w + r); x++) if (rectDist(x, y, b) <= r) out[at(x, y)] = g.need && g.got < g.need * 0.95 ? -0.7 : 0.6; } }
     else if (id === 'tracks') return this.tracksLayer();
+    else if (id === 'air') return this.airLayer();
     else if (id === 'haul') {
       const depots = this.buildings.filter((b) => b.built && BUILDINGS[b.type].depot);
       for (const b of depots) for (let y = Math.max(0, b.y - 12); y < Math.min(N, b.y + b.h + 12); y++) for (let x = Math.max(0, b.x - 12); x < Math.min(N, b.x + b.w + 12); x++) if (this.terrain[at(x, y)] !== WATER) out[at(x, y)] = Math.max(out[at(x, y)], 1 - rectDist(x, y, b) / 12);
@@ -2386,5 +2388,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

@@ -107,7 +107,7 @@ export const City = {
   homeFx(v) { const h = v.home && this.byId.get(v.home); return h?.cls || BUILDINGS[h?.type]?.home ? 1 + CLASSES[this.classOf(h)].work : 1; },
   cityRisk(v) {
     const h = v.home && this.byId.get(v.home); const cure = this.serviceFx('health') * this.degreeFx('doctor'); if (!h) return (this.law('clean') ? LAW_FX.clean : 1) * cure;
-    return (this.law('clean') ? LAW_FX.clean : 1) * cure * this.trashRisk(h) * (this.close(h, ['bath'], 14) ? 0.7 : 1) * (this.city.rank && this.piped(h) ? (this.knows('sewer') ? 0.5 : 0.8) : 1);
+    return (this.law('clean') ? LAW_FX.clean : 1) * cure * this.trashRisk(h) * (this.airRisk?.(h) ?? 1) * (this.close(h, ['bath'], 14) ? 0.7 : 1) * (this.city.rank && this.piped(h) ? (this.knows('sewer') ? 0.5 : 0.8) : 1);
   },
 
   // ---------- rütbe ----------
@@ -129,14 +129,14 @@ export const City = {
   // ---------- kararlar ve bütçe ----------
   /** Karar bugün işliyor mu? */
   law(id) { return this.city?.poor !== this.day && !!this.city?.laws.includes(id) && this.civic; },
-  get lawSlots() { return this.civic ? Math.max(1, this.city.rank) : 0; },
+  get lawSlots() { return this.civic ? Math.max(1, this.city.rank) + ((this.parliamentSeats?.() ?? 0) >= 3 ? 1 : 0) : 0; },
   setLaw(id) {
     const c = this.city, on = c.laws.includes(id); if (on) { c.laws = c.laws.filter((k) => k !== id); return { ok: true }; }
     if (!this.civic) return { ok: false, reason: 'Belediye gerekli' }; if (c.laws.length >= this.lawSlots) return { ok: false, reason: `Aynı anda ${this.lawSlots} karar olabilir` };
     c.laws.push(id); return { ok: true };
   },
   /** Bir kararın günlük bedeli: kalabalık büyüdükçe artar. */
-  lawCost(id) { return Math.round(LAWS[id].cost * (1 + Math.max(0, this.villagers.length - 30) / 40)); },
+  lawCost(id) { return Math.round(LAWS[id].cost * (1 + Math.max(0, this.villagers.length - 30) / 40) * (this.parliamentDiscount?.() ?? 1)); },
   // ---------- yatırımlar ----------
   fundCost(id) { return Math.round(FUNDS[id].cost * FUND.dear ** (this.city.funds?.[id] ?? 0)); },
   canFund(id) {
@@ -164,7 +164,7 @@ export const City = {
     this.mood(Math.min(4, this.count('theatre') * 2) + Math.min(2, this.count('bath')) + this.serves('culture'));
     const gain = this.count('bank') ? Math.min(CITY.bankMost * this.count('bank'), Math.floor(this.res.gold * CITY.bank)) : 0; if (gain) { this.res.gold += gain; } c.interest = gain;
     if (this.count('post')) for (const a of this.allies) if (a.bond > 0) a.bond = Math.min(100, a.bond + 1);
-    this.modernDawn(); this.crime(); this.streetDawn();
+    this.modernDawn(); this.parliamentDawn?.(); this.crime(); this.streetDawn();
   },
   count(type) { return this.buildings.reduce((s, b) => s + (b.type === type && b.built ? 1 : 0), 0); },
   /** Büyük yerleşimde hırsız: hazineden bir pay çalar. */

@@ -145,8 +145,8 @@ export const Machines = {
     for (const [b, o] of fuel.sort((p, q) => (p[0].type === 'reactor') - (q[0].type === 'reactor'))) { const l = Math.max(0, Math.min(left, o)); b.load = l; left -= l; if (dt && l) this.burnFuel(b, l, dt); }
     g.got = g.need - Math.max(0, left); g.store = wheels.reduce((s, w) => s + w.charge, 0); g.room = wheels.length * GRID.store;
     let pool = g.got;
-    for (const vital of [true, false]) {
-      const list = uses.filter((u) => u[1] && !!u[0].vital === vital), sum = list.reduce((s, u) => s + u[1], 0), k = sum ? Math.min(1, pool / sum) : 0;
+    for (const tier of [0, 1, 2, 3]) {
+      const list = uses.filter((u) => u[1] && (this.gridTierOf ? this.gridTierOf(u[0]) : u[0].vital ? 0 : 1) === tier), sum = list.reduce((s, u) => s + u[1], 0), k = sum ? Math.min(1, pool / sum) : 0;
       for (const [b] of list) b.pw = k < GRID.least ? 0 : k; pool -= sum * k;
     }
   },

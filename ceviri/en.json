@@ -5654,5 +5654,15 @@
   "Galeri demir kapısı takılı: yer altı kazıcıları zayıflar.": "Iron gallery gate installed: weakens underground burrowers.",
   "{0}/{1} enerji veriyor, jeotermal buharla yakıtsız çalışıyor.": "Supplying {0}/{1} power, running fuel-free on geothermal steam.",
   "Galeri kapısı": "Gallery gate",
-  "Yer altı kazıcılarını yarı yarıya azaltır ve madencileri korur.": "Halves subterranean burrower raids and shields miners."
+  "Yer altı kazıcılarını yarı yarıya azaltır ve madencileri korur.": "Halves subterranean burrower raids and shields miners.",
+  "Hava kalitesi": "Air quality",
+  "Yeşil: orman, park ve yeşil alanların temizlediği hava. Kahverengi: kazan, fabrika ve dumanlı tesislerin is bulutu.": "Green: fresh air from forests, parks, and green zones. Brown: industrial soot from boilers, factories, and smelters.",
+  "Sanayi dumanı evleri bastı! Park, yeşil alan ya da jeotermal buhar kur.": "Industrial smog has blanketed the homes! Build parks, green zones, or geothermal steam.",
+  "Şehir Parlamentosu: {0} temsilci{1}.": "City Parliament: {0} seats{1}.",
+  " (+1 karar hakkı, yasa gideri indirimli)": " (+1 law slot, reduced law upkeep)",
+  " (3 temsilci olunca ek karar hakkı açılır)": " (unlocks an extra law slot at 3 seats)",
+  "Evlerde hava kalitesi: {0} ({1}).": "Residential air quality: {0} ({1}).",
+  "Temiz": "Clean",
+  "Dumanlı": "Smoggy",
+  "Şebeke rezonansı: elektrik hattından güç alıyor (+%18 verim).": "Grid resonance: drawing harmonic charge from nearby power lines (+18% output)."
 }
