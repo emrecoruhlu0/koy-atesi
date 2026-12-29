@@ -1889,7 +1889,11 @@ function info() {
       b.onclick = () => { const c = world.convert(o, m); if (c.ok) sound.play('place'); else { message(c.reason, 'warning'); sound.play('no'); } refresh(); };
       box.append(b);
     }
-    if (cur.building && o.built && world.isHome(o)) { const q = city.home(o); if (q.length) box.append(...inTab('Mahalle', ...q)); }
+    if (cur.building && o.built && world.isHome(o)) {
+      const cn = world.climateNote(o);
+      if (cn) box.append(el('p', 'dim', cn));
+      const q = city.home(o); if (q.length) box.append(...inTab('Mahalle', ...q));
+    }
     if (cur.building && o.built && BUILDINGS[o.type].housing) box.append(...inTab('Yaşayanlar', homeBox(o)));
     if (cur.building && o.built && o.type === 'factory') { const row = el('div', 'row picks'); box.append(el('h3', '', 'Ne üretsin?'), row); for (const k of [null, ...Object.keys(CRAFT)]) { const q = el('button', (o.make ?? null) === k ? 'on' : ''); if (k) { q.append(symbol(CRAFT[k].make[0]), RES[CRAFT[k].make[0]][0]); q.title = `${[CRAFT[k].use, CRAFT[k].also].filter(Boolean).map(([g, n]) => `${n} ${lowName(g)}`).join(' ve ')} harcar.`; } else q.append('En az olan'); q.onclick = () => { world.setFactory(o, k); sound.play('click'); refresh(); }; row.append(q); } }
     if (cur.building && o.built && o.type === 'townhall') { const b = el('button', 'on', 'Şehir ekranını aç'); b.onclick = () => openTechs('city'); box.append(b, ' '); }

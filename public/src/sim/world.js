@@ -70,6 +70,7 @@ import { Adapt, freshAdapt } from './adapt.js';
 import { Outposts, OUTPOST } from './outposts.js';
 import { Barges } from './barges.js';
 import { Soil } from './soil.js';
+import { Climate } from './climate.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Grove } from './grove.js';
 import { Forge, freshForge } from './forge.js';
@@ -345,7 +346,7 @@ export class World {
     const glass = type === 'greenhouse', rest = type === 'farm' && this.knows('rotation'); // sera mevsim tanımaz, nadas kışı ve kuraklığı yumuşatır
     const k = (farm && !glass && !rest && this.happening('drought') && !GRAINS[b?.grain]?.hardy && !(b && (this.dampOf(b) >= RIVER.wet || b.pumped > this.now || this.piped2(b))) ? this.spared(this.seedFx(b, 'dry'), 0.5) : 1) * (kind === 'mana' ? (this.happening('surge') ? 2 : 1) * (this.sky === 'eclipse' ? SKY.eclipseMana : 1) * (1 + this.starFx('mana')) : 1) * (farm ? (glass ? 1.25 : this.spared(this.seedFx(b, 'cold'), rest ? Math.max(LORE.winter, this.season.farm) : this.season.farm)) * (b && this.manured(b) ? HERD.manure : 1) : fish ? this.season.fish : 1);
     return {
-      workTime: g.workTime / (kind === 'wood' ? this.stagWoodFx() : 1) / (fish ? (this.has('lighthouse') ? SEA.fishPace : 1) * this.boon('windsail') : 1) / (rock ? this.toolFx(v, kind === 'wood' ? 'axe' : 'pick') : 1) / (farm ? (1 + this.loreFx('farm') + this.starFx('farm')) * (this.sky === 'bloomwind' ? SKY.bloomFarm : 1) * this.harvestMoonFx() : 1) / (farm && b ? (1 + this.seedFx(b, 'quick')) * (b.blight > this.day ? BLIGHT.pace : 1) * this.soilOf(b) * this.soilPaceFx(b) * this.grainPace(b) * (this.buzz(b) ? BEES.farm : 1) * (this.fertileSoil(b) ? HEARTHCRAFT.fertilePace : 1) * this.runeCropAt(b) : 1) / (type === 'farm' && kind === 'food' ? this.toolFx(v, 'share') : 1) / (farm && b?.silt > this.day && b.drowned !== this.day ? FLOW.rich : 1),
+      workTime: g.workTime / (kind === 'wood' ? this.stagWoodFx() : 1) / (fish ? (this.has('lighthouse') ? SEA.fishPace : 1) * this.boon('windsail') : 1) / (rock ? this.toolFx(v, kind === 'wood' ? 'axe' : 'pick') : 1) / (farm ? (1 + this.loreFx('farm') + this.starFx('farm')) * (this.sky === 'bloomwind' ? SKY.bloomFarm : 1) * this.harvestMoonFx() : 1) / (farm && b ? (1 + this.seedFx(b, 'quick')) * (b.blight > this.day ? BLIGHT.pace : 1) * this.soilOf(b) * this.soilPaceFx(b) * this.shelterCropFx(b) * this.grainPace(b) * (this.buzz(b) ? BEES.farm : 1) * (this.fertileSoil(b) ? HEARTHCRAFT.fertilePace : 1) * this.runeCropAt(b) : 1) / (type === 'farm' && kind === 'food' ? this.toolFx(v, 'share') : 1) / (farm && b?.silt > this.day && b.drowned !== this.day ? FLOW.rich : 1),
       yield: Math.max(1, Math.round(k * (g.yield + (farm ? this.loreFx('crop') : 0) + (rock && this.knows('carts') ? TECH_FX.haulYield : 0) + (farm && this.knows('water') ? TECH_FX.foodYield : 0) + (kind === 'food' && this.walks('harvest') ? PATHS.harvest.fx : 0) + (this.knows('orchard') && CROP[type] === 'veg' ? LORE.orchard : 0)
         + (fish && this.knows('nets') ? TECH_FX.fishYield : 0) + (kind === 'mana' && this.knows('prayer') ? TECH_FX.manaYield : 0)))),
     };
@@ -936,6 +937,7 @@ export class World {
     else if (id === 'power') { for (const g of this.grids) for (const b of g.nodes) { const r = b.type === 'pole' ? GRID.reach : 0; for (let y = Math.max(0, b.y - r); y < Math.min(N, b.y + b.h + r); y++) for (let x = Math.max(0, b.x - r); x < Math.min(N, b.x + b.w + r); x++) if (rectDist(x, y, b) <= r) out[at(x, y)] = g.need && g.got < g.need * 0.95 ? -0.7 : 0.6; } }
     else if (id === 'tracks') return this.tracksLayer();
     else if (id === 'air') return this.airLayer();
+    else if (id === 'heat') return this.heatLayer();
     else if (id === 'haul') {
       const depots = this.buildings.filter((b) => b.built && BUILDINGS[b.type].depot);
       for (const b of depots) for (let y = Math.max(0, b.y - 12); y < Math.min(N, b.y + b.h + 12); y++) for (let x = Math.max(0, b.x - 12); x < Math.min(N, b.x + b.w + 12); x++) if (this.terrain[at(x, y)] !== WATER) out[at(x, y)] = Math.max(out[at(x, y)], 1 - rectDist(x, y, b) / 12);
@@ -2041,7 +2043,7 @@ export class World {
     this.feastDusk();
     this.feedHerds(); this.feedHorses();
     this.feedDogs(); this.duskDevices();
-    const heat = Math.ceil((this.season.heat ?? 0) * (this.sky === 'blizzard' ? SKY.blizzardHeat : 1) * this.boon('hearth') * this.villagers.filter((v) => !this.owns(v, 'scarf') && !this.clad(v)).length), warmed = (this.season.heat ?? 0) && Math.max(0, heat - this.snug() - this.heated() - this.runeWarmth() - this.feastWarmth());
+    const heat = Math.ceil((this.season.heat ?? 0) * (this.sky === 'blizzard' ? SKY.blizzardHeat : 1) * this.boon('hearth') * this.villagers.filter((v) => !this.owns(v, 'scarf') && !this.clad(v)).length), warmed = (this.season.heat ?? 0) && Math.max(0, heat - this.snug() - this.heated() - this.runeWarmth() - this.feastWarmth() - this.climateWarmth());
     if (heat) {
       const wool = Math.min(Math.floor(this.res.wool ?? 0), Math.ceil(warmed / HERD.warm)), cold = this.coalHeat(Math.max(0, warmed - wool * HERD.warm));
       if (wool) this.res.wool -= wool; // yün giyen odun yakmaz
@@ -2434,5 +2436,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

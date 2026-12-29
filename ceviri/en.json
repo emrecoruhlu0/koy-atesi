@@ -6218,5 +6218,14 @@
   " Şehir kompostu: {0}.": " City compost: {0}.",
   "Ekim nöbeti:": "Crop rotation:",
   "Bir tarlanın toprağı yoruldu": "A farm's soil is getting exhausted",
-  "Sürekli tahıl toprağı yorar. Tarlaya tıklayıp Baklagil ya da Nadas seç; ağıl gübresi, sel alüvyonu ve şehir kompostu da toprağı canlandırır.": "Continuous grain tires the soil. Click a farm to choose Legumes or Fallow; manure, flood silt, and city compost also restore fertility."
+  "Sürekli tahıl toprağı yorar. Tarlaya tıklayıp Baklagil ya da Nadas seç; ağıl gübresi, sel alüvyonu ve şehir kompostu da toprağı canlandırır.": "Continuous grain tires the soil. Click a farm to choose Legumes or Fallow; manure, flood silt, and city compost also restore fertility.",
+  "Isı ve rüzgâr": "Heat & wind",
+  "Turuncu: ocak, fırın, jeotermal ve rüzgâr gölgesiyle ısınan kareler. Mavi: açık ayaz ve rüzgâra maruz yerler.": "Orange: tiles warmed by hearths, furnaces, geothermal vents, and windbreaks. Blue: exposed frost and wind-swept ground.",
+  "Mikro-iklim: Yaz sıcağı ve sanayi dumanı birikiyor; yakına park ya da fidanlık kur.": "Micro-climate: summer heat and industrial smog are building up; build a park or nursery nearby.",
+  "Mikro-iklim: Rüzgâr gölgesinde ve sıcak (kışın -%{0} yakıt).": "Micro-climate: wind-sheltered and warm (-{0}% winter fuel).",
+  "Mikro-iklim: Rüzgâr gölgesinde (kışın -%{0} yakıt).": "Micro-climate: wind-sheltered (-{0}% winter fuel).",
+  "Mikro-iklim: Yakın ocak/tesis sıcaklığı alıyor (kışın -%{0} yakıt).": "Micro-climate: warmed by nearby hearth/furnace (-{0}% winter fuel).",
+  "Mikro-iklim: Açık ayazda — tepe, koru ya da sur arkası yakıt tasarrufu sağlar.": "Micro-climate: exposed to cold wind — shelter behind a hill, grove, or rampart saves fuel.",
+  "Kışın rüzgâr gölgesi yakıt kurtarır": "Windbreaks save fuel in winter",
+  "L tuşundaki Isı ve rüzgâr katmanına bak: tepe, orman ya da sur arkasına kurulan evler ve ocak çevresindekiler kışın çok daha az odun yakar.": "Check the Heat & wind layer (L): houses sheltered behind hills, forests, or ramparts — and those near hearths — burn far less fuel in winter."
 }

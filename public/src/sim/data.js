@@ -535,6 +535,7 @@ export const LAYERS = {
   worth: { name: 'Mahalle', good: [110, 220, 120], bad: [226, 90, 60], text: 'Yeşil: değerli mahalle, evler burada sınıf atlar. Kırmızı: duman, koku ve gürültü.' },
   tracks: { name: 'Gecenin izi', good: [70, 225, 205], bad: [226, 60, 45], text: 'Turkuaz: kulelerin ve bekçilerin düşman devirdiği yerler. Kırmızı: düşmanın yürüdüğü ve yapıların zorlandığı hat.' },
   air: { name: 'Hava kalitesi', good: [100, 225, 170], bad: [165, 110, 85], text: 'Yeşil: orman, park ve yeşil alanların temizlediği hava. Kahverengi: kazan, fabrika ve dumanlı tesislerin is bulutu.' },
+  heat: { name: 'Isı ve rüzgâr', good: [255, 165, 70], bad: [100, 175, 240], text: 'Turuncu: ocak, fırın, jeotermal ve rüzgâr gölgesiyle ısınan kareler. Mavi: açık ayaz ve rüzgâra maruz yerler.' },
   names: { name: 'Yerler', good: [240, 210, 120], bad: [0, 0, 0], text: 'Yer adları ve bulduğun özel yerler. Sisli yere tıklayıp gözcü yollayabilirsin.' },
 };
 export const TAINT = { from: 4, grow1: 0.28, grow2: 0.22, cystFrom: 5, cystChance: 0.45, maxCysts: 4, minCenter: 13, cystGap: 10, cystHp: 140, dimReach: 9, dim: 1, burnDps: 9, party: 2, burst: 3.5, mana: 12, gem: 1, mood: 4, veinChance: 0.35, veinMana: 2, veinGem: 0.14 };
