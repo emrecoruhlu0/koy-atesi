@@ -1321,6 +1321,7 @@ const put = (n, t) => { if (n.textContent !== t) n.textContent = t; };
 
 function refresh() {
   if (!world) return;
+  sound.setScene({ season: world.season?.id, sky: world.sky, fest: world.festDay === world.day, boss: !!(world.citadelBoss?.hp > 0 || world.warcamp) });
   const cap = world.cap, pop = world.villagers.length;
   resNodes.gold.d.hidden = !world.res.gold && !world.has('market') && !world.has('dock');
   const shops = world.buildings.some((b) => b.type === 'sawmill' || b.type === 'mason');
@@ -1535,7 +1536,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1698,6 +1699,14 @@ function info() {
       b.disabled = !can.ok;
       b.onclick = () => { const r = world.holdSeasonFest(); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); refresh(); };
       box.append(b, ' ');
+    }
+    if (cur.building && o.type === 'tavern' && o.built) {
+      const rc = world.canBuyRumor();
+      const rb = el('button', '', 'Söylenti satın al (12 altın)');
+      rb.disabled = !rc.ok;
+      rb.title = rc.ok ? 'Gezginlerden hazine yeri, Efendi planı ya da kervan haberi öğrenir.' : rc.reason;
+      rb.onclick = () => { const r = world.buyRumor(); if (r.ok) sound.play('bard'); else message(r.reason, 'warning'); refresh(); };
+      box.append(rb, ' ');
     }
     if (cur.building && o.type === 'barracks') {
       const row = el('div', 'row'), less = el('button', '', '−'), more = el('button', '', '+'), post = el('button', '', 'Nöbet yeri seç');
