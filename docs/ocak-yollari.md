@@ -88,6 +88,22 @@ Bir yol seçip haritaya veya **Kroki** düğmesine bas. İlk gün için bir yap�
 
 `node --test test/trial_survey.test.js` ile 31 haritadaki 93 öneride güzergâh, arazi ve kayıt bütünlüğü doğrulandı. Chromium’da Türkçe ve İngilizce iskele işareti aynı konumu gösterdi. Tam testte 513, Gemini’nin `3879851` sürümüyle geçici birleşimde 551 test geçti. `birlesik-onizleme` dalının `4552aaa` sürümü de aynı birleşik dosyaları üretti.
 
+## Yol ayrımı
+
+**Ocak Yolları → Yol ayrımı → Yolculuğa başla** ile üç köyde toplam altı gece geçir. Her köyde ayırdığın malı bir sonraki köyde kullanabilirsin. **Hedef** kutusunda **Boşalt** düğmesiyle bir seferde tek yük alırsın. Ambarda yer yoksa yük bekler. Durağı bitirdiğinde almadığın yük orada kalır.
+
+![Kavaklık’tan gelen 60 odunla kıyıya veya dağa gidebilirsin.](gorsel/yol-ayrimi.png)
+
+1. **Kavaklık** ilk şafakta 11 kişiyi barındırabilsin. Bir eve yetecek odunu ayır. Kalanından 20’şer odunluk üç yük gönderebilirsin.
+2. **Tuz İskelesi** yolunda iskele kurup iki gecede 90 balık gönder. **Boz Yamaç** yolunda üç okçu kulesi kur. Orada 90 taş göndermek ek yıldız kazandırır. Bir köyü başlatana kadar iki yolu da inceleyebilirsin.
+3. **Son Geçit** üçüncü gecenin sonunda dört kule ister. Kıyıdan gelen balığı sofraya yakın boşaltırsan daha azı bozulur. Dağdan getirdiğin taşla erkenden kule dikebilirsin. Üç buluş ve 90 mana sevkiyatı iki ek yıldız getirir.
+
+Bir durakta yenilirsen önceki köylerin puanı ve son köyün gönderdiği yük korunur. İki yolun dokuz üzerinden rekorları ayrıdır. Devam eden yolculuk ve rekorlar `koyatesi.yolayrimi.1` anahtarında tutulur. Yükün gönderildiği veya boşaltıldığı anda oyun da kaydedilir. Yazım başarısız olursa mal yerinde kalır. Son şafakta kayıt başarısız olursa **Yeniden dene** aynı sonucu tekrar kaydetmeyi dener.
+
+`node test/yol-ayrimi.mjs` iki yolu da ilk köyden başlayarak oynadı. Her ikisinde de 9/9 yıldız aldı. `node --test test/crossroads.test.js` ile dokuz kayıt ve aktarım testi geçti. Chromium’da botun son şafak öncesi kayıtlarıyla her iki yolun sonuç ekranını, dil değişimini, yük boşaltmayı ve kesinti sonrası devam etmeyi denedim. Depolamayı geçici olarak engelleyince mal miktarı değişmedi. İzin geri geldiğinde şafak sonucu bir kez işlendi. Serbest köy, bağımsız görev ve haftalık kayıt aynı kaldı.
+
+Tam denetimde 522 test geçti. Üç temel ve 28 haftalık görev üçer yıldızla tamamlandı. `yeni-ufuklar` (`3879851`) ve `birlesik-onizleme` (`4552aaa`) ile geçici birleşimler aynı dosyaları üretti. Birleşimde 560 test geçti, iki yol yine 9/9 yıldız aldı. Chromium’da Boz Yamaç kaydı Türkçeden İngilizceye ve tekrar Türkçeye geçerken kalan 40 odun korundu.
+
 ## Sıradaki deneme
 
-Kısa senaryoları birbirine bağlayan, isteğe bağlı bir **Yol ayrımı** dene. İlk köyün gönderdiği yük, oyuncunun seçimine göre sonraki köyün açılışını değiştirsin. Aynı yükün iki kez alınmasını önle. Bağımsız görevlerin yıldızlarını, haftalık sonuçları ve serbest köyün kaydını ayrı tut.
+**Gidişat** içinde köyün hangi yöne büyüdüğünü sabah sabah izlemeyi dene. Önce kurulan ve yıkılan binaların haritadaki değişimini ölç. Keşfedilmemiş arazinin gizli kalmasını, kayıt boyutunun sınırlı olmasını ve simülasyonun aynı kalmasını doğrula.
