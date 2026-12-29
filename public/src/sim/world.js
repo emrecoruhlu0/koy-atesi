@@ -68,6 +68,7 @@ import { Seas } from './sea.js';
 import { Skies } from './sky.js';
 import { Dynasties } from './dynasty.js';
 import { Guilds } from './guilds.js';
+import { Hearthcraft, HEARTHCRAFT } from './hearthcraft.js';
 import { findPath, flowField, flood, rectDist, stillJoined, DIRS } from './path.js';
 
 export const SAVE_VERSION = 1;
@@ -326,7 +327,7 @@ export class World {
     const glass = type === 'greenhouse', rest = type === 'farm' && this.knows('rotation'); // sera mevsim tanımaz, nadas kışı ve kuraklığı yumuşatır
     const k = (farm && !glass && !rest && this.happening('drought') && !GRAINS[b?.grain]?.hardy && !(b && (this.dampOf(b) >= RIVER.wet || b.pumped > this.now || this.piped2(b))) ? this.spared(this.seedFx(b, 'dry'), 0.5) : 1) * (kind === 'mana' ? (this.happening('surge') ? 2 : 1) * (this.sky === 'eclipse' ? SKY.eclipseMana : 1) * (1 + this.starFx('mana')) : 1) * (farm ? (glass ? 1.25 : this.spared(this.seedFx(b, 'cold'), rest ? Math.max(LORE.winter, this.season.farm) : this.season.farm)) * (b && this.manured(b) ? HERD.manure : 1) : fish ? this.season.fish : 1);
     return {
-      workTime: g.workTime / (fish && this.has('lighthouse') ? SEA.fishPace : 1) / (rock ? this.toolFx(v, kind === 'wood' ? 'axe' : 'pick') : 1) / (farm ? (1 + this.loreFx('farm') + this.starFx('farm')) * (this.sky === 'bloomwind' ? SKY.bloomFarm : 1) : 1) / (farm && b ? (1 + this.seedFx(b, 'quick')) * (b.blight > this.day ? BLIGHT.pace : 1) * this.soilOf(b) * this.grainPace(b) * (this.buzz(b) ? BEES.farm : 1) : 1) / (type === 'farm' && kind === 'food' ? this.toolFx(v, 'share') : 1) / (farm && b?.silt > this.day && b.drowned !== this.day ? FLOW.rich : 1),
+      workTime: g.workTime / (fish && this.has('lighthouse') ? SEA.fishPace : 1) / (rock ? this.toolFx(v, kind === 'wood' ? 'axe' : 'pick') : 1) / (farm ? (1 + this.loreFx('farm') + this.starFx('farm')) * (this.sky === 'bloomwind' ? SKY.bloomFarm : 1) : 1) / (farm && b ? (1 + this.seedFx(b, 'quick')) * (b.blight > this.day ? BLIGHT.pace : 1) * this.soilOf(b) * this.grainPace(b) * (this.buzz(b) ? BEES.farm : 1) * (this.fertileSoil(b) ? HEARTHCRAFT.fertilePace : 1) : 1) / (type === 'farm' && kind === 'food' ? this.toolFx(v, 'share') : 1) / (farm && b?.silt > this.day && b.drowned !== this.day ? FLOW.rich : 1),
       yield: Math.max(1, Math.round(k * (g.yield + (farm ? this.loreFx('crop') : 0) + (rock && this.knows('carts') ? TECH_FX.haulYield : 0) + (farm && this.knows('water') ? TECH_FX.foodYield : 0) + (kind === 'food' && this.walks('harvest') ? PATHS.harvest.fx : 0) + (this.knows('orchard') && CROP[type] === 'veg' ? LORE.orchard : 0)
         + (fish && this.knows('nets') ? TECH_FX.fishYield : 0) + (kind === 'mana' && this.knows('prayer') ? TECH_FX.manaYield : 0)))),
     };
@@ -540,7 +541,7 @@ export class World {
       this.byId.set(b.id, b);
       for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) this.bmap[at(x, y)] = b.id;
     }
-    this.mapTubes(); this.netCache = null; this.pipeCache = null; this.mapLines();
+    this.mapTubes(); this.netCache = null; this.pipeCache = null; this.mapLines(); this.mapMoats();
     this.refreshLight();
     this.markLairs();
     this.field = null;
@@ -572,7 +573,7 @@ export class World {
   siegeCost = (i) => {
     const b = this.bmap[i] && this.byId.get(this.bmap[i]);
     if (this.terrain[i] >= STONE) return b?.built && b.type === 'deck' ? 0.7 : this.ford[i] ? RIVER.ford : this.ice?.[i] ? ICE.siege : !b?.built ? Infinity : b.type === 'bridge' ? 1 : b.type === 'dam' ? 3 + b.hp / 20 : Infinity;
-    if (b?.type === 'moat' && b.built) return MOAT.cost;
+    if (b?.type === 'moat' && b.built) return b.wetMoat ? HEARTHCRAFT.wetMoatCost : MOAT.cost;
     if (b && !this.isSoft(b.type)) return 3 + b.hp / 20; // düşman tuzağı bilmez
     if (this.hill[i] === 2) return HILL.ramp;
     if (this.road[i]) return 0.7;
@@ -669,7 +670,7 @@ export class World {
     if (this.digBase !== base) {
       const c = this.center, t = [], under = (i) => { const k = this.byId.get(this.bmap[i])?.type; return k === 'gate' || this.isWall(k); };
       for (let y = c.y; y < c.y + c.h; y++) for (let x = c.x; x < c.x + c.w; x++) t.push(at(x, y));
-      this.dig = this.siegeField(t, (i) => (under(i) ? 1.5 : this.siegeCost(i))); this.digBase = base;
+      this.dig = this.siegeField(t, (i) => (under(i) ? 1.5 : this.moatDigCost(i))); this.digBase = base;
     }
     return this.dig;
   }
@@ -1738,8 +1739,9 @@ export class World {
   /** Geniş haritada çevresinde kimse olmayan kalıntı bekçileri uyur; saniyede bir bakılır. */
   napFoes() { if (isWide()) for (const e of this.enemies) if (e.home) e.nap = e.slow > 0 || e.hp < e.maxHp || this.villagers.some((v) => !v.inside && Math.abs(v.x - e.x) < 16 && Math.abs(v.y - e.y) < 16) || this.buildings.some((b) => Math.abs(b.x - e.x) < 14 && Math.abs(b.y - e.y) < 14) ? 0 : 1; }
   updateEnemy(e, dt) {
-    const d = ENEMIES[e.type], speed = d.speed * (e.slow > 0 ? TRAP.slowTo : 1) * (this.lit[tileOf(e)] && this.knows('veil') ? LORE.veil : 1) * (this.inMoat(e) ? MOAT.pace : 1) * (this.reed[tileOf(e)] ? SIGHTS.reeds.slow : 1) * (this.season.slow ?? 1) * (N > 64 && !e.home && Math.hypot(e.x - N / 2, e.y - N / 2) > MARCH.from ? (N > 384 ? Math.min(MARCH.top / d.speed, MARCH.speed * (sizeOf(N).ring / MARCH.ring)) : MARCH.speed) : 1);
+    const d = ENEMIES[e.type], speed = d.speed * (e.slow > 0 ? TRAP.slowTo : 1) * (this.lit[tileOf(e)] && this.knows('veil') ? LORE.veil : 1) * this.moatPace(e) * (this.reed[tileOf(e)] ? SIGHTS.reeds.slow : 1) * (this.season.slow ?? 1) * (N > 64 && !e.home && Math.hypot(e.x - N / 2, e.y - N / 2) > MARCH.from ? (N > 384 ? Math.min(MARCH.top / d.speed, MARCH.speed * (sizeOf(N).ring / MARCH.ring)) : MARCH.speed) : 1);
     e.attacking = false;
+    this.moatTick(e, dt);
     if (this.featFoe(e, dt)) return;
     if (e.slow > 0) e.slow -= dt;
     if (this.phase === 'day' && !e.guard && !e.home) e.hp -= dt * (6 + e.maxHp * 0.12); // gün ışığı yakar
@@ -1908,7 +1910,9 @@ export class World {
   updateLight(b, dt) {
     const R = Math.max(3, this.rangeOf('light', b.lv) - this.lightDimOf(b)), every = PURIFY.every / (this.knows('dawnfire') ? TECH_FX.purifySpeed : 1) / (1 + this.loreFx('purify')) / (b.gem ? USES.glow : 1) / (this.walks('lantern') ? PATHS.lantern.fx : 1);
     b.cool -= dt;
-    const free = b.lv > 2 && this.feat(b, 'free'); b.dim = !free && this.res.mana < PURIFY.mana;
+    const free = b.lv > 2 && this.feat(b, 'free'), hasMana = free || this.res.mana >= PURIFY.mana;
+    const wax = !hasMana && this.waxKeep(b);
+    b.dim = !hasMana && !wax;
     if (b.cool > 0) return;
     b.cool = every;
     let best = -1, bd = Infinity;
@@ -1919,6 +1923,7 @@ export class World {
     const core = this.cores.find((c) => c.hp > 0 && Math.hypot(c.x - b.x, c.y - b.y) <= R);
     const cyst = this.cysts.find((c) => c.hp > 0 && Math.hypot(c.x - b.x, c.y - b.y) <= R);
     if ((best < 0 && !core && !cyst) || b.dim) return;
+    if (wax) { if (best >= 0) this.cleanseAt(best, false); return; }
     if (!free) this.res.mana -= PURIFY.mana * (this.knows('condense') ? LORE.thrift : 1);
     if (best >= 0) this.cleanseAt(best, !!b.gem);
     if (cyst) this.hurtCyst(cyst, CORE.burn * every * 1.4);
@@ -2373,5 +2378,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

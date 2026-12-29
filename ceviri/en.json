@@ -5599,5 +5599,11 @@
   "Aktif loncalar: {0}.": "Active guilds: {0}.",
   "Bugün köyde mevsim şenliği kutlanıyor!": "A seasonal festival is being celebrated in the village today!",
   "Mevsim şenliği düzenle": "Hold seasonal festival",
-  "25 tahıl ve 10 altın ile fenerli mevsim şenliği kurar.": "Holds a lantern festival for 25 grain and 10 gold."
+  "25 tahıl ve 10 altın ile fenerli mevsim şenliği kurar.": "Holds a lantern festival for 25 grain and 10 gold.",
+  "Su dolu hendek: düşmanları çok yavaşlatır, kazıcıları saptırıp boğar ve yangını tutar.": "Water-filled moat: heavily slows enemies, deters and drowns burrowers, and blocks fire.",
+  "Donmuş hendek: kışın buzu kırmazsan düşman daha kolay geçer.": "Frozen moat: enemies cross more easily in winter unless you break the ice.",
+  "Kuru hendek: suya veya arığa bağlarsan su dolar.": "Dry moat: connect it to water or an irrigation channel to flood it.",
+  "Balmumu mumla yanıyor: mana yokken ışığı korur ve çevreyi arındırır.": "Lit by beeswax candle: holds back darkness and purifies nearby ground without mana.",
+  "Arıların balmumu, manası biten ışık kulelerini ayakta tutar.": "Beeswax from the apiary keeps mana-starved light towers burning.",
+  "Bereketli toprak: gübre ile su veya arı birleşti, ürün %15 daha hızlı.": "Fertile synergy: manure paired with water or bees boosts crop speed by 15%."
 }

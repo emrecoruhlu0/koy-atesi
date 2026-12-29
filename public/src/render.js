@@ -864,6 +864,7 @@ export class Renderer {
     if (b.type === 'well' && !this.calm) { g.fillStyle = '#e6fbff'; const t = (time * 2 + b.id) % 1; g.fillRect(X + 7, Y + H - 19 + t * 7, 2, 2); g.fillRect(X + 3 + t * 8, Y + H - 12, 2, 1); }
     if (b.type === 'pen') this.herd(b, time);
     if (b.type === 'light' && b.dim) { g.fillStyle = '#2b2622c0'; g.fillRect(X + 5, Y + H - s.height + 3, 6, 8); }
+    if (b.type === 'light' && !b.dim && (b.waxed ?? 0) > this.world.now && this.world.res.mana < 0.5) { g.fillStyle = '#ffb845'; g.fillRect(X + 6, Y + H - s.height + 5, 4, 5); g.fillStyle = '#fff3b0'; g.fillRect(X + 7, Y + H - s.height + 4, 2, 3); }
     if (b.up !== undefined) { // iskele
       scaffold(g, X, Y, W, H, s.height * (0.4 + 0.55 * b.up));
       this.bar(X + W / 2, Y + H + 1, W - 4, b.up);
@@ -871,6 +872,13 @@ export class Renderer {
     if (b.fire > 0) { this.flame(X + W * 0.35, Y + H - s.height * 0.62, 4, time + b.id); this.flame(X + W * 0.7, Y + H - s.height * 0.45, 3, time * 1.2 + b.id); g.fillStyle = '#3b3631'; for (let i = 0; i < 4 && !this.calm; i++) { const t = (time * 0.5 + i / 4) % 1; g.globalAlpha = 0.4 * (1 - t); g.fillRect(X + W / 2 + Math.sin(i * 3 + time) * 4, Y + H - s.height * 0.7 - t * 20, 4 + t * 4, 4 + t * 4); } g.globalAlpha = 1; }
     if (b.type === 'moat') { // yalnız dış kenarlara toprak yığını; bitişik hendekler birleşir
       const joined = (x, y) => { const o = this.world.buildingAt(x, y); return o?.type === 'moat' && o.built; };
+      if (b.wetMoat) {
+        g.fillStyle = '#2b6e8f'; g.fillRect(X + 1, Y + 1, 14, 14);
+        g.fillStyle = '#7ed2ea'; const sh = this.calm ? 0 : Math.floor((time * 4 + b.x + b.y) % 5); g.fillRect(X + 3 + sh, Y + 5, 4, 1); g.fillRect(X + 8 - sh * 0.5, Y + 10, 4, 1);
+      } else if (b.icedMoat) {
+        g.fillStyle = '#9fd3e8'; g.fillRect(X + 1, Y + 1, 14, 14);
+        g.fillStyle = '#e8f9ff'; g.fillRect(X + 3, Y + 4, 5, 1); g.fillRect(X + 8, Y + 9, 4, 1);
+      }
       g.fillStyle = '#8a7250'; if (!joined(b.x, b.y - 1)) g.fillRect(X, Y, 16, 3); if (!joined(b.x, b.y + 1)) g.fillRect(X, Y + 14, 16, 2); if (!joined(b.x - 1, b.y)) g.fillRect(X, Y, 2, 16); if (!joined(b.x + 1, b.y)) g.fillRect(X + 14, Y, 2, 16);
       return;
     }
@@ -920,6 +928,15 @@ export class Renderer {
     }
     for (const b of w.buildings) if (b.lv > 2 && w.needsPick(b) && !w.isBarrier(b.type)) { const X = (b.x + b.w / 2) * T, Y = b.y * T - 10 + Math.sin(t * 3 + b.id) * 2; g.fillStyle = '#17130fd8'; g.beginPath(); g.arc(X, Y, 7.5, 0, 7); g.fill(); g.fillStyle = '#ffd257'; for (const [x, y, a, h] of [[-1, -5, 2, 10], [-5, -2, 10, 2], [-3, 0, 6, 2], [-4, 2, 2, 3], [2, 2, 2, 3]]) g.fillRect(X + x, Y + y, a, h); }
     for (const b of w.buildings) if (b.built && b.masterwork) { const X = (b.x + b.w / 2) * T, Y = (b.y + b.h) * T - 10; g.fillStyle = '#f7cf62'; g.fillRect(X - 3, Y - 2, 6, 3); g.fillStyle = '#fff8d6'; g.fillRect(X - 1, Y - 3, 2, 2); }
+    if (w.season.id !== 'winter' && w.phase !== 'night') for (const b of w.buildings) if (b.type === 'apiary' && b.built) {
+      const cx = (b.x + 1) * T, cy = (b.y + 1) * T;
+      for (let i = 0; i < 4; i++) {
+        const a = t * (2.2 + i * 0.4) + b.id + i * 1.7, r = 10 + (i % 2) * 14 + Math.sin(t * 1.7 + i) * 6;
+        const bx = cx + Math.cos(a) * r, by = cy + Math.sin(a * 1.3) * (r * 0.65) - 6;
+        g.fillStyle = '#ffd84d'; g.fillRect(bx, by, 2, 1.5);
+        g.fillStyle = '#2a1d0f'; g.fillRect(bx + 1, by, 1, 1.5);
+      }
+    }
     if (w.festDay === w.day && w.center) {
       const cx = (w.center.x + 1) * T, cy = (w.center.y + 1) * T, cols = ['#ff6b5a', '#ffd257', '#6fd8a8', '#f29ac0'];
       for (let i = 0; i < 12; i++) {

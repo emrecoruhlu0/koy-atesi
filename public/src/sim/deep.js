@@ -57,6 +57,7 @@ export const Deep = {
     if (old?.some((q, i) => q !== a[i]) ?? a.some((q) => q)) { this.field = this.regions = null; this.unreachable?.clear(); }
     if (old) for (const v of this.villagers) if (!v.inside && !v.under && old[Math.floor(v.y) * N + Math.floor(v.x)] && this.walkCost(Math.floor(v.y) * N + Math.floor(v.x)) === Infinity) { const i = this.nearestOpen(Math.floor(v.x), Math.floor(v.y)); if (i >= 0) { v.x = (i % N) + 0.5; v.y = ((i / N) | 0) + 0.5; } v.path = null; }
     if (old) for (const e of this.enemies) { const i = Math.floor(e.y) * N + Math.floor(e.x); if (old[i] && !a[i]) { e.hp = Math.max(1, e.hp * (1 - ICE.hurt)); const k = this.nearestOpen(Math.floor(e.x), Math.floor(e.y)); if (k >= 0) { e.x = (k % N) + 0.5; e.y = ((k / N) | 0) + 0.5; } e.next = undefined; e.path = null; } }
+    this.mapMoats?.();
   },
   iceDawn() {
     const d = (this.day - 1) % SEASON_DAYS, was = this.ice?.some((q) => q); this.mapIce(); if (!this.river || this.season.id !== 'winter') return; const [x, y] = [this.river.path[(this.river.path.length / 2) | 0] % N, (this.river.path[(this.river.path.length / 2) | 0] / N) | 0];
