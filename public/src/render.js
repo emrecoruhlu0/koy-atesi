@@ -896,6 +896,13 @@ export class Renderer {
       } else if (b.icedMoat) {
         g.fillStyle = '#9fd3e8'; g.fillRect(X + 1, Y + 1, 14, 14);
         g.fillStyle = '#e8f9ff'; g.fillRect(X + 3, Y + 4, 5, 1); g.fillRect(X + 8, Y + 9, 4, 1);
+      } else if (b.tarLit > 0) {
+        g.fillStyle = '#4a1b0e'; g.fillRect(X + 1, Y + 1, 14, 14);
+        this.flame(X + 5, Y + 10, 3.2, time * 1.4 + b.id);
+        this.flame(X + 11, Y + 12, 2.8, time * 1.7 + b.id + 2);
+      } else if (b.tarred) {
+        g.fillStyle = '#241e1b'; g.fillRect(X + 1, Y + 1, 14, 14);
+        g.fillStyle = '#4e423b'; g.fillRect(X + 3, Y + 4, 4, 1); g.fillRect(X + 9, Y + 10, 3, 1);
       }
       g.fillStyle = '#8a7250'; if (!joined(b.x, b.y - 1)) g.fillRect(X, Y, 16, 3); if (!joined(b.x, b.y + 1)) g.fillRect(X, Y + 14, 16, 2); if (!joined(b.x - 1, b.y)) g.fillRect(X, Y, 2, 16); if (!joined(b.x + 1, b.y)) g.fillRect(X + 14, Y, 2, 16);
       return;
@@ -1194,6 +1201,7 @@ export class Renderer {
       else if (b.type === 'sunmirror' && b.mirrorLit) glow(x, y, 3.8 + flick, 0.8);
       else if (b.type === 'siphon' && !b.off) glow(x, y, 3.4 + flick, 0.65);
       else if (b.type === 'riverport') glow(x, y, 3.4 + flick, 0.7);
+      else if (b.type === 'moat' && b.tarLit > 0) glow(x, y, 3.6 + flick, 0.85);
       else if (b.type === 'house' || b.type === 'library' || b.type === 'infirmary' || b.type === 'kitchen' || b.type === 'market' || b.type === 'dock') glow(x, y, 3.2 + flick, 0.75);
       else if (BUILDINGS[b.type].damage) glow(x, y, 3, 0.6);
       else if (b.type === 'shrine') glow(x, y, 3, 0.6);

@@ -97,17 +97,19 @@ export const Adapt = {
     let k = 1;
     if (mut === 'ash') {
       const wet = this.inMoat(e) && this.byId.get(this.bmap[at(Math.floor(e.x), Math.floor(e.y))])?.wetMoat;
-      if (b.type === 'frost' || wet) {
+      if (b.type === 'frost' || b._ammoUsed === 'frost' || wet) {
         if (!e.cracked) {
           e.cracked = true;
           k *= ADAPT.ashCrackBonus;
         }
         if (this.hasDoctrine('ash')) k *= 1.25;
-      } else if (style === 'fire' && !e.cracked && !this.hasDoctrine('ash')) {
+      } else if ((style === 'fire' || b._ammoUsed === 'flame') && !e.cracked && !this.hasDoctrine('ash')) {
         k *= ADAPT.ashResist;
       }
     } else if (mut === 'shield') {
-      if (b.type === 'archer' || b.type === 'ballista') {
+      if (b._ammoUsed === 'pierce') {
+        e.flanked = true; // delici demir mühimmat Kemik Siperi yarar
+      } else if (b.type === 'archer' || b.type === 'ballista') {
         if (e.flanked) k *= this.hasDoctrine('shield') ? ADAPT.crossfireBonus : 1.05;
         else k *= this.hasDoctrine('shield') ? 0.85 : ADAPT.shieldResist;
       } else if (style === 'heavy') {

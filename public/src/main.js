@@ -26,6 +26,7 @@ import { ADAPT, MUTATIONS } from './sim/adapt.js';
 import { OUTPOST, OUTPOST_ROLES } from './sim/outposts.js';
 import { SOIL_MODES } from './sim/soil.js';
 import { ALCHEMY, FORBIDDEN } from './sim/alchemy.js';
+import { AMMO_KINDS, FORTIFY } from './sim/fortify.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1584,7 +1585,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1770,6 +1771,35 @@ function info() {
       const row = el('div', 'aims'); row.append(el('span', 'dim', 'Önce kime atsın?'));
       for (const [k, name] of Object.entries(AIMS)) { const b = el('button', world.aimOf(o) === k ? 'on' : '', name); b.onclick = () => { o.aim = k; for (const q of row.querySelectorAll('button')) q.classList.toggle('on', q === b); }; row.append(b); }
       const all = el('button', 'all', 'Aynı tür kulelerin hepsine uygula'); all.onclick = () => { const k = world.aimOf(o); let n = 0; for (const q of world.buildings) if (q.type === o.type) { q.aim = k; n++; } message(`${n} kule artık önce ${AIMS[k].toLocaleLowerCase('tr')} düşmana atacak.`, 'good'); }; row.append(all); box.append(row);
+    }
+    if (cur.building && o.built && world.canAmmoTower(o)) {
+      const row = el('div', 'aims'); row.append(el('span', 'dim', 'Mühimmat:'));
+      for (const [k, ad] of Object.entries(AMMO_KINDS)) {
+        const b = el('button', world.ammoOf(o) === k ? 'on' : '', ad.name);
+        b.title = ad.text;
+        b.onclick = () => { world.setTowerAmmo(o, k); sound.play('place'); refresh(); };
+        row.append(b);
+      }
+      const all = el('button', 'all', 'Aynı tür kulelere uygula');
+      all.onclick = () => { const k = world.ammoOf(o); let n = 0; for (const q of world.buildings) if (q.type === o.type && q.built) { world.setTowerAmmo(q, k); n++; } message(`${n} kule artık ${AMMO_KINDS[k].name} mühimmat kullanacak.`, 'good'); refresh(); };
+      row.append(all);
+      box.append(row);
+    }
+    if (cur.building && o.built && o.type === 'moat' && !o.wetMoat && !o.icedMoat) {
+      if (!o.tarred && !(o.tarLit > 0)) {
+        const cc = world.canCoatMoat(o), cb = el('button', '', `Katranla (${FORTIFY.tarCoal} kömür)`);
+        cb.disabled = !cc.ok; cb.title = cc.ok ? 'Kuru hendeğe katran döker; düşman basınca tutuşur.' : cc.reason;
+        cb.onclick = () => { const r = world.coatMoat(o); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); refresh(); };
+        const lb = el('button', '', 'Tüm hattı katranla');
+        lb.disabled = !cc.ok; lb.title = 'Bitişik tüm kuru hendekleri malzeme yettiğince katranlar.';
+        lb.onclick = () => { const r = world.coatMoatLine(o); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); refresh(); };
+        box.append(cb, ' ', lb, ' ');
+      } else if (o.tarred && !(o.tarLit > 0)) {
+        const ib = el('button', '', 'Katranı ateşle');
+        ib.title = 'Katranlı hendeği ve bitişik katran hattını hemen tutuşturur.';
+        ib.onclick = () => { const r = world.igniteMoat(o); if (r.ok) sound.play('blast'); else message(r.reason, 'warning'); refresh(); };
+        box.append(ib, ' ');
+      }
     }
     if (cur.building && (o.type === 'workshop' || o.type === 'device')) { const b = el('button', '', 'İcatları aç'); b.onclick = () => openTechs('invent'); box.append(b, ' '); }
     if (cur.building && o.built && canEnter(o)) { const b = el('button', 'send', hasFloor(o.type) ? 'Aşağı in' : 'İçeri gir'); b.title = hasFloor(o.type) ? 'Ocağa çift tıklayarak ya da U ile de inersin.' : 'Binaya çift tıklayarak da girersin.'; b.onclick = () => enterRoom(o); box.append(b, ' '); }
