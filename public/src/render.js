@@ -28,7 +28,7 @@ const LOOK = {
 // Bacası tüten binalar: çatıdaki yeri ve dumanın koyuluğu
 const SMOKE = { boiler: [26, 0, 0.6], engine: [25, 0, 0.6], powerplant: [10, 0, 1], factory: [40, 0, 0.7], house: [25, 1, 0.24], tavern: [6, 0, 0.3], kitchen: [26, 0, 0.3], bakery: [26, 0, 0.34], smokehouse: [16, 0, 0.5] };
 // Gece ışığı: renk, yarıçap (kare), yükseklik (piksel)
-const LAMPS = { lighthouse: ['#ffe699', 8.5, 38], harbor: ['#ffc060', 3.2, 8], runestone: ['#9ee6ff', 3.2, 18], beacon: ['#ffb84d', 6.5, 32], sunmirror: ['#fff0a8', 3.4, 22], outpost: ['#ff9c42', 5.2, 12], riverport: ['#ffc870', 3, 10], siphon: ['#c852ff', 4.5, 22], floodlight: ['#fff0c0', 7, 14], reactor: ['#5fe0d6', 3.4, 18], greenhouse: ['#d8f0a0', 2.8, 6], observatory: ['#a9c4ff', 3, 26], engine: ['#ff8a3c', 3, 4], balloon: ['#ffb050', 3.4, 44], center: ['#ff9a3c', 7.5, 0], lantern: ['#ffd98a', 4.5, 16], tavern: ['#ffb050', 3, 6], school: ['#ffb050', 2.4, 6], dryer: ['#ffc878', 2.6, 14], light: ['#ffd98a', 5, 20], house: ['#ffb050', 2.6, 6], library: ['#ffb050', 2.8, 8], infirmary: ['#ffc878', 2.6, 6], kitchen: ['#ff8a3c', 2.8, 0], bakery: ['#ff8a3c', 2.8, 0], smokehouse: ['#ff7a3c', 2.2, 0], market: ['#ffb050', 2.4, 0], dock: ['#ffc060', 2.4, 6], shrine: ['#5fe0d6', 3, 4], barracks: ['#ffb050', 2, 6], cauldron: ['#ff8a3c', 2.6, 8], frost: ['#8fd8f0', 2.4, 22], spark: ['#8fb0ff', 3.2, 26], lookout: ['#ffc060', 1.8, 30] };
+const LAMPS = { lighthouse: ['#ffe699', 8.5, 38], harbor: ['#ffc060', 3.2, 8], runestone: ['#9ee6ff', 3.2, 18], beacon: ['#ffb84d', 6.5, 32], sunmirror: ['#fff0a8', 3.4, 22], outpost: ['#ff9c42', 5.2, 12], riverport: ['#ffc870', 3, 10], siphon: ['#c852ff', 4.5, 22], decoy: ['#ff7a33', 4.2, 14], floodlight: ['#fff0c0', 7, 14], reactor: ['#5fe0d6', 3.4, 18], greenhouse: ['#d8f0a0', 2.8, 6], observatory: ['#a9c4ff', 3, 26], engine: ['#ff8a3c', 3, 4], balloon: ['#ffb050', 3.4, 44], center: ['#ff9a3c', 7.5, 0], lantern: ['#ffd98a', 4.5, 16], tavern: ['#ffb050', 3, 6], school: ['#ffb050', 2.4, 6], dryer: ['#ffc878', 2.6, 14], light: ['#ffd98a', 5, 20], house: ['#ffb050', 2.6, 6], library: ['#ffb050', 2.8, 8], infirmary: ['#ffc878', 2.6, 6], kitchen: ['#ff8a3c', 2.8, 0], bakery: ['#ff8a3c', 2.8, 0], smokehouse: ['#ff7a3c', 2.2, 0], market: ['#ffb050', 2.4, 0], dock: ['#ffc060', 2.4, 6], shrine: ['#5fe0d6', 3, 4], barracks: ['#ffb050', 2, 6], cauldron: ['#ff8a3c', 2.6, 8], frost: ['#8fd8f0', 2.4, 22], spark: ['#8fb0ff', 3.2, 26], lookout: ['#ffc060', 1.8, 30] };
 const EYES = { crawler: '#ff5a80', runner: '#ffb04a', brute: '#ff6a3a', corruptor: '#e85ab0', burrower: '#ffb04a', shade: '#8ac8ff', drowned: '#9affd0', spitter: '#b8f050', wing: '#d096ff', sapper: '#ff9640', herald: '#ff4a68', warden: '#ff5ab0' };
 const SOLID = new Set(['bridge', 'dam', 'deck', 'farm', 'garden', 'pen', 'trap', 'moat', 'graveyard', 'center']); // yere gölge düşürmeyenler
 const LIFE = { fest: 1.8, cystpop: 1.1, gizmo: 0.35, gust: 0.5, spellcast: 0.9, divine: 1, blink: 0.5, blast: 0.8, barter: 1.6, calm: 0.9, birth: 1.2, scare: 0.8, heal: 0.8, timber: FALL, chop: 0.35, plant: 0.5, pick: 0.35, hammer: 0.3, clash: 0.2, bash: 0.3,  rank: 1, slam: 0.6, trap: 0.4, warden: 1.4, upgrade: 0.9, treasure: 1.2, arrow: 0.16, bolt: 0.2, rock: 0.45, splash: 0.7, fish: 0.6, craft: 0.4, spit: 0.3, lightning: 0.5, mend: 0.8, purify: 0.8, cleanse: 0.7, kill: 0.45, death: 1, zap: 0.28, oil: 0.5, frost: 0.55, age: 2.6, built: 0.6, collapse: 0.8, coredeath: 2, mana: 0.9 };
@@ -1042,6 +1042,14 @@ export class Renderer {
       g.fillStyle = '#ffd57a'; g.fillRect(X + sh.face * 3, Y + hover + 6, 2, 2);
       if (sh.loaded) { g.fillStyle = '#e8c456'; g.fillRect(X - 3, Y + hover + 8, 6, 3); }
     }
+    for (const fl of w.flares ?? []) {
+      const rem = fl.until - w.now;
+      if (rem <= 0) continue;
+      const X = fl.x * T, Y = fl.y * T - 26 + Math.sin(t * 6 + fl.id) * 2;
+      g.globalAlpha = 0.24; g.fillStyle = '#fff5b8'; g.beginPath(); g.arc(X, Y + 26, 22, 0, 7); g.fill();
+      g.globalAlpha = 1; g.fillStyle = '#fffdf0'; g.fillRect(X - 3, Y - 3, 6, 6);
+      g.fillStyle = '#ffd24c'; g.fillRect(X - 5, Y - 1, 10, 2); g.fillRect(X - 1, Y - 5, 2, 10);
+    }
     for (const b of w.buildings) if (b.built && b.type === 'farm') {
       const phase = w.soilPhase?.(b), fert = w.soilFert?.(b) ?? 100;
       const X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T;
@@ -1216,6 +1224,7 @@ export class Renderer {
       else if (b.type === 'siphon' && !b.off) glow(x, y, 3.4 + flick, 0.65);
       else if (b.type === 'riverport') glow(x, y, 3.4 + flick, 0.7);
       else if (b.type === 'moat' && b.tarLit > 0) glow(x, y, 3.6 + flick, 0.85);
+      else if (b.type === 'decoy') glow(x, y, 4.4 + flick, 0.88);
       else if (b.type === 'house' || b.type === 'library' || b.type === 'infirmary' || b.type === 'kitchen' || b.type === 'market' || b.type === 'dock' || b.type === 'museum') glow(x, y, 3.2 + flick, 0.75);
       else if (BUILDINGS[b.type].damage) glow(x, y, 3, 0.6);
       else if (b.type === 'shrine') glow(x, y, 3, 0.6);
@@ -1233,6 +1242,7 @@ export class Renderer {
     for (const c of w.cysts ?? []) if (c.hp > 0) glow(c.x + 0.5, c.y + 0.5, 2.2, 0.4);
     for (const gh of w.ghosts ?? []) if (gh.hp > 0) glow(gh.x, gh.y, 3.2, 0.55);
     if (!w.airGrounded?.()) for (const sh of w.airships ?? []) glow(sh.x, sh.y, 4.2, 0.72);
+    for (const fl of w.flares ?? []) if (fl.until > w.now) glow(fl.x, fl.y, 8.5 + flick, 0.96);
     for (const v of w.villagers) if (v.guard && !v.inside) glow(v.x, v.y, 2.6 + flick, 0.6);
     for (const e of w.enemies) if (w.visible(e)) glow(e.x, e.y, e.type === 'warden' ? 3.5 : 1.1, e.type === 'warden' ? 0.7 : 0.45);
     for (const e of this.fx) if (e.type === 'lightning') glow(e.x, e.y, 6, 1 - e.age / e.life);

@@ -28,7 +28,7 @@ export const Citadel = {
   /** Yakında canlı bir Karanlık Sancaktar varsa düşman hız ve hasar kazanır. */
   heraldAura(e) {
     if (e.type === 'herald' || e.home) return 1;
-    return this.enemies.some((o) => o !== e && o.type === 'herald' && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= CITADEL.heraldReach) ? CITADEL.heraldBoost : 1;
+    return this.enemies.some((o) => o !== e && o.type === 'herald' && o.hp > 0 && !(o.silenced > this.now) && Math.hypot(o.x - e.x, o.y - e.y) <= CITADEL.heraldReach) ? CITADEL.heraldBoost : 1;
   },
   /** Tepedeki kuleler ve Balon Direği Kanatlı Gölge'ye %50 ağır vurur. */
   foeHitScale(b, e) {

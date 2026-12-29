@@ -1637,7 +1637,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1864,6 +1864,18 @@ function info() {
       hb.disabled = !hc.ok; hb.title = hc.ok ? '18 sn boyunca tüm kuleleri %18 hızlandırır, bekçileri güçlendirir ve gölgeleri açar.' : hc.reason;
       hb.onclick = () => { const r = world.soundHorn(); if (r.ok) sound.play('horn2'); else message(r.reason, 'warning'); refresh(); };
       box.append(hb, ' ');
+    }
+    if (cur.building && o.built && (o.type === 'lookout' || o.type === 'beacon' || o.type === 'balloon')) {
+      const fc = world.canLaunchFlare(), fb = el('button', '', 'Aydınlatma fişeği at');
+      fb.disabled = !fc.ok; fb.title = fc.ok ? '14 sn boyunca düşman kümesini aydınlatır: gölgeler görünür, sis dağılır, kuleler +%18 vurur.' : fc.reason;
+      fb.onclick = () => { const r = world.launchFlare(); if (r.ok) sound.play('spellcast'); else message(r.reason, 'warning'); refresh(); };
+      box.append(fb, ' ');
+    }
+    if (cur.building && o.built && (o.type === 'barracks' || o.type === 'outpost')) {
+      const ac = world.canNightAmbush(), ab = el('button', '', 'Gece sızmacısı yolla');
+      ab.disabled = !ac.ok; ab.title = ac.ok ? 'Düşman sancaktar, lağımcı ve tükürenleri gece pususuna düşürür (canları yarılanır, sancak susar).' : ac.reason;
+      ab.onclick = () => { const r = world.nightAmbush(); if (r.ok) sound.play('clash'); else message(r.reason, 'warning'); refresh(); };
+      box.append(ab, ' ');
     }
     if (cur.building && o.built && (o.type === 'infirmary' || o.type === 'hospital' || o.type === 'townhall')) {
       const qb = el('button', world.plague?.quarantine ? 'on' : '', world.plague?.quarantine ? 'Karantina açık' : 'Karantina ilan et');
