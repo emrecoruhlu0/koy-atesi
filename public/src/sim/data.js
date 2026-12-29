@@ -64,6 +64,8 @@ export const MAPS = {
   coast: { name: 'Kıyı', water: 9, rock: 0.71, wood: 0.57, attack: 1, sea: true, desc: 'Bir yan deniz. Balık ve ticaret gemisi var, ama denizden de saldırırlar.' },
   islands: { name: 'Adalar', water: 9, rock: 0.73, wood: 0.55, attack: 0.9, sea: true, desc: 'Dar geçitli küçük bir ada. Geçidi tutmak kolay, toprak az.' },
   highland: { name: 'Dağlık', water: 0.88, rock: 0.6, wood: 0.6, attack: 0.9, desc: 'Taş bol, orman ve tarla yeri az. Boğazlar doğal duvardır.' },
+  canyon: { name: 'Kızıl Kanyon', water: 0.9, rock: 0.65, wood: 0.61, attack: 0.95, desc: 'Doğal kaya duvarlı geçitler ve açık koridorlar. Savunması taktiksel, taşı boldur.' },
+  atoll: { name: 'Mercan Atolü', water: 9, rock: 0.74, wood: 0.56, attack: 0.95, sea: true, desc: 'Hilal biçimli kıyı halkası ve geniş deniz. Deniz Feneri ve Liman için birebirdir.' },
 };
 
 // Mevsimler. farm/fish: ürün çarpanı, price: pazarın yöneldiği fiyat oranı.
