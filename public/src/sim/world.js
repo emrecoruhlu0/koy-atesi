@@ -7,6 +7,7 @@ import {
   BLIGHT, TAINT, SEA, SKY, CLASSES, LAW_FX, ZONE, NIGHT, HEARTH, GRAINS, WELL, AGE, PATHS, ALLY, MAPS, SEASONS, SEASON_DAYS, COLD_MOOD, WITS, REGROW, LOT, PRICES, MARKET, SHIP, TAX, SERVICE,
 } from './data.js';
 import { generate } from './mapgen.js';
+import { freshLedger, recordDawn, restoreLedger } from './ledger.js';
 import { blood, newGenes, inherit, gene, shows, appetite } from './genes.js';
 import { Wildlife } from './wild.js';
 import { Horses } from './horses.js';
@@ -87,6 +88,7 @@ const ARRAYS = ['terrain', 'amount', 'corrupt', 'road', 'hill', 'reed', 'fog', '
 const PLAIN = ['hornUntil', 'bardsongs', 'rumorDay', 'feastDish', 'raceDay', 'stagBless', 'wolves', 'citadelBoss', 'letters', 'warcamp', 'campSiege', 'spies', 'guilds', 'masterworks', 'festDay', 'dynasties', 'fallenHeroes', 'sky', 'voyage', 'ghosts', 'cysts', 'rootsCut', 'iceBreak', 'belowOn', 'soak', 'circle', 'crng', 'forge', 'saplings', 'groveTold', 'featPick', 'featNo', 'featTold', 'featNag', 'breeds', 'markSeen', 'markBits', 'dogAim', 'beastDay', 'show', 'showLast', 'trophies', 'basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
   'nextId', 'morale', 'spawnQueue', 'forecast', 'stats', 'report', 'lastLosses', 'timers', 'over', 'tech', 'difficulty', 'event', 'lastEvent', 'ruins', 'seen', 'plans', 'map', 'market', 'tax', 'hired', 'table', 'ration', 'grng', 'tree', 'wish', 'graves', 'journey', 'haul', 'bedless', 'cold', 'wild', 'dogs', 'horses', 'lifts', 'rebuild', 'river', 'surges', 'places', 'sights', 'boons', 'boonDue', 'offer', 'nrng', 'prng', 'fair', 'irng', 'inv', 'lrng', 'lord', 'asks', 'relics', 'nomads', 'lastNomad', 'mrng', 'wards', 'golems', 'portals', 'strain', 'faith', 'karma', 'drng', 'pol', 'age', 'paths', 'told', 'orders', 'lastOrder', 'granted', 'allies', 'chron'];
 
+PLAIN.push('ledger');
 const at = (x, y) => y * N + x;
 const tileOf = (u) => at(Math.floor(u.x), Math.floor(u.y));
 const inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -158,6 +160,7 @@ export class World {
     for (const q of party?.dogs ?? []) this.addDog(q.breed, N / 2 + 0.5, N / 2 + 2.5, q.name, { mix: q.mix, line: q.line, ...(q.g ? { g: q.g, m: q.m, n: q.n } : {}) });
     this.horses = []; this.lifts = []; this.rebuild = 'walls'; this.boons = []; this.boonDue = 0; this.offer = null; this.populate(); this.placeCamps(); this.placeLodes(); this.placeBasins();
     this.chronicle(party ? `${party.journey}. göçün yolcuları yeni bir köy kurdu.` : `${this.villagers.map((v) => v.name).slice(0, 3).join(', ')} ve arkadaşları köy ateşini yaktı.`, 'summer');
+    this.ledger = freshLedger(this);
   }
 
   /** Harita boyutunu bu dünyaya ayarlar. Aynı anda birden çok dünya varsa kullanmadan önce çağrılır. */
@@ -2056,10 +2059,16 @@ export class World {
     this.raidNight();
   }
   startDay() {
+    this.settleDawn();
+    recordDawn(this);
+  }
+  settleDawn() {
     this.phase = 'day'; this.clock = 0;
     this.greatDawn();
     for (const v of this.villagers) if (v.guard) { this.train(v, 'guard', SKILL.nightXp); v.nights = (v.nights ?? 0) + 1; this.deed('watch', 1, v); }
+    const stored = this.meals;
     this.spoil();
+    this.stats.spoiled = stored - this.meals;
     this.murrain(); const culled = this.tendHerds(); this.bloodDawn(); this.seedDawn(); this.featDawn();
     this.wildDawn(); this.wilds2Dawn(); this.foalDawn(); this.landDawn();
     this.outbreak();
@@ -2166,6 +2175,7 @@ export class World {
       if (v.hungry > 1) v.hp -= VILLAGER.starveDamage * this.level.hunger;
     }
     this.table = { kinds: hungry ? 0 : kinds.length, groups: kinds, hungry, ration: this.ration };
+    this.stats.eaten = total;
     if (hungry) {
       this.mood(-3 * hungry);
       this.say(`Yemek yetmedi: ${hungry} köylü aç kaldı. İkinci gece de aç kalan can kaybeder.`, 'critical', ...this.placeOf('storage'));
@@ -2404,6 +2414,7 @@ export class World {
     if (!w.inv) w.freshInvent(); if (!w.lord) w.freshLord(); if (!w.wards) w.freshPowers(); if (!w.pol) w.freshPolitics(); // icat ve Efendi öncesi kayıtlar
     if (!w.belowOn) { w.belowOn = 1; for (const b of w.buildings) if (hasFloor(b.type)) b.easy = true; }
     if (!w.forge) w.outfit(); // aletler öncesi kayıtlar
+    w.ledger = restoreLedger(w);
     w.boons ??= []; w.boonDue ??= 0; w.offer ??= null; w.lifts ??= []; w.rebuild ??= 'walls';
     if (!w.camps) w.placeCamps(); else w.markCamps(); // komşu yurtları öncesi kayıtlar
     w.toldIron ??= 0; if (!w.lodes) w.placeLodes(); if (!w.basins) w.placeBasins(); // özel mallar ve havzalar öncesi kayıtlar
