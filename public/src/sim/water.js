@@ -49,7 +49,7 @@ export const Waters = {
   /** Kuraklıkta tarla susuz mu? */
   thirsty(b) { return this.happening('drought') && b.built && (b.type === 'farm' || b.type === 'garden') && !GRAINS[b.grain]?.hardy && this.dampOf(b) < RIVER.wet && !(b.pumped > this.now + 20) && !this.piped2(b); },
   /** Su borusu: Su Kulesi yakındaki tarlayı da sular. */
-  piped2(b) { return this.buildings.some((q) => q.type === 'watertower' && q.built && rectDist(q.x, q.y, b) <= FLOW.tower); },
+  piped2(b) { return this.buildings.some((q) => q.type === 'watertower' && q.built && rectDist(q.x, q.y, b) <= FLOW.tower) || !!this.aquaIrrigated?.(b); },
   /** (x, y) yakınındaki tatlı su kıyısı; yoksa null. */
   shoreBy(x, y) { let best = null, bd = FLOW.reach + 1; for (let ty = Math.max(0, y - FLOW.reach); ty <= Math.min(N - 1, y + FLOW.reach); ty++) for (let tx = Math.max(0, x - FLOW.reach); tx <= Math.min(N - 1, x + FLOW.reach); tx++) { const i = at(tx, ty), d = Math.hypot(tx - x, ty - y); if (d < bd && this.damp[i] === RIVER.reach && !this.bmap[i] && !this.fog[i] && !this.corrupt[i]) { bd = d; best = { x: tx, y: ty, w: 1, h: 1, d }; } } return best; },
   waterNear(b) { let best = this.shoreBy(b.x, b.y), bd = best?.d ?? Infinity; for (const q of this.buildings) if (FLOW.hold[q.type] && q.built && (q.water ?? this.holdOf(q)) >= 1) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd && d <= FLOW.reach) { bd = d; best = { x: q.x, y: q.y, w: 1, h: 1, id: q.id }; } } return best; },

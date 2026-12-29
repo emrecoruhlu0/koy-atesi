@@ -396,6 +396,8 @@ export const BUILDINGS = {
     desc: 'Nehir kıyısına kurulur. Akıntıyla tomruk salı ve mavna, kışın donmuş nehirde buz kızağı yollar. Yukarıda kapalı baraj varsa mavnalar karaya oturur.' },
   siphon: { grid: true, name: 'Gölge Sifonu', w: 2, h: 2, hp: 240, cost: { stone: 30, iron: 8, mana: 15 }, build: 12, age: 1, range: 9, up: { range: 2 },
     desc: 'Canlı Karanlık Çekirdek, Çıban ya da olgun karanlıktan şebekeye bedava enerji, mana ve Gölge Özü çeker. Çekirdeği sömürmek gece saldırılarını kızdırır.' },
+  aqueduct: { name: 'Su Kemeri', w: 1, h: 1, hp: 110, cost: { stone: 6, clay: 3 }, build: 3, drag: true, age: 1,
+    desc: 'Taş kemerlerle suyu tepelere ve kurak yaylalara taşır. Nehir, kuyu, baraj ya da başka bir kemere bağlanınca 4 kare çevresini sular.' },
   device: { name: 'İcat', w: 2, h: 2, hp: 230, cost: {}, build: 10,
     desc: 'Mucitlerin yaptığı bir makine. Hangisini kuracağını açılan kutudan seç.' },
   cannon: { name: 'Topçu Kulesi', w: 2, h: 2, hp: 420, cost: { plank: 30, block: 40 }, build: 18, tech: 'powder', range: 10.5, damage: 78, splash: 1.5, cooldown: 4.2, up: { damage: 0.5, range: 0.5 },
