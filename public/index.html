@@ -7,6 +7,10 @@
 <title>Köy Ateşi</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="trials.css">
+<link rel="stylesheet" href="ledger.css">
+<link rel="stylesheet" href="blueprints.css">
+<link rel="stylesheet" href="crossroads.css">
 </head>
 <body>
 <canvas id="game" aria-label="Oyun haritası"></canvas>
@@ -47,6 +51,7 @@
 
 <section id="tools" class="panel" aria-label="Planlama ve harita katmanları">
   <div class="body"><button id="planBtn" aria-pressed="false">Planlama (P)</button>
+  <button id="blueprintBtn" aria-pressed="false"></button>
   <div id="planInfo" hidden></div>
   <div id="liftInfo" hidden></div>
   <h2>Yıkılanı yeniden kur</h2>
@@ -81,6 +86,7 @@
   <div id="barTop"><div id="tabs"></div>
   <div id="spells"></div></div>
   <div id="build"></div>
+  <section id="blueprints" aria-labelledby="blueprintBtn" hidden></section>
 </nav>
 
 <div id="techs" role="dialog" aria-label="Gelişim" hidden><div class="panel" id="techCard"></div></div>

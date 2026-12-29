@@ -28,6 +28,9 @@ import { Sound } from './audio.js';
 import { Notices } from './notices.js';
 import { BAR, HOME, SHELF, WAS, shelfOf, tabOpen } from './bar.js';
 import { pager } from './pages.js';
+import { trialsUi } from './trials_ui.js';
+import { ledgerBox, watchMessage } from './ledger_ui.js';
+import { blueprintBar } from './blueprint_ui.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -67,7 +70,7 @@ const store = {
 let testing = false; // #dev ile açılan deneme dünyası oyuncunun kaydına yazılmaz
 function save(loud) {
   if (!playing || world.over || testing) return true;
-  const ok = store.set(world.save());
+  const ok = trials.active ? trials.save(world) : store.set(world.save());
   if (loud) message(ok ? 'Oyun kaydedildi.' : 'Kaydedilemedi: tarayıcı depolamaya izin vermiyor.', ok ? 'good' : 'critical');
   return ok;
 }
@@ -80,7 +83,7 @@ function start(w) {
   notices.clear(); rows.clear(); $('messages').replaceChildren(); eventList(); $('report').hidden = true;
   $('overlay').hidden = true; $('techs').hidden = true; $('larder').hidden = true;
   setSpeed(1); guide.stop();
-  const shut = barShut; setTab('fav'); shutBar(shut); buildJobs(); refresh(); toldMoved();
+  const shut = barShut; setTab('fav'); shutBar(shut); buildJobs(); refresh(); if (!trials.active) toldMoved();
 }
 
 // ---------- menü ----------
@@ -103,9 +106,9 @@ function preview(w) {
 }
 /** Haritaları ayrı bir iş parçacığında kurar: büyük haritada ekran donmaz. */
 let mapWork = null, mapAsk = 0;
-function drawMap(seed, map, n, done) {
+function drawMap(seed, map, n, done, trail) {
   mapWork ??= new Worker(new URL('./mapwork.js', import.meta.url), { type: 'module' }); const ask = ++mapAsk;
-  mapWork.onmessage = (e) => { if (e.data.ask === ask) done(e.data); }; mapWork.onerror = () => { closeMaps(); done(null); }; mapWork.postMessage({ seed, map, n, ask });
+  mapWork.onmessage = (e) => { if (e.data.ask === ask) done(e.data); }; mapWork.onerror = () => { closeMaps(); done(null); }; mapWork.postMessage({ seed, map, n, ask, trail });
 }
 function closeMaps() { mapWork?.terminate(); mapWork = null; }
 /** Yeni oyun: önce zorluk seçilir. party: göç kafilesi. */
@@ -155,7 +158,7 @@ function newGame(party) {
   again.onclick = roll;
   body.append(sizes, maps, about, again, el('h2', '', 'Zorluğu seçince oyun başlar'), list);
   if (party) card(`${party.journey}. göç`, `${party.folk.map((v) => v.name).join(', ')} yola çıktı. Her göçte karanlık %${JOURNEY.attack * 100} daha kalabalık saldırır.`, body, [['Ana menü', menu]]);
-  else card('Yeni oyun', risk ? 'Yeni oyun, kayıtlı oyununun yerine geçer.' : 'Harita ve zorluk sonradan değiştirilemez.', body, [['Geri', menu]]);
+  else card('Yeni oyun', risk ? 'Normal serbest oyun (yol seçmek gerekmez). Başlatırsan kayıtlı köyünün yerine geçer.' : 'Normal serbest oyun (yol seçmek gerekmez). Aşağıdan harita ve zorluk seçip hemen başla.', body, [['Kısa senaryolar (Ocak Yolları)', () => { closeMaps(); trials.list(); }], ['Geri', menu]]);
   (list.querySelector('.last') ?? list.firstChild).focus();
 }
 /** Yardım: o an yapılacaklar ve konular. */
@@ -174,14 +177,23 @@ function help(topic = 0) {
   const show = (i) => { [...tabs.children].forEach((b, j) => { b.classList.toggle('on', i === j); }); ul.replaceChildren(...TOPICS[i][1].map((t) => el('li', '', t))); };
   TOPICS.forEach(([name], i) => { const b = el('button', '', name); b.onclick = () => show(i); tabs.append(b); });
   box.append(el('h2', '', 'Nasıl oynanır?'), tabs, ul); show(topic);
-  card('Yardım', 'Merak ettiğin konuya tıkla.', box, [...(playing && !world.over ? [['Oyuna dön', back], ['Rehberi baştan başlat', () => { back(); guide.forget(); guide.begin(0); }]] : []), ['Ana menü', menu]]); $('card').classList.add('wide');
+  const actions = playing && !world.over ? [['Oyuna dön', back]] : [];
+  if (actions.length && !trials.active) actions.push(['Rehberi baştan başlat', () => { back(); guide.forget(); guide.begin(0); }]);
+  card('Yardım', 'Merak ettiğin konuya tıkla.', box, [...actions, ['Ana menü', menu]]); $('card').classList.add('wide');
 }
 /** İlk kez oynayan için: seçim ekranı olmadan geniş ve kolay bir vadi. */
 function learn() { start(new World((Math.random() * 1e9) | 0, 'easy', 'valley', null, SIZES.epic.n)); save(); guide.begin(0); setSpeed(0); }
 function menu() {
   if (playing) setSpeed(0);
+  closeMaps();
   const actions = [], saved = store.get();
   if (playing && !world.over) actions.push(['Oyuna dön', () => { $('overlay').hidden = true; setSpeed(lastSpeed || 1); }], ['Kaydet', () => { save(true); $('overlay').hidden = true; setSpeed(lastSpeed || 1); }]);
+  if (trials.active) {
+    actions.push(['Kaydet ve ayrıl', trials.suspend], ['Yardım', () => help()]);
+    card(trials.active.name, trials.active.hint, null, actions);
+    $('card').append(settings());
+    return;
+  }
   if (saved && !playing) actions.push(['Devam et', () => {
     try { start(World.load(saved)); guide.resume(); } catch (e) { console.error(e); playing = false; message('Kayıt okunamadı. Silinmedi, sayfayı yenileyip yeniden dene.', 'critical'); }
   }]);
@@ -190,10 +202,10 @@ function menu() {
   if (party && !(playing && !world.over)) actions.push(['Göçe devam et', () => newGame(party)]);
   if (saved || (playing && !world.over)) actions.push(['Kaydı dosyaya indir', exportSave]);
   actions.push(['Kayıt dosyası aç', importSave]);
-  actions.push(['Yeni oyun', newGame], ['Yardım', () => help()]);
+  actions.push(['Yeni oyun · Serbest', newGame], ['Ocak Yolları · Kısa senaryolar', trials.list], ['Yardım', () => help()]);
   const set = el('details'), sum = el('summary', '', 'Ayarlar'); sum.append(...Object.keys(LANGS).map(flag)); set.append(sum, settings()); set.open = playing;
   card('Köy Ateşi', playing && !world.over ? `${world.day}. gün, ${world.level.name} zorluk.` : 'Gündüz köyünü büyüt. Gece karanlıktan gelenlere dayan. Sonra toprağı geri al.', null, actions, 'night');
-  $('card').append(set);
+  $('card').append(el('p', 'dim', 'Normal tam oyun için Yeni oyun · Serbest seç; Ocak Yolları isteğe bağlı 1–3 gecelik kısa görevlerdir.'), set);
 }
 /** Köyü başka bilgisayara taşımak için kayıt dosyası. */
 function exportSave() {
@@ -225,7 +237,7 @@ function flag(id) { const i = el('img', 'flag'); i.src = `bayrak/${id}.svg`; i.a
 function setLang(id) {
   if (id === LANG) return;
   if (!save()) return message('Kaydedilemedi: tarayıcı depolamaya izin vermiyor.', 'critical');
-  try { localStorage.setItem(LANG_KEY, id); if (playing && !world.over && !testing) sessionStorage.setItem(BACK_KEY, String(lastSpeed || 1)); } catch { /* depolama kapalı */ }
+  try { localStorage.setItem(LANG_KEY, id); if (playing && !world.over && !testing) sessionStorage.setItem(BACK_KEY, trials.active ? `ocak/${trials.active.id}/${lastSpeed}` : String(lastSpeed || 1)); } catch { /* depolama kapalı */ }
   location.replace(`${LANG === 'en' ? '../' : './'}${id === 'en' ? 'en/' : ''}`); // replace: Geri tuşu eski köyü açıp kaydın üstüne yazmasın
 }
 function langs() {
@@ -236,6 +248,12 @@ function langs() {
 /** Dil değişince menüde beklemeden kaldığı yerden sürer. */
 function comeBack() {
   let v = null; try { v = sessionStorage.getItem(BACK_KEY); sessionStorage.removeItem(BACK_KEY); } catch { /* depolama kapalı */ }
+  if (v?.startsWith('ocak/')) {
+    const [, id, speed] = v.split('/');
+    trials.resumeById(id);
+    if (trials.active) setSpeed(Number(speed) || 1);
+    return;
+  }
   if (v && store.get()) try { start(World.load(store.get())); guide.resume(); setSpeed(Number(v) || 1); } catch (e) { console.error(e); playing = false; menu(); }
 }
 function settings() {
@@ -408,6 +426,9 @@ function graveInfo(box, id) {
 function focusOn(v) { view.selected = { unit: v }; const at = v.inside ? world.byId.get(v.inside) : v; r.cam.x = at.x; r.cam.y = at.y; r.clamp(); refresh(); }
 
 // ---------- araçlar ----------
+const blueprints = blueprintBar({
+  el, world: () => world, view, camera: () => r.cam, setTool, symbol, resName, sound, message, refresh, save, testing: () => testing,
+});
 function setTool(t) {
   view.tool = t && view.tool && t.kind === view.tool.kind && t.id === view.tool.id ? null : t;
   if (view.tool) view.selected = null;
@@ -630,6 +651,8 @@ function bars() {
 }
 function hint() {
   const t = view.tool, h = $('hint');
+  if (t?.kind === 'blueprint' || !$('blueprints').hidden) blueprints.update();
+  if (t?.kind === 'blueprint') { h.hidden = true; return; }
   h.hidden = !t;
   if (t?.kind !== 'squad') h.dataset.k = '';
   if (!t || !world) return;
@@ -741,6 +764,7 @@ function raise(list) {
 function use(shift) {
   const t = view.tool, h = view.hover;
   if (!playing || !t || !h) return;
+  if (t.kind === 'blueprint') return blueprints.down();
   if (t.kind === 'magic') { const c = world.doMagic(t.id, h.x, h.y); if (!c.ok) { message(`${c.reason}.`, 'warning'); sound.play('no'); } else if (!shift && !(t.id === 'portal' && world.portals.length === 1)) setTool(null); return refresh(); }
   if (t.id === 'channel') { const c = world.canDivine('channel', 1); if (!c.ok) { message(`${c.reason}.`, 'warning'); return sound.play('no'); } t.from = { x: h.x, y: h.y }; return hint(); }
   if (t.kind === 'divine') {
@@ -827,6 +851,7 @@ canvas.addEventListener('pointermove', (e) => {
   }
   const before = view.tool?.at;
   view.hover = r.toWorld(e.clientX, e.clientY); aim();
+  if (view.tool?.kind === 'blueprint') blueprints.move();
   if (['raise', 'favor', 'link', 'zone'].includes(view.tool?.kind)) hint();
   const now = view.tool?.at;
   if (now && (now.x !== before?.x || now.y !== before?.y)) {
@@ -842,6 +867,7 @@ canvas.addEventListener('pointermove', (e) => {
   }
 });
 const release = (e) => {
+  if (view.tool?.kind === 'blueprint' && drag?.paint) blueprints.release(e.type !== 'pointerup');
   if (view.tool?.id === 'channel' && view.tool.from) { const a = view.tool.from, h = view.hover; view.tool.from = null; if (e.type === 'pointerup' && playing) { const c = world.doDivine('channel', a.x, a.y, { x2: h.x, y2: h.y }); if (!c.ok) { message(`${c.reason}.`, 'warning'); sound.play('no'); } refresh(); } hint(); }
   if (view.tool?.kind === 'raise' && view.tool.from) { if (e.type === 'pointerup' && playing) raise(inArea(view.tool)); view.tool.from = null; hint(); }
   if (view.tool?.kind === 'favor' && view.tool.from) { if (e.type === 'pointerup' && playing) favorArea(favBox(view.tool)); view.tool.from = null; hint(); }
@@ -874,6 +900,7 @@ addEventListener('keydown', (e) => {
   if (esc) { if (e.repeat) return; if (!menuOpen && !$('larder').hidden) return void ($('larder').hidden = true); if (menuOpen) { $('overlay').hidden = true; setSpeed(lastSpeed || 1); } else if (view.tool || view.selected) { setTool(null); view.selected = null; info(); } else if (view.planning) setPlanning(false); else if (rightNow) closeRight(); else if (e.code === 'Escape') menu(); return; }
   if (e.code === 'F1') { e.preventDefault(); if (!menuOpen) help(); return; }
   if (menuOpen) return;
+  if (blueprints.key(e)) return;
   held.add(e.code);
   if (e.code === 'Tab' && view.tool?.kind === 'build' && RECIPES[view.tool.id]) { e.preventDefault(); const id = view.tool.id, all = Object.keys(RECIPES[id]); return choose(id, all[(all.indexOf(matOf({ type: id, mat: chosen[id] })) + 1) % all.length]); }
   if (e.code === 'Tab' && view.tool?.kind === 'build' && BUILDINGS[view.tool.id].lode && view.tool.at) { e.preventDefault(); const d = BUILDINGS[view.tool.id], q = { ...view.tool.at, w: d.w, h: d.h, type: view.tool.id, vein: view.tool.vein }, all = world.lodesBy(q), now = world.lodeOf(q); if (all.length > 1) { view.tool.vein = world.veinKey(all[(all.findIndex((o) => world.veinKey(o) === world.veinKey(now)) + 1) % all.length]); hint(); } return; }
@@ -881,6 +908,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   const k = e.code.replace(/^(Key|Digit|Numpad)/, '');
   if (k === 'T') return openTechs();
+  if (k === 'J') return openTechs('ledger');
   if (k === 'N') return openTechs('circle');
   if (k === 'O') return setRoofs(!view.roofs);
   if (k === 'H') return setBare(!document.body.classList.contains('bare'));
@@ -893,6 +921,7 @@ addEventListener('keydown', (e) => {
   if (/^\d$/.test(k)) { const x = inBar(tabNow)[(e.shiftKey ? 10 : 0) + (k === '0' ? 9 : k - 1)]; if (x) { shutBar(false); takeCard(x); } return; }
   if (k === 'Z' || k === 'C') { const all = [...$('tabs').children].filter((b) => !b.hidden).map((b) => b.dataset.tab), at = all.indexOf(tabNow); return setTab(at < 0 ? all[0] : all[(at + (k === 'C' ? 1 : all.length - 1)) % all.length]); }
   if (k === 'V') return copyTool();
+  if (k === 'B') return blueprints.toggle();
   for (const [id, s] of Object.entries(SPELLS)) if (s.key === k) return setTool({ kind: 'spell', id });
 });
 function setSpeed(s) {
@@ -1011,7 +1040,8 @@ function enterRoom(b) { setTool(null); view.follow = null; (b.type === 'tavern' 
 const city = cityUi({ el, symbol, resName, openWorth: { on: false }, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), goal: (g) => goalGo(g), look: (x, y) => { closeTechs(); setTool(null); look(x, y); view.spot = { x, y, r: 3, title: 'Burası', till: performance.now() + 9000 }; refresh(); }, nameLink: (id, n) => nameLink(id, n), show: (b) => { closeTechs(); setTool(null); view.selected = { building: b }; look(b.x + b.w / 2, b.y + b.h / 2); refresh(); }, showLayer: (id) => { closeTechs(); setLayer(id); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone${i}`, zone: i }); } });
 const saga = sagaUi({ el, symbol, icon, resName, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), refresh: () => refresh(), redraw: () => drawTechs(), look: (x, y, title = 'Burası') => { look(x, y); view.spot = { x, y, r: 1.8, title, till: performance.now() + 9000 }; }, sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, build: (key) => { closeTechs(); setTool({ kind: 'build', id: 'device' }); chooseDevice(key); } });
 const circle = circleUi({ el, symbol, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, nameLink: (id, n) => nameLink(id, n), show: (s) => showSpot(s), turn: () => pages.reset('techCard'), pick: (id) => { if (!$('techs').hidden) closeTechs(); jumpBar(id); takeCard(cardOf.get(id)); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone-${i}`, zone: i }); } });
-const SCREENS = { circle: ['Meclis', () => circle.box()], ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox], builds: ['Binalar', buildsBox] };
+const SCREENS = { circle: ['Meclis', () => circle.box()], ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox],
+  ledger: ['Gidişat', () => ledgerBox(world, { el, symbol, icon, go: goalGo, save, message })], builds: ['Binalar', buildsBox] };
 const idleLore = () => world.has('library') && !world.tech.active && Object.keys(TECHS).some((id) => world.canResearch(id).ok);
 function openTechs(tab) {
   if (!playing) return;
@@ -1131,7 +1161,7 @@ function techButton() {
 // Sol sütun üç sekmedir: bir anda biri açıktır, açık sekmeye yeniden basınca kapanır. Seçim saklanır.
 const LEFT_KEY = 'koyatesi.sol2'; let leftTab = ''; // ilk açılışta kapalıdır, harita açık kalır
 try { leftTab = localStorage.getItem(LEFT_KEY) ?? leftTab; } catch { /* depolama kapalı */ }
-function setLeft(id) { leftTab = id; for (const b of $('leftTabs').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.p === id); b.setAttribute('aria-expanded', b.dataset.p === id); $(b.dataset.p).hidden = b.dataset.p !== id; } try { localStorage.setItem(LEFT_KEY, id); } catch { /* depolama kapalı */ } }
+function setLeft(id, remember = true) { leftTab = id; for (const b of $('leftTabs').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.p === id); b.setAttribute('aria-expanded', b.dataset.p === id); $(b.dataset.p).hidden = b.dataset.p !== id; } if (remember) try { localStorage.setItem(LEFT_KEY, id); } catch { /* depolama kapalı */ } }
 for (const b of $('leftTabs').querySelectorAll('button')) b.onclick = () => { setLeft(leftTab === b.dataset.p ? '' : b.dataset.p); eventList(); b.blur(); };
 setLeft(leftTab);
 // Sağ sütunda bir anda tek kutu durur; ötekiler sekme olarak bekler. Yeni karar ve olay kendiliğinden açılır, rapor yalnızca işaretlenir.
@@ -1162,6 +1192,7 @@ const MINI_KEY = 'koyatesi.kucukharita'; function setMini(v) { $('mini').classLi
 $('miniBtn').onclick = () => { setMini($('mini').classList.contains('shut')); $('miniBtn').blur(); }; { let v = true; try { v = localStorage.getItem(MINI_KEY) !== '0'; } catch { /* depolama kapalı */ } setMini(v); }
 /** Hedefler ve köylülerin istekleri. Yalnızca değişince çizilir, yoksa tıklamalar kaçar. */
 function goalPanel() {
+  trials.hud(world);
   const c = world.canAdvance(), next = AGES[world.age + 1], goals = world.ageGoals(), state = world.orders.map((o) => world.orderState(o));
   const key = JSON.stringify([world.age, c.ok, goals.map((g) => g.now), world.orders.map((o, i) => [o.id, state[i].now]), world.day, world.iceBreak, world.rootsCut, world.circle.works.map((q) => q.state).join(), !!world.free, world.cores.filter((k) => k.hp > 0).length]), box = $('goalRows');
   if (box.dataset.k === key) return;
@@ -1954,6 +1985,9 @@ function report(p) {
     ['Karanlık', `${p.spread > 0 ? '+' : ''}${p.spread} kare`], ['Yeni göçmen', p.came], ...(p.upkeep ? [['Bina bakımı', `${[p.upkeep.wood && `${p.upkeep.wood} odun`, p.upkeep.stone && `${p.upkeep.stone} taş`].filter(Boolean).join(', ')}`]] : []), ...(p.sold ? [['Tüccarların sattığı', `${Object.entries(p.sold.of).map(([k, n]) => `${n} ${RES[k][0].toLocaleLowerCase('tr')}`).join(', ')} (+${p.sold.gold} altın)`]] : []), ...(p.born?.length ? [['Doğan', names(p.bornIds, p.born)]] : []), ...(p.meat ? [['Fazla hayvandan et', p.meat]] : []), ...(p.sick ? [['Hasta', p.sick]] : []), ...(p.deals ? [['Köylüler arası alışveriş', `${p.deals} kez, ${p.turnover} akçe`]] : []), ...(Object.keys(p.night ?? {}).length ? [['Gece vardiyası', Object.entries(p.night).map(([k, n]) => `${n} ${RES[k]?.[0].toLocaleLowerCase('tr') ?? k}`).join(', ')]] : []), ...(p.tax ? [['Vergi', `${p.tax} altın`]] : [])];
   for (const [a, b] of rows) { const li = el('li'); const s = el('span'); s.append(...[b].flat().map((q) => (q instanceof Node ? q : String(q)))); li.append(el('span', 'dim', a), s); ul.append(li); }
   box.replaceChildren(head, ul, el('p', 'tip', p.advice));
+  const history = el('button', 'wide', 'Gidişatı incele (J)');
+  history.onclick = () => openTechs('ledger');
+  box.append(history);
   if (p.rebuilt) box.append(el('p', 'dim', `Yıkılan ${p.rebuilt} yapı aynı yere yeniden kurulacak.`));
   if (p.ruined?.length) { const b = el('button', '', 'Yıkılanları yeniden planla'); b.onclick = () => { const n = world.planRuined(); message(n ? `${n} bina plana eklendi.` : 'Eklenecek yer kalmadı.', 'good'); b.remove(); refresh(); }; box.append(b); }
   if (p.killed || p.destroyed.length) { const b = el('button', '', view.layer === 'tracks' ? 'Gecenin izini kapat' : 'Gecenin izini göster'); b.onclick = () => { setLayer(view.layer === 'tracks' ? null : 'tracks'); b.textContent = view.layer === 'tracks' ? 'Gecenin izini kapat' : 'Gecenin izini göster'; }; box.append(b); }
@@ -1965,11 +1999,19 @@ let uiT = 0, seenPhase = 'day';
 const raiders = () => world.enemies.filter((e) => !e.home).length; // kalıntı bekçileri sayılmaz
 function tick(seconds) { // simülasyonu ilerlet
   acc = Math.min(acc + seconds, 0.5);
-  while (acc >= DT && !world.over) { world.step(DT); acc -= DT; }
+  while (acc >= DT && !world.over) {
+    world.step(DT); acc -= DT;
+    if (trials.done(world)) return;
+  }
   if (world.phase !== seenPhase) { if (world.phase === 'dusk') { sound.play('dusk'); $('report').hidden = true; } if (world.phase === 'day') sound.play('dawn'); seenPhase = world.phase; }
   sound.mood(world.phase, raiders());
   for (const m of world.log.splice(0)) message(m.text, m.level, m.who, m, m.group, true);
-  if (world.day !== seenDay) { seenDay = world.day; report(world.report); save(); if (world.offer && $('overlay').hidden) openTechs('boons'); }
+  if (world.day !== seenDay && !world.over) {
+    seenDay = world.day; report(world.report); save();
+    const warning = watchMessage(world);
+    if (warning) { setSpeed(0); message(warning, 'warning'); setRight('report'); }
+    if (world.offer && $('overlay').hidden) openTechs('boons');
+  }
 }
 let faults = 0;
 /** Bir karede hata çıksa da oyun durmaz: kayıt alınır, sonraki kare yine çizilir. */
@@ -1990,8 +2032,9 @@ function frame(now) {
     r.clamp();
     if (playing && speed) tick(dt * speed);
     r.frame(speed || !playing ? dt : 0, now / 1000, view); if (room.on) room.frame(speed ? dt : 0); if (inner.on) inner.frame(speed ? dt : 0); if (mineView.on) mineView.frame(speed ? dt : 0);
-    if ((uiT += dt) > 0.15) { if (playing && !world.over && $('overlay').hidden) guide.update(uiT); uiT = 0; refresh(); }
-    if (playing && world.over) gameOver();
+    if ((uiT += dt) > 0.15) { if (playing && !world.over && $('overlay').hidden && view.tool?.kind !== 'blueprint') guide.update(uiT); uiT = 0; refresh(); }
+    if (playing && trials.done(world)) trials.end(world);
+    else if (playing && world.over) gameOver();
   }
 }
 // Mesaj ve ipuçları, satır sayısı değişebilen alt çubuğun üstünde dursun.
@@ -2001,8 +2044,22 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--mini', `$
 setInterval(() => { r.inset = { l: leftTab ? $('left').getBoundingClientRect().right + 26 : 40, r: rightNow ? innerWidth - $('right').getBoundingClientRect().left + 26 : 40, t: $('top').offsetHeight + 40, b: $('bar').offsetHeight + 40 }; }, 500); // kenar okları panellerin altında kalmasın
 addEventListener('pagehide', () => save());
 
+const trials = trialsUi({
+  el, icon, card, menu, newGame, world: () => world, World, start, save, message, sound,
+  drawMap, preview, closeMaps, goalGo, setLeft, resName, refresh,
+  point({ x, y }, title) {
+    setTool(null); view.follow = null; look(x, y);
+    view.hover = { x, y }; view.spot = { x, y, r: 1.6, title, till: performance.now() + 9000 };
+  },
+  stop() {
+    playing = false; setSpeed(0); guide.stop(); room.close(); inner.close(); mineView.close();
+    $('techs').hidden = $('larder').hidden = true;
+  },
+});
 // Menünün arkasında canlı bir köy görünsün.
 world = new World(11); r.reset(world); buildJobs(); refresh(); menu(); comeBack();
+if (!playing) trials.shared(location.hash);
+addEventListener('hashchange', () => { if (!playing) trials.shared(location.hash); });
 requestAnimationFrame(loop);
 window.koy = { get world() { return world; }, view, renderer: r, start, World, refresh, sound, Sound, guide }; // hata ayıklama
 // Geliştirirken konsoldan bakmak için: adresin sonuna #dev ekle

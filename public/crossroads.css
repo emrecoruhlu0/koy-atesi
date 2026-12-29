@@ -1,0 +1,55 @@
+.trial-options .cross-open {
+  background: #453b2b;
+  border-color: #ac8c57;
+  color: #ffe3af;
+  font-weight: 600;
+}
+.trial-options .cross-open::before { content: '◆'; margin-right: .45em; color: #edb969; }
+.crossroads { margin: 12px 0 16px; }
+.cross-map {
+  position: relative; display: grid; grid-template-columns: 30% 30% 30%; align-items: center;
+  justify-content: space-between; grid-template-rows: auto auto; gap: 10px 0;
+  padding: 10px; border-radius: 5px; border: 1px solid #424e44;
+  background: #192320;
+}
+.cross-map svg { position: absolute; width: 100%; height: 100%; inset: 0; pointer-events: none; }
+.cross-map path { stroke: #76877c; stroke-dasharray: 4 4; stroke-width: 2; fill: none; }
+.cross-map path.lit { stroke: #f4bf6c; stroke-width: 3; stroke-dasharray: none; }
+.cross-stop {
+  z-index: 1; display: grid; grid-template-columns: 42px minmax(0,1fr); gap: 2px 4px;
+  align-items: center; text-align: left; padding: 6px; min-height: 60px; background: #2a3431;
+}
+.cross-stop[data-id="fork-home"] { grid-area: 1/1/3/2; }
+.cross-stop[data-id="fork-port"] { grid-area: 1/2/2/3; }
+.cross-stop[data-id="fork-pass"] { grid-area: 2/2/3/3; }
+.cross-stop[data-id="fork-last"] { grid-area: 1/3/3/4; }
+.cross-stop canvas { grid-row: 1/3; width: 42px; height: 42px; image-rendering: pixelated; }
+.cross-stop strong { font-size: calc(14px * var(--fs)); line-height: 1.1; align-self: end; }
+.cross-stop small { color: #d3d9cd; align-self: start; font-size: calc(12.5px * var(--fs)); }
+.cross-stop[aria-pressed="true"] { box-shadow: inset 0 -3px var(--ember); border-color: #e9bd7a; background: #53472f; color: #ffe2a0; }
+.cross-stop:disabled { opacity: 1; background: #232d29; color: #a1aea3; }
+.cross-stop:disabled:not(.cross-done) canvas { filter: grayscale(.85); }
+.cross-stop.cross-done { color: #c4edd1; border-color: #70987c; background: #283b30; }
+.cross-stop.cross-done small { color: var(--ember); letter-spacing: .12em; }
+.cross-info { margin-top: 14px; }
+.cross-info p { margin: 5px 0; }
+.cross-info .dim, .cross-cargo { display: block; }
+.cross-cargo { color: #a0d7be; font-weight: 600; }
+.cross-info .trial-check { margin: 10px 0; }
+.cross-best { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-top: 10px; color: #eac480; font-size: calc(13px * var(--fs)); }
+.cross-best strong { color: var(--dim); }
+.cross-hud { color: #a0d7be; font-size: calc(13px * var(--fs)); margin-bottom: 5px; }
+.cross-hud button { margin-top: 5px; font-size: inherit; padding: 5px 3px; }
+.cross-hud button:not(:disabled) { border-color: #799b81; background: #284133; color: #c7f8d5; }
+.cross-hud button:disabled { opacity: .8; }
+@media (max-width: 550px) {
+  .cross-stop { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .cross-stop canvas { height: 32px; width: 32px; }
+  .cross-stop strong, .cross-stop small { align-self: center; }
+}
+@media (max-height: 740px) and (min-width: 820px) {
+  #card:has(.crossroads) { width: min(850px, calc(100vw - 24px)); }
+  .cross-info { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: center; }
+  .cross-info .trial-check { margin: 0; }
+  .cross-stop { min-height: 50px; }
+}
