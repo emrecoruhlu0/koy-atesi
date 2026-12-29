@@ -13,7 +13,7 @@ export const CITY = { up: 2, down: 3, same: 2, worth: [0, 2, 5, 9, 13], pipe: 70
 // Mahalle değeri: [değer, etki alanı]. Yaklaştıkça artar. Eksi olanlar gürültü, koku ve duman.
 export const WORTH = {
   well: [1, 9], market: [1.5, 14], monument: [1.5, 9], tavern: [1.5, 12], infirmary: [1, 14], school: [1.5, 14], library: [1, 12], shrine: [1, 10], lantern: [0.5, 5], forum: [4, 20], lifetree: [4, 20], sunspire: [3, 18], greatwheel: [2, 16], citadel: [2, 16],
-  townhall: [2, 18], park: [3.5, 10], theatre: [2.5, 16], bath: [2, 14], streetlamp: [0.8, 5], firehouse: [1, 16], cleaner: [-1, 5], bank: [1.5, 14], post: [1, 14], barracks: [0.5, 10], observatory: [1.5, 12], lighthouse: [2, 12], harbor: [1.5, 10],
+  townhall: [2, 18], park: [3.5, 10], theatre: [2.5, 16], museum: [3, 16], bath: [2, 14], streetlamp: [0.8, 5], firehouse: [1, 16], cleaner: [-1, 5], bank: [1.5, 14], post: [1, 14], barracks: [0.5, 10], observatory: [1.5, 12], lighthouse: [2, 12], harbor: [1.5, 10],
   boiler: [-4, 9], smelter: [-3.5, 9], charcoal: [-3, 8], smokehouse: [-2, 6], mine: [-2, 7], claypit: [-1.5, 6], pen: [-1.5, 6], sawmill: [-1.5, 6], autosaw: [-2, 7], drill: [-2.5, 7], engine: [-2.5, 8], dryer: [-1, 5], graveyard: [-1, 6], reactor: [-4, 10], mason: [-1.5, 6], trap: [-0.5, 3],
 };
 // Yerleşim rütbesi. homes: [en az sınıf, orada oturan kaç kişi], has: gereken binalar. Rütbe düşmez.
@@ -60,7 +60,7 @@ export const SERVICES = {
 export const TRASH = { rank: 2, each: 0.25, sweep: 0.45, load: 24, reach: 18, worth: 0.45, most: 4, risk: 0.05, full: 12, stink: 5, reuse: 0.3 };
 export const LAW_FX = { watch: 0.5, clean: 0.7, green: 1.5, industry: 1.15, levy: 1.35, study: 1.15, freight: 1.3, reserve: 1.15, fete: 4, grumble: 3 };
 // Belediye binalarının günlük altını
-export const CARE = { theatre: 3, firehouse: 2, bath: 1, post: 1, hotel: 1, airport: 5, cleaner: 2 };
+export const CARE = { theatre: 3, museum: 2, firehouse: 2, bath: 1, post: 1, hotel: 1, airport: 5, cleaner: 2 };
 // İmar alanları: haritaya boyanır, köy gerisini kendi yapar
 export const ZONES = [null,
   { id: 'home', name: 'Konut alanı', color: '#f0b45a', text: 'Yer azalınca köylüler buraya kendileri ev kurar. Alan dolunca evlere kat çıkar, Apartman buluşundan sonra eski evleri yeniler.' },
@@ -97,6 +97,8 @@ export const CITY_BUILDINGS = {
     desc: 'Eldeki altına her sabah %4 faiz verir, günde en çok 25 altın. Hırsız çekebilir.' },
   post: { name: 'Postane', w: 2, h: 2, hp: 190, cost: { wood: 50, stone: 30 }, build: 11, tech: 'postal',
     desc: 'Komşularla mektuplaşır: her sabah dost köylerle dostluk 1 artar. Yurtlara çekilen hatlardan %15 fazla mal döner. Günde 1 altın harcar.' },
+  museum: { name: 'Müze', w: 3, h: 2, hp: 320, cost: { block: 45, plank: 25, iron: 10 }, build: 18, age: 2,
+    desc: 'Kalıntı, batık ve kazılardan çıkan kadim yadigârları sergiler. Bilimi ve turizmi büyütür; tamamlanan salonlar kalıcı güç verir. Günde 2 altın harcar.' },
 };
 export const CITY_TECHS = {
   inns: { name: 'Hancılık', branch: 'city', tier: 3, needs: 'council', cost: { wood: 120, food: 80 }, work: T3, opens: 'hotel', desc: 'Otel açılır. Güzel bir yerleşimi görmeye turistler gelir.' },

@@ -9,7 +9,7 @@ export const Tourism = {
   /** Turistin gezeceği yerler. */
   get sightsee() { return this.buildings.filter((b) => b.built && SIGHTSEE[b.type] && !b.off && !this.buildingCorrupted(b)); },
   /** Yerleşimin çekiciliği: her türden en çok üç yapı sayılır, çeşit ayrıca sevilir. */
-  charm() { const by = {}; for (const b of this.sightsee) by[b.type] = (by[b.type] ?? 0) + 1; const kinds = Object.keys(by).length; return Object.entries(by).reduce((s, [t, n]) => s + SIGHTSEE[t][0] * [0, 1, 1.5, 1.8][Math.min(3, n)], 0) + kinds * TOUR.variety + this.sights.filter((s) => s.found).length + (this.masterworkCharm?.() ?? 0); },
+  charm() { const by = {}; for (const b of this.sightsee) by[b.type] = (by[b.type] ?? 0) + 1; const kinds = Object.keys(by).length; return Object.entries(by).reduce((s, [t, n]) => s + SIGHTSEE[t][0] * [0, 1, 1.5, 1.8][Math.min(3, n)], 0) + kinds * TOUR.variety + this.sights.filter((s) => s.found).length + (this.masterworkCharm?.() ?? 0) + (this.museumCharm?.() ?? 0); },
   beds() { return this.buildings.reduce((s, b) => s + (b.built && b.type === 'hotel' ? TOUR.beds * b.lv : 0), 0); },
   get fame() { return this.city?.fame ?? TOUR.fame; },
   /** Bu sabah gelecek turist sayısı: çekicilik, ün, yatak ve ulaşım belirler. */

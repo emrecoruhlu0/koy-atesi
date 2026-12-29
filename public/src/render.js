@@ -1202,7 +1202,7 @@ export class Renderer {
       else if (b.type === 'siphon' && !b.off) glow(x, y, 3.4 + flick, 0.65);
       else if (b.type === 'riverport') glow(x, y, 3.4 + flick, 0.7);
       else if (b.type === 'moat' && b.tarLit > 0) glow(x, y, 3.6 + flick, 0.85);
-      else if (b.type === 'house' || b.type === 'library' || b.type === 'infirmary' || b.type === 'kitchen' || b.type === 'market' || b.type === 'dock') glow(x, y, 3.2 + flick, 0.75);
+      else if (b.type === 'house' || b.type === 'library' || b.type === 'infirmary' || b.type === 'kitchen' || b.type === 'market' || b.type === 'dock' || b.type === 'museum') glow(x, y, 3.2 + flick, 0.75);
       else if (BUILDINGS[b.type].damage) glow(x, y, 3, 0.6);
       else if (b.type === 'shrine') glow(x, y, 3, 0.6);
     }

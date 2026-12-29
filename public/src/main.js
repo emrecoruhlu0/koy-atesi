@@ -28,6 +28,7 @@ import { SOIL_MODES } from './sim/soil.js';
 import { ALCHEMY, FORBIDDEN } from './sim/alchemy.js';
 import { AMMO_KINDS, FORTIFY } from './sim/fortify.js';
 import { CONTRACT_GOODS } from './sim/finance.js';
+import { ARCHAEOLOGY, WINGS } from './sim/archaeology.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1618,7 +1619,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1857,6 +1858,22 @@ function info() {
         tb.onclick = () => { const r = world.brewTonic(); if (r.ok) sound.play('mend'); else message(r.reason, 'warning'); refresh(); };
         box.append(tb, ' ');
       }
+    }
+    if (cur.building && o.built && o.type === 'museum') {
+      const a = world.arch, row = el('div', 'aims');
+      row.append(el('span', 'dim', 'Özel sergi:'));
+      for (const [wk, wd] of Object.entries(WINGS)) {
+        const have = wd.items.filter((it) => a?.found?.includes(it.id)).length;
+        const b = el('button', a?.feature === wk ? 'on' : '', `${wd.name} (${have}/${wd.items.length})`);
+        b.title = wd.bonus;
+        b.onclick = () => { world.setMuseumWing(wk); sound.play('place'); refresh(); };
+        row.append(b);
+      }
+      box.append(row);
+      const dc = world.canDigArtifact(), db = el('button', '', `Arkeoloji kazısı (${ARCHAEOLOGY.digGold} altın, ${ARCHAEOLOGY.digFood} tahıl)`);
+      db.disabled = !dc.ok; db.title = dc.ok ? 'Seçili salon temasında yeni bir kadim yadigâr arar.' : dc.reason;
+      db.onclick = () => { const r = world.digArtifact(); if (r.ok) sound.play('treasure'); else message(r.reason, 'warning'); refresh(); };
+      box.append(db, ' ');
     }
     if (cur.building && o.built && o.type === 'outpost') {
       const role = world.outpostRole(o), stockSum = world.outpostStockSum(o);

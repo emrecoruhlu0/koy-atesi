@@ -69,6 +69,19 @@ export const CITY_ART = {
     base(p, 1, 41, 30); plaster(p, 2, 21, 28, 21, '#e0cf9c'); beam(p, 2, 30, 28); post(p, 2, 21, 20); post(p, 28, 21, 20); door(p, 5, 30, 7, 11, '#3f6d86'); window(p, f, 17, 23, 9, 5); p('#b8322a', 17, 33, 6, 8); p('#e2604f', 17, 33, 6, 1); p(DARK, 18, 35, 4, 1); sack(p, 24, 34);
     tiles(p, 0, 9, 32, 13, '#c8843a', 0.8); p('#f7f0dc', 11, 11, 10, 7); p('#b8322a', 11, 11, 10, 1); for (let i = 0; i < 4; i++) { p('#a89670', 12 + i, 12 + i, 1, 1); p('#a89670', 19 - i, 12 + i, 1, 1); } pennant(p, 26, 0, '#3f6d86');
   }],
+  museum: [48, 54, (p, g, f) => {
+    for (let i = 0; i < 3; i++) p(tint('#c6bca4', 0.1 - i * 0.09), 2 - i, 45 + i * 3, 44 + i * 2, 3);
+    stones(p, 3, 22, 42, 24, '#e5dcc6', 5);
+    columns(p, [5, 13, 32, 40], 22, 24, '#f4ecda');
+    door(p, 20, 31, 8, 15, '#4b3420'); p(GOLD, 19, 29, 10, 2);
+    window(p, f, 9, 27, 3, 8); window(p, f, 36, 27, 3, 8);
+    // Üçgen alınlık ve cam kubbe
+    for (let i = 0; i < 10; i++) { const w = 10 + i * 3.6; p(tint('#dcd0b4', 0.12 - i * 0.02), 24 - (w >> 1), 12 + i, w, 1); }
+    p(GOLD, 2, 22, 44, 1);
+    for (let i = 0; i < 9; i++) { const w = Math.round(Math.sqrt(1 - ((8 - i) / 9) ** 2) * 11); p(tint(f.lit ? '#93c8d8' : '#58869a', 0.25 - i * 0.04), 24 - w, 4 + i, w * 2, 1); }
+    p(GOLD, 23, 1, 2, 4); disc(p, 24, 17, 3, GOLD);
+    if (f.lit) { p(LAMP, 18, 34, 2, 3); p(LAMP, 28, 34, 2, 3); }
+  }],
   // ---------- ev sınıfları ----------
   home2: [32, 44, (p, g, f) => {
     base(p, 1, 39, 30); brick(p, 2, 20, 28, 20, '#b8694c'); p('#e6ddc8', 2, 29, 28, 1); window(p, f, 5, 22); window(p, f, 14, 22); window(p, f, 23, 22); window(p, f, 5, 32); window(p, f, 23, 32); door(p, 13, 30, 6, 9, '#3f5d3a'); p(GOLD, 17, 35, 1, 1);

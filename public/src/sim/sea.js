@@ -107,6 +107,7 @@ export const Seas = {
       this.gain('mana', Math.round((deep ? 24 : 15) * k));
       this.res.gold += Math.round((deep ? 32 : 20) * k);
       if (deep && dice(this.seed, this.day * 31 + harbor.id, 932) < 0.55) this.findLost('Batık kadırganın mahzeninde', harbor.x, harbor.y);
+      this.findArtifact?.('sea');
       this.mood(4);
       this.say('Sisli Batık Boğazı seferi limana döndü: demir, altın ve mana sandıkları indirildi!', 'good', harbor.x, harbor.y);
     } else {
