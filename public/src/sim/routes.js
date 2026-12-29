@@ -13,6 +13,7 @@ export const Routes = {
   isFar(b) { const c = this.center; return !!this.far && !!c && Math.hypot(b.x + b.w / 2 - c.x - 1.5, b.y + b.h / 2 - c.y - 1.5) > ROUTE.local; },
   /** Köylü yükünü bu depoya bıraktı. Hatlı uzak durakta mal aracı bekler, hatsız uzak depoda yarısı ulaşır. */
   deliver(b, k, n) {
+    if (this.storeOutpost?.(b, k, n)) return;
     if (!this.isFar(b)) return this.gain(k, n);
     if (b.type === 'stop' && this.hopsOf(b) < Infinity) { const room = ROUTE.hold - this.held(b), put = Math.min(n, room); if (put > 0) { (b.hold ??= {})[k] = (b.hold[k] ?? 0) + put; n -= put; } if (n <= 0) return; }
     b.odd = (b.odd ?? 0) + n * ROUTE.lone; const whole = Math.floor(b.odd); b.odd -= whole; this.gain(k, whole);

@@ -23,6 +23,7 @@ import { ROUTE, VEHICLES, VOYAGES } from './sim/data.js';
 import { RUNES } from './sim/runes.js';
 import { OPTIC_DIRS } from './sim/optics.js';
 import { ADAPT, MUTATIONS } from './sim/adapt.js';
+import { OUTPOST, OUTPOST_ROLES } from './sim/outposts.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1667,7 +1668,7 @@ function info() {
   }
   else { title = ENEMIES[o.type].name; const d = ENEMIES[o.type]; lines = [o.type === 'warden' ? `Her vuruşta çevresindeki binalara ${WARDEN.building} hasar` : `Hasar ${d.dps}/sn`]; if (d.tell) lines.push(d.tell); if (o.slow > 0) lines.push('Tuzağa bastı, yavaşladı.'); }
   const ally = cur.camp && world.allies.find((a) => a.id === o.id);
-  const stamp = ((cur.building && o.built) || cur.dog ? breedStamp(world, o) : '') + (cur.building && o.built ? featStamp(world, o) : '') + (ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.type === 'smithy' || o.type === 'center' ? world.forge.queue.map((q) => q.k + q.g) : ''}/${o.make}/${o.grove}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'runestone' && o.rune}/${o.type === 'sunmirror' && `${o.dir}:${o.mirrorLit}:${o.mirrorReach}`}/${(o.type === 'library' || o.type === 'university' || o.type === 'lookout') && `${world.adapt?.active}:${world.adapt?.samples}:${world.adapt?.doctrines?.length}`}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '');
+  const stamp = ((cur.building && o.built) || cur.dog ? breedStamp(world, o) : '') + (cur.building && o.built ? featStamp(world, o) : '') + (ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.type === 'smithy' || o.type === 'center' ? world.forge.queue.map((q) => q.k + q.g) : ''}/${o.make}/${o.grove}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'runestone' && o.rune}/${o.type === 'sunmirror' && `${o.dir}:${o.mirrorLit}:${o.mirrorReach}`}/${o.type === 'outpost' && `${o.role}:${o.escort}:${world.outpostStockSum(o)}:${world.convoys?.length}`}/${(o.type === 'library' || o.type === 'university' || o.type === 'lookout') && `${world.adapt?.active}:${world.adapt?.samples}:${world.adapt?.doctrines?.length}`}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '');
   if (infoFor !== o || box.dataset.s !== stamp) {
     infoFor = o; box.dataset.s = stamp;
     const m = el('div', 'meter'); m.append(el('i'));
@@ -1779,6 +1780,26 @@ function info() {
       hb.disabled = !hc.ok; hb.title = hc.ok ? '18 sn boyunca tüm kuleleri %18 hızlandırır, bekçileri güçlendirir ve gölgeleri açar.' : hc.reason;
       hb.onclick = () => { const r = world.soundHorn(); if (r.ok) sound.play('horn2'); else message(r.reason, 'warning'); refresh(); };
       box.append(hb, ' ');
+    }
+    if (cur.building && o.built && o.type === 'outpost') {
+      const role = world.outpostRole(o), stockSum = world.outpostStockSum(o);
+      box.append(el('p', 'dim', `Yerel ambar: ${stockSum}/${OUTPOST.stockCap} yük (${OUTPOST_ROLES[role].name}).`));
+      const row = el('div', 'aims'); row.append(el('span', 'dim', 'Ocak rolü:'));
+      for (const [k, rd] of Object.entries(OUTPOST_ROLES)) {
+        const b = el('button', role === k ? 'on' : '', rd.name);
+        b.title = rd.text;
+        b.onclick = () => { world.setOutpostRole(o, k); sound.play('place'); refresh(); };
+        row.append(b);
+      }
+      box.append(row);
+      const cc = world.canSendConvoy(o);
+      const sb = el('button', '', 'İkmal kervanı yolla');
+      sb.disabled = !cc.ok; sb.title = cc.ok ? 'Yerel ambardaki yükü ana köye yollar.' : cc.reason;
+      sb.onclick = () => { const r = world.sendConvoy(o); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); refresh(); };
+      const eb = el('button', o.escort ? 'on' : '', o.escort ? 'Atlı eşlik açık (6 altın)' : 'Atlı eşlik kapalı');
+      eb.title = 'Kervana atlı koruma verir: baskını püskürtür ve daha hızlı yürür.';
+      eb.onclick = () => { world.toggleOutpostEscort(o); sound.play('place'); refresh(); };
+      box.append(sb, ' ', eb, ' ');
     }
     if (cur.building && o.type === 'monument' && o.built) { const b = el('button', '', 'Köyün tarihi'); b.onclick = () => openTechs('chron'); box.append(b, ' '); }
     if (cur.building && (o.type === 'center' || o.type === 'tavern') && o.built) {

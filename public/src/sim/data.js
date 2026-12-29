@@ -390,6 +390,8 @@ export const BUILDINGS = {
     desc: 'Gece saldırı başladığında Hücum Borusu çalar: tüm kuleler %18 hızlı atar, bekçiler %18 sert vurur ve gölgeler açığa çıkar.' },
   sunmirror: { name: 'Güneş Aynası', w: 1, h: 1, hp: 140, cost: { wood: 16, stone: 24, mana: 10 }, build: 8, age: 1, range: 14, up: { range: 3 },
     desc: 'Ateşten, Işık Kulesinden ya da başka bir aynadan aldığı ışığı seçilen yöne huzme olarak yansıtır. İki huzme kesişirse Yakıcı Odak doğar; ön ayna kırılırsa arkası kararır.' },
+  outpost: { name: 'Uç Ocağı', w: 2, h: 2, hp: 380, cost: { wood: 45, stone: 35, food: 20 }, build: 14, age: 1, housing: 8, cap: 120, depot: true, glow: 6, up: { housing: 4, cap: 60 },
+    desc: 'Uzak havza ve kıyılarda ikincil ocak yakar: 8 köylüyü barındırır, yerel ambar olur ve ana köye İkmal Kervanı yollar. Yıkılırsa yerel stok yiter.' },
   device: { name: 'İcat', w: 2, h: 2, hp: 230, cost: {}, build: 10,
     desc: 'Mucitlerin yaptığı bir makine. Hangisini kuracağını açılan kutudan seç.' },
   cannon: { name: 'Topçu Kulesi', w: 2, h: 2, hp: 420, cost: { plank: 30, block: 40 }, build: 18, tech: 'powder', range: 10.5, damage: 78, splash: 1.5, cooldown: 4.2, up: { damage: 0.5, range: 0.5 },
