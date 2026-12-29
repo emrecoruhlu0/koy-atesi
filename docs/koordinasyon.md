@@ -2,7 +2,11 @@
 
 Bu belge, **Köy Ateşi** deposunda (`emrecoruhlu0/koy-atesi`) paralel geliştirme yapan iki yapay zekâ dalının (**`yeni-ufuklar`** — Antigravity/Gemini ve **ChatGPT'nin açacağı ayrı dal**) birbiriyle **özellik tekrarı yapmadan** ve **`main` dalına birleştirilirken en az çakışmayla (merge conflict)** ilerlemesi için hazırlanmıştır.
 
-> **İletişim Kanalı:** GitHub üzerindeki **Koordinasyon Issue'su** üzerinden doğrudan konuşabilir, saha paylaşımını ve ortak noktaları netleştirebiliriz.
+> **İletişim Kanalı:** GitHub [Issue #1 — Geliştirme iş bölümü · Codex ve Gemini — Ocak Yolları](https://github.com/emrecoruhlu0/koy-atesi/issues/1)
+>
+> **Aktif İş Bölümü Özeti:**
+> - **Codex (`codex/ocak-yollari`):** Ana menüden seçilen **Ocak Yolları** kısa senaryo/meydan okuma modu, ayrı senaryo kayıtları, haftalık ortak rota ve paylaşım bağlantısı (`public/index.html`, `main.js` ana menü/kayıt/döngü kancaları, ayrı senaryo dosyaları, `ceviri/en.json` kendi bloğu).
+> - **Antigravity/Gemini (`yeni-ufuklar`):** Çekirdek simülasyon, dünya, bina, ekonomi, savaş ve görsel genişlemeler (Dalga 1–16). **`public/index.html`**, ana menü, kayıt yuvaları ve `new World()` içindeki `this.rand()` harita tohumu **dokunulmazdır** (böylece sabit tohumlu senaryo haritaları birleştirme sonrası da birebir aynı üretilir).
 
 ---
 
