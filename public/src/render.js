@@ -25,7 +25,7 @@ const LOOK = {
 // Bacası tüten binalar: çatıdaki yeri ve dumanın koyuluğu
 const SMOKE = { boiler: [26, 0, 0.6], engine: [25, 0, 0.6], powerplant: [10, 0, 1], factory: [40, 0, 0.7], house: [25, 1, 0.24], tavern: [6, 0, 0.3], kitchen: [26, 0, 0.3], bakery: [26, 0, 0.34], smokehouse: [16, 0, 0.5] };
 // Gece ışığı: renk, yarıçap (kare), yükseklik (piksel)
-const LAMPS = { floodlight: ['#fff0c0', 7, 14], reactor: ['#5fe0d6', 3.4, 18], greenhouse: ['#d8f0a0', 2.8, 6], observatory: ['#a9c4ff', 3, 26], engine: ['#ff8a3c', 3, 4], balloon: ['#ffb050', 3.4, 44], center: ['#ff9a3c', 7.5, 0], lantern: ['#ffd98a', 4.5, 16], tavern: ['#ffb050', 3, 6], school: ['#ffb050', 2.4, 6], dryer: ['#ffc878', 2.6, 14], light: ['#ffd98a', 5, 20], house: ['#ffb050', 2.6, 6], library: ['#ffb050', 2.8, 8], infirmary: ['#ffc878', 2.6, 6], kitchen: ['#ff8a3c', 2.8, 0], bakery: ['#ff8a3c', 2.8, 0], smokehouse: ['#ff7a3c', 2.2, 0], market: ['#ffb050', 2.4, 0], dock: ['#ffc060', 2.4, 6], shrine: ['#5fe0d6', 3, 4], barracks: ['#ffb050', 2, 6], cauldron: ['#ff8a3c', 2.6, 8], frost: ['#8fd8f0', 2.4, 22], spark: ['#8fb0ff', 3.2, 26], lookout: ['#ffc060', 1.8, 30] };
+const LAMPS = { lighthouse: ['#ffe699', 8.5, 38], harbor: ['#ffc060', 3.2, 8], floodlight: ['#fff0c0', 7, 14], reactor: ['#5fe0d6', 3.4, 18], greenhouse: ['#d8f0a0', 2.8, 6], observatory: ['#a9c4ff', 3, 26], engine: ['#ff8a3c', 3, 4], balloon: ['#ffb050', 3.4, 44], center: ['#ff9a3c', 7.5, 0], lantern: ['#ffd98a', 4.5, 16], tavern: ['#ffb050', 3, 6], school: ['#ffb050', 2.4, 6], dryer: ['#ffc878', 2.6, 14], light: ['#ffd98a', 5, 20], house: ['#ffb050', 2.6, 6], library: ['#ffb050', 2.8, 8], infirmary: ['#ffc878', 2.6, 6], kitchen: ['#ff8a3c', 2.8, 0], bakery: ['#ff8a3c', 2.8, 0], smokehouse: ['#ff7a3c', 2.2, 0], market: ['#ffb050', 2.4, 0], dock: ['#ffc060', 2.4, 6], shrine: ['#5fe0d6', 3, 4], barracks: ['#ffb050', 2, 6], cauldron: ['#ff8a3c', 2.6, 8], frost: ['#8fd8f0', 2.4, 22], spark: ['#8fb0ff', 3.2, 26], lookout: ['#ffc060', 1.8, 30] };
 const EYES = { crawler: '#ff5a80', runner: '#ffb04a', brute: '#ff6a3a', corruptor: '#e85ab0', burrower: '#ffb04a', shade: '#8ac8ff', drowned: '#9affd0', spitter: '#b8f050', warden: '#ff5ab0' };
 const SOLID = new Set(['bridge', 'dam', 'deck', 'farm', 'garden', 'pen', 'trap', 'moat', 'graveyard', 'center']); // yere gölge düşürmeyenler
 const LIFE = { cystpop: 1.1, gizmo: 0.35, gust: 0.5, spellcast: 0.9, divine: 1, blink: 0.5, blast: 0.8, barter: 1.6, calm: 0.9, birth: 1.2, scare: 0.8, heal: 0.8, timber: FALL, chop: 0.35, plant: 0.5, pick: 0.35, hammer: 0.3, clash: 0.2, bash: 0.3,  rank: 1, slam: 0.6, trap: 0.4, warden: 1.4, upgrade: 0.9, treasure: 1.2, arrow: 0.16, bolt: 0.2, rock: 0.45, splash: 0.7, fish: 0.6, craft: 0.4, spit: 0.3, lightning: 0.5, mend: 0.8, purify: 0.8, cleanse: 0.7, kill: 0.45, death: 1, zap: 0.28, oil: 0.5, frost: 0.55, age: 2.6, built: 0.6, collapse: 0.8, coredeath: 2, mana: 0.9 };
@@ -549,6 +549,11 @@ export class Renderer {
     this.shipIn = Math.max(0, Math.min(1, (this.shipIn ?? 0) + (w.ship ? dt : -dt) / 5)); // yanaşma ve ayrılma
     const berth = this.shipIn > 0 && w.shipSpot;
     if (berth) list.push([(berth.y + 1) * T, () => { const s = sprite('ship'); g.globalAlpha = this.shipIn; g.drawImage(s, berth.x * T - 24, (berth.y + 1) * T - s.height + Math.round(Math.sin(time * 1.6)) + (1 - this.shipIn) * 26); g.globalAlpha = 1; }]);
+    for (const b of w.buildings) if ((b.type === 'dock' || b.type === 'harbor') && b.built && near(b, 6)) {
+      const spot = (b._boat ??= w.boatWaterOf?.(b));
+      if (spot && w.phase !== 'night') list.push([spot.y * T + 4, () => this.seaBoat(b, spot, time)]);
+    }
+    for (const gh of w.ghosts ?? []) if (gh.hp > 0) list.push([gh.y * T + 10, () => this.ghostShip(gh, time)]);
     for (const c of w.cores) if (c.hp > 0) list.push([(c.y + 1) * T, () => this.core(c, time)]);
     for (const c of w.cysts ?? []) if (c.hp > 0 && !w.fog[c.y * N + c.x]) list.push([(c.y + 1) * T, () => this.cyst(c, time)]);
     for (const v of w.villagers) if (!v.inside && !(v.under && !v.under.out) && near(v, 2) && !(v.working && this.open?.has(v.job?.id))) { const at = this.stand(v); list.push([at[2], () => {
@@ -930,6 +935,31 @@ export class Renderer {
     if (c.hp < c.maxHp) this.bar(X, Y - 20, 18, c.hp / c.maxHp);
   }
 
+  seaBoat(b, spot, time) {
+    const g = this.g, t = this.calm ? 0 : time * 0.55 + b.id, X = spot.x * T + Math.cos(t) * 8, Y = spot.y * T + Math.sin(t * 1.3) * 4;
+    g.globalAlpha = 0.35; g.fillStyle = '#dff6f8'; g.fillRect(X - 9, Y + 2, 18, 1); g.globalAlpha = 1;
+    g.fillStyle = '#5c3a20'; g.fillRect(X - 7, Y - 2, 14, 4);
+    g.fillStyle = '#8b5d36'; g.fillRect(X - 6, Y - 3, 12, 2);
+    if (b.type === 'harbor') {
+      g.fillStyle = '#4a311e'; g.fillRect(X - 1, Y - 13, 1, 10);
+      g.fillStyle = '#f2ead7'; g.beginPath(); g.moveTo(X, Y - 12); g.lineTo(X + 6, Y - 6); g.lineTo(X, Y - 5); g.fill();
+    }
+    if (this.world.phase === 'dusk') { g.fillStyle = '#ffd968'; g.fillRect(X + 5, Y - 5, 2, 2); }
+  }
+
+  ghostShip(gh, time) {
+    const g = this.g, bob = this.calm ? 0 : Math.sin(time * 2 + gh.id) * 2, X = gh.x * T, Y = gh.y * T + bob;
+    g.globalAlpha = 0.82;
+    g.fillStyle = '#14383f'; g.fillRect(X - 14, Y - 4, 28, 7);
+    g.fillStyle = '#2d6e75'; g.fillRect(X - 12, Y - 6, 24, 4);
+    g.fillStyle = '#1d4d54'; g.fillRect(X - 5, Y - 24, 2, 20); g.fillRect(X + 5, Y - 20, 2, 16);
+    g.fillStyle = '#7bf0df'; g.globalAlpha = 0.55;
+    g.fillRect(X - 10, Y - 21, 9, 10); g.fillRect(X + 2, Y - 18, 8, 9);
+    g.globalAlpha = 0.9; g.fillStyle = '#b6fff4'; g.fillRect(X - 1, Y - 9, 3, 3);
+    g.globalAlpha = 1;
+    if (gh.hp < gh.maxHp) this.bar(X, Y - 28, 26, gh.hp / gh.maxHp);
+  }
+
   darkness(dt, time, z, ox, oy) {
     const w = this.world, want = w.phase === 'night' ? 1 : w.phase === 'dusk' ? 0.15 + 0.6 * (1 - w.phaseLeft / TIME.dusk) : 0;
     this.night += (want - this.night) * Math.min(1, dt * 1.5);
@@ -954,12 +984,19 @@ export class Renderer {
       const x = b.x + b.w / 2, y = b.y + b.h / 2;
       if (b.type === 'center') glow(x, y, 8 + flick, 1);
       else if (b.type === 'light') glow(x, y, b.dim ? 3 : Math.max(3, w.rangeOf('light', b.lv) - w.lightDimOf(b)) + 1.5, b.dim ? 0.5 : 0.95);
+      else if (b.type === 'lighthouse') {
+        glow(x, y, 11, 0.95);
+        const a = this.calm ? 0.5 : time * 0.65 + b.id;
+        for (let step = 3; step <= 12; step += 3) glow(x + Math.cos(a) * step, y + Math.sin(a) * step, 3.6, 0.55);
+      }
+      else if (b.type === 'harbor') glow(x, y, 4.2 + flick, 0.8);
       else if (b.type === 'house' || b.type === 'library' || b.type === 'infirmary' || b.type === 'kitchen' || b.type === 'market' || b.type === 'dock') glow(x, y, 3.2 + flick, 0.75);
       else if (BUILDINGS[b.type].damage) glow(x, y, 3, 0.6);
       else if (b.type === 'shrine') glow(x, y, 3, 0.6);
     }
     for (const c of w.cores) if (c.hp > 0) glow(c.x + 0.5, c.y, 3.5, 0.5);
     for (const c of w.cysts ?? []) if (c.hp > 0) glow(c.x + 0.5, c.y + 0.5, 2.2, 0.4);
+    for (const gh of w.ghosts ?? []) if (gh.hp > 0) glow(gh.x, gh.y, 3.2, 0.55);
     for (const v of w.villagers) if (v.guard && !v.inside) glow(v.x, v.y, 2.6 + flick, 0.6);
     for (const e of w.enemies) if (w.visible(e)) glow(e.x, e.y, e.type === 'warden' ? 3.5 : 1.1, e.type === 'warden' ? 0.7 : 0.45);
     for (const e of this.fx) if (e.type === 'lightning') glow(e.x, e.y, 6, 1 - e.age / e.life);

@@ -128,6 +128,6 @@ export const Minds = {
     if (this.circle.speaker === v.id) out.push('Köyün sözcüsü: meclisi o açar.'); if (post.length) out.push(`${post.map((k) => POSTS[k]).join(', ')}.`);
     out.push(`Gönlü ${LOVE[m.love]} olmakta. ${m.joy >= 75 ? 'Çok mutlu' : m.joy >= 50 ? 'Hâlinden memnun' : m.joy >= 30 ? 'Biraz sıkkın' : 'Mutsuz'}.`);
     if (w) out.push(`Derdi: ${WOES[w.k].short}.`); if (job) out.push(`Aklında: ${job.name}. ${job.by === v.id ? 'Kendi fikri' : 'İmeceye katıldı'}.`);
-    const t = m.tried.at(-1); if (t) out.push(`Denedi: ${t.name}, ${t.ok ? 'işe yaradı' : 'olmadı'}.`); if (p.pal) out.push(`Dostu: ${p.pal.name}.`); if (p.foe) out.push(`Küs: ${p.foe.name}.`); out.push(...this.viewLines(v)); if (v.away && v.envoy) out.unshift(v.joint ? 'Komşu yurtta ortak işte çalışıyor.' : 'Komşu yurtta elçi.'); return out;
+    const t = m.tried.at(-1); if (t) out.push(`Denedi: ${t.name}, ${t.ok ? 'işe yaradı' : 'olmadı'}.`); if (p.pal) out.push(`Dostu: ${p.pal.name}.`); if (p.foe) out.push(`Küs: ${p.foe.name}.`); out.push(...this.viewLines(v)); if (v.away && v.sail) out.unshift('Açık denizde seferde.'); else if (v.away && v.envoy) out.unshift(v.joint ? 'Komşu yurtta ortak işte çalışıyor.' : 'Komşu yurtta elçi.'); return out;
   },
 };

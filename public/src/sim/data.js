@@ -283,6 +283,10 @@ export const BUILDINGS = {
     desc: 'Köyün bilim evi. 2 bilge seçtiğin buluşu araştırır, araştırma yokken biri fikir arar. Ekranı T ile aç.' },
   dock: { name: 'İskele', w: 2, h: 2, hp: 180, cost: { wood: 40, stone: 5 }, build: 9, slots: 2, up: { slots: 1 }, depot: true, shore: true,
     desc: 'Geniş suyun kıyısına, suyun üstüne kurulur. 2 balıkçı çalışır, yük de bırakılır. Denizde üç günde bir ticaret gemisi yanaşır.' },
+  lighthouse: { name: 'Deniz Feneri', w: 2, h: 2, hp: 280, cost: { stone: 35, wood: 20, mana: 15 }, build: 14, age: 1, glow: 11, wet: true, up: { tough: 0.35 },
+    desc: 'Suya yakın kurulur. Kıyı sisini açar, balıkçıları hızlandırır, ticaret gemilerini sıklaştırır ve hayalet gemileri zayıflatır.' },
+  harbor: { name: 'Liman', w: 2, h: 2, hp: 320, cost: { plank: 24, block: 14, iron: 6 }, build: 16, age: 2, depot: true, cap: 80, shore: true, up: { cap: 50 },
+    desc: 'Açık denize keşif ve ticaret gemileri yollar; kıyı ambarı olarak yük alır ve ticaret gemilerini ağırlar.' },
   market: { name: 'Pazar', w: 2, h: 2, hp: 170, cost: { wood: 45, stone: 15 }, build: 10,
     desc: 'Malzeme alıp satar, vergi toplar. Altınla göçmen ve onarım ustası çağırır.' },
   infirmary: { name: 'Şifahane', w: 2, h: 2, hp: 180, cost: { wood: 50, stone: 25 }, build: 11, slots: 1, beds: 4, up: { beds: 2 },
@@ -461,7 +465,7 @@ export const BUILD = {
     span: { names: ['Ayaklar çakılıyor', 'Kirişler uzatılıyor', 'Döşeme kaplanıyor'], from: [0, 0.35, 0.65] },
     wall: { names: ['Temel atılıyor', 'Gövde örülüyor'], from: [0, 0.35] },
   },
-  kinds: { farm: 'flat', garden: 'flat', pen: 'flat', graveyard: 'flat', claypit: 'flat', trap: 'flat', moat: 'flat', bridge: 'span', dam: 'span', deck: 'span', dock: 'span', wall: 'wall', rampart: 'wall', gate: 'wall', passage: 'wall', tunnel: 'wall', pole: 'wall', pump: 'wall', floodlight: 'wall', stop: 'flat', flywheel: 'wall', automat: 'wall', heater: 'wall', coil: 'wall', lantern: 'wall', monument: 'wall', well: 'wall', banner: 'wall', park: 'flat', streetlamp: 'wall' },
+  kinds: { farm: 'flat', garden: 'flat', pen: 'flat', graveyard: 'flat', claypit: 'flat', trap: 'flat', moat: 'flat', bridge: 'span', dam: 'span', deck: 'span', dock: 'span', harbor: 'span', wall: 'wall', rampart: 'wall', gate: 'wall', passage: 'wall', tunnel: 'wall', pole: 'wall', pump: 'wall', floodlight: 'wall', stop: 'flat', flywheel: 'wall', automat: 'wall', heater: 'wall', coil: 'wall', lantern: 'wall', monument: 'wall', well: 'wall', banner: 'wall', park: 'flat', streetlamp: 'wall' },
 };
 export const REBUILD = { off: 'Kapalı', walls: 'Duvarlar', all: 'Hepsi' }; // gece yıkılanın sabah kendiliğinden plana girmesi
 export const PLAN = { max: 300, every: 0.5, clearFirst: 30 }; // clearFirst: planlı ağaç ve kayanın iş seçimindeki önceliği (kare)
@@ -521,6 +525,12 @@ export const LAYERS = {
   names: { name: 'Yerler', good: [240, 210, 120], bad: [0, 0, 0], text: 'Yer adları ve bulduğun özel yerler. Sisli yere tıklayıp gözcü yollayabilirsin.' },
 };
 export const TAINT = { from: 4, grow1: 0.28, grow2: 0.22, cystFrom: 5, cystChance: 0.45, maxCysts: 4, minCenter: 13, cystGap: 10, cystHp: 140, dimReach: 9, dim: 1, burnDps: 9, party: 2, burst: 3.5, mana: 12, gem: 1, mood: 4, veinChance: 0.35, veinMana: 2, veinGem: 0.14 };
+export const SEA = { fogReach: 18, fishPace: 1.25, shipEvery: 2, beaconBonus: 1.25, ghostFrom: 8, ghostChance: 0.3, ghostHp: 240, beaconWeak: 0.55, ghostRange: 8, ghostDmg: 16, shotEvery: 3.2, boardEvery: 18, lootGold: 25, lootMana: 15 };
+export const VOYAGES = {
+  coral: { name: 'Mercan Adaları', days: 2, crew: 2, cost: { food: 20, plank: 8 }, text: 'Sığ kayalıklardan bol balık, mücevher ve şifalı ot getirir.' },
+  wreck: { name: 'Sisli Batık Boğazı', days: 2, crew: 3, cost: { food: 26, plank: 12 }, text: 'Eski kadırga enkazlarını arar: demir, altın, mana ve kadim bilgi şansı.' },
+  trade: { name: 'Uzak Kıyı Limanları', days: 3, crew: 2, cost: { food: 24, plank: 10, cloth: 6 }, text: 'Deniz aşırı ticaret yapar: bol altın ve komşu halklarla dostluk getirir.' },
+};
 export const MOAT = { pace: 0.6, cost: 2 }; // pace: içindeki düşmanın hızı, cost: düşmanın yol hesabındaki ağırlığı
 export const LOOKOUT = { haste: 1.2 }, BANNER = { fury: 1.25, armor: 0.8 };
 export const AIMS = { front: 'En öndeki', strong: 'En sağlam', weak: 'En zayıf' }; // tek hedefli kulelerin seçimi

@@ -124,4 +124,28 @@ export const EXTRA_ART = { ...HUTS,
     p(IRON, 7, 9, 2, 2); p('#8fd8ea', 7, 11, 2, 8); p('#e6fbff', 7, 11, 1, 7); p(GOLD, 6, 7, 4, 1);
   }],
   lantern: [16, 28, (p, g, f) => { p('#0003', 4, 26, 8, 1); post(p, 7, 8, 18); stones(p, 5, 23, 6, 4, '#8f8a80', 1); p(IRON, 4, 1, 8, 2); p(IRON, 6, 0, 4, 1); p(f.lit ? '#ffcf5e' : '#c9b27a', 5, 3, 6, 6); p(f.lit ? '#fff6c8' : '#efe0b0', 6, 4, 2, 4); p(IRON, 5, 3, 1, 6); p(IRON, 10, 3, 1, 6); p(IRON, 4, 9, 8, 1); }],
+  lighthouse: [32, 58, (p, g, f) => {
+    p('#0003', 2, 53, 28, 3);
+    stones(p, 4, 43, 24, 12, '#8b867c', 3); base(p, 3, 54, 26);
+    for (let k = 0; k < 5; k++) {
+      const y = 15 + k * 6, w = 12 + k * 2, x = 16 - (w >> 1), red = k % 2 === 1;
+      plaster(p, x, y, w, 6, red ? '#b84234' : '#efe7d6');
+      p(red ? '#8f2f24' : '#c8bfa8', x + w - 2, y, 2, 6);
+    }
+    door(p, 13, 46, 6, 9, '#6e4526');
+    p(IRON, 8, 13, 16, 2); p(IRON, 9, 11, 1, 2); p(IRON, 22, 11, 1, 2); p(IRON, 9, 11, 14, 1);
+    p(f.lit ? '#ffd968' : '#bfd6de', 10, 5, 12, 8);
+    p(f.lit ? '#fff8d4' : '#e6f4f8', 13, 6, 5, 6);
+    p(IRON, 10, 5, 1, 8); p(IRON, 15, 5, 2, 8); p(IRON, 21, 5, 1, 8);
+    tiles(p, 8, 1, 16, 5, '#3b5c6e'); p(GOLD, 15, 0, 2, 2);
+  }],
+  harbor: [32, 44, (p, g, f) => {
+    for (const x of [3, 14, 26]) { p('#4a311e', x, 31, 3, 12); p('#2b1b10', x + 2, 31, 1, 12); }
+    stones(p, 1, 22, 30, 8, '#979186', 4); planks(p, 0, 26, 32, 7, '#966e40');
+    plaster(p, 2, 11, 14, 12, '#e2d0a8'); tiles(p, 0, 5, 18, 7, '#9e5836');
+    door(p, 6, 16, 5, 7, '#6d4428'); pane(p, f, 11, 14, 3, 3);
+    post(p, 22, 4, 22); p('#7d5832', 22, 5, 9, 2); p('#c9b184', 29, 7, 1, 11); // liman vinci
+    crate(p, 17, 22); barrel(p, 25, 21);
+    if (f.lit) { p(LAMP, 20, 12, 2, 3); p(PALE, 20, 12, 1, 2); }
+  }],
 };
