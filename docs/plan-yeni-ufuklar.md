@@ -67,3 +67,14 @@ Dal: `yeni-ufuklar` (Çalışma ağacı: `.claude/worktrees/yeni-ufuklar`, Canl�
 - [x] **Dalga 14**: Perde II — Karanlık Hisar Büyük Final Kuşatması ve Göç Sonrası Eski Köyden Mektuplar
 - [x] **Dalga 15**: Akıllı Bot Evrimi, Çoklu Harita/Zorluk Denge Taraması ve Rehber/Ansiklopedi (`guide.js`) Entegrasyonu
 - [x] **Dalga 16**: Büyük Bütünlük Denetimi, Kayıt/Çeviri Kusursuzluğu ve Kapsamlı Final Sunumu
+
+## Faz II — Yaşayan Destan (Dalga 17–24)
+
+- [x] **Dalga 17**: Rün Dikilitaşı (`runestone`, `BAR.lore`), 4 Rün (Alev/Bereket/Kalkan/Yel), Rün Bağı Rezonansı ve Büyücü Kulesi Odaklanması (`sim/runes.js`)
+- [x] **Dalga 18**: Boz Kurt Sürüleri, Efsanevi Ak Geyik Olayı ve Köy At Yarışı Şöleni (`sim/wilds2.js`)
+- [x] **Dalga 19**: Gezgin Ozanlar, Meyhane Söylenti Panosu ve Aşevi/Fırın Özel Tarifleri (`sim/folklore.js`)
+- [x] **Dalga 20**: Dinamik Mevsim, Şenlik (7/8 Aksak), Tipi ve Tutulma/Hisar Prosedürel Müzik Motoru (`public/src/audio.js`)
+- [x] **Dalga 21**: 6 Yeni Mevsim Nimeti (`BOONS`) ve Büyü-Doğa Komboları (`sim/arcanum.js`)
+- [x] **Dalga 22**: İki Yeni Harita Biyomu — Kızıl Kanyon (`canyon`) ve Mercan Atolü (`atoll`) (`mapgen.js`)
+- [x] **Dalga 23**: İşaret Kulesi (`beacon`, `BAR.heavy`) ve Gece Hücum Borusu (`sim/siege.js`)
+- [x] **Dalga 24**: Faz II Bot Evrimi, Rehber İpuçları/Konuları, 6 Biyom Denge Taraması ve Codex Çakışma Finali
