@@ -1535,7 +1535,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.parliamentLines(o), ...world.runeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1736,7 +1736,11 @@ function info() {
       const row = el('div', 'aims'); row.append(el('span', 'dim', 'Atlara kim binsin?'));
       for (const [k, name] of Object.entries(STABLE_USE)) { const b = el('button', (o.use ?? 'mix') === k ? 'on' : '', name); b.onclick = () => { o.use = k; world.assignHorses(); refresh(); }; row.append(b); }
       box.append(row);
-      for (const h of world.horsesOf(o)) { const p = el('p', 'kin'), v = world.person(h.rider); p.append(el('b', '', h.name), `, ${COATS[h.coat]}. `, world.isFoal(h) ? 'Tay, büyüyor.' : h.hungry ? 'Aç, dinleniyor.' : v ? 'Binicisi ' : 'Binicisi yok.'); if (v && world.canRide(h)) p.append(nameLink(v.id, v.name), h.up ? ', dışarıda.' : '.'); box.append(p); }
+      const rc = world.canHorseRace(), rb = el('button', '', 'Köy at yarışı düzenle (12 tahıl)');
+      rb.disabled = !rc.ok; rb.title = rc.ok ? 'En az 2 atla kır koşusu düzenler; kazanan kalıcı şampiyon hızı ve altın getirir.' : rc.reason;
+      rb.onclick = () => { const r = world.runHorseRace(); if (r.ok) sound.play('horse'); else message(r.reason, 'warning'); refresh(); };
+      box.append(rb);
+      for (const h of world.horsesOf(o)) { const p = el('p', 'kin'), v = world.person(h.rider); p.append(el('b', '', `${h.name}${h.champ ? ' ★' : ''}`), `, ${COATS[h.coat]}. `, world.isFoal(h) ? 'Tay, büyüyor.' : h.hungry ? 'Aç, dinleniyor.' : v ? 'Binicisi ' : 'Binicisi yok.'); if (v && world.canRide(h)) p.append(nameLink(v.id, v.name), h.up ? ', dışarıda.' : '.'); box.append(p); }
     }
     if (cur.unit && o.genes && world.horses.length && !world.isChild(o)) { // at ver, geri al
       const h = world.horseOf(o), b = el('button', '', h ? 'Atını geri al' : 'At ver');

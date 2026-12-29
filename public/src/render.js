@@ -604,6 +604,16 @@ export class Renderer {
       this.flip(s, X + (o.biting ? Math.sin(time * 14) * 1.5 : 0), Y, o.face);
       if (o.hp < o.maxHp * 0.97) this.bar(X, Y - s.height - 3, 10, o.hp / o.maxHp);
     }]);
+    for (const wl of w.wolves ?? []) if (wl.hp > 0) list.push([wl.y * T, () => {
+      const X = wl.x * T, Y = wl.y * T + 5, bob = Math.sin(time * 11 + wl.id) * 1;
+      g.fillStyle = '#0004'; g.fillRect(X - 5, Y - 1, 10, 2);
+      g.fillStyle = '#6f7782'; g.fillRect(X - 5, Y - 6 + bob, 10, 4);
+      g.fillStyle = '#9aa3b0'; g.fillRect(X - 4, Y - 6 + bob, 8, 2);
+      g.fillStyle = '#4e5560'; g.fillRect(X + (wl.face > 0 ? 3 : -6), Y - 8 + bob, 3, 3);
+      g.fillStyle = '#ffd04d'; g.fillRect(X + (wl.face > 0 ? 4 : -5), Y - 7 + bob, 1, 1);
+      g.fillStyle = '#4e5560'; g.fillRect(X - 4, Y - 2, 2, 2); g.fillRect(X + 2, Y - 2, 2, 2);
+      if (wl.hp < wl.maxHp) this.bar(X, Y - 11, 10, wl.hp / wl.maxHp);
+    }]);
     this.gait.tidy(); this.scenes(list, time); this.saga(list, time); this.cars(list, time);
     for (const e of w.enemies) list.push([e.y * T + (e.home ? 24 : 0), () => {
       const big = e.type === 'warden', s = sprite(e.type, { step: Math.floor(time * (big ? 3 : e.attacking ? 9 : 6) + e.id) % 2 }), o = big ? 0 : ((e.id * 7) % 7) - 3, hop = e.type === 'wing' ? 7 + Math.sin(time * 5 + e.id) * 2.5 : e.type === 'shade' ? 2 + Math.sin(time * 3 + e.id) * 2 : e.attacking && !big ? Math.abs(Math.sin(time * 14 + e.id)) * 2 : 0;
