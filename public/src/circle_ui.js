@@ -2,10 +2,11 @@
 import { MIND, MIND_MODES, WOES, CURES, CUSTOMS, POSTS } from './sim/minddata.js';
 import { ZONE } from './sim/citydata.js';
 import { BUILDINGS } from './sim/data.js';
+import { ETHOS, ETHOS_AXES } from './sim/ethos.js';
 
 const STATE = { ask: 'Sana soruyor', wait: 'Malzeme bekliyor', build: 'Yapılıyor', test: 'Deneniyor', good: 'İşe yaradı', bad: 'Tutmadı', undone: 'Geri alındı' };
 const STEPS = ['Dert', 'Oylama', 'Yapım', 'Deneme', 'Sonuç'], AT = { ask: 1, wait: 2, build: 2, test: 3, good: 4, bad: 4, undone: 4 };
-const PAGES = { now: 'Süren işler', woes: 'Dertler', past: 'Sonuçlar', folk: 'Söz sahipleri', talk: 'Konuşulanlar' };
+const PAGES = { now: 'Süren işler', woes: 'Dertler', past: 'Sonuçlar', folk: 'Söz sahipleri', talk: 'Konuşulanlar', ethos: 'Ocak Tüzüğü' };
 const CURE_AS = { barrelF: 'barrel', bucket: 'barrel' }, pct = (n) => `%${Math.round(Math.abs(n) * 100)}`, low = (t) => t.toLocaleLowerCase('tr'), cap = (t) => t[0].toLocaleUpperCase('tr') + t.slice(1);
 export function circleUi(c) {
   const { el, symbol } = c, W = c.world, who = (id, n) => (W().person(id) ? c.nameLink(id, n) : el('span', '', n)); let page = 'now', picked = null;
@@ -86,6 +87,33 @@ export function circleUi(c) {
     talk(root) {
       const log = W().circle.log; if (!log.length) return root.append(el('p', 'dim', 'Meclis henüz toplanmadı.')); const g = el('div', 'cgrid');
       for (const l of log) { const d = el('div', 'cwork'); d.append(el('p', 'whead', `${l.day}. günün meclisi`)); if (l.made.length) d.append(el('p', 'why', `Karar: ${l.made.join('. ')}.`)); for (const o of l.lines) { const p = el('p', o.up > 0 ? 'say yes' : o.up < 0 ? 'say nay' : 'say'); p.append(who(o.id, o.n), `: ${o.t}`); d.append(p); } g.append(d); } root.append(g);
+    },
+    ethos(root) {
+      const w = W(), e = w.ethos;
+      root.append(el('p', 'lead', `Medeniyet kimliği: ${w.ethosTitle()}.${w.inCultureShock() ? ` Kültür Sarsıntısı sürüyor (${e.shockUntil - w.day + 1} gün kaldı).` : ''}`));
+      const g = el('div', 'cgrid');
+      for (const [axis, cfg] of Object.entries(ETHOS_AXES)) {
+        const v = e?.vals?.[axis] ?? 0, pole = w.ethosPole(axis), oath = e?.oaths?.[axis] ?? 0;
+        const card = el('div', 'cwork wide');
+        card.append(el('p', 'whead', `${cfg.name} (${v > 0 ? `+${v}` : v})`));
+        card.append(c.bar((v + 100) / 200));
+        card.append(el('p', pole === 'left' ? 'good' : 'dim', `${cfg.left.name}: ${cfg.left.text}`));
+        card.append(el('p', pole === 'right' ? 'good' : 'dim', `${cfg.right.name}: ${cfg.right.text}`));
+        const foot = el('div', 'foot');
+        for (const [side, sideCfg] of [[-1, cfg.left], [1, cfg.right]]) {
+          const can = w.canTakeOath(axis, side);
+          const b = button(oath === side ? `${sideCfg.name} (Yeminli)` : `${sideCfg.name} yemini et`, oath === side ? 'on' : '', () => {
+            const r = w.takeOath(axis, side);
+            if (r.ok) c.sound('place'); else c.no(r.reason);
+            done();
+          }, can.ok ? (can.flip ? 'Karşı yemine dönmek 3 gün Kültür Sarsıntısı yaratır.' : sideCfg.text) : can.reason);
+          b.disabled = !can.ok;
+          foot.append(b);
+        }
+        card.append(foot);
+        g.append(card);
+      }
+      root.append(g);
     },
   };
   function box() {
