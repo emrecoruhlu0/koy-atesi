@@ -69,6 +69,8 @@ export function botTurn(w) {
       const crowd = w.enemies.filter((o) => Math.hypot(o.x - e.x, o.y - e.y) < 2).length;
       if (crowd >= 3 || Math.hypot(e.x - C, e.y - C) < 4) { w.cast('lightning', e.x, e.y); return; }
     }
+    if (w.canLaunchFlare?.().ok && w.enemies.some((e) => e.type === 'shade' && !w.visible(e))) w.launchFlare();
+    if (w.canNightAmbush?.().ok) w.nightAmbush();
     return;
   }
   if (bot.water && w.river) for (const b of w.buildings) if (b.type === 'dam' && b.built && b.level >= 50 && w.raiders.filter((e) => { const k = w.damRow(b), s = w.streamAt(Math.floor(e.x), Math.floor(e.y)); return s > k; }).length >= 2) w.releaseDam(b);
@@ -109,6 +111,13 @@ export function botTurn(w) {
   if (w.age >= 1 && !n('beacon') && (r.iron ?? 0) >= 6 && r.stone >= 50 && r.wood >= 50 && placeNear(w, 'beacon', C, C, 12, 4)) return;
   if (w.morale < 60 && w.canSeasonFest?.().ok && r.food > pop * 3 && r.gold >= 30) w.holdSeasonFest();
   if (w.canHorseRace?.().ok && r.food > pop * 3) w.runHorseRace();
+  if (w.canStudySample?.().ok) w.studySample();
+  if (w.plague?.strain && w.canBrewTonic?.().ok) w.brewTonic();
+  if (w.canGrandTournament?.('archery').ok && r.food > pop * 4 && r.gold >= 40) w.holdGrandTournament('archery');
+  if (w.adapt?.active && w.buildings.some((b) => w.canAmmoTower?.(b))) {
+    const wantAmmo = w.adapt.active === 'shield' && (r.iron ?? 0) >= 8 ? 'pierce' : w.adapt.active === 'ash' && r.mana >= 30 ? 'frost' : 'std';
+    for (const b of w.buildings) if (w.canAmmoTower?.(b) && w.ammoOf(b) !== wantAmmo) w.setTowerAmmo(b, wantAmmo);
+  }
   const plots = n('farm') + n('dock') + n('garden') / 2;
   if (plots < Math.ceil(pop / 7)) { const t = n('garden') < n('farm') ? 'garden' : 'farm'; if (placeNear(w, t, C, C, 14, 4) || r.wood < 30) return; }
   const towers = n('archer') + n('ballista') + n('catapult');
