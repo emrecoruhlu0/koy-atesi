@@ -12,6 +12,7 @@ import { openGL, touch } from './gl.js';
 import { villagerSprite, childSprite, beastSprite, lookOf } from './people.js';
 import { marked, markSize } from './art_marks.js';
 import { RUNES } from './sim/runes.js';
+import { MUTATIONS } from './sim/adapt.js';
 import { tub } from './mine_ui.js';
 import { YARD, yardOf } from './yards.js';
 import { opens, seat, bedSeat, roomArt, stockOf } from './roofs.js';
@@ -619,6 +620,7 @@ export class Renderer {
     for (const e of w.enemies) list.push([e.y * T + (e.home ? 24 : 0), () => {
       const big = e.type === 'warden', s = sprite(e.type, { step: Math.floor(time * (big ? 3 : e.attacking ? 9 : 6) + e.id) % 2 }), o = big ? 0 : ((e.id * 7) % 7) - 3, hop = e.type === 'wing' ? 7 + Math.sin(time * 5 + e.id) * 2.5 : e.type === 'shade' ? 2 + Math.sin(time * 3 + e.id) * 2 : e.attacking && !big ? Math.abs(Math.sin(time * 14 + e.id)) * 2 : 0;
       if (e.type === 'herald') { g.globalAlpha = 0.16; g.fillStyle = '#ff4a68'; g.beginPath(); g.ellipse(e.x * T + o, e.y * T + 5, 42, 26, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+      if (!e.home && w.adapt?.active && MUTATIONS[w.adapt.active]) { g.globalAlpha = 0.45; g.strokeStyle = MUTATIONS[w.adapt.active].color; g.lineWidth = 1.2; g.beginPath(); g.ellipse(e.x * T + o, e.y * T + 5, s.width / 2 + 1, big ? 6 : 3.5, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
       if (!w.visible(e)) g.globalAlpha = 0.3;
       else if (e.type === 'burrower' && ['wall', 'rampart', 'gate'].includes(w.buildingAt(Math.floor(e.x), Math.floor(e.y))?.type)) g.globalAlpha = 0.4;
       g.fillStyle = '#0005'; g.beginPath(); g.ellipse(e.x * T + o, e.y * T + 5, s.width / 2 - 1, big ? 5 : 2.5, 0, 0, 7); g.fill();
@@ -990,6 +992,13 @@ export class Renderer {
       const X = (fp.x + 0.5) * T, Y = (fp.y + 0.5) * T - 8, r = 5 + Math.sin(t * 6 + fp.i) * 1.6;
       g.globalAlpha = 0.55; g.fillStyle = '#ffae38'; g.beginPath(); g.arc(X, Y, r + 3, 0, 7); g.fill();
       g.globalAlpha = 0.92; g.fillStyle = '#fffbe0'; g.beginPath(); g.arc(X, Y, r * 0.65, 0, 7); g.fill();
+      g.globalAlpha = 1;
+    }
+    for (const sm of w.smokes ?? []) {
+      const X = sm.x * T, Y = sm.y * T, R = sm.r * T * 0.72;
+      g.globalAlpha = 0.34; g.fillStyle = '#2d1c42'; g.beginPath(); g.arc(X, Y, R, 0, 7); g.fill();
+      g.globalAlpha = 0.24; g.fillStyle = '#5c3c82'; g.beginPath(); g.arc(X - 8, Y - 5, R * 0.68, 0, 7); g.fill();
+      g.beginPath(); g.arc(X + 9, Y + 4, R * 0.62, 0, 7); g.fill();
       g.globalAlpha = 1;
     }
     if (w.festDay === w.day && w.center) {

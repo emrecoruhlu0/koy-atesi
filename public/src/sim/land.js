@@ -131,7 +131,7 @@ export const Land = {
     return HILL.range[type] ?? HILL.range.other;
   },
   /** Yerindeki kulenin menzili. */
-  reachOf(b) { return this.rangeOf(b.type, b.lv, b.mat) + this.highGround(b.type, b.x, b.y); },
+  reachOf(b) { return (this.rangeOf(b.type, b.lv, b.mat) + this.highGround(b.type, b.x, b.y)) * (this.adaptRangeFx?.(b) ?? 1); },
 
   // ---------- görülecek yerler ----------
   sightAt(x, y) { return this.sights.find((s) => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h) ?? (inside(x, y) && this.reed[at(x, y)] ? this.sights.filter((s) => s.type === 'reeds').sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] : undefined); },
