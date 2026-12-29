@@ -64,10 +64,11 @@ export const Machines = {
   /** Yıpranan makine yarım güçle çalışır. */
   fitness(b) { return b.hp < b.maxHp * GRID.worn ? 0.5 : 1; },
   /** Kaynağın şu an verebileceği en çok güç. */
-  outputOf(b) { return this.rawOutput(b) * this.degreeFx('engineer') * (this.walks('current') ? PATHS.current.fx : 1); },
+  outputOf(b) { return this.rawOutput(b) * (this.overdriveFx?.(b) ?? 1) * this.degreeFx('engineer') * (this.walks('current') ? PATHS.current.fx : 1); },
   rawOutput(b) {
     const s = SOURCE[b.type]; if (!s || !b.built || b.off) return 0;
     if (b.type === 'siphon') return this.siphonPower(b) * this.fitness(b);
+    if (b.type === 'geothermal') return this.geothermalPower(b) * this.fitness(b);
     if (this.buildingCorrupted(b)) return 0;
     if (b.type === 'windmill') return s.make * this.wind * this.windAt(b) * this.fitness(b);
     if (b.type === 'solar') return this.phase === 'day' ? s.make * (this.season.id === 'winter' ? 0.5 : 1) * (this.sky === 'eclipse' ? 0.2 : 1) * this.fitness(b) : 0;

@@ -247,4 +247,14 @@ export const EXTRA_ART = { ...HUTS,
     p(GOLD, 7, 0, 2, 3);
     if (f.lit) p(LAMP, 7, 22, 2, 3);
   }],
+  geothermal: [32, 42, (p, g, f) => {
+    p('#0004', 1, 38, 30, 3);
+    stones(p, 2, 22, 28, 17, '#7e888f', 4);
+    p('#b86a3a', 4, 14, 6, 12); p('#d4844f', 5, 14, 2, 12); // bakır buhar kulesi
+    p('#b86a3a', 22, 14, 6, 12); p('#d4844f', 23, 14, 2, 12);
+    p('#455159', 10, 16, 12, 16); p('#3a8ca8', 12, 20, 8, 6);
+    p(f.lit ? '#7ef0ff' : '#8ed4e8', 13, 21, 6, 4);
+    p('#eef7fa', 5, 6, 4, 6); p('#ffffff', 6, 4, 3, 4); // temiz beyaz buhar
+    p('#eef7fa', 23, 7, 4, 5);
+  }],
 };

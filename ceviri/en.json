@@ -6703,5 +6703,19 @@
   "Şafak çanı çalındı! Köylüler gayrete geldi (+2 moral).": "Dawn bell tolled! Villagers rallied with zeal (+2 morale).",
   "Aktif çan düzeni: {0} — {1}": "Active bell doctrine: {0} — {1}",
   "Çan Kulesi": "Bell Tower",
-  "Köyün ritmini ve alarmını yönetir: Şafak Çanı gündüz işi hızlandırır, Tehlike Çanı baskında bekçileri coşturur, Akşam İlahisi moral ve huzur verir.": "Governs village rhythm and alerts: Dawn Bell speeds work, Alarm Bell rallies guards on breach, Vesper Chime grants morale and peace."
+  "Köyün ritmini ve alarmını yönetir: Şafak Çanı gündüz işi hızlandırır, Tehlike Çanı baskında bekçileri coşturur, Akşam İlahisi moral ve huzur verir.": "Governs village rhythm and alerts: Dawn Bell speeds work, Alarm Bell rallies guards on breach, Vesper Chime grants morale and peace.",
+  "Jeotermal Santral": "Geothermal Plant",
+  "temiz": "clean",
+  "Yakıtsız, dumansız jeotermal enerji üretir ve çevresini ısıtır": "Generates clean, fuel-free geothermal power and warms nearby homes",
+  "Aşırı yük açık (+%35)": "Overdrive active (+35%)",
+  "Aşırı yük aç (+%35)": "Enable overdrive (+35%)",
+  "Santral çıkışını %35 artırır; sabaha kadar açık bırakılırsa yıpranır ve yangın çıkarabilir.": "Boosts generator output by 35%; leaving it on until dawn wears it down and risks fires.",
+  "Yakıtsız ve dumansız yeraltı buharı enerjisi üretir (22 güç; kaplıca ya da jeotermal çatlak yakınında 34) ve 10 kare çevresindeki evleri ısıtır.": "Produces fuel-free, smokeless steam power (22 power; 34 near a hot spring or geothermal vent) and heats homes within 10 tiles.",
+  "Bu santralde aşırı yük açılamaz": "Overdrive cannot be enabled on this plant",
+  "Santral aşırı yüke alındı: +%35 enerji verir, ancak sabaha kadar açık kalırsa yıpranır.": "Plant set to overdrive: +35% power, but suffers wear if left on until dawn.",
+  "Santral olağan yüke döndü.": "Plant returned to normal output.",
+  "Aşırı yükte kalan santral kıvılcım çıkardı ve alev aldı!": "An overdriven power plant threw sparks and caught fire!",
+  "Sıcak su / çatlak üstünde: +{0} temiz enerji ve 10 kare kış ısıtması.": "On hot spring/vent: +{0} clean power and 10-tile winter heating.",
+  "Jeotermal buhar: +{0} temiz enerji (kaplıca/çatlak yakını +34 verir) ve 10 kare ısıtma.": "Geothermal steam: +{0} clean power (+34 near spring/vent) and 10-tile heating.",
+  "Aşırı yük açık (+%35 çıkış, üst üste {0} gün — sabah yıpranır).": "Overdrive active (+35% output, {0} consecutive days — wears at dawn)."
 }

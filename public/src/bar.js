@@ -12,7 +12,7 @@ export const BAR = {
   way: { name: 'Ulaşım', cards: row('road passage bridge deck tunnel stable lighthouse harbor riverport stop avenue airport') },
   deco: { name: 'Süs ve eser', cards: row('lantern daisy tulip lavender rose sunflower monument sunspire citadel forum lifetree greatwheel') },
   // sonradan gelenler hep sağ uca eklenir, öğrenilen yer kaymaz
-  power: { name: 'Enerji', late: true, cards: row('pole mill dam windmill engine boiler flywheel reactor heater powerplant solar') },
+  power: { name: 'Enerji', late: true, cards: row('pole mill dam windmill engine boiler flywheel reactor heater geothermal powerplant solar') },
   city: { name: 'Şehir', late: true, cards: row('townhall streetlamp park watertower bath firehouse cleaner bank post theatre hotel museum') },
   modern: { name: 'Modern', late: true, cards: row('university hospital apartment precinct newsroom cinema radio sunlamp skyscraper') },
 };

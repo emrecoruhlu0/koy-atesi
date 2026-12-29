@@ -20,6 +20,7 @@ export const CLIMATE = {
     boiler: { r: 7, s: 0.8 },
     engine: { r: 6, s: 0.65 },
     powerplant: { r: 8, s: 0.85 },
+    geothermal: { r: 10, s: 0.95 },
     heater: { r: 8, s: 0.85 },
   },
 };

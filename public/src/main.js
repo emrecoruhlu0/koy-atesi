@@ -1639,7 +1639,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1914,6 +1914,12 @@ function info() {
       tb.disabled = !tc.ok; tb.title = tc.ok ? 'Günde bir kez acil çan çalıp aktif düzenin etkisini tetikler.' : tc.reason;
       tb.onclick = () => { const r = world.tollBell(); if (r.ok) sound.play('bell'); else message(r.reason, 'warning'); refresh(); };
       box.append(tb, ' ');
+    }
+    if (cur.building && o.built && world.canOverdrive(o)) {
+      const ob = el('button', o.overdrive ? 'on' : '', o.overdrive ? 'Aşırı yük açık (+%35)' : 'Aşırı yük aç (+%35)');
+      ob.title = 'Santral çıkışını %35 artırır; sabaha kadar açık bırakılırsa yıpranır ve yangın çıkarabilir.';
+      ob.onclick = () => { const r = world.toggleOverdrive(o); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); refresh(); };
+      box.append(ob, ' ');
     }
     if (cur.building && o.built && (o.type === 'infirmary' || o.type === 'hospital' || o.type === 'townhall')) {
       const qb = el('button', world.plague?.quarantine ? 'on' : '', world.plague?.quarantine ? 'Karantina açık' : 'Karantina ilan et');
