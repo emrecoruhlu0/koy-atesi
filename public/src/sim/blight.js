@@ -45,6 +45,7 @@ export const Blights = {
     const r = dice(this.seed, this.day * 131 + i + (v?.id ?? 0) * 17 + Math.floor(this.clock), 915);
     if (r >= TAINT.veinChance) return;
     this.gain('mana', TAINT.veinMana);
+    this.gainEssence?.(1);
     const gem = dice(this.seed, this.day * 197 + i + (v?.id ?? 0) * 29, 916) < TAINT.veinGem;
     if (gem) {
       this.gain('gem', 1);

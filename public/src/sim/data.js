@@ -394,6 +394,8 @@ export const BUILDINGS = {
     desc: 'Uzak havza ve kıyılarda ikincil ocak yakar: 8 köylüyü barındırır, yerel ambar olur ve ana köye İkmal Kervanı yollar. Yıkılırsa yerel stok yiter.' },
   riverport: { name: 'Nehir İskelesi', w: 2, h: 2, hp: 180, cost: { wood: 35, stone: 15 }, build: 10, bank: true, depot: true, age: 1, cap: 80, up: { cap: 50 },
     desc: 'Nehir kıyısına kurulur. Akıntıyla tomruk salı ve mavna, kışın donmuş nehirde buz kızağı yollar. Yukarıda kapalı baraj varsa mavnalar karaya oturur.' },
+  siphon: { grid: true, name: 'Gölge Sifonu', w: 2, h: 2, hp: 240, cost: { stone: 30, iron: 8, mana: 15 }, build: 12, age: 1, range: 9, up: { range: 2 },
+    desc: 'Canlı Karanlık Çekirdek, Çıban ya da olgun karanlıktan şebekeye bedava enerji, mana ve Gölge Özü çeker. Çekirdeği sömürmek gece saldırılarını kızdırır.' },
   device: { name: 'İcat', w: 2, h: 2, hp: 230, cost: {}, build: 10,
     desc: 'Mucitlerin yaptığı bir makine. Hangisini kuracağını açılan kutudan seç.' },
   cannon: { name: 'Topçu Kulesi', w: 2, h: 2, hp: 420, cost: { plank: 30, block: 40 }, build: 18, tech: 'powder', range: 10.5, damage: 78, splash: 1.5, cooldown: 4.2, up: { damage: 0.5, range: 0.5 },
@@ -510,7 +512,7 @@ export const QUOTA = 8; // bir adımda en çok kaç iş, kaç yol araması
 // Enerji. span: direkler arası, reach: direk ile makine arası uzaklık, wear: günde yıpranma payı (floor'un altına inmez, worn'un altında yarım güç), store/rate: volanın sığası ve akışı.
 export const GRID = { span: 9, reach: 5, tick: 0.5, least: 0.12, wind: { spring: 1, summer: 0.8, autumn: 1.1, winter: 1.15 }, lull: 0.4, high: 1.25, store: 900, rate: 14, woodLeft: 50, manaLeft: 15, wear: 0.06, floor: 0.55, worn: 0.6, smoke: 5, cough: 4, blast: 3.5, blastFoe: 170, blastFolk: 22, blastHome: 90, push: { use: 1.8, pace: 1.5, wear: 2 } }; // push: yoğunlaştırılan makinenin enerji, hız ve yıpranma çarpanı
 // make: en çok üretim, per: bir birim yakıtın verdiği enerji (güç × sn); yakıtsız kaynakta yoktur
-export const SOURCE = { windmill: { make: 9 }, mill: { make: 7 }, engine: { make: 18 }, boiler: { make: 13, per: 360 }, reactor: { make: 30, per: 180 }, ...MODERN_SOURCE };
+export const SOURCE = { windmill: { make: 9 }, mill: { make: 7 }, engine: { make: 18 }, boiler: { make: 13, per: 360 }, reactor: { make: 30, per: 180 }, siphon: { make: 26 }, ...MODERN_SOURCE };
 // use: istediği güç, time/yield: bir işin süresi ve ürünü, reach: yetiştiği yer
 export const MACHINE = { ...PIT_MACHINE, pump: { fast: true, use: 3, reach: 7, water: 3, fx: 0.35 }, autosaw: { fast: true, use: 4, reach: 6, time: 5, yield: 2 }, floodlight: { use: 2, reach: 9 }, drill: { fast: true, use: 6, reach: 5, time: 6, yield: 2 }, automat: { fast: true, use: 5, reach: 3, most: 2, pace: 0.9 }, heater: { use: 6, reach: 8 }, coil: { fast: true, use: 7 }, stop: { use: 0 }, watertower: { use: 4 }, ...MODERN_MACHINE }; // stop: tramvayın gücü, useOf hesaplar
 // Ulaşım. from: uzak depo kuralının geçerli olduğu en küçük harita, local: köyden bu kadar uzağı "uzak" sayılır, lone: hatsız uzak depodan ulaşan pay, hold: durakta bekleyebilen mal,

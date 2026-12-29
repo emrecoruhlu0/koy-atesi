@@ -28,7 +28,7 @@ const LOOK = {
 // Bacası tüten binalar: çatıdaki yeri ve dumanın koyuluğu
 const SMOKE = { boiler: [26, 0, 0.6], engine: [25, 0, 0.6], powerplant: [10, 0, 1], factory: [40, 0, 0.7], house: [25, 1, 0.24], tavern: [6, 0, 0.3], kitchen: [26, 0, 0.3], bakery: [26, 0, 0.34], smokehouse: [16, 0, 0.5] };
 // Gece ışığı: renk, yarıçap (kare), yükseklik (piksel)
-const LAMPS = { lighthouse: ['#ffe699', 8.5, 38], harbor: ['#ffc060', 3.2, 8], runestone: ['#9ee6ff', 3.2, 18], beacon: ['#ffb84d', 6.5, 32], sunmirror: ['#fff0a8', 3.4, 22], outpost: ['#ff9c42', 5.2, 12], riverport: ['#ffc870', 3, 10], floodlight: ['#fff0c0', 7, 14], reactor: ['#5fe0d6', 3.4, 18], greenhouse: ['#d8f0a0', 2.8, 6], observatory: ['#a9c4ff', 3, 26], engine: ['#ff8a3c', 3, 4], balloon: ['#ffb050', 3.4, 44], center: ['#ff9a3c', 7.5, 0], lantern: ['#ffd98a', 4.5, 16], tavern: ['#ffb050', 3, 6], school: ['#ffb050', 2.4, 6], dryer: ['#ffc878', 2.6, 14], light: ['#ffd98a', 5, 20], house: ['#ffb050', 2.6, 6], library: ['#ffb050', 2.8, 8], infirmary: ['#ffc878', 2.6, 6], kitchen: ['#ff8a3c', 2.8, 0], bakery: ['#ff8a3c', 2.8, 0], smokehouse: ['#ff7a3c', 2.2, 0], market: ['#ffb050', 2.4, 0], dock: ['#ffc060', 2.4, 6], shrine: ['#5fe0d6', 3, 4], barracks: ['#ffb050', 2, 6], cauldron: ['#ff8a3c', 2.6, 8], frost: ['#8fd8f0', 2.4, 22], spark: ['#8fb0ff', 3.2, 26], lookout: ['#ffc060', 1.8, 30] };
+const LAMPS = { lighthouse: ['#ffe699', 8.5, 38], harbor: ['#ffc060', 3.2, 8], runestone: ['#9ee6ff', 3.2, 18], beacon: ['#ffb84d', 6.5, 32], sunmirror: ['#fff0a8', 3.4, 22], outpost: ['#ff9c42', 5.2, 12], riverport: ['#ffc870', 3, 10], siphon: ['#c852ff', 4.5, 22], floodlight: ['#fff0c0', 7, 14], reactor: ['#5fe0d6', 3.4, 18], greenhouse: ['#d8f0a0', 2.8, 6], observatory: ['#a9c4ff', 3, 26], engine: ['#ff8a3c', 3, 4], balloon: ['#ffb050', 3.4, 44], center: ['#ff9a3c', 7.5, 0], lantern: ['#ffd98a', 4.5, 16], tavern: ['#ffb050', 3, 6], school: ['#ffb050', 2.4, 6], dryer: ['#ffc878', 2.6, 14], light: ['#ffd98a', 5, 20], house: ['#ffb050', 2.6, 6], library: ['#ffb050', 2.8, 8], infirmary: ['#ffc878', 2.6, 6], kitchen: ['#ff8a3c', 2.8, 0], bakery: ['#ff8a3c', 2.8, 0], smokehouse: ['#ff7a3c', 2.2, 0], market: ['#ffb050', 2.4, 0], dock: ['#ffc060', 2.4, 6], shrine: ['#5fe0d6', 3, 4], barracks: ['#ffb050', 2, 6], cauldron: ['#ff8a3c', 2.6, 8], frost: ['#8fd8f0', 2.4, 22], spark: ['#8fb0ff', 3.2, 26], lookout: ['#ffc060', 1.8, 30] };
 const EYES = { crawler: '#ff5a80', runner: '#ffb04a', brute: '#ff6a3a', corruptor: '#e85ab0', burrower: '#ffb04a', shade: '#8ac8ff', drowned: '#9affd0', spitter: '#b8f050', wing: '#d096ff', sapper: '#ff9640', herald: '#ff4a68', warden: '#ff5ab0' };
 const SOLID = new Set(['bridge', 'dam', 'deck', 'farm', 'garden', 'pen', 'trap', 'moat', 'graveyard', 'center']); // yere gölge düşürmeyenler
 const LIFE = { fest: 1.8, cystpop: 1.1, gizmo: 0.35, gust: 0.5, spellcast: 0.9, divine: 1, blink: 0.5, blast: 0.8, barter: 1.6, calm: 0.9, birth: 1.2, scare: 0.8, heal: 0.8, timber: FALL, chop: 0.35, plant: 0.5, pick: 0.35, hammer: 0.3, clash: 0.2, bash: 0.3,  rank: 1, slam: 0.6, trap: 0.4, warden: 1.4, upgrade: 0.9, treasure: 1.2, arrow: 0.16, bolt: 0.2, rock: 0.45, splash: 0.7, fish: 0.6, craft: 0.4, spit: 0.3, lightning: 0.5, mend: 0.8, purify: 0.8, cleanse: 0.7, kill: 0.45, death: 1, zap: 0.28, oil: 0.5, frost: 0.55, age: 2.6, built: 0.6, collapse: 0.8, coredeath: 2, mana: 0.9 };
@@ -1039,6 +1039,16 @@ export class Renderer {
       const X = (w.counterSap.x + 0.5) * T, Y = (w.counterSap.y + 0.5) * T, ready = w.day >= w.counterSap.readyDay;
       g.globalAlpha = 0.5 + 0.3 * Math.sin(t * 5); g.strokeStyle = ready ? '#ff6b42' : '#f2c14e'; g.lineWidth = 1.8;
       g.beginPath(); g.arc(X, Y, 10 + Math.sin(t * 4) * 2, 0, 7); g.stroke(); g.globalAlpha = 1;
+    }
+    for (const s of w.buildings) if (s.built && s.type === 'siphon' && !s.off) {
+      const sx = (s.x + 1) * T, sy = (s.y + 1) * T - 14, R = w.siphonReach?.(s) ?? 9;
+      for (const c of w.cores ?? []) if (c.hp > 0 && Math.hypot(c.x - (s.x + 1), c.y - (s.y + 1)) <= R) {
+        g.globalAlpha = 0.55 + 0.2 * Math.sin(t * 5 + s.id); g.strokeStyle = '#c852ff'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(sx, sy); g.lineTo((c.x + 0.5) * T, (c.y + 0.5) * T); g.stroke();
+        const k = (t * 0.7 + s.id * 0.2) % 1;
+        g.fillStyle = '#f2b8ff'; g.fillRect((c.x + 0.5) * T + (sx - (c.x + 0.5) * T) * k - 2, (c.y + 0.5) * T + (sy - (c.y + 0.5) * T) * k - 2, 4, 4);
+        g.globalAlpha = 1;
+      }
     }
     if (w.festDay === w.day && w.center) {
       const cx = (w.center.x + 1) * T, cy = (w.center.y + 1) * T, cols = ['#ff6b5a', '#ffd257', '#6fd8a8', '#f29ac0'];

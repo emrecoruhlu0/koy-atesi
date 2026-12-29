@@ -25,6 +25,7 @@ import { OPTIC_DIRS } from './sim/optics.js';
 import { ADAPT, MUTATIONS } from './sim/adapt.js';
 import { OUTPOST, OUTPOST_ROLES } from './sim/outposts.js';
 import { SOIL_MODES } from './sim/soil.js';
+import { ALCHEMY, FORBIDDEN } from './sim/alchemy.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1669,7 +1670,7 @@ function info() {
   }
   else { title = ENEMIES[o.type].name; const d = ENEMIES[o.type]; lines = [o.type === 'warden' ? `Her vuruşta çevresindeki binalara ${WARDEN.building} hasar` : `Hasar ${d.dps}/sn`]; if (d.tell) lines.push(d.tell); if (o.slow > 0) lines.push('Tuzağa bastı, yavaşladı.'); }
   const ally = cur.camp && world.allies.find((a) => a.id === o.id);
-  const stamp = ((cur.building && o.built) || cur.dog ? breedStamp(world, o) : '') + (cur.building && o.built ? featStamp(world, o) : '') + (ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.type === 'smithy' || o.type === 'center' ? world.forge.queue.map((q) => q.k + q.g) : ''}/${o.make}/${o.grove}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${o.type === 'farm' && `${o.rot}:${o.fert}:${o.autoClover}:${world.compost}`}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'runestone' && o.rune}/${o.type === 'sunmirror' && `${o.dir}:${o.mirrorLit}:${o.mirrorReach}`}/${o.type === 'outpost' && `${o.role}:${o.escort}:${world.outpostStockSum(o)}:${world.convoys?.length}`}/${o.type === 'riverport' && `${o.cargo}:${world.barges?.length}:${world.frozen}:${world.iceBreak}`}/${(o.type === 'library' || o.type === 'university' || o.type === 'lookout') && `${world.adapt?.active}:${world.adapt?.samples}:${world.adapt?.doctrines?.length}`}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '');
+  const stamp = ((cur.building && o.built) || cur.dog ? breedStamp(world, o) : '') + (cur.building && o.built ? featStamp(world, o) : '') + (ally ? `${ally.bond}/${ally.last}/${world.day}/${o.lost}/${o.moved}/${world.housing > world.villagers.length}/${ALLIES[o.id] && Math.floor(world.res[ALLIES[o.id].likes] / 10)}` : cur.building ? `${o.type === 'smithy' || o.type === 'center' ? world.forge.queue.map((q) => q.k + q.g) : ''}/${o.make}/${o.grove}/${o.cls}/${o.rise}/${o.first}/${o.push}/${world.stageOf(o).step}/${o.grain}/${o.type === 'farm' && `${o.rot}:${o.fert}:${o.autoClover}:${world.compost}`}/${world.age}/${BUILDINGS[o.type].housing ? world.residents(o).map((v) => v.id).join() : ''}/${o.id}/${o.lv}/${o.built}/${o.up !== undefined}/${o.mat}/${o.type === 'runestone' && o.rune}/${o.type === 'sunmirror' && `${o.dir}:${o.mirrorLit}:${o.mirrorReach}`}/${o.type === 'outpost' && `${o.role}:${o.escort}:${world.outpostStockSum(o)}:${world.convoys?.length}`}/${o.type === 'riverport' && `${o.cargo}:${world.barges?.length}:${world.frozen}:${world.iceBreak}`}/${(o.type === 'siphon' || o.type === 'shrine' || o.type === 'magetower') && `${world.alchemy?.essence}:${world.alchemy?.dread}:${Object.values(world.alchemy?.active ?? {}).join()}:${world.karma}`}/${(o.type === 'library' || o.type === 'university' || o.type === 'lookout') && `${world.adapt?.active}:${world.adapt?.samples}:${world.adapt?.doctrines?.length}`}/${o.type === 'dock' && world.ship}/${o.type === 'dam' && `${o.open}${o.level >= DAM.wave}`}/${o.type === 'graveyard' && world.graves.length}/${BUILDINGS[o.type].up && o.built && world.kinsOf(o).length}/${o.type === 'stop' && world.tramNeed(o)}/${o.type === 'stable' && JSON.stringify([o.use, world.horsesOf(o).map((h) => [h.id, h.rider, h.up, world.canRide(h)])])}` : o.genes ? `${o.id}/${world.day}/${o.mate}/${o.mem?.length}/${world.villagers.length}/${o.guard}/${o.coin}/${o.ware}/${world.horses.length}/${world.horseOf(o)?.id}` : '');
   if (infoFor !== o || box.dataset.s !== stamp) {
     infoFor = o; box.dataset.s = stamp;
     const m = el('div', 'meter'); m.append(el('i'));
@@ -1817,6 +1818,26 @@ function info() {
       lb.disabled = !cb.ok; lb.title = cb.ok ? 'Nehir boyunca yük seferi başlatır.' : cb.reason;
       lb.onclick = () => { const r = world.launchBarge(o); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); refresh(); };
       box.append(lb, ' ');
+    }
+    if (cur.building && o.built && (o.type === 'siphon' || o.type === 'magetower')) {
+      const al = world.alchemy, pw = o.type === 'siphon' ? Math.round(world.siphonPower(o)) : 0;
+      if (o.type === 'siphon') box.append(el('p', pw > 0 ? '' : 'dim', pw > 0 ? `Gölge Sifonu aktif: +${pw} enerji çekiyor (Gölge Özü: ${al?.essence ?? 0}).` : `Sifon boşta: ${world.siphonReach(o)} kare yakında canlı Çekirdek, Çıban ya da çürüme yok.`));
+      else box.append(el('p', 'dim', `Gölge Simyası — Gölge Özü: ${al?.essence ?? 0}, Karma: ${Math.round(world.karma ?? 0)}.`));
+      const row = el('div', 'aims'); row.append(el('span', 'dim', 'Yasak tarifler:'));
+      for (const [k, fd] of Object.entries(FORBIDDEN)) {
+        const ct = world.canToggleForbidden(k);
+        const b = el('button', ct.on ? 'on' : '', ct.unlocked ? `${fd.name} (${ct.on ? 'Açık' : 'Kapalı'})` : `${fd.name} (${ALCHEMY.unlockCost} öz)`);
+        b.disabled = !ct.ok; b.title = ct.ok ? fd.text : ct.reason;
+        b.onclick = () => { const r = world.toggleForbidden(k); if (r.ok) sound.play('spellcast'); else message(r.reason, 'warning'); refresh(); };
+        row.append(b);
+      }
+      box.append(row);
+    }
+    if (cur.building && o.built && o.type === 'shrine' && ((world.alchemy?.dread ?? 0) > 0 || (world.karma ?? 0) < 0)) {
+      const cd = world.canCleanseDread(), cb = el('button', '', `Arınma ayini (${ALCHEMY.cleanseMana} mana)`);
+      cb.disabled = !cd.ok; cb.title = cd.ok ? 'Gölge huzursuzluğunu siler ve karmayı +10 onarır.' : cd.reason;
+      cb.onclick = () => { const r = world.cleanseDread(); if (r.ok) sound.play('spellcast'); else message(r.reason, 'warning'); refresh(); };
+      box.append(cb, ' ');
     }
     if (cur.building && o.type === 'monument' && o.built) { const b = el('button', '', 'Köyün tarihi'); b.onclick = () => openTechs('chron'); box.append(b, ' '); }
     if (cur.building && (o.type === 'center' || o.type === 'tavern') && o.built) {

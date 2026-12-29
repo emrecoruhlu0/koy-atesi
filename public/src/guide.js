@@ -80,6 +80,7 @@ export const TIPS = [
   { id: 'riverport', title: 'Nehirde sal ve mavna çalıştır', when: (w) => day(w) && !!w.river && w.age >= 1 && !w.buildings.some((b) => b.type === 'riverport'), text: 'Nehir kıyısına Nehir İskelesi kurarsan tomruk salları ve mavnalar akıntıyla yük taşır; kışın buz kırılmazsa kızaklar kayar.', act: ['Nehir İskelesini seç', (c) => c.pick('riverport')] },
   { id: 'soil', title: 'Bir tarlanın toprağı yoruldu', when: (w) => day(w) && w.buildings.some((b) => b.type === 'farm' && b.built && w.soilFert(b) < 60), text: 'Sürekli tahıl toprağı yorar. Tarlaya tıklayıp Baklagil ya da Nadas seç; ağıl gübresi, sel alüvyonu ve şehir kompostu da toprağı canlandırır.' },
   { id: 'climate', title: 'Kışın rüzgâr gölgesi yakıt kurtarır', when: (w) => day(w) && w.season.id === 'winter' && w.day >= 13 && w.homes.length >= 2, text: 'L tuşundaki Isı ve rüzgâr katmanına bak: tepe, orman ya da sur arkasına kurulan evler ve ocak çevresindekiler kışın çok daha az odun yakar.' },
+  { id: 'siphon', title: 'Gölge Sifonu ile karanlıktan enerji çek', when: (w) => day(w) && w.age >= 1 && (w.alchemy?.essence ?? 0) >= 2 && !w.buildings.some((b) => b.type === 'siphon'), text: 'Canlı bir Çekirdek ya da Çıbanın yakınına Gölge Sifonu kurup bedava enerji ve Yasak Tarifler açabilirsin — ama karanlık öfkelenir.', act: ['Sifonu seç', (c) => c.pick('siphon')] },
 ];
 
 export const TOPICS = [

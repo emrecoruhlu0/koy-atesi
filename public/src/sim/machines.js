@@ -38,7 +38,7 @@ export const Machines = {
   /** Bir yapının enerjisi sözle: { k, t: ne oluyor, fix: ne yapmalı }. k: ok | slow | dead | lone | idle | off | make | low. Hatta değilse null. */
   powerState(b) {
     const g = b.built && this.isNode(b) && this.gridOf(b); if (!g) return null; const s = SOURCE[b.type], pct = (n) => `%${Math.round(n * 100)}`, eats = (o) => MACHINE[o.type] && (o.type !== 'stop' || this.tramNeed(o)), makers = g.nodes.filter((o) => SOURCE[o.type]), users = g.nodes.filter(eats), gap = Math.max(0, g.need - g.got).toFixed(1).replace('.', ',').replace(',0', '');
-    if (b.off) return { k: 'off', t: 'Sen durdurdun.', fix: 'Çalıştır düğmesine basınca döner.' }; if (this.buildingCorrupted(b)) return { k: 'dead', t: 'Toprağı bozuk, çalışmıyor.', fix: 'Yanına Işık Kulesi kur ya da Arındır büyüsünü kullan.' };
+    if (b.off) return { k: 'off', t: 'Sen durdurdun.', fix: 'Çalıştır düğmesine basınca döner.' }; if (b.type !== 'siphon' && this.buildingCorrupted(b)) return { k: 'dead', t: 'Toprağı bozuk, çalışmıyor.', fix: 'Yanına Işık Kulesi kur ya da Arındır büyüsünü kullan.' };
     if (s) {
       const out = this.outputOf(b); if (out <= 0) return { k: 'dead', t: b.type === 'solar' ? 'Gece enerji üretmez.' : b.type === 'engine' ? 'Sönük.' : s.per ? 'Yakacağı kalmadı.' : 'Üretemiyor.', fix: b.type === 'solar' ? 'Geceye Volan ya da kazan gerekir.' : b.type === 'reactor' ? 'Mana biriktir.' : s.per || b.type === 'engine' ? 'Kömür ya da odun biriktir.' : '' };
       if (!users.length) return { k: 'lone', t: 'Üretebilir ama hattında makine yok.', fix: 'Makineye kadar Güç Direği çek.' };
@@ -66,7 +66,9 @@ export const Machines = {
   /** Kaynağın şu an verebileceği en çok güç. */
   outputOf(b) { return this.rawOutput(b) * this.degreeFx('engineer') * (this.walks('current') ? PATHS.current.fx : 1); },
   rawOutput(b) {
-    const s = SOURCE[b.type]; if (!s || !b.built || b.off || this.buildingCorrupted(b)) return 0;
+    const s = SOURCE[b.type]; if (!s || !b.built || b.off) return 0;
+    if (b.type === 'siphon') return this.siphonPower(b) * this.fitness(b);
+    if (this.buildingCorrupted(b)) return 0;
     if (b.type === 'windmill') return s.make * this.wind * this.windAt(b) * this.fitness(b);
     if (b.type === 'solar') return this.phase === 'day' ? s.make * (this.season.id === 'winter' ? 0.5 : 1) * (this.sky === 'eclipse' ? 0.2 : 1) * this.fitness(b) : 0;
     if (b.type === 'mill') return s.make * this.millPower(b);
