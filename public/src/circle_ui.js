@@ -3,6 +3,7 @@ import { MIND, MIND_MODES, WOES, CURES, CUSTOMS, POSTS } from './sim/minddata.js
 import { ZONE } from './sim/citydata.js';
 import { BUILDINGS } from './sim/data.js';
 import { ETHOS, ETHOS_AXES } from './sim/ethos.js';
+import { CRESTS, TOURNEYS } from './sim/heritage.js';
 
 const STATE = { ask: 'Sana soruyor', wait: 'Malzeme bekliyor', build: 'Yapılıyor', test: 'Deneniyor', good: 'İşe yaradı', bad: 'Tutmadı', undone: 'Geri alındı' };
 const STEPS = ['Dert', 'Oylama', 'Yapım', 'Deneme', 'Sonuç'], AT = { ask: 1, wait: 2, build: 2, test: 3, good: 4, bad: 4, undone: 4 };
@@ -114,6 +115,31 @@ export function circleUi(c) {
         g.append(card);
       }
       root.append(g);
+      // Boy Armaları ve Büyük Turnuva
+      const hg = el('div', 'cgrid');
+      const tc = el('div', 'cwork wide');
+      tc.append(el('p', 'whead', 'Yıl Sonu Büyük Turnuvası'), el('p', 'dim', w.heritage?.lastChamp ? `Son şampiyon: ${w.heritage.lastChamp} (düzenlenen: ${w.heritage.tourneys}).` : '8. günden sonra her 8 günde bir büyük turnuva düzenlenir; şampiyona kalıcı güç ve köye itibar kazandırır.'));
+      const tfoot = el('div', 'foot');
+      for (const [tk, td] of Object.entries(TOURNEYS)) {
+        const can = w.canGrandTournament(tk);
+        const b = button(td.name, '', () => { const r = w.holdGrandTournament(tk); if (r.ok) c.sound('fest'); else c.no(r.reason); done(); }, can.ok ? td.text : can.reason);
+        b.disabled = !can.ok;
+        tfoot.append(b);
+      }
+      tc.append(tfoot);
+      hg.append(tc);
+      for (const d of w.dynasties ?? []) {
+        const dc = el('div', 'cwork wide'), cur = w.crestOf(d.clan);
+        dc.append(el('p', 'whead', `${d.clan} Boyu Arması`), el('p', 'dim', cur ? `${CRESTS[cur].name}: ${CRESTS[cur].text}` : 'Bu boy için kalıcı bir arma seç.'));
+        const df = el('div', 'foot');
+        for (const [ck, cd] of Object.entries(CRESTS)) {
+          const b = button(cd.name, cur === ck ? 'on' : '', () => { const r = w.setDynastyCrest(d.clan, ck); if (r.ok) c.sound('place'); else c.no(r.reason); done(); }, cd.text);
+          df.append(b);
+        }
+        dc.append(df);
+        hg.append(dc);
+      }
+      root.append(hg);
     },
   };
   function box() {
