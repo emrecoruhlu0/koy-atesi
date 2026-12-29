@@ -43,6 +43,7 @@ import { CLOCK_MODES, CLOCKWORK } from './sim/clockwork.js';
 import { ARCHIVE, ARCHIVE_EDICTS } from './sim/archive.js';
 import { SALTWORKS } from './sim/saltworks.js';
 import { AUTOHUB_MODES } from './sim/autohub.js';
+import { ACHIEVEMENTS } from './sim/achievements.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1190,10 +1191,27 @@ function buildsBox() {
   for (const id of BAR[buildsTab].cards) { const n = world.count(id), lock = lockOf(id), b = el('button', `onebuild${lock ? ' shut' : ''}`), c = el('canvas'); icon(id, c); b.append(c, el('strong', '', BUILDINGS[id].name), el('b', n ? 'did' : lock ? 'why' : 'can', n ? `Köyde ${n} tane` : lock ? `${lock}.` : 'Kurulabilir'), el('span', 'dim', BUILDINGS[id].desc)); b.title = n ? 'Haritadaki yerine git' : lock ? 'Nasıl açılacağını gör' : 'Eline al'; b.onclick = () => (lock && !n ? pathCard(id) : goTo(id)); row.append(b); }
   box.append(el('p', 'dim', `Oyunda ${all.length} bina var, ${open} tanesi şu an kurulabilir. Kalanlar çağ atlayınca ya da buluşlarla açılır; soluk olana tıklarsan yolunu görürsün.`), tabs, row); return box;
 }
-/** Kronik: en yeni olay üstte. */
+/** Kronik ve Köy Nişanları: en yeni olay üstte. */
+const HONOR_KEY = 'koyatesi.nisan';
+function savedHonors() { try { return new Set(JSON.parse(localStorage.getItem(HONOR_KEY) ?? '[]')); } catch { return new Set(); } }
+function syncHonors(ids) { const all = savedHonors(); for (const id of ids ?? []) all.add(id); try { localStorage.setItem(HONOR_KEY, JSON.stringify([...all])); } catch { /* depolama kapalı */ } return all; }
 function chronBox() {
-  const box = el('div', 'page'), list = el('ol', 'chron');
-  box.append(el('p', 'lead', world.has('monument') ? `Anıt Taşı bu tarihi anlatıyor: her sabah moral +${world.pride()}.` : 'Bir Anıt Taşı dikersen köy tarihiyle gurur duyar ve her sabah moral kazanır.'), list);
+  const box = el('div', 'page'), list = el('ol', 'chron'), earned = world.honors ?? [], forever = syncHonors(earned);
+  const grid = el('div', 'honors');
+  for (const a of ACHIEVEMENTS) {
+    const now = earned.includes(a.id), ever = forever.has(a.id);
+    const card = el('div', `honor${now ? ' on' : ever ? ' ever' : ''}`);
+    const head = el('strong'); head.append(symbol(a.icon), a.name);
+    card.append(head, el('span', 'dim', a.text));
+    grid.append(card);
+  }
+  box.append(
+    el('h2', '', `Köy Nişanları (${earned.length}/${ACHIEVEMENTS.length}, kalıcı: ${forever.size})`),
+    grid,
+    el('h2', '', 'Köy Kronikleri'),
+    el('p', 'lead', world.has('monument') ? `Anıt Taşı bu tarihi anlatıyor: her sabah moral +${world.pride()}.` : 'Bir Anıt Taşı dikersen köy tarihiyle gurur duyar ve her sabah moral kazanır.'),
+    list,
+  );
   for (const q of [...world.chron].reverse()) { const li = el('li'), t = el('span'); t.append(...linked(q)); li.append(symbol(q.icon), el('b', '', `${q.day}. gün`), t); list.append(li); }
   return box;
 }
