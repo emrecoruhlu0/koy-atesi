@@ -81,6 +81,7 @@ import { Plague, freshPlague } from './plague.js';
 import { Archaeology, freshArch } from './archaeology.js';
 import { Airships } from './airships.js';
 import { Terrace } from './terrace.js';
+import { Diplomacy2 } from './diplomacy2.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Grove } from './grove.js';
 import { Forge, freshForge } from './forge.js';
@@ -2174,7 +2175,7 @@ export class World {
   }
   /** Köylünün bugünkü çalışma gücü: tokluk ve sofra. */
   vigor(v, kind) {
-    return this.plagueWorkFx() * this.feastWorkFx() * (kind === 'craft' ? this.runeWorkAt(this.byId.get(v.job?.id)) : 1) * (kind === 'craft' || kind === 'stone' ? this.guildFx('smith') : 1) * (this.owns(v, 'ring') ? 1.05 : 1) * (kind === 'lore' && this.owns(v, 'book') ? 1.1 : 1) * this.dynastyFx(v, kind) * this.homeFx(v) * this.degreeWork(v, kind) * this.wardWork(v, kind) * (kind === 'craft' ? (this.walks('factory') ? PATHS.factory.fx : 1) * (this.law('industry') ? LAW_FX.industry : 1) * this.workZone(this.byId.get(v.job?.id)) : 1) * (this.walks('toil') ? PATHS.toil.fx : 1) * (kind === 'build' ? this.boon('hands') : 1) * this.trait(v, 'work', 1) * (this.owns(v, 'tool') ? BAZAAR.tool : 1) * (1 + HEREDITY.step * this.talent(v, kind)) * this.bloodWork(v, kind) * (1 + this.loreFx('work')) * (this.isElder(v) ? this.elderFx : 1) * (shows(v, 'gloom') ? HEREDITY.gloomDay : 1) * (this.mourns(v) ? MOURN.work : 1)
+    return this.plagueWorkFx() * this.cultureFx(kind) * this.feastWorkFx() * (kind === 'craft' ? this.runeWorkAt(this.byId.get(v.job?.id)) : 1) * (kind === 'craft' || kind === 'stone' ? this.guildFx('smith') : 1) * (this.owns(v, 'ring') ? 1.05 : 1) * (kind === 'lore' && this.owns(v, 'book') ? 1.1 : 1) * this.dynastyFx(v, kind) * this.homeFx(v) * this.degreeWork(v, kind) * this.wardWork(v, kind) * (kind === 'craft' ? (this.walks('factory') ? PATHS.factory.fx : 1) * (this.law('industry') ? LAW_FX.industry : 1) * this.workZone(this.byId.get(v.job?.id)) : 1) * (this.walks('toil') ? PATHS.toil.fx : 1) * (kind === 'build' ? this.boon('hands') : 1) * this.trait(v, 'work', 1) * (this.owns(v, 'tool') ? BAZAAR.tool : 1) * (1 + HEREDITY.step * this.talent(v, kind)) * this.bloodWork(v, kind) * (1 + this.loreFx('work')) * (this.isElder(v) ? this.elderFx : 1) * (shows(v, 'gloom') ? HEREDITY.gloomDay : 1) * (this.mourns(v) ? MOURN.work : 1)
       * (v.sick ? HEALTH.work : 1) * (v.hungry ? TABLE.hungry : 1) * (this.table?.kinds >= 3 ? TABLE.fit : 1) * RATIONS[this.table?.ration ?? 1].work;
   }
   /** Köylünün bir akşamlık öğünü. */
@@ -2455,5 +2456,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

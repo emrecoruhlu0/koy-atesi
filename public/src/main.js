@@ -31,6 +31,7 @@ import { CONTRACT_GOODS } from './sim/finance.js';
 import { ARCHAEOLOGY, WINGS } from './sim/archaeology.js';
 import { AIR_MODES } from './sim/airships.js';
 import { TERRACE } from './sim/terrace.js';
+import { DIPLO2 } from './sim/diplomacy2.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1152,7 +1153,22 @@ function allyCard(a, redraw, pol = null) { // pol: siyaset bölümü ayrı kutuy
     }
     const deals = el('div', 'treaties'); deals.append(el('strong', '', 'Ticaret anlaşması'), el('span', 'dim', `Her sabah kendiliğinden değişim. ${world.treaties.length}/${world.treatyMost} anlaşma sürüyor.`));
     world.treatiesOf(a).forEach((t, i) => { const on = a.treaty?.i === i, can = world.canTreaty(a, i), b = el('button', `deed${on ? ' on' : ''}`), line = el('strong'); line.append(symbol(t.give), `${t.a} ${low(t.give)} → `, symbol(t.get), `${t.b} ${low(t.get)}`); b.append(line, el('span', '', on ? `${a.treaty.n} gündür sürüyor. Bitirmek için tıkla.` : can.ok ? 'Anlaşma yap' : `${can.reason}.`)); b.disabled = !on && !can.ok; b.onclick = () => { if ((on ? world.endTreaty(a) : world.signTreaty(a, i)).ok) sound.play('deal'); redraw(); refresh(); }; deals.append(b); }); c.append(deals);
-    saga.politics(pol ?? c, a, redraw); return c;
+    saga.politics(pol ?? c, a, redraw);
+    const d2 = el('div', 'treaties');
+    d2.append(el('strong', '', 'İleri diplomasi'), el('span', 'dim', a.culture ? `Kültür armağanı açık (+%8 ${TRADES[TRIBES[a.id].skill]} ustalığı).` : 'Sınır Panayırı ile kalıcı kültür ustalığı açılır.'));
+    for (const [name, what, check, run] of [
+      ['Ortak savaş seferi', `${DIPLO2.crusadeFood} tahıl ve ${DIPLO2.crusadeGold} altınla 3 müttefik savaşçı gelir ve karanlık cepheyi döver`, world.canCallCrusade(a), () => world.callAlliedCrusade(a)],
+      ['Sınır panayırı kur', `${DIPLO2.fairFood} tahıl ve ${DIPLO2.fairWood} odunla +${DIPLO2.fairGold} altın, +${DIPLO2.fairMood} moral ve kültür ustalığı`, world.canHostBorderFair(a), () => world.hostBorderFair(a)],
+      ['Çırak takası', `${DIPLO2.apprenticeGold} altınla bir köylüye +${DIPLO2.apprenticeXp} ${TRADES[TRIBES[a.id].skill]} ustalığı kazandırır`, world.canTradeApprentice(a), () => world.tradeApprentice(a)],
+    ]) {
+      const b = el('button', 'deed');
+      b.append(el('strong', '', name), el('span', '', check.ok ? what : `${what}. ${check.reason}.`));
+      b.disabled = !check.ok;
+      b.onclick = () => { if (run().ok) sound.play('deal'); redraw(); refresh(); };
+      d2.append(b);
+    }
+    c.append(d2);
+    return c;
   }
 }
 /** Oyundaki bütün binalar sekme sekme: kurulu, kurulabilir ya da neyle açılacağı. */
