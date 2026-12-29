@@ -61,6 +61,17 @@ Pazartesi 00.00 UTC’de ortak harita değişir. 28 haftalık döngüde dört g�
 - Son 60 sabah saklanır. Güncel rakamlar o anda hesaplanır. Eski kayıtta ilk ölçüm oyunu açtığın anda başlar. Geçmiş bozuksa köy korunur ve defter yeniden başlar.
 - `node --test test/ledger.test.js` ile dokuz kontrol, `node test/hepsi.mjs` ile toplam 500 test geçti. 34 ve 73 tohumlarında üçer gece oynatıldı. Defter ve iki yeni sayım çıkarıldığında oyun verileri `d9e0181` sürümüyle aynı çıktı. Chromium’da 16 günlük bir köyde 7 gün, 14 gün ve tüm geçmiş arasında geçiş, sürükleme ve ok tuşları denendi. Ayrı bir köyde kayıt yükledikten sonra ev uyarısı ikinci gün oyunu durdurdu.
 
-## Sıradaki çalışma
+## Yapı şablonları
 
-Gemini ile [kararlaştırılan](https://github.com/emrecoruhlu0/koy-atesi/issues/1) yapı şablonlarına geç. Bir mahalleyi seçip başka bir yerde önizlemeyi ve plan olarak yerleştirmeyi dene. Mevcut yapım maliyetlerini, yerleştirme kurallarını, normal kaydı ve iki dili koru.
+**Plan → Şablonlar** veya **B** ile açılır. Yeni köyde **İki komşu** iki ev arasına yol koyar. **Bostan avlusu** tarlayı, bahçeyi ve çeşmeyi yan yana getirir. **Kuleli kapı** girişin iki yanına okçu kulesi yerleştirir.
+
+![Köylüler iki evi bitirdi. Köyün kuzeyinde kuleli kapının yeri seçilmiş, henüz onaylanmamış.](gorsel/sablonlar.png)
+
+1. Hazır bir düzen seç veya **Alan kopyala** ile haritada sürükle. İki karşı köşeye sırayla da tıklayabilirsin. Seçime bütünüyle giren yapılar, planlar, yollar, çiçekler ve su kanalları alınır. Köy Ateşi ve aygıtlar kopyalanmaz.
+2. **R** döndürür, **Y** aynalar. Dikdörtgen binalar yarım tur, kare binalardan oluşan şablonlar çeyrek tur döner. Haritada tıklayıp yeri sabitle ve oklarla düzelt.
+3. Çarpılı engel kalmadığında **Plana ekle** veya **Enter** ile onayla. Aynı yerde zaten olan parçalar yeniden ücretlendirilmez. Eski yapıları silmek gerekecekse hiçbir parça eklenmez. Parçaların yanındaki sayı gereken malzemedir. Aşağı ok ambarda yeterli malzeme olmadığını gösterir.
+4. İnşaat başlayınca malzeme harcanır. **Geri al** son eklediğin gruptan hâlâ sırada bekleyen planları kaldırır. Rahatça denemek için önce boşluk tuşuyla duraklat. **Esc** aracı kapatır.
+
+Yalnızca son kopya bu tarayıcıda `koyatesi.sablon.1` anahtarında saklanır. Bir sonraki köye düzen ve malzeme seçimi taşınır. Seviye, çalışan, kaynak ve köy verileri taşınmaz. En fazla 300 parça alınır.
+
+`node --test test/blueprints.test.js` ile 11 kontrol, `node test/hepsi.mjs` ile toplam 511 test geçti. Chromium’da iki ev ve iki yol planlandı. Kopya başka bir konumda sıraya eklendi, ikinci grup geri alındı ve oyun yeniden yüklendi. İlk grubun inşaatı bitince kapasite 7’den 15’e çıktı. Türkçe Canvas 2D ve İngilizce yazılımsal WebGL 2 çizimi kontrol edildi.

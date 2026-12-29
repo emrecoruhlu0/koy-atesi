@@ -1,0 +1,42 @@
+#blueprintBtn { margin-top: 5px; width: 100%; }
+#blueprintBtn[aria-pressed="true"] { color: #a4ddff; border-color: #76b5de; }
+#bar.blueprinting > :is(#barTop,#build) { display: none !important; }
+body:has(#bar.blueprinting) #guide { display: none; }
+#bar.blueprinting { border-color: #6d929f; padding: 9px 12px; }
+#blueprints {
+  display: grid;
+  grid-template-columns: minmax(340px, 1.1fr) minmax(245px, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  font-size: calc(13px * var(--fs));
+  line-height: 1.25;
+}
+.bp-library { display: grid; grid-template-columns: repeat(4,1fr); gap: 5px; }
+.bp-library button {
+  display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center;
+  padding: 5px 2px; line-height: 1.15;
+}
+.bp-library canvas { width: 62px; height: 41px; image-rendering: auto; }
+#blueprints button[aria-pressed="true"] { background: #2e4653; box-shadow: inset 0 -2px #95d8ff; border-color: #95d8ff; color: #d6f1ff; }
+.bp-note { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; }
+.bp-note > strong { font-size: 1.13em; color: #a9dafa; }
+.bp-note > span[role] { color: #b4e2bb; }
+.bp-note .bp-short, .bp-note .bp-warn[role] { color: #ffaf94; }
+.bp-note .dim { width: 100%; }
+.bp-cost { display: flex; gap: 2px 11px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.bp-cost:empty { display: none; }
+.bp-cost > span { display: flex; gap: 4px; align-items: center; }
+.bp-actions { display: grid; grid-template-columns: repeat(3,auto); gap: 5px; }
+.bp-actions button { min-height: 31px; }
+#blueprints .bp-primary { background: #9dd5ef; color: #17252d; border-color: #9dd5ef; font-weight: bold; }
+#blueprints .bp-primary:hover:not(:disabled) { background: #c8ecff; }
+@media (max-width: 1050px) {
+  #blueprints { grid-template-columns: minmax(304px,1fr) minmax(235px,1fr); gap: 7px 15px; }
+  .bp-actions { grid-column: 1/-1; grid-template-columns: repeat(6,1fr); }
+  .bp-actions button { padding-inline: 3px; }
+}
+@media (max-width: 650px) {
+  #blueprints { grid-template-columns: 1fr; max-height: 46vh; overflow-y: auto; }
+  .bp-actions { grid-template-columns: repeat(3,1fr); }
+  .bp-library canvas { width: 40px; height: 26px; }
+}
