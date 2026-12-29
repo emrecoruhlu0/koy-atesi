@@ -169,7 +169,7 @@ export class Sound {
 }
 
 const WORK = new Set(['plant', 'calm', 'hen', 'sheep', 'cow', 'kitchen', 'smokehouse', 'heal', 'chop', 'timber', 'pick', 'hammer', 'sawmill', 'mason', 'bakery', 'fish']); // gün boyu duyulan işler arkada kalsın
-const HALL = new Set(['great', 'flood', 'lightning', 'coredeath', 'dusk', 'dawn', 'research', 'event', 'age', 'season', 'ship', 'treasure', 'warden', 'upgrade', 'win', 'lose', 'purify', 'mend', 'death']);
+const HALL = new Set(['great', 'flood', 'lightning', 'coredeath', 'dusk', 'dawn', 'research', 'event', 'age', 'season', 'ship', 'treasure', 'warden', 'upgrade', 'win', 'lose', 'purify', 'mend', 'death', 'bell', 'flare']);
 const chord = (s, o, t, f, notes, gap, opt) => notes.forEach((n, i) => s.tone(o, t + i * gap, semi(f, n), opt));
 export const FX = {
   timber: (s, o, t, r) => { for (const [k, f] of [[0, 210], [0.13, 260], [0.24, 190]]) s.noise(o, t + k, f * r * 4, { to: f * 2, q: 6, g: 0.3, a: 0.02, d: 0.1 }); s.noise(o, t + 0.45, 500, { to: 1600, q: 0.7, g: 0.25, a: 0.25, d: 0.15 }); s.tone(o, t + 0.86, 95 * r, { to: 38, g: 0.55, d: 0.3 }); s.noise(o, t + 0.86, 900, { to: 160, type: 'lowpass', g: 0.4, d: 0.3 }); },
@@ -250,4 +250,8 @@ export const FX = {
   place: (s, o, t, r) => { s.tone(o, t, 260 * r, { to: 180, type: 'triangle', g: 0.25, d: 0.08 }); s.noise(o, t, 700, { g: 0.2, d: 0.05 }); },
   click: (s, o, t) => { s.tone(o, t, 660, { type: 'triangle', g: 0.1, d: 0.04 }); },
   no: (s, o, t) => { s.tone(o, t, 170, { to: 130, type: 'square', g: 0.09, d: 0.13, lp: 600 }); },
+  bell: (s, o, t) => { s.tone(o, t, 294, { type: 'sine', g: 0.24, a: 0.005, d: 1.6 }); s.tone(o, t, 588, { type: 'triangle', g: 0.14, a: 0.004, d: 1.1 }); s.tone(o, t, 700, { type: 'sine', g: 0.07, a: 0.003, d: 0.7 }); },
+  coin: (s, o, t, r) => { s.tone(o, t, 2200 * r, { type: 'triangle', g: 0.11, d: 0.09 }); s.tone(o, t + 0.06, 2950 * r, { type: 'triangle', g: 0.12, d: 0.14 }); },
+  flare: (s, o, t) => { s.noise(o, t, 1200, { to: 4200, q: 1.5, g: 0.35, a: 0.04, d: 0.45 }); s.tone(o, t + 0.35, 980, { to: 1480, g: 0.12, d: 0.3 }); },
+  sizzle: (s, o, t, r) => { s.noise(o, t, 2600 * r, { to: 1400, q: 1.1, g: 0.32, a: 0.02, d: 0.35 }); },
 };

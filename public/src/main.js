@@ -33,6 +33,7 @@ import { AIR_MODES } from './sim/airships.js';
 import { TERRACE } from './sim/terrace.js';
 import { DIPLO2 } from './sim/diplomacy2.js';
 import { ARTISAN, LENS_TARGETS } from './sim/artisan.js';
+import { BELL_MODES } from './sim/bells.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1638,7 +1639,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1869,7 +1870,7 @@ function info() {
     if (cur.building && o.built && (o.type === 'lookout' || o.type === 'beacon' || o.type === 'balloon')) {
       const fc = world.canLaunchFlare(), fb = el('button', '', 'Aydınlatma fişeği at');
       fb.disabled = !fc.ok; fb.title = fc.ok ? '14 sn boyunca düşman kümesini aydınlatır: gölgeler görünür, sis dağılır, kuleler +%18 vurur.' : fc.reason;
-      fb.onclick = () => { const r = world.launchFlare(); if (r.ok) sound.play('spellcast'); else message(r.reason, 'warning'); refresh(); };
+      fb.onclick = () => { const r = world.launchFlare(); if (r.ok) sound.play('flare'); else message(r.reason, 'warning'); refresh(); };
       box.append(fb, ' ');
     }
     if (cur.building && o.built && (o.type === 'barracks' || o.type === 'outpost')) {
@@ -1898,6 +1899,21 @@ function info() {
       fb.disabled = !fc.ok; fb.title = fc.ok ? 'Eldeki 1 Kristal Lensi bu yapıya kalıcı olarak takar.' : fc.reason;
       fb.onclick = () => { const r = world.fitLens(o); if (r.ok) sound.play('upgrade'); else message(r.reason, 'warning'); refresh(); };
       box.append(fb, ' ');
+    }
+    if (cur.building && o.built && o.type === 'belltower') {
+      const mode = world.bellMode(), row = el('div', 'aims');
+      row.append(el('span', 'dim', 'Çan düzeni:'));
+      for (const [bk, bd] of Object.entries(BELL_MODES)) {
+        const b = el('button', mode === bk ? 'on' : '', bd.name);
+        b.title = bd.text;
+        b.onclick = () => { world.setBellMode(bk); sound.play('bell'); refresh(); };
+        row.append(b);
+      }
+      box.append(row);
+      const tc = world.canTollBell(), tb = el('button', '', 'Çanı çal');
+      tb.disabled = !tc.ok; tb.title = tc.ok ? 'Günde bir kez acil çan çalıp aktif düzenin etkisini tetikler.' : tc.reason;
+      tb.onclick = () => { const r = world.tollBell(); if (r.ok) sound.play('bell'); else message(r.reason, 'warning'); refresh(); };
+      box.append(tb, ' ');
     }
     if (cur.building && o.built && (o.type === 'infirmary' || o.type === 'hospital' || o.type === 'townhall')) {
       const qb = el('button', world.plague?.quarantine ? 'on' : '', world.plague?.quarantine ? 'Karantina açık' : 'Karantina ilan et');

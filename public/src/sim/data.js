@@ -402,6 +402,8 @@ export const BUILDINGS = {
     desc: 'Geceleri 8 kare içindeki düşmanları kendine çeken sahte ocak. Düşmanlar onu kırınca alevli bir patlamayla çevresini kavurur ve katranlı hendeği tutuşturur.' },
   glassworks: { name: 'Cam Atölyesi', w: 2, h: 2, hp: 200, cost: { stone: 25, clay: 15, coal: 8 }, build: 11, age: 1,
     desc: 'Taş, kuvars ve kömürden Kristal Lens döker. Lensler Güneş Aynası, Gözlemevi, Deniz Feneri, Sera ve Işık Kulesine takılıp kalıcı optik güç verir.' },
+  belltower: { name: 'Çan Kulesi', w: 1, h: 1, hp: 210, cost: { wood: 25, stone: 30, iron: 6 }, build: 12, age: 1,
+    desc: 'Köyün ritmini ve alarmını yönetir: Şafak Çanı gündüz işi hızlandırır, Tehlike Çanı baskında bekçileri coşturur, Akşam İlahisi moral ve huzur verir.' },
   device: { name: 'İcat', w: 2, h: 2, hp: 230, cost: {}, build: 10,
     desc: 'Mucitlerin yaptığı bir makine. Hangisini kuracağını açılan kutudan seç.' },
   cannon: { name: 'Topçu Kulesi', w: 2, h: 2, hp: 420, cost: { plank: 30, block: 40 }, build: 18, tech: 'powder', range: 10.5, damage: 78, splash: 1.5, cooldown: 4.2, up: { damage: 0.5, range: 0.5 },
