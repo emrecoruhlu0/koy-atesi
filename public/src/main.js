@@ -28,6 +28,7 @@ import { Notices } from './notices.js';
 import { BAR, HOME, SHELF, WAS, shelfOf, tabOpen } from './bar.js';
 import { pager } from './pages.js';
 import { trialsUi } from './trials_ui.js';
+import { ledgerBox, watchMessage } from './ledger_ui.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -892,6 +893,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   const k = e.code.replace(/^(Key|Digit|Numpad)/, '');
   if (k === 'T') return openTechs();
+  if (k === 'J') return openTechs('ledger');
   if (k === 'N') return openTechs('circle');
   if (k === 'O') return setRoofs(!view.roofs);
   if (k === 'H') return setBare(!document.body.classList.contains('bare'));
@@ -1022,7 +1024,8 @@ function enterRoom(b) { setTool(null); view.follow = null; (b.type === 'tavern' 
 const city = cityUi({ el, symbol, resName, openWorth: { on: false }, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), goal: (g) => goalGo(g), look: (x, y) => { closeTechs(); setTool(null); look(x, y); view.spot = { x, y, r: 3, title: 'Burası', till: performance.now() + 9000 }; refresh(); }, nameLink: (id, n) => nameLink(id, n), show: (b) => { closeTechs(); setTool(null); view.selected = { building: b }; look(b.x + b.w / 2, b.y + b.h / 2); refresh(); }, showLayer: (id) => { closeTechs(); setLayer(id); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone${i}`, zone: i }); } });
 const saga = sagaUi({ el, symbol, icon, resName, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), refresh: () => refresh(), redraw: () => drawTechs(), look: (x, y, title = 'Burası') => { look(x, y); view.spot = { x, y, r: 1.8, title, till: performance.now() + 9000 }; }, sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, build: (key) => { closeTechs(); setTool({ kind: 'build', id: 'device' }); chooseDevice(key); } });
 const circle = circleUi({ el, symbol, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, nameLink: (id, n) => nameLink(id, n), show: (s) => showSpot(s), turn: () => pages.reset('techCard'), pick: (id) => { if (!$('techs').hidden) closeTechs(); jumpBar(id); takeCard(cardOf.get(id)); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone-${i}`, zone: i }); } });
-const SCREENS = { circle: ['Meclis', () => circle.box()], ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox], builds: ['Binalar', buildsBox] };
+const SCREENS = { circle: ['Meclis', () => circle.box()], ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox],
+  ledger: ['Gidişat', () => ledgerBox(world, { el, symbol, icon, go: goalGo, save, message })], builds: ['Binalar', buildsBox] };
 const idleLore = () => world.has('library') && !world.tech.active && Object.keys(TECHS).some((id) => world.canResearch(id).ok);
 function openTechs(tab) {
   if (!playing) return;
@@ -1869,6 +1872,9 @@ function report(p) {
     ['Karanlık', `${p.spread > 0 ? '+' : ''}${p.spread} kare`], ['Yeni göçmen', p.came], ...(p.upkeep ? [['Bina bakımı', `${[p.upkeep.wood && `${p.upkeep.wood} odun`, p.upkeep.stone && `${p.upkeep.stone} taş`].filter(Boolean).join(', ')}`]] : []), ...(p.sold ? [['Tüccarların sattığı', `${Object.entries(p.sold.of).map(([k, n]) => `${n} ${RES[k][0].toLocaleLowerCase('tr')}`).join(', ')} (+${p.sold.gold} altın)`]] : []), ...(p.born?.length ? [['Doğan', names(p.bornIds, p.born)]] : []), ...(p.meat ? [['Fazla hayvandan et', p.meat]] : []), ...(p.sick ? [['Hasta', p.sick]] : []), ...(p.deals ? [['Köylüler arası alışveriş', `${p.deals} kez, ${p.turnover} akçe`]] : []), ...(Object.keys(p.night ?? {}).length ? [['Gece vardiyası', Object.entries(p.night).map(([k, n]) => `${n} ${RES[k]?.[0].toLocaleLowerCase('tr') ?? k}`).join(', ')]] : []), ...(p.tax ? [['Vergi', `${p.tax} altın`]] : [])];
   for (const [a, b] of rows) { const li = el('li'); const s = el('span'); s.append(...[b].flat().map((q) => (q instanceof Node ? q : String(q)))); li.append(el('span', 'dim', a), s); ul.append(li); }
   box.replaceChildren(head, ul, el('p', 'tip', p.advice));
+  const history = el('button', 'wide', 'Gidişatı incele (J)');
+  history.onclick = () => openTechs('ledger');
+  box.append(history);
   if (p.rebuilt) box.append(el('p', 'dim', `Yıkılan ${p.rebuilt} yapı aynı yere yeniden kurulacak.`));
   if (p.ruined?.length) { const b = el('button', '', 'Yıkılanları yeniden planla'); b.onclick = () => { const n = world.planRuined(); message(n ? `${n} bina plana eklendi.` : 'Eklenecek yer kalmadı.', 'good'); b.remove(); refresh(); }; box.append(b); }
   box.hidden = false;
@@ -1886,7 +1892,12 @@ function tick(seconds) { // simülasyonu ilerlet
   if (world.phase !== seenPhase) { if (world.phase === 'dusk') { sound.play('dusk'); $('report').hidden = true; } if (world.phase === 'day') sound.play('dawn'); seenPhase = world.phase; }
   sound.mood(world.phase, raiders());
   for (const m of world.log.splice(0)) message(m.text, m.level, m.who, m, m.group, true);
-  if (world.day !== seenDay) { seenDay = world.day; report(world.report); save(); if (world.offer && $('overlay').hidden) openTechs('boons'); }
+  if (world.day !== seenDay && !world.over) {
+    seenDay = world.day; report(world.report); save();
+    const warning = watchMessage(world);
+    if (warning) { setSpeed(0); message(warning, 'warning'); setRight('report'); }
+    if (world.offer && $('overlay').hidden) openTechs('boons');
+  }
 }
 let faults = 0;
 /** Bir karede hata çıksa da oyun durmaz: kayıt alınır, sonraki kare yine çizilir. */

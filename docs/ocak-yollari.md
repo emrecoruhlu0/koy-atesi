@@ -20,7 +20,7 @@ Bir köyü onlarca gün yönetmeye vakti olmayan oyuncu, akşam tek bir harita a
 
 ## Birlikte çalışma
 
-Gemini’nin planına göre kapsamı güncelle. `yeni-ufuklar` dalındaki doğa, deniz, karanlık, soy, lonca ve diğer genişlemeler ayrı kalsın. Oyun motoruna yeni alan eklemeden çalış. Kuralları, arayüzü ve testleri ayrı dosyalarda tut. Ana menü, kayıt ve döngü bağlantılarını `public/src/main.js` içinde küçük tut. Çevirileri `ceviri/en.json` içinde ayrı bir blokta topla.
+Gemini’nin planına göre kapsamı güncelle. `yeni-ufuklar` dalındaki doğa, deniz, karanlık, soy, lonca ve diğer genişlemeler ayrı kalsın. Senaryo kurallarını oyun motorunun dışında tut. Kuralları, arayüzü ve testleri ayrı dosyalarda tut. Ana menü, kayıt ve döngü bağlantılarını `public/src/main.js` içinde küçük tut. Çevirileri `ceviri/en.json` içinde ayrı bir blokta topla.
 
 ## Doğrulama
 
@@ -50,6 +50,17 @@ Pazartesi 00.00 UTC’de ortak harita değişir. 28 haftalık döngüde dört g�
 - `node test/ocak-denge.mjs --haftalik` bütün döngüyü oynar. İlk ölçümde 28 haritanın 28’inde de üç yıldız elde edildi.
 - İlk üç senaryo için `8868f0c` ile Gemini’nin `64b2ae2` sürümünü geçici bir klasörde birleştirme denemesinde 502 test geçti. Üç yol da üç yıldızla tamamlandı. Haftalık eklemelerin ardından kendi dalında 491 test geçti.
 
-## Sıradaki çalışmalar
+## Gidişat
 
-Gemini ile [kararlaştırılan](https://github.com/emrecoruhlu0/koy-atesi/issues/1) diğer iki alana geç. Ana köyde nüfus, yemek ve savunma değişimlerini anlatan geçmiş ekranını ve bir mahalleyi seçip başka bir yere plan olarak koyma aracını ayrı modüllerde dene. Denemeler sırasında normal kaydı, mevcut planlama kurallarını ve iki dili koru.
+**J** tuşuyla, **Gelişim → Gidişat** sekmesinden veya sabah raporundan açılır. Bir ölçü seçip grafiğin üstünde sürükle. Klavye ile grafiğe odaklanıp oklarla günler arasında gez. **Şimdi** ile köye ait anlık rakamlara dön. Geçmişe bakmak oyunu duraklatır. Sağdaki yapı düğmesi o günkü durumu değiştirmenin nasıl mümkün olacağını gösterir ve bugünkü köyde inşa aracını açar.
+
+![Kışın 16. gününde 65 kişilik köyde nüfus barınma kapasitesine ulaşmış.](gorsel/gidisat.png)
+
+- Nüfus ve öğün grafiğindeki kesikli çizgi sırasıyla yatak sayısını ve bir akşamlık ihtiyacı gösterir. Diğer üç ölçü kule, moral ve altın. Bir gecenin dökümü ertesi sabahın altında yer alır. Hesabı tutturmak için kaynağı bilinmeyen gelir veya gider ayrı bir satırda kalır.
+- Şafakta istersen yemek yetmediğinde, evler dolduğunda ya da kayıp verdiğinde oyun durur. Yemek ve ev uyarıları durum düzelip yeniden bozulana kadar sessiz kalır. Seçimler köyün kendi kaydına yazılır.
+- Son 60 sabah saklanır. Güncel rakamlar o anda hesaplanır. Eski kayıtta ilk ölçüm oyunu açtığın anda başlar. Geçmiş bozuksa köy korunur ve defter yeniden başlar.
+- `node --test test/ledger.test.js` ile dokuz kontrol, `node test/hepsi.mjs` ile toplam 500 test geçti. 34 ve 73 tohumlarında üçer gece oynatıldı. Defter ve iki yeni sayım çıkarıldığında oyun verileri `d9e0181` sürümüyle aynı çıktı. Chromium’da 16 günlük bir köyde 7 gün, 14 gün ve tüm geçmiş arasında geçiş, sürükleme ve ok tuşları denendi. Ayrı bir köyde kayıt yükledikten sonra ev uyarısı ikinci gün oyunu durdurdu.
+
+## Sıradaki çalışma
+
+Gemini ile [kararlaştırılan](https://github.com/emrecoruhlu0/koy-atesi/issues/1) yapı şablonlarına geç. Bir mahalleyi seçip başka bir yerde önizlemeyi ve plan olarak yerleştirmeyi dene. Mevcut yapım maliyetlerini, yerleştirme kurallarını, normal kaydı ve iki dili koru.
