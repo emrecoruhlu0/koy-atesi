@@ -560,6 +560,7 @@ export class Renderer {
       const gait = this.gait.of(v, dt, w.isChild(v) ? 'child' : w.isElder(v) ? 'old' : 'walk'), step = v.working ? 0 : gait.step, look = lookOf(v), scene = v.working && this.plough(v, time); if (scene) return;
       const act = v.working ? workPose(v, w.tradeLook(v)) : null, X = at[0] + (act ? act.dx * (v.face === -1 ? -1 : 1) : 0), Y = at[1];
       if (shows(v, 'glow')) { g.globalAlpha = 0.28 + 0.1 * Math.sin(time * 3 + v.id); g.fillStyle = '#ffe9a3'; g.beginPath(); g.ellipse(X, Y, 10, 9, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+      if (v.hero) { g.fillStyle = '#ffd257'; g.fillRect(X - 2, Y - 20, 4, 2); g.fillRect(X - 1, Y - 21, 2, 4); }
       const s = w.isChild(v) ? childSprite(look, step) : this.person(v, step, act, gait.view), dip = !v.working && gait.up ? (v.carry ? 0 : 1) : 0;
       if (v.job?.tub && v.under?.out) { const q = v.job.tub, k = w.byId.get(v.job.id)?.track?.kind ?? 1; tub((c, x, y, a = 1, b = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), a, b); }, X + (v.face === -1 ? -21 : 7), Y - 3, k, q.res, q.n, k > 1 ? 24 : 12); }
       if (v.job?.act === 'water') { const a = X + (v.face === -1 ? -10 : 5), q = (c, x, y, u, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), u, h); }; q('#4b2f1c', a, Y - 1, 6, 6); q('#a67a4c', a + 1, Y - 1, 3, 6); if (v.job.full) { q('#3f87a8', a, Y - 2, 6, 2); q('#9fdcea', a + 1, Y - 2, 2, 1); } q('#5b3b24', a + 1, Y - 4, 4, 1); }

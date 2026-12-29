@@ -9,7 +9,7 @@ export const Bonds = {
   /** Köyün tarihine bir satır ekler. icon: arayüzdeki sembol. */
   chronicle(text, icon = 'event') { this.chron.push({ day: this.day, icon, ...untag(text) }); if (this.chron.length > CHRON.max) this.chron.splice(1, 1); }, // ilk satır hep kalır
   /** Anıt Taşı: tarih zenginleştikçe her sabah biraz moral. */
-  pride() { return this.has('monument') ? Math.min(CHRON.mood, 1 + Math.floor(this.chron.length / CHRON.per)) : 0; },
+  pride() { return this.has('monument') ? Math.min(CHRON.mood + 4, 1 + Math.floor(this.chron.length / CHRON.per) + Math.min(4, this.fallenHeroes?.length ?? 0)) : 0; },
 
   // ---------- çekirdek huyları ----------
   /** Tohumdan hesaplanır, haritayı ve rastgele dizileri değiştirmez. */

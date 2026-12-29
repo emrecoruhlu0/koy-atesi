@@ -173,9 +173,15 @@ export const Blights = {
     for (const v of team) {
       this.train(v, 'guard', 14);
       this.remember(v, 'Bir karanlık çıbanı parçaladı');
+      v.cystKills = (v.cystKills ?? 0) + 1;
+      if (v.cystKills >= 2) this.crownHero(v, 'shadow');
       this.dropJob(v);
     }
-    if (by && !team.includes(by)) this.remember(by, 'Bir karanlık çıbanı parçaladı');
+    if (by && !team.includes(by)) {
+      this.remember(by, 'Bir karanlık çıbanı parçaladı');
+      by.cystKills = (by.cystKills ?? 0) + 1;
+      if (by.cystKills >= 2) this.crownHero(by, 'shadow');
+    }
     this.eachTile(c.x, c.y, TAINT.burst, (i) => { this.corrupt[i] = 0; this.taint[i] = 0; });
     this.gain('mana', TAINT.mana);
     this.gain('gem', TAINT.gem);

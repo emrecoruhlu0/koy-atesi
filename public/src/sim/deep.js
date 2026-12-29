@@ -28,7 +28,7 @@ export const Deep = {
   /** Kök koptu: karanlık acır. Zaferden sonra yarıklar seyrekleşir, üç kökten sonra hiç açılmaz. */
   rootCut(b, v) {
     this.rootsCut = (this.rootsCut ?? 0) + 1; this.gain('mana', ROOT.mana); this.emit({ type: 'cleanse', x: b.x + 1, y: b.y + 1 }); this.mood(4); const left = Math.max(0, ROOT.need - this.rootsCut);
-    for (const c of this.cores) if (c.hp > 0) c.hp = Math.max(1, c.hp - c.maxHp * ROOT.burn); if (this.free && left) this.free.next += ROOT.rest; if (v) this.remember(v, 'Yerin dibinde kara kökü kesti');
+    for (const c of this.cores) if (c.hp > 0) c.hp = Math.max(1, c.hp - c.maxHp * ROOT.burn); if (this.free && left) this.free.next += ROOT.rest; if (v) { this.remember(v, 'Yerin dibinde kara kökü kesti'); this.crownHero(v, 'root'); }
     this.say(left ? `Kara kök kesildi, yukarıdaki çekirdekler sarsıldı. ${left} kök daha kesilirse karanlık bir daha dönemez.` : 'Son kök de kesildi. Karanlık bu toprağa bir daha kök salamaz.', 'good', b.x, b.y); this.chronicle(left ? 'Yerin dibinde bir kara kök kesildi.' : 'Karanlığın son kökü kesildi.', 'dark');
   },
   get rootless() { return (this.rootsCut ?? 0) >= ROOT.need; },

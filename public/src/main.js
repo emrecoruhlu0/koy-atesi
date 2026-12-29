@@ -1529,6 +1529,7 @@ function info() {
     }
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
+    if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1590,12 +1591,12 @@ function info() {
     title = world.fullName(o) + (o.guard ? ' (bekçi)' : ''); max = world.maxHp(o);
     const doing = o.under && !o.under.out ? (o.carry ? `Yer altında, ${RES[o.carry.res][0].toLocaleLowerCase('tr')} taşıyor` : o.working ? 'Yer altında kazıyor' : 'Yer altında yürüyor') : o.job?.tub ? 'Ocak arabasını sürüyor' : o.job?.lay ? 'Ray döşüyor' : o.job?.piece ? 'Alet yapıyor' : o.ride ? 'Araçta gidiyor' : o.board ? 'Durakta araç bekliyor' : o.tun ? 'Tünelden geçiyor' : world.onDuty(o) ? (o.working ? 'Dövüşüyor' : 'Nöbette') : o.scare > world.now ? 'Kaçıyor' : o.rest ? (o.inside ? 'Dinleniyor' : 'Dinlenmeye gidiyor') : o.inside ? 'Sığınakta' : o.carry && !o.job ? `${RES[o.carry.res][0]} taşıyor` : o.job ? doingOf(o.job) : world.isChild(o) ? 'Oynuyor' : 'Boşta', why = world.reason(o), way = world.errand(o), off = way && !way.here && o.job && !o.carry;
     lines = [`${doing}${off ? ' (yolda)' : ''}${why ? `: ${why}` : ''}`, ...wayLines(o, way)];
-    lines.push(...world.mindLines(o)); if (world.clad(o)) lines.push('Üstünde kışlık giysi var.');
+    lines.push(...world.dynastyLines(o), ...world.mindLines(o)); if (world.clad(o)) lines.push('Üstünde kışlık giysi var.');
     if (o.tired) lines.push('Dün çok çalıştı, bugün yorgun: işi yavaş.');
     const t = world.title(o); if (!world.isChild(o)) lines.push(`${ageText(o)}${t !== 'acemi' ? `, ${t}` : ''}`); else lines.push(ageText(o));
     const other = Object.keys(o.skill).filter((k) => world.rank(o, k) && k !== world.bestSkill(o).kind).map((k) => `${RANKS[world.rank(o, k)]} ${TRADES[k]}`);
     if (other.length) lines.push(`Ayrıca ${other.join(', ')}`);
-    if (o.kit) { const t = Object.keys(TOOLS).filter((k) => o.kit[k] && (k === 'gear' ? o.guard : o.used?.[k] >= world.day - 1)).map((k) => `${world.toolName(o, k).toLocaleLowerCase('tr')}${k === 'gear' && o.dent ? ' (ezik)' : ''}${o.heir?.k === k ? `, ustası ${o.heir.n}'dan kalma` : ''}`); if (t.length) lines.push(`Aleti: ${t.join(', ')}.`); }
+    if (o.kit) { const t = Object.keys(TOOLS).filter((k) => o.kit[k] && (k === 'gear' ? o.guard : o.used?.[k] >= world.day - 1)).map((k) => `${world.toolName(o, k).toLocaleLowerCase('tr')}${k === 'gear' && o.dent ? ' (ezik)' : ''}${o.heir?.k === k ? ((o.heir.gen ?? 1) > 1 ? `, ${o.heir.n} yadigârı (${o.heir.gen}. kuşak)` : `, ustası ${o.heir.n}'dan kalma`) : ''}`); if (t.length) lines.push(`Aleti: ${t.join(', ')}.`); }
     const horse = world.horseOf(o); if (horse) lines.push(o.mount ? `${horse.name} adlı atının üstünde.` : `Atı: ${horse.name}`);
     if (o.sick) lines.push(`Hasta: ${o.sick} gün. Yavaş çalışır, bulaştırabilir.`);
     if (o.hungry) lines.push('Aç: yavaş çalışıyor.');

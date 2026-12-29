@@ -545,6 +545,19 @@ export const SKY_EVENTS = {
   eclipse: { name: 'Kızıl Tutulma', text: 'Güneş kararır: Güneş Tarlaları yavaşlar ama tapınak ve büyü manası %60 coşar.', warn: 'Enerji için volan ya da yakıt hazırla, manayı değerlendir.' },
   bloomwind: { name: 'Bereket Meltemi', text: 'Ilık polen rüzgârı meyveleri olgunlaştırır, tarlaları hızlandırır ve köye neşe verir.', warn: 'Tarla ve fidanlık işlerine öncelik ver.' },
 };
+export const DYNASTY = { need: 9, max: 3, heirStep: 0.05, heirMax: 3, heroNights: 8, heroMood: 4, heroSelf: 1.15, heroNear: 1.12, auraReach: 4.5 };
+export const DYNASTY_KINDS = {
+  martial: { name: 'Savaşçı Boy', fx: 0.1, text: 'dövüş gücü +%10' },
+  craft: { name: 'Zanaatkâr Boy', fx: 0.1, kinds: ['craft', 'build'], text: 'üretim ve inşaat +%10' },
+  earth: { name: 'Toprak Boyu', fx: 0.1, kinds: ['food', 'wood', 'stone', 'herd'], text: 'hasat ve toplama +%10' },
+  lore: { name: 'Bilge Boyu', fx: 0.12, kinds: ['lore', 'mana', 'heal'], text: 'bilim ve mana +%12' },
+};
+export const HERO_TITLES = {
+  warden: 'Bekçi Deviren',
+  root: 'Kök Kıran',
+  shadow: 'Gölge Avcısı',
+  vigil: 'Şafak Kalkanı',
+};
 export const MOAT = { pace: 0.6, cost: 2 }; // pace: içindeki düşmanın hızı, cost: düşmanın yol hesabındaki ağırlığı
 export const LOOKOUT = { haste: 1.2 }, BANNER = { fury: 1.25, armor: 0.8 };
 export const AIMS = { front: 'En öndeki', strong: 'En sağlam', weak: 'En zayıf' }; // tek hedefli kulelerin seçimi

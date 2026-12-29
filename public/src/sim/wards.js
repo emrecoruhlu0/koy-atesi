@@ -78,7 +78,7 @@ export const Wards = {
       opts: [...out.map((o) => { const d = PLATFORMS[o.plat]; return { label: `${this.person(o.id).name}, ${d.name}`, note: `${d.text} Sözü: ${d.goal.text}.` }; }), { label: 'Karışma', note: 'Halk kendi seçsin, moral 2 artar' }] });
   },
   /** Bir köylünün adaya verdiği puan. */
-  ballot(v, o) { const q = this.wardOf(this.byId.get(v.home)), d = PLATFORMS[o.plat], c = this.person(o.id); return (q && d.likes.includes(q.kind) ? 0.5 : 0) + (d.trait.includes(v.trait) ? 0.4 : 0) + (c && (c.clan === v.clan || c.mate === v.id) ? 0.6 : 0) + (c?.id === v.id ? 9 : 0) + dice(this.seed, v.id * 7 + this.day, 620 + Object.keys(PLATFORMS).indexOf(o.plat)); },
+  ballot(v, o) { const q = this.wardOf(this.byId.get(v.home)), d = PLATFORMS[o.plat], c = this.person(o.id); return (q && d.likes.includes(q.kind) ? 0.5 : 0) + (d.trait.includes(v.trait) ? 0.4 : 0) + (c && (c.clan === v.clan || c.mate === v.id) ? 0.6 : 0) + (c && this.dynastyOf?.(c.clan) ? 0.35 : 0) + (c?.hero ? 0.4 : 0) + (c?.id === v.id ? 9 : 0) + dice(this.seed, v.id * 7 + this.day, 620 + Object.keys(PLATFORMS).indexOf(o.plat)); },
   onVote(d, i) {
     const vote = this.city.vote; if (!vote) return; this.city.vote = null; const list = vote.list.filter((o) => this.person(o.id)); if (!list.length) return;
     const back = i >= 0 ? vote.list[i] : null, tally = new Map(list.map((o) => [o, 0])), by = {};
