@@ -1028,6 +1028,18 @@ export class Renderer {
       else if (fert >= 110) { g.globalAlpha = 0.18; g.fillStyle = '#7eff9e'; g.fillRect(X + 2, Y + 2, W - 4, H - 4); g.globalAlpha = 1; }
       else if (fert < 55) { g.globalAlpha = 0.28; g.fillStyle = '#c49052'; g.fillRect(X + 2, Y + 2, W - 4, H - 4); g.globalAlpha = 1; }
     }
+    for (const b of w.buildings) if (b.built && b.subLink && b.id < b.subLink) {
+      const m = w.byId.get(b.subLink);
+      if (!m?.built) continue;
+      g.globalAlpha = 0.35; g.strokeStyle = '#d9a452'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo((b.x + 1) * T, (b.y + 1) * T); g.lineTo((m.x + 1) * T, (m.y + 1) * T); g.stroke();
+      g.globalAlpha = 1;
+    }
+    if (w.counterSap) {
+      const X = (w.counterSap.x + 0.5) * T, Y = (w.counterSap.y + 0.5) * T, ready = w.day >= w.counterSap.readyDay;
+      g.globalAlpha = 0.5 + 0.3 * Math.sin(t * 5); g.strokeStyle = ready ? '#ff6b42' : '#f2c14e'; g.lineWidth = 1.8;
+      g.beginPath(); g.arc(X, Y, 10 + Math.sin(t * 4) * 2, 0, 7); g.stroke(); g.globalAlpha = 1;
+    }
     if (w.festDay === w.day && w.center) {
       const cx = (w.center.x + 1) * T, cy = (w.center.y + 1) * T, cols = ['#ff6b5a', '#ffd257', '#6fd8a8', '#f29ac0'];
       for (let i = 0; i < 12; i++) {

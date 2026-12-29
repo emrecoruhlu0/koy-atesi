@@ -37,6 +37,7 @@ export const Deep = {
   pestDawn() {
     for (const b of this.buildings) {
       if (!b.floors || b.pest || this.day < PEST.day || !this.cores.some((c) => c.hp > 0) || !this.lodeOf(b)) continue; const f = this.floorOf(b, false); if (!f || this.faceDist(b) < PEST.far || dice(this.seed, this.day * 31 + b.id, 821) > PEST.chance * (b.mineGate ? 0.5 : 1)) continue;
+      if (this.triggerGalleryTrap?.(b)) continue;
       const n = 1 + (dice(this.seed, this.day * 31 + b.id, 822) < 0.4 ? 1 : 0); b.pest = { n, hp: PEST.hp * n * (b.canary ? 0.6 : 1) * (b.mineGate ? 0.6 : 1) };
       this.say(`${BUILDINGS[b.type].name}: galerinin dibinden ${n > 1 ? 'iki kazıcı' : 'bir kazıcı'} çıktı.${b.canary ? ' Kanarya erken haber verdi.' : ''} Madenciler kazmayla kovalıyor.`, 'warning', b.x, b.y);
     }

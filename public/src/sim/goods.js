@@ -41,7 +41,7 @@ export const Goods = {
   buzz(b) { return this.season.id !== 'winter' && this.buildings.some((q) => q.type === 'apiary' && q.built && rectDist(q.x, q.y, b) <= BEES.reach); },
   goodsWork(type, b, v = null) {
     if (type === 'nursery') return { workTime: GROVE.time, yield: GROVE.yield };
-    if (isPit(type)) { const k = this.lodeOf(b)?.type ?? 'ore'; return { workTime: MINE.time[k] / this.toolFx(v, 'pick') / this.pitPace(b), yield: MINE.yield[k] }; }
+    if (isPit(type)) { const k = this.lodeOf(b)?.type ?? 'ore'; return { workTime: MINE.time[k] / this.toolFx(v, 'pick') / this.pitPace(b) / (this.subLinkPace?.(b) ?? 1), yield: MINE.yield[k] }; }
     return { workTime: HERBS.time / Math.max(0.4, Math.min(1.3, this.treesBy(b) / HERBS.full)) * (this.season.id === 'winter' ? 2 : 1), yield: HERBS.yield };
   },
   /** Taşçı madene, bahçıvan otacıya gitsin mi? Az kalan ya da oyuncunun öne aldığı yer seçilir. */

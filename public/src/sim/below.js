@@ -173,6 +173,6 @@ export const Below = {
     const f = this.floorOf(b, false); if (!f) return []; const d = this.faceDist(b), t = this.trackOf(b), air = this.airOf(b), out = [], n = this.below(b).filter((v) => !v.under.out).length;
     if (n) out.push(`Aşağıda ${n} kişi var.`); out.push(`Kazı yeri ağızdan ${d} kare içeride. ${t ? `${t.kind > 1 ? 'Demir' : 'Tahta'} rayda araba ${DELVE.tub[t.kind]} birim taşıyor.` : b.track ? `Ray döşeniyor: ${Math.floor(b.track.laid)}/${b.track.path.length} kare.` : b.easy ? 'Yük eski usul taşınıyor.' : 'Cevher sırtta taşınıyor, yüklü madenci yavaş yürür.'}`);
     if (b.pest) out.push(`Galeride ${b.pest.n > 1 ? 'iki kazıcı' : 'bir kazıcı'} var, kazı durdu.`); { const k = this.rootsIn(b, f); if (k) out.push(`${k} kara kök görünüyor. Üstüne tıklarsan kesilir, karanlık zayıflar.`); } if (b.old) out.push(`Bu ocağı ilk ${b.old} kazmış.`);
-    if (air < 0.95) out.push(`Hava ağır: iş %${Math.round((1 - air) * 100)} yavaş.`); if (this.heapOf(b)) out.push(`Aşağıda ${this.heapOf(b)}/${this.heapCap(b)} birim yığılı.`); out.push(...this.wetLines(b), ...(this.abyssLines?.(b) ?? [])); return out;
+    if (air < 0.95) out.push(`Hava ağır: iş %${Math.round((1 - air) * 100)} yavaş.`); if (this.heapOf(b)) out.push(`Aşağıda ${this.heapOf(b)}/${this.heapCap(b)} birim yığılı.`); out.push(...this.wetLines(b), ...(this.abyssLines?.(b) ?? []), ...(this.subterrLines?.(b) ?? [])); return out;
   },
 };
