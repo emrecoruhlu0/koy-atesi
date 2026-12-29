@@ -2,6 +2,7 @@
 import { DIFFICULTY, MAPS } from './sim/data.js';
 import { TRIALS, CALENDAR, canSend, dockSite, findTrial, finished, progress, sendParcel, sharedTrial, shipment, weekly } from './trials.js';
 import { trialStore } from './trial_store.js';
+import { spotName, trialChart } from './trial_chart.js';
 
 const stars = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 const nights = t => `${t.nights} gece`;
@@ -15,6 +16,7 @@ export function trialsUi({ el, icon, card, menu, newGame, world, World, start, s
   panel.hidden = true;
   document.getElementById('goalRows').before(panel);
   let run = null, selected = TRIALS[0];
+  const pins = new Map();
 
   function list(t = selected) {
     selected = t;
@@ -38,11 +40,26 @@ export function trialsUi({ el, icon, card, menu, newGame, world, World, start, s
       };
       row.append(b);
     }
-    const slot = slots.read(t), details = el('div', 'trial-about'), map = el('div', 'trial-map'), info = el('div');
+    const slot = slots.read(t), details = el('div', 'trial-about'), map = el('button', 'trial-map'), info = el('div');
+    const mark = pins.get(t.id);
+    const sketch = el('button','trial-sketch',mark ? `Kroki · ${spotName(mark)}` : 'Kroki');
+    sketch.title = 'Başlangıç krokisini aç';
+    map.setAttribute('aria-label',sketch.title);
+    map.title = sketch.title;
+    map.disabled = sketch.disabled = true;
     map.append(el('span', 'dim', MAPS[t.map].name));
     drawMap(t.seed, t.map, t.size, data => {
-      if (data && map.isConnected) map.replaceChildren(preview(data));
-    });
+      if (!map.isConnected) return;
+      if (data) map.replaceChildren(preview(data));
+      if (!data?.spots?.length) { sketch.hidden = true; return; }
+      map.disabled = sketch.disabled = false;
+      map.onclick = sketch.onclick = () => trialChart(t,data,mark?.id,p => {
+        if (p === null) pins.delete(t.id);
+        else if (p) pins.set(t.id,p);
+        list(t);
+        document.querySelector('.trial-routes [aria-pressed="true"]')?.focus();
+      },{ el,card });
+    },t.id);
     info.append(el('strong', '', `${MAPS[t.map].name} · ${dawn(t)}`), el('p', '', t.story));
     details.append(map, info);
     const options = el('div', 'trial-options'), chooser = el('select');
@@ -79,7 +96,7 @@ export function trialsUi({ el, icon, card, menu, newGame, world, World, start, s
         share.replaceWith(field); field.select();
       }
     };
-    options.append(chooser, share);
+    options.append(chooser, sketch, share);
     body.append(row, options, details, checklist(t), el('p', 'dim', t.hint));
     if (slot.error) body.append(el('p', 'trial-warn', 'Kayıt okunamadı. Başlarsan bu yolun eski kaydı değişebilir.'));
     const actions = slot.game ? [['Yola devam et', () => resume(t)], ['Baştan başla', () => confirmRestart(t)]] : [['Yola çık', () => slot.error ? confirmRestart(t) : begin(t)]];
@@ -115,6 +132,8 @@ export function trialsUi({ el, icon, card, menu, newGame, world, World, start, s
     panel.hidden = false;
     setLeft('goals', false);
     start(w);
+    const target = pins.get(t.id);
+    if (target) point(target,spotName(target));
     if (!loaded && !save()) message(failed, 'warning');
   }
 
@@ -163,6 +182,13 @@ export function trialsUi({ el, icon, card, menu, newGame, world, World, start, s
     if (!panel.childElementCount) {
       const title = el('strong', '', t.name);
       panel.append(title, el('p', 'dim', dawn(t)));
+      const target = pins.get(t.id);
+      if (target) {
+        const visit = el('button','wide trial-pin',`Kroki · ${spotName(target)}`);
+        visit.title = 'Krokide işaretlediğin yeri göster';
+        visit.onclick = () => point(target,spotName(target));
+        panel.append(visit);
+      }
       for (const [i, q] of goals.entries()) {
         const b = el('button', 'goal');
         b.title = q.go === 'dock' ? 'İskele yerini göster' : t.hint;

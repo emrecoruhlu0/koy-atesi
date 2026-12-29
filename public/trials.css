@@ -1,5 +1,24 @@
 /* Ocak Yolları. Ana menünün yazı boyutunu ve renklerini izler. */
 .trial-list { margin-bottom: 16px; }
+.trial-sketch, .trial-pin { color: #f2cf87; }
+.trial-pin { margin: 3px 0 6px; }
+.trial-pin::before, .trial-sketch::before { content: '◎'; margin-right: .4em; }
+.survey { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; margin: 12px 0 18px; align-items: center; }
+.survey-frame { background: #111c18; border: 1px solid #879886; border-radius: 5px; overflow: hidden; }
+.survey-frame canvas { display: block; width: 100%; height: auto; }
+.survey-controls strong { color: #efc577; }
+.survey-choices { display: grid; gap: 6px; margin-top: 10px; }
+.survey-choices button { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px; padding: 7px 10px; }
+.survey-choices small { color: #d0d4c0; }
+.survey-choices [aria-pressed="true"] { background: #41483b; color: #ffe2a5; border-color: #e5bc77; box-shadow: inset 3px 0 #e5bc77; }
+.survey-controls .dim { margin: 10px 0; line-height: 1.45; }
+.survey-toggle { width: 100%; }
+@media (max-width: 510px) {
+  .survey { grid-template-columns: 1fr; gap: 10px; }
+  .survey-frame { width: min(58vw,220px); justify-self: center; }
+  .survey-choices { grid-template-columns: repeat(3,1fr); }
+  .survey-choices button { padding: 5px; }
+}
 .trial-list p { margin: 8px 0; line-height: 1.45; }
 .trial-routes { display: grid; gap: 8px; grid-template-columns: repeat(4,minmax(0,1fr)); }
 .trial-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -16,7 +35,8 @@
 .trial-stars { font-size: calc(17px * var(--fs)); letter-spacing: .12em; }
 .trial-about { display: flex; align-items: center; gap: 16px; margin: 16px 0; }
 .trial-about p { margin-bottom: 0; }
-.trial-map { display: grid; place-items: center; flex: 0 0 104px; height: 104px; overflow: hidden; border-radius: 3px; }
+.trial-map { display: grid; place-items: center; flex: 0 0 104px; height: 104px; overflow: hidden; border-radius: 3px; padding: 0; border: 0; }
+.trial-map:hover:not(:disabled) { outline: 2px solid #efc577; outline-offset: 2px; cursor: zoom-in; }
 .trial-map canvas { width: 104px; height: 104px; image-rendering: pixelated; }
 .trial-check { background: #1c221fc9; border-radius: 4px; padding: 4px 12px; }
 .trial-check > div { display: grid; grid-template-columns: 6em 1fr auto; align-items: baseline; column-gap: .7em; padding: 6px 0; }

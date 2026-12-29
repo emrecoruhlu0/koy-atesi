@@ -105,9 +105,9 @@ function preview(w) {
 }
 /** Haritaları ayrı bir iş parçacığında kurar: büyük haritada ekran donmaz. */
 let mapWork = null, mapAsk = 0;
-function drawMap(seed, map, n, done) {
+function drawMap(seed, map, n, done, trail) {
   mapWork ??= new Worker(new URL('./mapwork.js', import.meta.url), { type: 'module' }); const ask = ++mapAsk;
-  mapWork.onmessage = (e) => { if (e.data.ask === ask) done(e.data); }; mapWork.onerror = () => { closeMaps(); done(null); }; mapWork.postMessage({ seed, map, n, ask });
+  mapWork.onmessage = (e) => { if (e.data.ask === ask) done(e.data); }; mapWork.onerror = () => { closeMaps(); done(null); }; mapWork.postMessage({ seed, map, n, ask, trail });
 }
 function closeMaps() { mapWork?.terminate(); mapWork = null; }
 /** Yeni oyun: önce zorluk seçilir. party: göç kafilesi. */

@@ -28,7 +28,7 @@ Başlangıçta `node test/hepsi.mjs` ile 483 test geçti. Her turda değişen da
 
 ## İlk oynanabilir sürüm
 
-`npm start` ile oyunu açıp **Ocak Yolları** düğmesini seç. Açık köy varsa önce onu kaydeder. **Hedef** kutusundaki satırlar ilgili aracı açar. Balık satırı, yürüyerek ulaşılabilen bir iskele yerini gösterir. Yükü gönderdiğinde mal ambardan düşer. Ana köye dönmek için **Menü → Kaydet ve ayrıl → Devam et** yolunu izle.
+`npm start` ile oyunu aç. **Yeni oyun · Serbest** tam oyun içindir. **Ocak Yolları · Kısa senaryolar** isteğe bağlıdır. İki seçim ekranı arasında oyun başlatmadan geçebilirsin. Senaryo başlatırken açık köy varsa önce onu kaydeder. **Hedef** kutusundaki satırlar ilgili aracı açar. Balık satırı, görünür bir iskele yeri varsa onu gösterir. Yükü gönderdiğinde mal ambardan düşer. Ana köye dönmek için **Menü → Kaydet ve ayrıl → Devam et** yolunu izle.
 
 | Yol | Son şafak | Ana hedef | Ek yıldızlar |
 |---|---|---|---|
@@ -75,3 +75,19 @@ Pazartesi 00.00 UTC’de ortak harita değişir. 28 haftalık döngüde dört g�
 Yalnızca son kopya bu tarayıcıda `koyatesi.sablon.1` anahtarında saklanır. Bir sonraki köye düzen ve malzeme seçimi taşınır. Seviye, çalışan, kaynak ve köy verileri taşınmaz. En fazla 300 parça alınır.
 
 `node --test test/blueprints.test.js` ile 11 kontrol, `node test/hepsi.mjs` ile toplam 511 test geçti. Chromium’da iki ev ve iki yol planlandı. Kopya başka bir konumda sıraya eklendi, ikinci grup geri alındı ve oyun yeniden yüklendi. İlk grubun inşaatı bitince kapasite 7’den 15’e çıktı. Türkçe Canvas 2D ve İngilizce yazılımsal WebGL 2 çizimi kontrol edildi.
+
+## Başlangıç krokisi
+
+Bir yol seçip haritaya veya **Kroki** düğmesine bas. İlk gün için bir yapı yeri, odun ve taş konumlarını incele. Kesikli çizgi köylülerden birinin başlangıç konumundan hedefin yanına giden yolu gösterir. Adım sayısı yolun uzunluğudur. Gidiş süresi araziye göre değişir.
+
+![Ağların Payı haritasında bir köylü 16 adımda iskele kıyısına varabiliyor.](gorsel/kroki.png)
+
+**Burayı işaretle** ile seçim ekranına dön. Başladığında kamera seçtiğin yeri gösterir. Tekrar görmek için **Hedef** kutusundaki işarete tıkla. Her yolun işareti ayrı tutulur ve sayfayı yenileyince silinir. Krokide daima ilk gün görünür. Kayda döndüğünde o ağaç kesilmiş veya arsa dolmuş olabilir.
+
+İki haftalık haritada (`w44021`, `w44031`) ilk gün iskele için gereken dört su karesi birden görünmüyor. Bu durumda kroki, kıyıyı keşfetmek için yürünebilen bir noktayı önerir.
+
+`node --test test/trial_survey.test.js` ile 31 haritadaki 93 öneride güzergâh, arazi ve kayıt bütünlüğü doğrulandı. Chromium’da Türkçe ve İngilizce iskele işareti aynı konumu gösterdi. Tam testte 513, Gemini’nin `3879851` sürümüyle geçici birleşimde 551 test geçti. `birlesik-onizleme` dalının `4552aaa` sürümü de aynı birleşik dosyaları üretti.
+
+## Sıradaki deneme
+
+Kısa senaryoları birbirine bağlayan, isteğe bağlı bir **Yol ayrımı** dene. İlk köyün gönderdiği yük, oyuncunun seçimine göre sonraki köyün açılışını değiştirsin. Aynı yükün iki kez alınmasını önle. Bağımsız görevlerin yıldızlarını, haftalık sonuçları ve serbest köyün kaydını ayrı tut.
