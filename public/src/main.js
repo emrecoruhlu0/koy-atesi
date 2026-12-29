@@ -1618,7 +1618,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1845,6 +1845,18 @@ function info() {
       hb.disabled = !hc.ok; hb.title = hc.ok ? '18 sn boyunca tüm kuleleri %18 hızlandırır, bekçileri güçlendirir ve gölgeleri açar.' : hc.reason;
       hb.onclick = () => { const r = world.soundHorn(); if (r.ok) sound.play('horn2'); else message(r.reason, 'warning'); refresh(); };
       box.append(hb, ' ');
+    }
+    if (cur.building && o.built && (o.type === 'infirmary' || o.type === 'hospital' || o.type === 'townhall')) {
+      const qb = el('button', world.plague?.quarantine ? 'on' : '', world.plague?.quarantine ? 'Karantina açık' : 'Karantina ilan et');
+      qb.title = 'Bulaşmayı %70 keser; ancak iş hızı -%15 ve her sabah -3 moral maliyeti vardır.';
+      qb.onclick = () => { const r = world.toggleQuarantine(); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); refresh(); };
+      box.append(qb, ' ');
+      if (o.type === 'infirmary' || o.type === 'hospital') {
+        const tc = world.canBrewTonic(), tb = el('button', world.hasTonic() ? 'on' : '', world.hasTonic() ? `Tiryak etkin (${world.plague.tonicUntil}. güne dek)` : 'Bitkisel tiryak kaynat');
+        tb.disabled = !tc.ok; tb.title = tc.ok ? '6 ot + 4 bal + 2 tuz (veya 10 ot) ile 4 gün salgın koruması ve hızlı iyileşme sağlar.' : tc.reason;
+        tb.onclick = () => { const r = world.brewTonic(); if (r.ok) sound.play('mend'); else message(r.reason, 'warning'); refresh(); };
+        box.append(tb, ' ');
+      }
     }
     if (cur.building && o.built && o.type === 'outpost') {
       const role = world.outpostRole(o), stockSum = world.outpostStockSum(o);
