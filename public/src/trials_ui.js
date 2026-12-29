@@ -84,7 +84,7 @@ export function trialsUi({ el, icon, card, menu, world, World, start, stop, save
     if (slot.error) body.append(el('p', 'trial-warn', 'Kayıt okunamadı. Başlarsan bu yolun eski kaydı değişebilir.'));
     const actions = slot.game ? [['Yola devam et', () => resume(t)], ['Baştan başla', () => confirmRestart(t)]] : [['Yola çık', () => slot.error ? confirmRestart(t) : begin(t)]];
     actions.push(['Ana menü', () => { closeMaps(); menu(); }]);
-    card('Ocak Yolları', 'Kısa bir yol seç. Her yol ayrı kaydedilir, ana köyün korunur.', body, actions);
+    card('Ocak Yolları', 'İsteğe bağlı 1–3 gecelik kısa görevler. Normal tam oyun için Ana menüde Yeni oyun · Serbest seç; her yol ayrı kaydedilir, ana köyün korunur.', body, actions);
   }
 
   function checklist(t, goals) {

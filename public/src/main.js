@@ -157,7 +157,7 @@ function newGame(party) {
   again.onclick = roll;
   body.append(sizes, maps, about, again, el('h2', '', 'Zorluğu seçince oyun başlar'), list);
   if (party) card(`${party.journey}. göç`, `${party.folk.map((v) => v.name).join(', ')} yola çıktı. Her göçte karanlık %${JOURNEY.attack * 100} daha kalabalık saldırır.`, body, [['Ana menü', menu]]);
-  else card('Yeni oyun', risk ? 'Yeni oyun, kayıtlı oyununun yerine geçer.' : 'Harita ve zorluk sonradan değiştirilemez.', body, [['Geri', menu]]);
+  else card('Yeni oyun', risk ? 'Normal serbest oyun (yol seçmek gerekmez). Başlatırsan kayıtlı köyünün yerine geçer.' : 'Normal serbest oyun (yol seçmek gerekmez). Aşağıdan harita ve zorluk seçip hemen başla.', body, [['Kısa senaryolar (Ocak Yolları)', () => { closeMaps(); trials.list(); }], ['Geri', menu]]);
   (list.querySelector('.last') ?? list.firstChild).focus();
 }
 /** Yardım: o an yapılacaklar ve konular. */
@@ -201,10 +201,10 @@ function menu() {
   if (party && !(playing && !world.over)) actions.push(['Göçe devam et', () => newGame(party)]);
   if (saved || (playing && !world.over)) actions.push(['Kaydı dosyaya indir', exportSave]);
   actions.push(['Kayıt dosyası aç', importSave]);
-  actions.push(['Yeni oyun', newGame], ['Ocak Yolları', trials.list], ['Yardım', () => help()]);
+  actions.push(['Yeni oyun · Serbest', newGame], ['Ocak Yolları · Kısa senaryolar', trials.list], ['Yardım', () => help()]);
   const set = el('details'), sum = el('summary', '', 'Ayarlar'); sum.append(...Object.keys(LANGS).map(flag)); set.append(sum, settings()); set.open = playing;
   card('Köy Ateşi', playing && !world.over ? `${world.day}. gün, ${world.level.name} zorluk.` : 'Gündüz köyünü büyüt. Gece karanlıktan gelenlere dayan. Sonra toprağı geri al.', null, actions, 'night');
-  $('card').append(set);
+  $('card').append(el('p', 'dim', 'Normal tam oyun için Yeni oyun · Serbest seç; Ocak Yolları isteğe bağlı 1–3 gecelik kısa görevlerdir.'), set);
 }
 /** Köyü başka bilgisayara taşımak için kayıt dosyası. */
 function exportSave() {
