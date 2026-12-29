@@ -29,6 +29,7 @@ import { ALCHEMY, FORBIDDEN } from './sim/alchemy.js';
 import { AMMO_KINDS, FORTIFY } from './sim/fortify.js';
 import { CONTRACT_GOODS } from './sim/finance.js';
 import { ARCHAEOLOGY, WINGS } from './sim/archaeology.js';
+import { AIR_MODES } from './sim/airships.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
@@ -1619,7 +1620,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1874,6 +1875,17 @@ function info() {
       db.disabled = !dc.ok; db.title = dc.ok ? 'Seçili salon temasında yeni bir kadim yadigâr arar.' : dc.reason;
       db.onclick = () => { const r = world.digArtifact(); if (r.ok) sound.play('treasure'); else message(r.reason, 'warning'); refresh(); };
       box.append(db, ' ');
+    }
+    if (cur.building && o.built && (o.type === 'balloon' || o.type === 'airport')) {
+      const mode = world.airModeOf(o), row = el('div', 'aims');
+      row.append(el('span', 'dim', 'Uçuş görevi:'));
+      for (const [mk, md] of Object.entries(AIR_MODES)) {
+        const b = el('button', mode === mk ? 'on' : '', md.name);
+        b.title = md.text;
+        b.onclick = () => { world.setAirMode(o, mk); sound.play('place'); refresh(); };
+        row.append(b);
+      }
+      box.append(row);
     }
     if (cur.building && o.built && o.type === 'outpost') {
       const role = world.outpostRole(o), stockSum = world.outpostStockSum(o);

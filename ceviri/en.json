@@ -6488,5 +6488,17 @@
   "Müze etkisi: +%{0} araştırma hızı, +{1} turizm çekiciliği.": "Museum effect: +{0}% research speed, +{1} tourism charm.",
   "{0} tamamlandı: {1}.": "{0} complete: {1}.",
   "Müze": "Museum",
-  "Kalıntı, batık ve kazılardan çıkan kadim yadigârları sergiler. Bilimi ve turizmi büyütür; tamamlanan salonlar kalıcı güç verir. Günde 2 altın harcar.": "Displays ancient relics from ruins, wrecks, and digs. Boosts research and tourism; completed wings grant permanent bonuses. Costs 2 gold/day."
+  "Kalıntı, batık ve kazılardan çıkan kadim yadigârları sergiler. Bilimi ve turizmi büyütür; tamamlanan salonlar kalıcı güç verir. Günde 2 altın harcar.": "Displays ancient relics from ruins, wrecks, and digs. Boosts research and tourism; completed wings grant permanent bonuses. Costs 2 gold/day.",
+  "Uçuş görevi:": "Flight mission:",
+  "Hava Devriyesi": "Air Patrol",
+  "Hava Kargosu": "Air Cargo",
+  "Yüksek Keşif": "High Recon",
+  "Gece düşmanların üstünde uçar, gölgeleri açar ve kanatlı gölgeleri bombalar.": "Patrols over night foes, exposes shades, and bombs winged shadows.",
+  "Kanyon ve denizleri aşarak Uç Ocaklarından yük taşır, hasarlı ocağı onarır.": "Flies over canyons and seas to haul Outpost cargo and repair damage.",
+  "Gündüz sisli bölgeleri açar ve Karanlık Ordugâhı havadan yıpratır.": "Clears map fog by day and bombards Dark Lord warcamps from above.",
+  "Yalnızca Balon Direği veya Havaalanı için geçerli": "Applies only to Balloon Posts or Airports",
+  "Geçersiz uçuş görevi": "Invalid flight mission",
+  "Şiddetli hava nedeniyle gökyüzü filosu yere indirildi.": "Sky fleet grounded due to severe weather.",
+  "Fırtına / tipi nedeniyle hava aracı yere indi; hava açılınca kalkar.": "Airship grounded by storm/blizzard; resumes once skies clear.",
+  "Gökyüzü filosu görevi: {0} — {1}": "Sky fleet mission: {0} — {1}"
 }

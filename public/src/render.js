@@ -1028,6 +1028,20 @@ export class Renderer {
       if (bg.steam) { g.fillStyle = '#474340'; g.fillRect(X + 3, Y - 12 + bob, 3, 6); g.globalAlpha = 0.6; g.fillStyle = '#eef2f5'; g.beginPath(); g.arc(X + 4, Y - 15 + bob - ((t * 8) % 6), 3, 0, 7); g.fill(); g.globalAlpha = 1; }
       if (bg.grounded) { g.fillStyle = '#ff5b45'; g.fillRect(X - 2, Y - 13, 4, 4); }
     }
+    if (!w.airGrounded?.()) for (const sh of w.airships ?? []) {
+      const X = sh.x * T, Y = sh.y * T, hover = -22 + Math.sin(t * 3.5 + sh.id) * 2.5;
+      // Zemin gölgesi
+      g.globalAlpha = 0.28; g.fillStyle = '#000'; g.fillRect(X - 11, Y + 1, 22, 5); g.globalAlpha = 1;
+      // Zeplin gövdesi ve gondol
+      const hull = sh.heavy ? '#d9e3eb' : '#d9c49e', stripe = sh.mode === 'patrol' ? '#b83c32' : sh.mode === 'supply' ? '#3d8058' : '#3a6f9c';
+      g.fillStyle = hull; g.fillRect(X - 12, Y + hover - 7, 24, 10);
+      g.fillStyle = '#f6f2e4'; g.fillRect(X - 10, Y + hover - 8, 20, 3);
+      g.fillStyle = stripe; g.fillRect(X - 11, Y + hover - 2, 22, 3);
+      g.fillStyle = stripe; g.fillRect(X - sh.face * 14, Y + hover - 6, 4, 8);
+      g.fillStyle = '#5c3c22'; g.fillRect(X - 5, Y + hover + 5, 10, 4);
+      g.fillStyle = '#ffd57a'; g.fillRect(X + sh.face * 3, Y + hover + 6, 2, 2);
+      if (sh.loaded) { g.fillStyle = '#e8c456'; g.fillRect(X - 3, Y + hover + 8, 6, 3); }
+    }
     for (const b of w.buildings) if (b.built && b.type === 'farm') {
       const phase = w.soilPhase?.(b), fert = w.soilFert?.(b) ?? 100;
       const X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T;
@@ -1218,6 +1232,7 @@ export class Renderer {
     for (const c of w.cores) if (c.hp > 0) glow(c.x + 0.5, c.y, 3.5, 0.5);
     for (const c of w.cysts ?? []) if (c.hp > 0) glow(c.x + 0.5, c.y + 0.5, 2.2, 0.4);
     for (const gh of w.ghosts ?? []) if (gh.hp > 0) glow(gh.x, gh.y, 3.2, 0.55);
+    if (!w.airGrounded?.()) for (const sh of w.airships ?? []) glow(sh.x, sh.y, 4.2, 0.72);
     for (const v of w.villagers) if (v.guard && !v.inside) glow(v.x, v.y, 2.6 + flick, 0.6);
     for (const e of w.enemies) if (w.visible(e)) glow(e.x, e.y, e.type === 'warden' ? 3.5 : 1.1, e.type === 'warden' ? 0.7 : 0.45);
     for (const e of this.fx) if (e.type === 'lightning') glow(e.x, e.y, 6, 1 - e.age / e.life);
