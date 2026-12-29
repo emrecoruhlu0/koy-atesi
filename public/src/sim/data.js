@@ -517,8 +517,10 @@ export const LAYERS = {
   power: { name: 'Enerji', good: [255, 214, 90], bad: [226, 60, 45], text: 'Sarı: buraya kurulan makine hatta bağlanır. Kırmızı: hattın enerjisi yetmiyor.' },
   damp: { name: 'Verim', good: [90, 200, 90], bad: [0, 0, 0], text: 'Yeşil: suya yakın toprak. Tarla ve bahçe %30\'a kadar hızlı ürün verir. Boş: her zamanki verim.' },
   worth: { name: 'Mahalle', good: [110, 220, 120], bad: [226, 90, 60], text: 'Yeşil: değerli mahalle, evler burada sınıf atlar. Kırmızı: duman, koku ve gürültü.' },
+  tracks: { name: 'Gecenin izi', good: [70, 225, 205], bad: [226, 60, 45], text: 'Turkuaz: kulelerin ve bekçilerin düşman devirdiği yerler. Kırmızı: düşmanın yürüdüğü ve yapıların zorlandığı hat.' },
   names: { name: 'Yerler', good: [240, 210, 120], bad: [0, 0, 0], text: 'Yer adları ve bulduğun özel yerler. Sisli yere tıklayıp gözcü yollayabilirsin.' },
 };
+export const TAINT = { from: 4, grow1: 0.28, grow2: 0.22, cystFrom: 5, cystChance: 0.45, maxCysts: 4, minCenter: 13, cystGap: 10, cystHp: 140, dimReach: 9, dim: 1, burnDps: 9, party: 2, burst: 3.5, mana: 12, gem: 1, mood: 4, veinChance: 0.35, veinMana: 2, veinGem: 0.14 };
 export const MOAT = { pace: 0.6, cost: 2 }; // pace: içindeki düşmanın hızı, cost: düşmanın yol hesabındaki ağırlığı
 export const LOOKOUT = { haste: 1.2 }, BANNER = { fury: 1.25, armor: 0.8 };
 export const AIMS = { front: 'En öndeki', strong: 'En sağlam', weak: 'En zayıf' }; // tek hedefli kulelerin seçimi

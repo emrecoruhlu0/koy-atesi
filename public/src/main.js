@@ -37,7 +37,7 @@ const RES = { wood: ['Odun'], stone: ['Taş'], clay: ['Kil'], food: ['Tahıl'], 
 const JOB_NAMES = { build: 'İnşaat', food: 'Yemek', wood: 'Odun', stone: 'Taş', mana: 'Mana', lore: 'Araştırma', craft: 'Zanaat', heal: 'Şifa', herd: 'Hayvan' };
 const JOB_DOING = { build: 'İnşa ediyor', food: 'Yemek topluyor', wood: 'Ağaç kesiyor', stone: 'Taş kırıyor', mana: 'Dua ediyor', lore: 'Araştırıyor', craft: 'Atölyede çalışıyor', heal: 'Hastalara bakıyor', invent: 'İcat üstünde çalışıyor', scout: 'Keşifte', barter: 'Alışverişte' };
 const TRADE_DOING = { fisher: 'Balık tutuyor', gardener: 'Bahçeyle uğraşıyor', food: 'Tarlada çalışıyor', herder: 'Hayvanlara bakıyor', hunter: 'Avlanıyor' };
-const doingOf = (j) => (j.act === 'water' ? (j.full ? 'Tarlaya su taşıyor' : 'Kovayla suya gidiyor') : j.haul ? 'Esere malzeme taşıyor' : j.kind === 'invent' ? JOB_DOING.invent : j.kind === 'lore' && !world.tech.active ? 'Fikir arıyor' : j.act === 'tame' ? 'Evcilleştiriyor' : PIT.types.includes(world.byId.get(j.id)?.type) ? 'Madende kazıyor' : world.byId.get(j.id)?.type === 'herbalist' ? 'Ot topluyor' : j.act === 'plant' ? 'Fidan dikiyor' : j.act === 'pick' ? 'Meyve topluyor' : j.kind === 'stone' && j.id ? 'Kil çıkarıyor' : j.kind === 'build' && world.byId.get(j.id)?.fire > 0 ? 'Yangın söndürüyor' : TRADE_DOING[world.tradeOf(j)] ?? JOB_DOING[j.kind]);
+const doingOf = (j) => (j.cyst ? 'Karanlık çıbanı temizliyor' : j.act === 'water' ? (j.full ? 'Tarlaya su taşıyor' : 'Kovayla suya gidiyor') : j.haul ? 'Esere malzeme taşıyor' : j.kind === 'invent' ? JOB_DOING.invent : j.kind === 'lore' && !world.tech.active ? 'Fikir arıyor' : j.act === 'tame' ? 'Evcilleştiriyor' : PIT.types.includes(world.byId.get(j.id)?.type) ? 'Madende kazıyor' : world.byId.get(j.id)?.type === 'herbalist' ? 'Ot topluyor' : j.act === 'plant' ? 'Fidan dikiyor' : j.act === 'pick' ? 'Meyve topluyor' : j.kind === 'stone' && j.id ? 'Kil çıkarıyor' : j.kind === 'build' && world.byId.get(j.id)?.fire > 0 ? 'Yangın söndürüyor' : TRADE_DOING[world.tradeOf(j)] ?? JOB_DOING[j.kind]);
 
 const canvas = $('game'), view = { tool: null, hover: null, selected: null, layer: null, planning: false, roofs: false };
 const r = new Renderer(canvas, $('minimap'), !/[?&]cizim=2d/.test(location.search)), sound = new Sound();
@@ -794,7 +794,8 @@ function select() {
   const ride = !unit && world.lines.find((l) => { const c = world.carAt(l); return Math.hypot(c.x - h.x, c.y - 0.3 - h.y) < 1; }), building = !unit && ((ride && world.endOf(ride.a)) || world.buildingAt(Math.floor(h.x), Math.floor(h.y)));
   const plan = !unit && !building && !ruin && world.planAt(Math.floor(h.x), Math.floor(h.y));
   const core = !unit && !building && !plan && world.cores.find((c) => c.hp > 0 && Math.hypot(c.x + 0.5 - h.x, c.y - h.y) < 1.4);
-  view.selected = unit ? { unit } : ruin ? { ruin } : building ? { building } : plan ? { plan } : core ? { core } : null;
+  const cyst = !unit && !building && !ruin && !plan && !core && world.cystAt(h.x, h.y);
+  view.selected = unit ? { unit } : ruin ? { ruin } : building ? { building } : plan ? { plan } : core ? { core } : cyst ? { cyst } : null;
   if (building) jumpBar(building.type);
   if (!view.selected) { const s = world.sightAt(tx, ty) ?? world.sights.find((q) => q.type === 'elder' && Math.abs(q.x + 0.5 - h.x) < 1.4 && h.y < q.y + 1 && h.y > q.y - 2.6); if (s) view.selected = { sight: s }; const q = !s && world.lodeAt(tx, ty); if (q?.tiles && !world.knowsLode(q)) message(`Bilinmeyen damar. ${world.lodeHint(q)}`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); else if (q?.tiles) message(`${q.name}: ${q.lay.map((n, k) => `${STRATA[k].toLocaleLowerCase('tr')} ${n}`).join(', ')}. ${USES.text[q.type]} ${q.type === 'oil' ? 'Petrol Kulesi kur.' : 'Üstü için Maden ya da Açık Ocak, altı için Kuyu Ocağı kur.'}`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); else if (q) message(`${q.name}: ${q.left} birim ${RES[q.type][0].toLocaleLowerCase('tr')}. ${USES.text[q.type]} Yanına Maden kur.`, 'info', undefined, { x: q.x + 0.5, y: q.y + 0.5 }); else if (!view.selected) { const line = tx >= 0 && ty >= 0 && tx < N && ty < N && world.groundLine(tx, ty); if (line) message(line); } }
   info();
@@ -1440,6 +1441,7 @@ function info() {
   if (s?.animal && (s.animal.dead || !world.wild.includes(s.animal))) view.selected = null;
   if (s?.dog && !world.dogs.includes(s.dog)) view.selected = null;
   if (s?.core && s.core.hp <= 0) view.selected = null;
+  if (s?.cyst && (s.cyst.hp <= 0 || !world.cysts.includes(s.cyst))) view.selected = null;
   if (s?.plan && !world.plans.includes(s.plan)) view.selected = null;
   if (s?.kin && !world.kinfolk.includes(s.kin)) { const v = world.villagers.find((q) => q.name === s.kin.name && q.folk === s.kin.camp); view.selected = v ? { unit: v } : null; } // köye katıldı
   if (s?.fog && !world.fog[s.fog.y * N + s.fog.x]) view.selected = null; // gözcü açtı
@@ -1450,7 +1452,7 @@ function info() {
   if (!cur) { infoFor = null; return; }
   if (cur.grave) return graveInfo(box, cur.grave);
   if (cur.odd) { const [t, l] = saga.lines(cur.odd, cur.o), k = JSON.stringify([t, l, world.phase, world.hasSpareGuard(), world.canTrack().ok]); if (infoFor === cur.o && box.dataset.s === k) return; infoFor = cur.o; box.dataset.s = k; const q = el('div', 'lines'); q.append(...l.map((x) => el('p', '', x))); return box.replaceChildren(el('h2', '', t), q, ...saga.buttons(cur.odd, cur.o)); }
-  const o = cur.building ?? cur.animal ?? cur.dog ?? cur.unit ?? cur.core ?? cur.ruin ?? cur.sight ?? cur.fog ?? cur.plan ?? cur.camp ?? cur.kin;
+  const o = cur.building ?? cur.animal ?? cur.dog ?? cur.unit ?? cur.core ?? cur.cyst ?? cur.ruin ?? cur.sight ?? cur.fog ?? cur.plan ?? cur.camp ?? cur.kin;
   let title, lines, max = o.maxHp, now = o.hp, trip = null;
   if (cur.building) {
     const d = BUILDINGS[o.type]; title = o.type === 'center' ? HEARTH.names[o.lv] : saga.nameOf(o) ?? d.name + LEVELS.names[o.lv]; lines = [...(o.type === 'device' ? [] : [d.desc]), ...saga.buildingLines(o)];
@@ -1568,6 +1570,14 @@ function info() {
     if (party.length) lines.push(o.search > 0 && !foes.length ? `Araştırılıyor: %${Math.floor((o.search / SCOUT.search) * 100)}` : `${party.length} kişilik ekip yolda.`);
     else if (!trip.ok) lines.push(trip.reason + '.');
   } else if (cur.core) { const m = world.temperOf(o); title = `${m.name} çekirdek`; lines = [m.text, 'Her gece düşman gönderir. Işık kulesi menziline girince yanar, kuleler de vurur.', world.wardenOf(o) ? 'Bekçisi yaşıyor: önce onu yıkmalısın.' : o.woke ? 'Bekçisi yıkıldı, korumasız.' : 'Canı yarıya inince bekçisi uyanır.']; }
+  else if (cur.cyst) {
+    const party = world.cystParty(o); trip = world.canRaidCyst(o); title = 'Karanlık çıban';
+    lines = ['Olgun karanlıktan beslenen canlı düğüm. Yakındaki ışık kulelerinin menzilini 1 kare kısar ve her gece ek yaratık salar.',
+      'Işık kulesi ya da kule menziline girerse yanar; gündüz iki kişilik ekip gönderip parçalayabilirsin.',
+      'Ödül: 12 mana, 1 mücevher ve çevresinin arınması.'];
+    if (party.length) lines.push(`Temizleniyor: %${Math.floor((1 - o.hp / o.maxHp) * 100)}`);
+    else if (!trip.ok) lines.push(trip.reason + '.');
+  }
   else if (o.name) {
     title = world.fullName(o) + (o.guard ? ' (bekçi)' : ''); max = world.maxHp(o);
     const doing = o.under && !o.under.out ? (o.carry ? `Yer altında, ${RES[o.carry.res][0].toLocaleLowerCase('tr')} taşıyor` : o.working ? 'Yer altında kazıyor' : 'Yer altında yürüyor') : o.job?.tub ? 'Ocak arabasını sürüyor' : o.job?.lay ? 'Ray döşüyor' : o.job?.piece ? 'Alet yapıyor' : o.ride ? 'Araçta gidiyor' : o.board ? 'Durakta araç bekliyor' : o.tun ? 'Tünelden geçiyor' : world.onDuty(o) ? (o.working ? 'Dövüşüyor' : 'Nöbette') : o.scare > world.now ? 'Kaçıyor' : o.rest ? (o.inside ? 'Dinleniyor' : 'Dinlenmeye gidiyor') : o.inside ? 'Sığınakta' : o.carry && !o.job ? `${RES[o.carry.res][0]} taşıyor` : o.job ? doingOf(o.job) : world.isChild(o) ? 'Oynuyor' : 'Boşta', why = world.reason(o), way = world.errand(o), off = way && !way.here && o.job && !o.carry;
@@ -1600,6 +1610,7 @@ function info() {
     if (cur.dog) { const post = el('button', '', 'Bekleyeceği yeri seç'), free = el('button', '', 'Köyde dolaşsın'); post.onclick = () => setTool({ kind: 'post', id: o.id, b: o }); free.onclick = () => { o.post = null; o.stroll = null; info(); }; const row = el('div', 'row'); row.append(post, free); box.append(row, dogBox(world, o, breedUi)); }
     if (cur.fog) { const b = el('button', 'send', 'Gözcü yolla'); b.onclick = () => { const c = world.survey(o.x, o.y); if (c.ok) { sound.play('place'); message(`${c.scout.name} yola çıktı.`, 'good'); } else message(`${c.reason}.`, 'warning'); refresh(); }; box.append(b); }
     if (cur.ruin) { const b = el('button', 'send', `Keşif ekibi yolla (${SCOUT.party} kişi)`); b.onclick = () => { const c = world.explore(o); if (c.ok) sound.play('place'); else message(c.reason, 'warning'); refresh(); }; box.append(b); }
+    if (cur.cyst) { const b = el('button', 'send', 'Temizlik ekibi yolla (2 kişi)'); b.onclick = () => { const c = world.raidCyst(o); if (c.ok) sound.play('place'); else message(c.reason, 'warning'); refresh(); }; box.append(b); }
     if (cur.plan) { const row = el('div', 'row'), a = el('button', '', 'Öne al'), b = el('button', '', 'Vazgeç'); a.onclick = () => { world.hastenPlan(o); info(); }; b.onclick = () => { world.removePlan(o); view.selected = null; refresh(); }; row.append(a, b); box.append(row); }
     if (cur.building && world.needsPick(o)) { const p = el('button', 'wide star', 'Uzmanlık seç'); p.onclick = () => { const q = box.querySelector('.feats'); infoTab = 'Yükselt'; [...box.querySelectorAll('.infotabs button')].find((t) => t.textContent === 'Yükselt')?.click(); q?.scrollIntoView({ block: 'nearest' }); }; box.append(...inTab('Durum', p)); }
     if (cur.building && o.built && (o.type === 'market' || (o.type === 'dock' && world.ship))) box.append(...tradeBox(o));
@@ -1854,6 +1865,7 @@ function report(p) {
   box.replaceChildren(head, ul, el('p', 'tip', p.advice));
   if (p.rebuilt) box.append(el('p', 'dim', `Yıkılan ${p.rebuilt} yapı aynı yere yeniden kurulacak.`));
   if (p.ruined?.length) { const b = el('button', '', 'Yıkılanları yeniden planla'); b.onclick = () => { const n = world.planRuined(); message(n ? `${n} bina plana eklendi.` : 'Eklenecek yer kalmadı.', 'good'); b.remove(); refresh(); }; box.append(b); }
+  if (p.killed || p.destroyed.length) { const b = el('button', '', view.layer === 'tracks' ? 'Gecenin izini kapat' : 'Gecenin izini göster'); b.onclick = () => { setLayer(view.layer === 'tracks' ? null : 'tracks'); b.textContent = view.layer === 'tracks' ? 'Gecenin izini kapat' : 'Gecenin izini göster'; }; box.append(b); }
   box.hidden = false;
 }
 
