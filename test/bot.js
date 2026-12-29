@@ -21,8 +21,14 @@ const ORDER = ['tools', 'arrows', 'prayer', 'masonry', 'bows', 'lens', 'carts', 
   'shadowbane', 'dimstar', 'stonesong', 'ember', 'echo', 'rootpath', 'dreamweave', 'goldvein', 'lockshot', 'pulse', 'powder', 'press', 'starmap', 'militia', 'surgery', 'deepmine', 'glasshouse', 'ritual', 'saddlery', 'seal', 'steam', 'steel', 'assembly', 'flight', 'longlife', 'deepwar', 'deeplight', 'deepmind', 'deepland', 'deeplife'];
 /** İcatlar, kararlar, büyü ve inanç: sıradan bir oyuncu gibi. */
 function sagaTurn(w) {
-  for (const a of [...w.asks]) { const order = { Plan: [0], Pact: [2], Nomads: [1, 0, 2], Road: [0, 1], Help: [0, 1] }[a.kind] ?? [0]; const i = order.find((k) => w.canAnswer(a, k).ok); if (i !== undefined) w.answerAsk(a.id, i); }
+  for (const a of [...w.asks]) { const order = { Plan: [0], Pact: [2], Nomads: [1, 0, 2], Road: [0, 1], Help: [0, 1], CampRescue: [0, 1], OldLetter: [0, 1] }[a.kind] ?? [0]; const i = order.find((k) => w.canAnswer(a, k).ok); if (i !== undefined) w.answerAsk(a.id, i); }
   if (w.lord.trace && w.canTrack().ok) w.track();
+  if (w.phase === 'day' && w.clock < 20) {
+    if (w.canRaidWarcamp?.().ok) w.raidWarcamp();
+    if (w.canRaidCitadel?.().ok) w.raidCitadel();
+    const cy = w.cysts?.find((c) => w.canRaidCyst?.(c).ok);
+    if (cy) w.raidCyst(cy);
+  }
   const has = (t) => w.buildings.some((b) => b.type === t) || w.plans.some((p) => p.type === t), r = w.res;
   if (w.phase === 'day' && w.day > 4 && r.wood > 90 && r.stone > 45) {
     if (!has('workshop')) placeNear(w, 'workshop', C, C, 12, 4); else if (!has('magetower') && r.mana > 60 && w.day > 7) placeNear(w, 'magetower', C, C, 12, 4);
@@ -92,6 +98,8 @@ export function botTurn(w) {
   if (bot.horses && w.day > 6 && !n('stable') && r.food > 40 && r.wood > 80 && placeNear(w, 'stable', C, C, 14, 4)) return;
   if (bot.herd && w.day > 3 && r.food > 50 && w.dogs.length < 4) for (const a of w.wild) if (a.type === 'dog' && !a.mark) w.markWild(a, 'tame');
   if (w.day > (w.atSea ? 1 : 4) && n('dock') < (w.atSea ? 2 : 1) && n('farm') > n('dock') && placeNear(w, 'dock', C, C, 20)) return;
+  if (w.atSea && w.age >= 1 && !n('lighthouse') && r.wood >= 55 && r.stone >= 45 && placeNear(w, 'lighthouse', C, C, 24)) return;
+  if (w.morale < 60 && w.canSeasonFest?.().ok && r.food > pop * 3 && r.gold >= 30) w.holdSeasonFest();
   const plots = n('farm') + n('dock') + n('garden') / 2;
   if (plots < Math.ceil(pop / 7)) { const t = n('garden') < n('farm') ? 'garden' : 'farm'; if (placeNear(w, t, C, C, 14, 4) || r.wood < 30) return; }
   const towers = n('archer') + n('ballista') + n('catapult');

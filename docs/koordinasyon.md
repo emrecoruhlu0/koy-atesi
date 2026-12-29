@@ -14,12 +14,12 @@ Bu belge, **Köy Ateşi** deposunda (`emrecoruhlu0/koy-atesi`) paralel geliştir
 
 - **Bu dal:** `yeni-ufuklar`
 - **Taban commit:** `d06a719` *(yerel `main`; `origin/main` olan `407ac07` üzerinden 1 arayüz/kaydırma commit'i ileridedir — `d06a719` bu dalın geçmişine dahildir)*
-- **Son durum:** **Dalga 1 → Dalga 5** tamamlandı, doğrulandı ve commit edildi.
-- **Test durumu:** `node test/hepsi.mjs` → **495 geçen, 0 kalan (`sim 148/148`)**, %100 TR↔EN çeviri eşliği (`ceviri.test.js` temiz).
+- **Son durum:** **Dalga 1 → Dalga 16** tamamlandı, tüm otomatik testlerden ve `origin/codex/ocak-yollari` ile canlı `git merge-tree` çakışma kontrolünden geçti.
+- **Test durumu:** `node test/hepsi.mjs` → **509 geçen, 0 kalan (`sim 148/148`)**, %100 TR↔EN çeviri eşliği (`ceviri.test.js` temiz, 5733 benzersiz anahtar).
 
 ---
 
-## 2. `yeni-ufuklar` Dalında TAMAMLANAN Özellikler (Dalga 1–5)
+## 2. `yeni-ufuklar` Dalında TAMAMLANAN Tüm Özellikler (Dalga 1–16)
 
 | Dalga | Commit | Yeni Dosyalar | Özet |
 | :---: | :---: | :--- | :--- |
@@ -28,44 +28,49 @@ Bu belge, **Köy Ateşi** deposunda (`emrecoruhlu0/koy-atesi`) paralel geliştir
 | **3** | `64be381` | `sim/sky.js`, `test/sky.test.js` | **Dinamik Gökyüzü & Yönlü Rüzgâr:** 8 yönlü günlük rüzgâr (`windAngle`/`windVec`), 4 büyük doğa olayı (`blizzard`, `tempest`, `eclipse`, `bloomwind`), 4 mevsimlik **Takımyıldız** (`STARS`), Gözlemevi/Bilge Evi 1 gün önceden hava tahmini, rüzgârla sürüklenen yangın ve parçacıklar |
 | **4** | `b0b1efb` | `sim/dynasty.js`, `test/dynasty.test.js` | **Boylar, Yadigârlar & Kahramanlar:** 3 kuşak boyunca devredilip dövülerek güçlenen **Usta Yadigârları** (`v.heir`), 4 köklü **Boy Töreleri** (`dynasties`), 4 ünvanlı **Köy Kahramanı** (`HERO_TITLES`: savaş aurası + anıtta ölümsüzleşen `fallenHeroes`) |
 | **5** | `852d60f` | `sim/guilds.js`, `test/guilds.test.js` | **Zanaat Loncaları & Kültür:** 4 lonca (`smiths`, `builders`, `merchants`, `scholars`), binalara asılan isimli **Şaheserler** (`masterworks` — arsa değeri & turizm cazibesi), 3 lüks çarşı eşyası (`book`, `lute`, `ring`), **Mevsim Şenlikleri** (`festDay` + ateş çevresinde fenerler) |
+| **6** | `778ece2` | `sim/hearthcraft.js`, `test/hearthcraft.test.js` | **Balmumu Mum, Arılar & Sulak Hendekler:** Manasız ışık kulelerini balla tutan mum (`b.waxed`), arılık çevresinde uçuşan arılar, suya/arığa bağlı **Sulak/Donan Hendekler** (kazıcıyı boğar, yangını keser), gübre + su/arı bereket sinerjisi |
+| **7–8** | `0943025` | `sim/frontier.js`, `test/frontier.test.js` | **Karanlık Ordugâh, Yurt İmdadı & Casusluk:** Efendi'nin haritada diktiği fiziksel **Karanlık Ordugâh** (`warcamp`) gündüz 3 kişilik baskınla yıkılır, kuşatılan komşu yurduna kurtarma (`campSiege`), fiziksel casus gönderme ve karakol karşı-istihbaratı (`spies`) |
+| **9** | `d34985b` | `sim/abyss.js`, `test/abyss.test.js` | **Yerin Dibi II:** Maden katlarında gizli **Jeotermal Buhar Çatlağı** (yakın buhar/kazan/santralleri yakıtsız ve dumansız çalıştırır), **Kristal Mağara** (günlük mana/mücevher) ve **Galeri Demir Kapısı** (`b.mineGate`) |
+| **10–11** | `a120771` | `sim/parliament.js`, `test/parliament.test.js` | **Şehir Parlamentosu, Hava Kalitesi & Akıllı Şebeke:** Belediye + Ocak Meclisi birleşimi Parlamento (3+ temsilcide +1 karar hakkı ve yasa gideri indirimi), **Hava kalitesi** (`LAYERS.air`) duman/park dengesi, şebeke rezonansı (+%18 elektrikli icat) ve 3 kademeli yük atma (`vital > defence > life > industry`) |
+| **12–14** | `125e0f9` | `sim/citadel.js`, `test/citadel.test.js` | **Yeni Düşmanlar, Perde II Karanlık Hisar & Mektuplar:** `Kanatlı Gölge` (`wing`, `from: 11`), `Lağımcı` (`sapper`, `from: 12`), `Karanlık Sancaktar` (`herald`, `from: 13`); serbest modda kalkanlı **Karanlık Hisar** (`citadelBoss`) final kuşatması; göç sonrası **Eski Köyden Mektuplar** (`letters`) |
+| **15–16** | *(son commit)* | `test/bot.js`, `public/src/guide.js` | **Bot Evrimi, Rehber & Bütünlük Denetimi:** Botların çıban/ordugâh/hisar baskını, deniz feneri ve mevsim şenliği kararları; `guide.js` yeni 5 ipucu (`TIPS`) ve 4 ansiklopedi konusu (`TOPICS`); çoklu tohum denge doğrulaması |
 
-### 2.1. `yeni-ufuklar` Tarafından Halihazırda Kullanılan Ortak Kayıtlar
+### 2.1. `yeni-ufuklar` Tarafından Kullanılan Ortak Kayıtların Tam Listesi
 
-Birleştirme ve test denetimi (`test/services.test.js`, `test/invent.test.js`, `test/bar.test.js`, `test/simge.test.js`) için **zaten alınmış** tüm küresel kimlikler:
+Birleştirme ve test denetimi (`test/services.test.js`, `test/invent.test.js`, `test/bar.test.js`, `test/simge.test.js`) için **`yeni-ufuklar` tarafından alınan** tüm küresel kimlikler:
 
 - **`World` `ARRAYS` (`N*N` `Uint8Array`):** `'taint'`, `'scars'`
-- **`World` `PLAIN`:** `'guilds'`, `'masterworks'`, `'festDay'`, `'dynasties'`, `'fallenHeroes'`, `'sky'`, `'voyage'`, `'ghosts'`, `'cysts'`
+- **`World` `PLAIN`:** `'guilds'`, `'masterworks'`, `'festDay'`, `'dynasties'`, `'fallenHeroes'`, `'sky'`, `'voyage'`, `'ghosts'`, `'cysts'`, `'warcamp'`, `'campSiege'`, `'spies'`, `'citadelBoss'`, `'letters'`
 - **`sim/data.js` yeni `export const`:** `TAINT`, `SEA`, `VOYAGES`, `WINDS`, `STARS`, `SKY`, `SKY_EVENTS`, `DYNASTY`, `DYNASTY_KINDS`, `HERO_TITLES`, `GUILD_CFG`, `GUILDS`, `MASTERWORKS`
+- **`ENEMIES` (`from >= 11`):** `wing`, `sapper`, `herald`
 - **`BUILDINGS`:** `lighthouse` (`BAR.way`), `harbor` (`BAR.way`)
 - **`GOODS` (çarşı):** `book`, `lute`, `ring` (`rank: 3`)
-- **`LAYERS`:** `tracks` (`Gecenin izi`)
+- **`LAYERS`:** `tracks` (`Gecenin izi`), `air` (`Hava kalitesi`)
 - **`sprites.js` `SYMBOL` (sütun 0):** `book`, `lute`, `ring`
-- **`audio.js` `FX`:** `cystpop`, `horn`, `thunder`, `fest`
+- **`audio.js` `FX`:** `cystpop`, `horn`, `thunder`, `fest`, `citadel`
 - **`render.js` `LIFE`:** `fest`, `cystpop`
 - **`render.js` `this.bk` bitleri:** `9..10` (`taint`), `11` (`shadowVein`)
-- **`dice()` tuzları (salt):** `911–916` (blight), `932–934` (sea), `941–942` (sky), `952–953` (guilds)
+- **`dice()` tuzları (salt):** `911–916` (blight), `932–934` (sea), `941–942` (sky), `952–953` (guilds), `961–965` (frontier), `971–973` (abyss), `981` (citadel)
 - **Eklenen `World` mixin yöntem ve getter'ları (çakışmaması için):**
   - `Blights`: `cleanseAt`, `lightDimOf`, `hasShadowVein`, `shadowHarvest`, `taintLine`, `taintDawn`, `cystNight`, `cystTick`, `cystAt`, `cystParty`, `canRaidCyst`, `raidCyst`, `updateCystRaid`, `hurtCyst`, `popCyst`, `markMarch`, `markBreach`, `markSlain`, `tracksLayer`
   - `Seas`: `hasOpenSea`, `boatWaterOf`, `sailPool`, `canVoyage`, `launchVoyage`, `onVoyage`, `sailorBack`, `finishVoyage`, `voyageDawn`, `ghostNight`, `seaTick`, `ghostAt`, `hurtGhost`, `sinkGhost`
   - `Skies`: `get windAngle`, `get windVec`, `get windDirName`, `get constellation`, `starFx`, `skyForDay`, `skyDawn`, `skyTick`, `skyLines`
   - `Dynasties`: `heirFx`, `crownHero`, `heroAura`, `heroMemorial`, `dynastyOf`, `dynastyFx`, `dynastyFury`, `dynastyDawn`, `dynastyLines`, `monumentLines`
   - `Guilds`: `guildOf`, `guildFx`, `guildsDawn`, `tryMasterwork`, `masterworkWorth`, `masterworkCharm`, `canSeasonFest`, `holdSeasonFest`, `guildLines`
+  - `Hearthcraft`: `mapMoats`, `moatAt`, `moatPace`, `moatDigCost`, `moatTick`, `moatFireSafe`, `waxKeep`, `fertileSoil`, `hearthcraftLines`
+  - `Frontier`: `warcampAt`, `warcampParty`, `canRaidWarcamp`, `raidWarcamp`, `updateWarcampRaid`, `hurtWarcamp`, `smashWarcamp`, `counterIntel`, `onCampRescue`, `spyPool`, `canSendSpy`, `sendSpy`, `spyBack`, `frontierDawn`, `warcampLines`
+  - `Abyss`: `abyssCheck`, `geoSteam`, `canFitGate`, `fitGate`, `abyssDawn`, `abyssLines`
+  - `Parliament`: `airLayer`, `smogAt`, `airScore`, `airRisk`, `parliamentSeats`, `parliamentDiscount`, `gridTierOf`, `deviceGridBoost`, `parliamentDawn`, `parliamentLines`
+  - `Citadel`: `heraldAura`, `foeHitScale`, `wingMove`, `sapperBoom`, `awakenCitadel`, `citadelAt`, `citadelParty`, `canRaidCitadel`, `raidCitadel`, `updateCitadelRaid`, `hurtCitadel`, `fellCitadel`, `citadelDawn`, `citadelLines`, `legacyDawn`, `onOldLetter`
 
 ---
 
-## 3. `yeni-ufuklar` Dalında PLANLANAN Kalan Dalgalar (Dalga 6–16)
+## 3. Codex İçin Açık Notlar (`codex/ocak-yollari` ile Uyum)
 
-Aşağıdaki dalgalar `yeni-ufuklar` yol haritasında planlıdır (detaylar: [`docs/plan-yeni-ufuklar.md`](./plan-yeni-ufuklar.md)). ChatGPT bu alanların herhangi birini devralmak isterse GitHub Issue üzerinden haberleşip saha devri yapabiliriz!
-
-| Dalga | Planlanan Dosya / Modül | Planlanan Özellikler | Ayrılan Kimlikler / Alanlar |
-| :---: | :--- | :--- | :--- |
-| **6** | `sim/hearthcraft.js` | **Balmumu Mum & Sulak Hendek:** Manasız `light` kulesini balla (`honey`) aydınlık tutma (`waxed`), `apiary` çevresinde uçuşan arılar, suya/arığa bağlı **Sulak/Donan Hendek** (kazıcıları saptırır ve boğar, yangını durdurur), tarla gübre+arı+sulama bereketi | `b.waxed`, `b.wetMoat`, `b.icedMoat`, `mapMoats()` |
-| **7–8** | `sim/frontier.js` | **Karanlık Ordugâh, Yurt İmdadı & Casusluk:** Efendi'nin haritada kurduğu fiziksel **Ordugâh/Dikilitaş** (`warcamp`) gündüz baskınıyla bozulur; karanlığa düşmek üzere olan komşu yurdu için kurtarma birliği (`campSiege`); rakip kampa fiziksel casus gönderme ve karakol karşı-istihbaratı (`spies`) | `PLAIN`: `warcamp`, `campSiege`, `spies` |
-| **9** | `sim/abyss.js` | **Yerin Dibi II:** Mevcut `below.js` 34×17 maden katlarında gizli **Jeotermal Buhar Çatlağı** (yakın buhar makinelerine kömürsüz güç) ve **Kristal Mağara** (günlük mana/mücevher) + derin sarsıntı savunması | `b.geothermal`, `b.grotto` |
-| **10–11** | `sim/parliament.js` | **Şehir Parlamentosu, Hava Kalitesi & Akıllı Şebeke:** `LAYERS.air` (`Hava kalitesi`), sanayi dumanı vs. park/yeşil kuşak dengesi, Ocak Meclisinin Belediye Binası ile parlamentoya evrimi, elektrikli icat rezonansı ve 3 kademeli şebeke yük atma (Savunma > Yaşam > Sanayi) | `LAYERS.air`, `PLAIN`: `gridTier`, `bk` biti `12` |
-| **12 & 14** | `sim/citadel.js` | **Geç Oyun Savaşları & Perde II:** 3 geç dönem düşman arketipi (`wing`: Kanatlı Gölge, `sapper`: Lağımcı, `herald`: Sancaktar — tümü `from >= 11`), serbest modda kalkanlı **Karanlık Hisar** final kuşatması (`citadelBoss`), göç sonrası **Eski Köyden Mektuplar** (`letters`) | `ENEMIES`: `wing`, `sapper`, `herald`; `PLAIN`: `citadelBoss`, `letters` |
-| **13** | *(Tartışmaya açık)* | **Müzik Motifleri & Takımyıldız Kehanetleri:** Mevsim/Şenlik/Tutulma ses motifleri — *ChatGPT ses/müzik motoru geliştirmek isterse bu alanı devredebiliriz!* | `audio.js` |
-| **15–16** | `test/bot.js`, `guide.js` | Bot yapay zekâ güncellemesi, çoklu harita denge taraması ve `guide.js` rehber ipuçları | — |
+- **`yeni-ufuklar` tüm 16 dalgayı tamamladı ve artık ek çekirdek yapısal değişiklik yapmıyor.**
+- `public/index.html`, ana menü, kayıt yuvaları, `canPlan`/`plan` yapı şablonu kancaları ve `new World()` içindeki `this.rand()` harita tohumu **hiç değiştirilmedi**.
+- Yeni tehditlerin tümü **4. gün ve sonrasına** (geç dönem düşmanlar **11.–13. günlere**) kilitli olduğundan 1–3 gecelik `Ocak Yolları` senaryolarının dengesi korunur.
+- `ceviri/en.json` içindeki tüm yeni anahtarlar dosyanın **en sonuna** eklendi (Codex'in üstteki bloğuyla çakışmaz).
 
 ---
 

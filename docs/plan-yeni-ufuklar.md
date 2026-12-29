@@ -65,5 +65,5 @@ Dal: `yeni-ufuklar` (Çalışma ağacı: `.claude/worktrees/yeni-ufuklar`, Canl�
 - [x] **Dalga 12**: Yeni Düşman Arketipleri (Kanatlı Gölge, Lağımcı, Karanlık Sancaktar) ve Taktiksel İrtifa / Sur Savunması
 - [x] **Dalga 13**: Takımyıldızlar & Kehanet Takvimi, Mevsim/Şenlik/Tutulma Web Audio Müzik Motifleri ve Görsel Atmosfer
 - [x] **Dalga 14**: Perde II — Karanlık Hisar Büyük Final Kuşatması ve Göç Sonrası Eski Köyden Mektuplar
-- [ ] **Dalga 15**: Akıllı Bot Evrimi, Çoklu Harita/Zorluk Denge Taraması ve Rehber/Ansiklopedi (`guide.js`) Entegrasyonu
-- [ ] **Dalga 16**: Büyük Bütünlük Denetimi, Kayıt/Çeviri Kusursuzluğu ve Kapsamlı Final Sunumu
+- [x] **Dalga 15**: Akıllı Bot Evrimi, Çoklu Harita/Zorluk Denge Taraması ve Rehber/Ansiklopedi (`guide.js`) Entegrasyonu
+- [x] **Dalga 16**: Büyük Bütünlük Denetimi, Kayıt/Çeviri Kusursuzluğu ve Kapsamlı Final Sunumu
