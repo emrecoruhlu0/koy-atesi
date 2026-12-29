@@ -103,6 +103,7 @@ export const Guilds = {
     this.res.gold -= GUILD_CFG.festGold;
     this.festDay = this.day;
     this.mood(GUILD_CFG.festMood);
+    this.reconcileRivals?.();
     for (const v of this.villagers) {
       delete v.tired;
       if (v.mind) v.mind.joy = Math.min(100, (v.mind.joy ?? 50) + 12);

@@ -1656,7 +1656,7 @@ function info() {
     title = world.fullName(o) + (o.guard ? ' (bekçi)' : ''); max = world.maxHp(o);
     const doing = o.under && !o.under.out ? (o.carry ? `Yer altında, ${RES[o.carry.res][0].toLocaleLowerCase('tr')} taşıyor` : o.working ? 'Yer altında kazıyor' : 'Yer altında yürüyor') : o.job?.tub ? 'Ocak arabasını sürüyor' : o.job?.lay ? 'Ray döşüyor' : o.job?.piece ? 'Alet yapıyor' : o.ride ? 'Araçta gidiyor' : o.board ? 'Durakta araç bekliyor' : o.tun ? 'Tünelden geçiyor' : world.onDuty(o) ? (o.working ? 'Dövüşüyor' : 'Nöbette') : o.scare > world.now ? 'Kaçıyor' : o.rest ? (o.inside ? 'Dinleniyor' : 'Dinlenmeye gidiyor') : o.inside ? 'Sığınakta' : o.carry && !o.job ? `${RES[o.carry.res][0]} taşıyor` : o.job ? doingOf(o.job) : world.isChild(o) ? 'Oynuyor' : 'Boşta', why = world.reason(o), way = world.errand(o), off = way && !way.here && o.job && !o.carry;
     lines = [`${doing}${off ? ' (yolda)' : ''}${why ? `: ${why}` : ''}`, ...wayLines(o, way)];
-    lines.push(...world.dynastyLines(o), ...world.mindLines(o)); if (world.clad(o)) lines.push('Üstünde kışlık giysi var.');
+    lines.push(...world.dynastyLines(o), ...world.kinshipLines(o), ...world.mindLines(o)); if (world.clad(o)) lines.push('Üstünde kışlık giysi var.');
     if (o.tired) lines.push('Dün çok çalıştı, bugün yorgun: işi yavaş.');
     const t = world.title(o); if (!world.isChild(o)) lines.push(`${ageText(o)}${t !== 'acemi' ? `, ${t}` : ''}`); else lines.push(ageText(o));
     const other = Object.keys(o.skill).filter((k) => world.rank(o, k) && k !== world.bestSkill(o).kind).map((k) => `${RANKS[world.rank(o, k)]} ${TRADES[k]}`);

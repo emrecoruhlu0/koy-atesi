@@ -583,6 +583,7 @@ export class Renderer {
       if (shows(v, 'gloom')) { g.fillStyle = '#c9528f'; g.fillRect(X + (v.face === -1 ? -4 : 2), Y - 9, 2, 1); }
       if (v.sick) { g.fillStyle = '#9ccf60'; g.fillRect(X + 5, Y - 15 + Math.sin(time * 4 + v.id), 2, 2); g.fillRect(X + 7, Y - 18 + Math.sin(time * 4 + v.id + 1), 1.5, 1.5); }
       if (v.scare > w.now) { g.fillStyle = '#ffe08a'; g.fillRect(X - 1, Y - 24, 2, 4); g.fillRect(X - 1, Y - 19, 2, 1.5); }
+      if ((v.vengeance ?? 0) > w.now) { g.fillStyle = '#ff4b3e'; g.fillRect(X - 3, Y - 23, 6, 2); g.fillStyle = '#ffd257'; g.fillRect(X - 1, Y - 25, 2, 2); }
       const k = v.hp / w.maxHp(v);
       if (k < 0.97) this.bar(v.x * T, v.y * T - 17 - lift, 9, k);
     }]); }

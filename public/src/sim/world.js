@@ -74,6 +74,7 @@ import { Climate } from './climate.js';
 import { Subterranean } from './subterranean.js';
 import { Alchemy, freshAlchemy } from './alchemy.js';
 import { Ethos, freshEthos } from './ethos.js';
+import { Kinship } from './kinship.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Grove } from './grove.js';
 import { Forge, freshForge } from './forge.js';
@@ -1055,7 +1056,7 @@ export class World {
   }
 
   // ---------- bekçiler ----------
-  maxHp(v) { return (v.guard ? (this.guardHp / this.gearFx(null, 'hp')) * this.gearFx(v, 'hp') : VILLAGER.hp) * (1 + HEREDITY.step * gene(v, 'tough')) * (this.knows('medic') ? TECH_FX.folkHp : 1) * (1 + this.loreFx('life')) * (this.isChild(v) ? FAMILY.kidHp : 1); }
+  maxHp(v) { return (v.guard ? (this.guardHp / this.gearFx(null, 'hp')) * this.gearFx(v, 'hp') : VILLAGER.hp) * this.kinshipHpFx(v) * (1 + HEREDITY.step * gene(v, 'tough')) * (this.knows('medic') ? TECH_FX.folkHp : 1) * (1 + this.loreFx('life')) * (this.isChild(v) ? FAMILY.kidHp : 1); }
   guardsOf(b) { return this.villagers.filter((v) => v.guard === b.id); }
   setGuard(v, id) { // can oranı korunur
     const k = v.hp / this.maxHp(v);
@@ -1115,7 +1116,7 @@ export class World {
       v.run = 0;
       v.swing = (v.swing ?? 0) + dt;
       if (v.swing > 0.6) { v.swing = 0; this.emit({ type: 'clash', x: v.x, y: v.y }); }
-      foe.hp -= (v.guard ? this.guardHit(v) * this.armedFx(v) : SCOUT.dps) * (this.rallied(v) ? BANNER.fury : 1) * (v.mount ? RIDE.dps * this.mountFx(v, 'might') : 1) * this.furyOf(v) * (0.7 + this.morale / 200) * (1 + SKILL.perLevel * this.rank(v, 'guard')) * dt;
+      foe.hp -= (v.guard ? this.guardHit(v) * this.armedFx(v) : SCOUT.dps) * this.kinshipFightFx(v) * (this.rallied(v) ? BANNER.fury : 1) * (v.mount ? RIDE.dps * this.mountFx(v, 'might') : 1) * this.furyOf(v) * (0.7 + this.morale / 200) * (1 + SKILL.perLevel * this.rank(v, 'guard')) * dt;
       if (v.guard) this.torched(v, foe);
       this.train(v, 'guard', dt * SKILL.fightXp);
       v.working = true; v.face = foe.x < v.x ? -1 : 1; v.path = null;
@@ -1535,7 +1536,7 @@ export class World {
     return true;
   }
   /** Bir adımda yapılan iş: moral, güç, ustalık, gece ve yoğun çalışma birlikte. */
-  workOf(v, j, b, dt) { return dt * this.awe() * (0.7 + this.morale / 200) * this.vigor(v, j.kind) * (1 + SKILL.perLevel * this.rank(v, this.tradeOf(j))) * this.nightPace(j.kind, b) * this.furnPace(b) * this.spirit(v) * (v.tired ? NIGHT.tired : 1) * (b?.push && PUSH.of[b.type] ? PUSH.pace : 1) * this.wonderFx('greatwheel') * this.outpostWorkFx(b) * this.alchemyWorkFx() * this.ethosWorkFx(j.kind, b); }
+  workOf(v, j, b, dt) { return dt * this.awe() * (0.7 + this.morale / 200) * this.vigor(v, j.kind) * (1 + SKILL.perLevel * this.rank(v, this.tradeOf(j))) * this.nightPace(j.kind, b) * this.furnPace(b) * this.spirit(v) * (v.tired ? NIGHT.tired : 1) * (b?.push && PUSH.of[b.type] ? PUSH.pace : 1) * this.wonderFx('greatwheel') * this.outpostWorkFx(b) * this.alchemyWorkFx() * this.ethosWorkFx(j.kind, b) * this.kinshipWorkFx(v, j, b); }
   updateVillager(v, dt) {
     if (v.tun) return this.crawl(v, dt);
     if (v.ride || v.board) return this.travel(v, dt);
@@ -1555,7 +1556,7 @@ export class World {
     }
     v.working = false;
     if (v.guard && day) v.hp = Math.min(this.maxHp(v), v.hp + dt * GUARD.heal);
-    if (v.guard && !day) { if (v.hp < this.maxHp(v) * GUARD.retreat * this.trait(v, 'retreat', 1)) { if (!v.rest && v.kit?.gear && !v.dent) { const hp = this.maxHp(v); v.dent = 1; v.hp *= this.maxHp(v) / hp; } v.rest = true; } }
+    if (v.guard && !day && !((v.vengeance ?? 0) > this.now)) { if (v.hp < this.maxHp(v) * GUARD.retreat * this.trait(v, 'retreat', 1)) { if (!v.rest && v.kit?.gear && !v.dent) { const hp = this.maxHp(v); v.dent = 1; v.hp *= this.maxHp(v) / hp; } v.rest = true; } }
     else if (!scout) { if (v.hp < this.maxHp(v) * WITS.hurt || (v.sick && this.bedFor(v))) v.rest = true; else if (v.hp >= this.maxHp(v) * GUARD.back) v.rest = false; }
     if (day && !scout && (!v.guard || v.rest)) { // tehlikeyi gören kaçar
       v.look = (v.look ?? 0) - dt;
@@ -1702,6 +1703,7 @@ export class World {
       const s = this.bestSkill(v), master = s && s.rank >= 3;
       this.mood((master ? -14 : -8) * (this.has('graveyard') ? GRAVES.mood : 1));
       this.emit({ type: 'death', x: v.x, y: v.y });
+      this.kinshipOnDeath(v);
       this.say(`${master ? `${RANKS[s.rank][0].toLocaleUpperCase('tr')}${RANKS[s.rank].slice(1)} ${TRADES[s.kind]} ` : ''}${this.tag(v, true)} öldü (${cause}).`, 'critical', v.x, v.y);
     }
     this.villagers = this.villagers.filter((v) => v.hp > 0);
@@ -2119,6 +2121,7 @@ export class World {
     this.voyageDawn();
     this.skyDawn();
     this.dynastyDawn();
+    this.kinshipDawn();
     this.guildsDawn();
     this.bardDawn();
     this.rollEvent();
@@ -2440,5 +2443,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);
