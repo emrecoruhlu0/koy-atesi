@@ -1,6 +1,6 @@
 // Menü, sol hedef kutusu ve sonuç kartı. Oyun kuralları trials.js içinde.
 import { DIFFICULTY, MAPS } from './sim/data.js';
-import { TRIALS, canSend, dockSite, finished, progress, sendParcel, shipment } from './trials.js';
+import { TRIALS, CALENDAR, canSend, dockSite, findTrial, finished, progress, sendParcel, sharedTrial, shipment, weekly } from './trials.js';
 import { trialStore } from './trial_store.js';
 
 const stars = n => '★'.repeat(n) + '☆'.repeat(3 - n);
@@ -19,11 +19,13 @@ export function trialsUi({ el, icon, card, menu, world, World, start, stop, save
   function list(t = selected) {
     selected = t;
     const body = el('div', 'trial-list'), row = el('div', 'trial-routes');
-    for (const route of TRIALS) {
+    const current = weekly();
+    for (const route of [...TRIALS, current]) {
       const slot = slots.read(route), b = el('button'), image = el('canvas');
       icon(route.building, image);
       image.setAttribute('aria-hidden', 'true');
-      b.append(image, el('strong', '', route.name), el('small', '', `${DIFFICULTY[route.level].name} · ${nights(route)}`));
+      b.append(image, el('strong', '', route === current ? 'Haftanın yolu' : route.name),
+        el('small', '', `${DIFFICULTY[route.level].name} · ${nights(route)}`));
       const rating = el('span', 'trial-stars', stars(slot.best));
       rating.setAttribute('aria-label', `En iyi sonuç, ${slot.best} yıldız`);
       b.append(rating);
@@ -43,7 +45,42 @@ export function trialsUi({ el, icon, card, menu, world, World, start, stop, save
     });
     info.append(el('strong', '', `${MAPS[t.map].name} · ${dawn(t)}`), el('p', '', t.story));
     details.append(map, info);
-    body.append(row, details, checklist(t), el('p', 'dim', t.hint));
+    const options = el('div', 'trial-options'), chooser = el('select');
+    chooser.setAttribute('aria-label', 'Yol arşivi');
+    chooser.append(el('option', '', 'Yol arşivi'));
+    chooser.firstChild.value = '';
+    chooser.firstChild.disabled = true;
+    for (const route of CALENDAR) {
+      const slot = slots.read(route);
+      const status = slot.game ? 'Kayıt var' : slot.best ? stars(slot.best) : '';
+      const option = el('option', '', `${route.number} · ${route.name} ${status}`);
+      option.value = route.id;
+      option.selected = route === t;
+      chooser.append(option);
+    }
+    chooser.value = t.number ? t.id : '';
+    chooser.onchange = () => {
+      const route = findTrial(chooser.value);
+      if (route) { list(route); document.querySelector('.trial-options select').focus(); }
+    };
+    const share = el('button', '', 'Bağlantıyı kopyala');
+    share.onclick = async () => {
+      const url = new URL(location.href);
+      url.search = '';
+      url.hash = 'ocak=' + t.id;
+      try {
+        await navigator.clipboard.writeText(url.href);
+        share.textContent = 'Kopyalandı';
+      } catch {
+        const field = el('input');
+        field.readOnly = true;
+        field.value = url.href;
+        field.setAttribute('aria-label', 'Yol bağlantısı');
+        share.replaceWith(field); field.select();
+      }
+    };
+    options.append(chooser, share);
+    body.append(row, options, details, checklist(t), el('p', 'dim', t.hint));
     if (slot.error) body.append(el('p', 'trial-warn', 'Kayıt okunamadı. Başlarsan bu yolun eski kaydı değişebilir.'));
     const actions = slot.game ? [['Yola devam et', () => resume(t)], ['Baştan başla', () => confirmRestart(t)]] : [['Yola çık', () => slot.error ? confirmRestart(t) : begin(t)]];
     actions.push(['Ana menü', () => { closeMaps(); menu(); }]);
@@ -109,7 +146,7 @@ export function trialsUi({ el, icon, card, menu, world, World, start, stop, save
     const result = slots.finish(t, score);
     leave();
     sound.play(won ? 'win' : 'lose');
-    const box = el('div', 'trial-list'), next = TRIALS[TRIALS.indexOf(t) + 1];
+    const box = el('div', 'trial-list'), next = t.number ? null : TRIALS[TRIALS.indexOf(t) + 1];
     const summary = w.over && !w.over.won ? w.over.text : won ? 'Ana hedef tamamlandı.' : 'Şafakta ana hedef eksik kaldı.';
     box.append(el('div', 'trial-rating', stars(score)), checklist(t, goals),
       el('p', 'dim', result.saved ? `En iyi sonuç, ${result.best} yıldız` : failed));
@@ -164,7 +201,8 @@ export function trialsUi({ el, icon, card, menu, world, World, start, stop, save
   return {
     get active() { return run?.trial; },
     list: () => list(), suspend, hud, end,
-    resumeById(id) { const t = TRIALS.find(x => x.id === id); if (t) resume(t); },
+    shared(hash) { const t = sharedTrial(hash); if (t) list(t); },
+    resumeById(id) { const t = findTrial(id); if (t) resume(t); },
     save: w => slots.save(run, w),
     done: w => !!run && finished(run, w),
   };

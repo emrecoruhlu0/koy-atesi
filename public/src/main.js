@@ -1933,6 +1933,8 @@ const trials = trialsUi({
 });
 // Menünün arkasında canlı bir köy görünsün.
 world = new World(11); r.reset(world); buildJobs(); refresh(); menu(); comeBack();
+if (!playing) trials.shared(location.hash);
+addEventListener('hashchange', () => { if (!playing) trials.shared(location.hash); });
 requestAnimationFrame(loop);
 window.koy = { get world() { return world; }, view, renderer: r, start, World, refresh, sound, Sound, guide }; // hata ayıklama
 // Geliştirirken konsoldan bakmak için: adresin sonuna #dev ekle

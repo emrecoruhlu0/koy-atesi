@@ -30,6 +30,45 @@ export const TRIALS = [
   },
 ];
 
+// Aynı hafta bütün oyuncular aynı haritayı alır. Yeni tohumlar sona eklenebilir.
+// Kimlikte tarih yerine sabit harita kodu var. Eski bir paylaşım daima aynı oyunu açar.
+const routes = [
+  {
+    name: 'Ekin Yolu', building: 'farm', map: 'valley', level: 'normal', size: 192, nights: 2,
+    story: 'Vadinin iki ucunda da ekim vakti. İki tarla kur, komşulara çitlik odun ayır.',
+    hint: 'Odunu göndermeden önce tarlaları ve bir evi bitir.',
+    goals: [built('farm', 2), people(10), parcel('Gönderilen odun', 'wood', 30, 'jobs')],
+  },
+  {
+    name: 'Balık Pazarı', building: 'dock', map: 'coast', level: 'normal', size: 96, nights: 2,
+    story: 'Kıyıda pazar kuruluyor. Üç tezgâhın balığını yetiştir, köyün bahçesini ihmal etme.',
+    hint: 'Balık hedefine tıkla. Sarı halkanın ortasına iskele kur.',
+    goals: [parcel('Gönderilen balık', 'fish', 40, 'dock'), built('garden', 1), people(10)],
+  },
+  {
+    name: 'Işık Nöbeti', building: 'shrine', map: 'highland', level: 'hard', size: 192, nights: 3,
+    story: 'Dağdaki üç nöbet ateşi mana bekliyor. Her sevkiyat köyün büyülerine ayırdığın payı azaltır.',
+    hint: 'Tapınak kur, Mana işine öncelik ver. Kuleler mana beklemeden ateş eder.',
+    goals: [parcel('Gönderilen mana', 'mana', 30, 'shrine'), built('archer', 4), { ...homes, need: 15 }],
+  },
+  {
+    name: 'Ada Siperleri', building: 'archer', map: 'islands', level: 'normal', size: 96, nights: 2,
+    story: 'Adanın geçitlerine üç okçu kulesi dik. Kalan odunla karşı kıyının iskelesi onarılacak.',
+    hint: 'Kuleleri dar geçitlerin yanına kur. Bahçe, ikiye iki karelik yere sığar.',
+    goals: [built('archer', 3), built('garden', 1), parcel('Gönderilen odun', 'wood', 25, 'jobs')],
+  },
+];
+export const CALENDAR = Array.from({ length: 28 }, (_, i) => {
+  const variant = i % routes.length, seed = 44000 + Math.floor(i / routes.length) * 10 + variant;
+  return { ...routes[variant], id: `w${seed}`, seed, number: i + 1 };
+});
+export function weekly(date = Date.now()) {
+  const weeks = Math.floor((date - Date.UTC(2026, 11, 28)) / (7 * 86400000));
+  return CALENDAR[((weeks % CALENDAR.length) + CALENDAR.length) % CALENDAR.length];
+}
+export const findTrial = id => TRIALS.find(t => t.id === id) ?? CALENDAR.find(t => t.id === id);
+export const sharedTrial = hash => hash.startsWith('#ocak=') ? findTrial(hash.slice(6)) : undefined;
+
 export const finished = (run, w) => !!w.over || w.day > run.trial.nights;
 export const shipment = trial => trial.goals.find(g => g.batch);
 

@@ -2,10 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World } from '../public/src/sim/world.js';
 import { BUILD_ART } from '../public/src/art.js';
-import { TRIALS, progress, finished, canSend, sendParcel, shipment, dockSite } from '../public/src/trials.js';
+import { TRIALS, CALENDAR, weekly, sharedTrial, progress, finished, canSend, sendParcel, shipment, dockSite } from '../public/src/trials.js';
 import { trialStore } from '../public/src/trial_store.js';
 
 const [roof, nets, ridge] = TRIALS;
+
+test('ortak rota Pazartesi UTC değişir, takvim döner, eski bağlantı hep aynı haritayı açar', () => {
+  const epoch = Date.UTC(2026, 11, 28), week = 7 * 86400000;
+  assert.equal(weekly(epoch - 1), CALENDAR.at(-1));
+  assert.equal(weekly(epoch + week - 1), CALENDAR[0]);
+  assert.equal(weekly(epoch + week), CALENDAR[1]);
+  assert.equal(weekly(epoch + week * CALENDAR.length), CALENDAR[0]);
+  const all = [...TRIALS, ...CALENDAR];
+  assert.equal(new Set(all.map(t => t.id)).size, all.length);
+  for (const t of all) {
+    assert.equal(sharedTrial(`#ocak=${t.id}`), t);
+    assert.ok(BUILD_ART[t.building]);
+    assert.equal(shipment(t).need, shipment(t).batch * 3);
+  }
+  for (const hash of ['#dev', '#ocak=', '#ocak=w99999', '#ocak=roof&x=1', '#ocak=__proto__']) assert.equal(sharedTrial(hash), undefined);
+});
 const fresh = trial => ({ trial, sent: 0 });
 const start = t => new World(t.seed, t.level, t.map, null, t.size);
 function shelf() {

@@ -42,6 +42,14 @@ Kayıtlar ve en iyi yıldız sayısı tarayıcıda her yol için ayrı bir `koya
 - `node test/ocak-denge.mjs` her yolu sıfırdan oynar. Mevcut bota yalnızca teslimat, iskele ve bahçe emirleri ekler. Üç yolda da üçer yıldız alındı. Bu, belirli bir stratejinin mümkün olduğunu gösterir. Farklı oyuncuların başarı oranını ölçmez.
 - İlk kıyı denemesinde iskele 38 kare uzaktaydı. Aynı tohumun 96×96 sürümünde yaklaşık 20 kareye indi. İki günlük hedef böylece keşif yapmadan da görülebiliyor.
 
+## Haftanın yolu
+
+Pazartesi 00.00 UTC’de ortak harita değişir. 28 haftalık döngüde dört görev yedişer ayrı haritada oynanır. **Yol arşivi** ile istenen haftaya doğrudan gidilebilir. Her haritanın rekoru ve yarım oyunu ayrıdır. Paylaşım bağlantısı yalnızca sabit bir yol kimliği taşır. Mesela `#ocak=w44003` Ada Siperleri’ni seçer. Sayfa açıldığında kayıt değişmez. Oyuna başlamak için seçim gerekir. Yerel sunucuda kopyalanan adresi başka bir bilgisayarda kullanmak için orada da aynı oyun sürümünü açıp adresin sonundaki `#ocak=…` bölümünü eklemek gerekir.
+
+- Ekin Yolu’nda tarla ve odun, Balık Pazarı’nda yiyecek sevkiyatı, Işık Nöbeti’nde mana, Ada Siperleri’nde dar alan ve savunma öne çıkar.
+- `node test/ocak-denge.mjs --haftalik` bütün döngüyü oynar. İlk ölçümde 28 haritanın 28’inde de üç yıldız elde edildi.
+- İlk üç senaryo için `8868f0c` ile Gemini’nin `64b2ae2` sürümünü geçici bir klasörde birleştirme denemesinde 502 test geçti. Üç yol da üç yıldızla tamamlandı. Haftalık eklemelerin ardından kendi dalında 491 test geçti.
+
 ## Sıradaki çalışmalar
 
-Haftalık ortak rota ve paylaşım bağlantısını tamamla. Ardından Gemini ile [kararlaştırılan](https://github.com/emrecoruhlu0/koy-atesi/issues/1) diğer iki alana geç. Ana köyde nüfus, yemek ve savunma değişimlerini anlatan geçmiş ekranını ve bir mahalleyi seçip başka bir yere plan olarak koyma aracını ayrı modüllerde dene. Denemeler sırasında normal kaydı, mevcut planlama kurallarını ve iki dili koru.
+Gemini ile [kararlaştırılan](https://github.com/emrecoruhlu0/koy-atesi/issues/1) diğer iki alana geç. Ana köyde nüfus, yemek ve savunma değişimlerini anlatan geçmiş ekranını ve bir mahalleyi seçip başka bir yere plan olarak koyma aracını ayrı modüllerde dene. Denemeler sırasında normal kaydı, mevcut planlama kurallarını ve iki dili koru.
