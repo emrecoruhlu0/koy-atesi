@@ -26,7 +26,7 @@ const LOOK = {
 const SMOKE = { boiler: [26, 0, 0.6], engine: [25, 0, 0.6], powerplant: [10, 0, 1], factory: [40, 0, 0.7], house: [25, 1, 0.24], tavern: [6, 0, 0.3], kitchen: [26, 0, 0.3], bakery: [26, 0, 0.34], smokehouse: [16, 0, 0.5] };
 // Gece ışığı: renk, yarıçap (kare), yükseklik (piksel)
 const LAMPS = { lighthouse: ['#ffe699', 8.5, 38], harbor: ['#ffc060', 3.2, 8], floodlight: ['#fff0c0', 7, 14], reactor: ['#5fe0d6', 3.4, 18], greenhouse: ['#d8f0a0', 2.8, 6], observatory: ['#a9c4ff', 3, 26], engine: ['#ff8a3c', 3, 4], balloon: ['#ffb050', 3.4, 44], center: ['#ff9a3c', 7.5, 0], lantern: ['#ffd98a', 4.5, 16], tavern: ['#ffb050', 3, 6], school: ['#ffb050', 2.4, 6], dryer: ['#ffc878', 2.6, 14], light: ['#ffd98a', 5, 20], house: ['#ffb050', 2.6, 6], library: ['#ffb050', 2.8, 8], infirmary: ['#ffc878', 2.6, 6], kitchen: ['#ff8a3c', 2.8, 0], bakery: ['#ff8a3c', 2.8, 0], smokehouse: ['#ff7a3c', 2.2, 0], market: ['#ffb050', 2.4, 0], dock: ['#ffc060', 2.4, 6], shrine: ['#5fe0d6', 3, 4], barracks: ['#ffb050', 2, 6], cauldron: ['#ff8a3c', 2.6, 8], frost: ['#8fd8f0', 2.4, 22], spark: ['#8fb0ff', 3.2, 26], lookout: ['#ffc060', 1.8, 30] };
-const EYES = { crawler: '#ff5a80', runner: '#ffb04a', brute: '#ff6a3a', corruptor: '#e85ab0', burrower: '#ffb04a', shade: '#8ac8ff', drowned: '#9affd0', spitter: '#b8f050', warden: '#ff5ab0' };
+const EYES = { crawler: '#ff5a80', runner: '#ffb04a', brute: '#ff6a3a', corruptor: '#e85ab0', burrower: '#ffb04a', shade: '#8ac8ff', drowned: '#9affd0', spitter: '#b8f050', wing: '#d096ff', sapper: '#ff9640', herald: '#ff4a68', warden: '#ff5ab0' };
 const SOLID = new Set(['bridge', 'dam', 'deck', 'farm', 'garden', 'pen', 'trap', 'moat', 'graveyard', 'center']); // yere gölge düşürmeyenler
 const LIFE = { fest: 1.8, cystpop: 1.1, gizmo: 0.35, gust: 0.5, spellcast: 0.9, divine: 1, blink: 0.5, blast: 0.8, barter: 1.6, calm: 0.9, birth: 1.2, scare: 0.8, heal: 0.8, timber: FALL, chop: 0.35, plant: 0.5, pick: 0.35, hammer: 0.3, clash: 0.2, bash: 0.3,  rank: 1, slam: 0.6, trap: 0.4, warden: 1.4, upgrade: 0.9, treasure: 1.2, arrow: 0.16, bolt: 0.2, rock: 0.45, splash: 0.7, fish: 0.6, craft: 0.4, spit: 0.3, lightning: 0.5, mend: 0.8, purify: 0.8, cleanse: 0.7, kill: 0.45, death: 1, zap: 0.28, oil: 0.5, frost: 0.55, age: 2.6, built: 0.6, collapse: 0.8, coredeath: 2, mana: 0.9 };
 
@@ -557,6 +557,7 @@ export class Renderer {
     for (const c of w.cores) if (c.hp > 0) list.push([(c.y + 1) * T, () => this.core(c, time)]);
     for (const c of w.cysts ?? []) if (c.hp > 0 && !w.fog[c.y * N + c.x]) list.push([(c.y + 1) * T, () => this.cyst(c, time)]);
     if (w.warcamp?.hp > 0 && !w.fog[w.warcamp.y * N + w.warcamp.x]) list.push([(w.warcamp.y + 1) * T, () => this.warcamp(w.warcamp, time)]);
+    if (w.citadelBoss?.hp > 0 && !w.fog[w.citadelBoss.y * N + w.citadelBoss.x]) list.push([(w.citadelBoss.y + 1) * T, () => this.citadelFort(w.citadelBoss, time)]);
     for (const v of w.villagers) if (!v.inside && !(v.under && !v.under.out) && near(v, 2) && !(v.working && this.open?.has(v.job?.id))) { const at = this.stand(v); list.push([at[2], () => {
       const gait = this.gait.of(v, dt, w.isChild(v) ? 'child' : w.isElder(v) ? 'old' : 'walk'), step = v.working ? 0 : gait.step, look = lookOf(v), scene = v.working && this.plough(v, time); if (scene) return;
       const act = v.working ? workPose(v, w.tradeLook(v)) : null, X = at[0] + (act ? act.dx * (v.face === -1 ? -1 : 1) : 0), Y = at[1];
@@ -604,7 +605,8 @@ export class Renderer {
     }]);
     this.gait.tidy(); this.scenes(list, time); this.saga(list, time); this.cars(list, time);
     for (const e of w.enemies) list.push([e.y * T + (e.home ? 24 : 0), () => {
-      const big = e.type === 'warden', s = sprite(e.type, { step: Math.floor(time * (big ? 3 : e.attacking ? 9 : 6) + e.id) % 2 }), o = big ? 0 : ((e.id * 7) % 7) - 3, hop = e.type === 'shade' ? 2 + Math.sin(time * 3 + e.id) * 2 : e.attacking && !big ? Math.abs(Math.sin(time * 14 + e.id)) * 2 : 0;
+      const big = e.type === 'warden', s = sprite(e.type, { step: Math.floor(time * (big ? 3 : e.attacking ? 9 : 6) + e.id) % 2 }), o = big ? 0 : ((e.id * 7) % 7) - 3, hop = e.type === 'wing' ? 7 + Math.sin(time * 5 + e.id) * 2.5 : e.type === 'shade' ? 2 + Math.sin(time * 3 + e.id) * 2 : e.attacking && !big ? Math.abs(Math.sin(time * 14 + e.id)) * 2 : 0;
+      if (e.type === 'herald') { g.globalAlpha = 0.16; g.fillStyle = '#ff4a68'; g.beginPath(); g.ellipse(e.x * T + o, e.y * T + 5, 42, 26, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
       if (!w.visible(e)) g.globalAlpha = 0.3;
       else if (e.type === 'burrower' && ['wall', 'rampart', 'gate'].includes(w.buildingAt(Math.floor(e.x), Math.floor(e.y))?.type)) g.globalAlpha = 0.4;
       g.fillStyle = '#0005'; g.beginPath(); g.ellipse(e.x * T + o, e.y * T + 5, s.width / 2 - 1, big ? 5 : 2.5, 0, 0, 7); g.fill();
@@ -1008,6 +1010,21 @@ export class Renderer {
     g.fillStyle = '#ff4a5e'; g.fillRect(X - 1, Y - 20, 2, 8);
     g.globalAlpha = 1;
     if (wc.hp < wc.maxHp) this.bar(X, Y - 30, 22, wc.hp / wc.maxHp);
+  }
+
+  citadelFort(cb, time) {
+    const g = this.g, X = cb.x * T + 8, Y = cb.y * T + 16, t = this.calm ? 0 : time;
+    g.fillStyle = '#120616'; g.beginPath(); g.ellipse(X, Y, 16, 8, 0, 0, 7); g.fill();
+    g.fillStyle = '#24102c'; g.fillRect(X - 11, Y - 24, 22, 22);
+    g.fillStyle = '#3b1a47'; g.fillRect(X - 8, Y - 36, 16, 30); g.fillRect(X - 13, Y - 18, 5, 16); g.fillRect(X + 8, Y - 18, 5, 16);
+    g.fillStyle = '#5c286d'; g.fillRect(X - 4, Y - 42, 8, 22);
+    g.fillStyle = '#ff5a9c'; g.fillRect(X - 2, Y - 32, 4, 10);
+    for (let i = 0; i < (cb.shields ?? 0); i++) {
+      const a = t * 1.8 + (i * Math.PI * 2) / Math.max(1, cb.shields), sx = X + Math.cos(a) * 18, sy = Y - 20 + Math.sin(a) * 9;
+      g.fillStyle = '#7ce8ff'; g.fillRect(sx - 2, sy - 2, 4, 4);
+      g.fillStyle = '#ffffff'; g.fillRect(sx - 1, sy - 1, 2, 2);
+    }
+    this.bar(X, Y - 47, 34, cb.hp / cb.maxHp);
   }
 
   seaBoat(b, spot, time) {

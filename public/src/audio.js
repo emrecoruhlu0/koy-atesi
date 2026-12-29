@@ -203,6 +203,7 @@ export const FX = {
   horn: (s, o, t) => { s.tone(o, t, 146, { to: 165, type: 'sawtooth', g: 0.24, a: 0.08, d: 0.75, lp: 540 }); s.tone(o, t + 0.12, 220, { to: 222, type: 'triangle', g: 0.16, a: 0.1, d: 0.7 }); },
   thunder: (s, o, t) => { s.noise(o, t, 1400, { to: 65, type: 'lowpass', g: 0.75, a: 0.03, d: 1.5 }); s.tone(o, t + 0.04, 72, { to: 28, type: 'triangle', g: 0.45, d: 1.1 }); },
   fest: (s, o, t) => { chord(s, o, t, 392, [0, 4, 7, 12, 16, 19], 0.09, { type: 'triangle', g: 0.19, d: 0.85 }); },
+  citadel: (s, o, t) => { chord(s, o, t, 262, [0, 7, 12, 16, 19, 24], 0.12, { type: 'triangle', g: 0.24, d: 1.4 }); s.tone(o, t + 0.1, 131, { type: 'sawtooth', g: 0.2, a: 0.1, d: 1.3, lp: 700 }); },
   coredeath: (s, o, t) => { s.tone(o, t, 220, { to: 28, type: 'sawtooth', g: 0.45, d: 1.6, lp: 900 }); s.noise(o, t, 2500, { to: 80, type: 'lowpass', g: 0.7, d: 1.8 }); chord(s, o, t + 0.7, 440, [0, 7, 12, 16], 0.12, { type: 'triangle', g: 0.17, d: 1 }); },
   idea: (s, o, t) => { chord(s, o, t, 660, [0, 4, 9], 0.07, { type: 'triangle', g: 0.08, d: 0.3 }); },
   research: (s, o, t) => { chord(s, o, t, 440, [0, 3, 7, 12, 15], 0.1, { type: 'triangle', g: 0.17, d: 0.6 }); },

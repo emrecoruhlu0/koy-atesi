@@ -62,8 +62,8 @@ Dal: `yeni-ufuklar` (Çalışma ağacı: `.claude/worktrees/yeni-ufuklar`, Canl�
 - [x] **Dalga 9**: Yerin Dibi Cilt II — Jeotermal Buhar Çatlakları, Kristal Mağaralar ve Derin Galeri Savunması
 - [x] **Dalga 10**: Ocak Meclisinden Şehir Parlamentosuna, Kent Dertleri (`WOES`/`CURES`) ve Hava Kalitesi / Ekoloji (`LAYERS.air`)
 - [x] **Dalga 11**: Büyü-Sanayi Sentezi (Elektrikli İcatlar, Mana-Şebeke Rezonansı) ve 3 Kademeli Akıllı Enerji Şebekesi
-- [ ] **Dalga 12**: Yeni Düşman Arketipleri (Kanatlı Gölge, Lağımcı, Karanlık Sancaktar) ve Taktiksel İrtifa / Sur Savunması
-- [ ] **Dalga 13**: Takımyıldızlar & Kehanet Takvimi, Mevsim/Şenlik/Tutulma Web Audio Müzik Motifleri ve Görsel Atmosfer
-- [ ] **Dalga 14**: Perde II — Karanlık Hisar Büyük Final Kuşatması ve Göç Sonrası Eski Köyden Mektuplar
+- [x] **Dalga 12**: Yeni Düşman Arketipleri (Kanatlı Gölge, Lağımcı, Karanlık Sancaktar) ve Taktiksel İrtifa / Sur Savunması
+- [x] **Dalga 13**: Takımyıldızlar & Kehanet Takvimi, Mevsim/Şenlik/Tutulma Web Audio Müzik Motifleri ve Görsel Atmosfer
+- [x] **Dalga 14**: Perde II — Karanlık Hisar Büyük Final Kuşatması ve Göç Sonrası Eski Köyden Mektuplar
 - [ ] **Dalga 15**: Akıllı Bot Evrimi, Çoklu Harita/Zorluk Denge Taraması ve Rehber/Ansiklopedi (`guide.js`) Entegrasyonu
 - [ ] **Dalga 16**: Büyük Bütünlük Denetimi, Kayıt/Çeviri Kusursuzluğu ve Kapsamlı Final Sunumu

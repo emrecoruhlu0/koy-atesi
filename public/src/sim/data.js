@@ -590,6 +590,9 @@ export const ENEMIES = {
   shade: { name: 'Gölge', hp: 36, speed: 1.5, dps: 9, budget: 2.5, from: 9, tell: 'Gölgeleri kuleler ancak ışıkta görür. Kulelerinin yanına ışık kulesi dik.' },
   drowned: { name: 'Boğulmuş', hp: 55, speed: 1.2, dps: 9, budget: 2.5, from: 5, sea: true, tell: 'Boğulmuşlar denizden kıyıya çıkar. Sarı işaretli kıyıya da kule dik.' },
   raider: { name: 'Akıncı', hp: 60, speed: 1.6, dps: 9, budget: 3, from: Infinity, tell: 'Akıncılar düşman komşudan gelir. Sabaha sağ kalan her biri ambardan mal kaçırır.' },
+  wing: { name: 'Kanatlı Gölge', hp: 42, speed: 1.9, dps: 8, budget: 3.5, from: 11, flies: true, tell: 'Kanatlı gölgeler duvar ve hendeğin üstünden uçar. Tepedeki kuleler ve Balon Direği onlara çok ağır vurur.' },
+  sapper: { name: 'Lağımcı', hp: 58, speed: 1.3, dps: 14, budget: 4, from: 12, tell: 'Lağımcılar duvarlara iki kat vurur ve yıkılırken yanındaki suru sarsar. Yaklaşmadan durdur.' },
+  herald: { name: 'Karanlık Sancaktar', hp: 95, speed: 1.0, dps: 6, budget: 4.5, from: 13, tell: 'Karanlık Sancaktar yanındaki tüm yaratıkları hızlandırır ve güçlendirir. Önce onu devir.' },
   warden: { name: 'Çekirdek Bekçisi', hp: 750, speed: 0.75, dps: 0, budget: 99, from: Infinity, tell: 'Yaşadığı sürece çekirdeği zarar görmez. Çevresindeki her şeye birden vurur.' },
 };
 export const WARDEN = { wakeAt: 0.5, reach: 2, every: 2.4, building: 42, villager: 15, mana: 40, mood: 8 };
