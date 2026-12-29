@@ -95,6 +95,7 @@ import { Potions, freshPotions } from './potions.js';
 import { WorldEvents, freshWorldEv } from './worldevents.js';
 import { Mortar } from './mortar.js';
 import { Clockwork, freshClockwork } from './clockwork.js';
+import { Archive, freshArchive } from './archive.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Grove } from './grove.js';
 import { Forge, freshForge } from './forge.js';
@@ -115,7 +116,7 @@ export const SAVE_VERSION = 1;
 export const DT = 0.05;
 const DAY_LEN = TIME.day + TIME.dusk + TIME.night;
 const ARRAYS = ['terrain', 'amount', 'corrupt', 'road', 'hill', 'reed', 'fog', 'bloom', 'favor', 'tread', 'zone', 'fruit', 'ripe', 'ditch', 'rig', 'taint', 'scars'];
-const PLAIN = ['clockwork', 'worldEv', 'potions', 'mega', 'siegecraft', 'botany', 'bells', 'artisan', 'biome', 'heritage', 'ambushDay', 'airships', 'arch', 'plague', 'finance', 'ethos', 'alchemy', 'counterSap', 'compost', 'ashTiles', 'barges', 'convoys', 'adapt', 'hornUntil', 'bardsongs', 'rumorDay', 'feastDish', 'raceDay', 'stagBless', 'wolves', 'citadelBoss', 'letters', 'warcamp', 'campSiege', 'spies', 'guilds', 'masterworks', 'festDay', 'dynasties', 'fallenHeroes', 'sky', 'voyage', 'ghosts', 'cysts', 'rootsCut', 'iceBreak', 'belowOn', 'soak', 'circle', 'crng', 'forge', 'saplings', 'groveTold', 'featPick', 'featNo', 'featTold', 'featNag', 'breeds', 'markSeen', 'markBits', 'dogAim', 'beastDay', 'show', 'showLast', 'trophies', 'basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
+const PLAIN = ['archive', 'clockwork', 'worldEv', 'potions', 'mega', 'siegecraft', 'botany', 'bells', 'artisan', 'biome', 'heritage', 'ambushDay', 'airships', 'arch', 'plague', 'finance', 'ethos', 'alchemy', 'counterSap', 'compost', 'ashTiles', 'barges', 'convoys', 'adapt', 'hornUntil', 'bardsongs', 'rumorDay', 'feastDish', 'raceDay', 'stagBless', 'wolves', 'citadelBoss', 'letters', 'warcamp', 'campSiege', 'spies', 'guilds', 'masterworks', 'festDay', 'dynasties', 'fallenHeroes', 'sky', 'voyage', 'ghosts', 'cysts', 'rootsCut', 'iceBreak', 'belowOn', 'soak', 'circle', 'crng', 'forge', 'saplings', 'groveTold', 'featPick', 'featNo', 'featTold', 'featNag', 'breeds', 'markSeen', 'markBits', 'dogAim', 'beastDay', 'show', 'showLast', 'trophies', 'basins', 'geneNo', 'seedbank', 'studDay', 'free', 'city', 'lines', 'far', 'toldFar', 'lodes', 'toldIron', 'autosell', 'sold', 'soldOnce', 'nextSale', 'camps', 'kinfolk', 'vigil', 'toldNight', 'seed', 'rng', 'day', 'clock', 'phase', 'res', 'priority', 'buildings', 'villagers', 'enemies', 'cores',
   'nextId', 'morale', 'spawnQueue', 'forecast', 'stats', 'report', 'lastLosses', 'timers', 'over', 'tech', 'difficulty', 'event', 'lastEvent', 'ruins', 'seen', 'plans', 'map', 'market', 'tax', 'hired', 'table', 'ration', 'grng', 'tree', 'wish', 'graves', 'journey', 'haul', 'bedless', 'cold', 'wild', 'dogs', 'horses', 'lifts', 'rebuild', 'river', 'surges', 'places', 'sights', 'boons', 'boonDue', 'offer', 'nrng', 'prng', 'fair', 'irng', 'inv', 'lrng', 'lord', 'asks', 'relics', 'nomads', 'lastNomad', 'mrng', 'wards', 'golems', 'portals', 'strain', 'faith', 'karma', 'drng', 'pol', 'age', 'paths', 'told', 'orders', 'lastOrder', 'granted', 'allies', 'chron'];
 
 PLAIN.push('ledger');
@@ -138,7 +139,7 @@ export class World {
     this.rng = seed >>> 0;
     this.grng = (seed ^ 0x5bd1e995) >>> 0; this.tree = {}; this.wish = null; this.graves = []; this.journey = party?.journey ?? 0; this.haul = 0; this.bedless = 0; this.cold = false; this.autosell = true; this.sold = null; this.soldOnce = false; this.nextSale = 0; // tree: köyde yaşamış herkesin soyu
     this.wild = []; this.dogs = []; this.nrng = (seed ^ 0x2f6e2b1) >>> 0;
-    this.adapt = freshAdapt(); this.smokes = []; this.convoys = []; this.barges = []; this.compost = 0; this.ashTiles = {}; this.counterSap = null; this.alchemy = freshAlchemy(); this.ethos = freshEthos(); this.finance = freshFinance(); this.plague = freshPlague(); this.arch = freshArch(); this.airships = []; this.flares = []; this.ambushDay = 0; this.heritage = freshHeritage(); this.biome = freshBiome(); this.artisan = freshArtisan(); this.bells = freshBells(); this.botany = freshBotany(); this.siegecraft = freshSiegecraft(); this.mega = freshMega(); this.potions = freshPotions(); this.worldEv = freshWorldEv(); this.clockwork = freshClockwork();
+    this.adapt = freshAdapt(); this.smokes = []; this.convoys = []; this.barges = []; this.compost = 0; this.ashTiles = {}; this.counterSap = null; this.alchemy = freshAlchemy(); this.ethos = freshEthos(); this.finance = freshFinance(); this.plague = freshPlague(); this.arch = freshArch(); this.airships = []; this.flares = []; this.ambushDay = 0; this.heritage = freshHeritage(); this.biome = freshBiome(); this.artisan = freshArtisan(); this.bells = freshBells(); this.botany = freshBotany(); this.siegecraft = freshSiegecraft(); this.mega = freshMega(); this.potions = freshPotions(); this.worldEv = freshWorldEv(); this.clockwork = freshClockwork(); this.archive = freshArchive();
     this.day = 1; this.clock = 0; this.phase = 'day'; this.freshInvent(); this.freshLord(); this.freshPowers(); this.freshPolitics();
     this.difficulty = difficulty; this.map = map;
     this.res = {};
@@ -446,7 +447,7 @@ export class World {
   title(v) { const s = this.bestSkill(v); return s && s.rank ? `${RANKS[s.rank]} ${TRADES[s.kind]}` : 'acemi'; }
   train(v, kind, xp) {
     const before = this.rank(v, kind);
-    v.skill[kind] = (v.skill[kind] ?? 0) + xp * (1 + HEREDITY.learn * gene(v, 'wit')) * (v.knack?.k === kind ? 1 + EVOLVING.knack * v.knack.lv : 1) * (this.knows('script') ? TECH_FX.train : 1) * (1 + this.loreFx('train')) * (this.walks('guild') ? PATHS.guild.fx : 1) * (this.tech.books[kind] ? TECH_FX.book : 1) * (v.taught ? FAMILY.teach : 1);
+    v.skill[kind] = (v.skill[kind] ?? 0) + xp * this.archiveTrainFx() * (1 + HEREDITY.learn * gene(v, 'wit')) * (v.knack?.k === kind ? 1 + EVOLVING.knack * v.knack.lv : 1) * (this.knows('script') ? TECH_FX.train : 1) * (1 + this.loreFx('train')) * (this.walks('guild') ? PATHS.guild.fx : 1) * (this.tech.books[kind] ? TECH_FX.book : 1) * (v.taught ? FAMILY.teach : 1);
     const now = this.rank(v, kind);
     if (now > before && now >= 3) {
       this.deed('master', 1, v);
@@ -1281,7 +1282,7 @@ export class World {
   /** Ölenin soy kaydı ve yakınlarının yası. */
   bury(v, cause) {
     const t = this.tree[v.id], k = this.kinOf(v), word = [['mate', 'eşini'], ['parents', 'çocuğunu'], ['kids', 'ana babasını'], ['siblings', 'kardeşini']];
-    this.leaveBook(v); this.passTools(v); this.heroMemorial(v);
+    this.leaveBook(v); this.passTools(v); this.heroMemorial(v); this.archiveOnBury(v);
     if (v.guard) this.chronicle(`Bekçi ${this.tag(v)} köyü korurken öldü.`, 'defence');
     this.graves.push({ id: v.id, x: v.x, y: v.y, n: this.fullName(v), t: this.title(v), b: v.born, d: this.day, by: cause, w: v.nights ?? 0 });
     if (this.graves.length > GRAVES.max) this.graves.shift();
@@ -1642,7 +1643,7 @@ export class World {
     this.train(v, this.tradeOf(j), dt);
     if (j.kind === 'lore') {
       if (!this.tech.active) return this.ponder(v, work);
-      this.tech.progress += work * this.lorePace() * this.megaLoreFx() * this.ethosLoreFx() * this.museumLoreFx() * this.lensLoreFx() * this.boon('spark') * (this.walks('sage') ? PATHS.sage.fx : 1);
+      this.tech.progress += work * this.lorePace() * this.megaLoreFx() * this.archiveLoreFx() * this.ethosLoreFx() * this.museumLoreFx() * this.lensLoreFx() * this.boon('spark') * (this.walks('sage') ? PATHS.sage.fx : 1);
       if (this.tech.progress >= this.techWork(this.tech.active)) this.learn(this.tech.active, v);
       return;
     }
@@ -2149,7 +2150,7 @@ export class World {
     if (this.season.id === 'spring') this.regrow();
     this.boonDawn();
     this.arcanumDawn();
-    this.report.tax = this.collectTax(); this.merchantDawn(); this.financeDawn(); this.plagueDawn(); this.archDawn(); this.airshipDawn(); this.biomeDawn(); this.artisanDawn(); this.bellDawn(); this.grid2Dawn(); this.botanyDawn(); this.megaDawn(); this.potionDawn(); this.worldEventsDawn(); this.clockDawn();
+    this.report.tax = this.collectTax(); this.merchantDawn(); this.financeDawn(); this.plagueDawn(); this.archDawn(); this.airshipDawn(); this.biomeDawn(); this.artisanDawn(); this.bellDawn(); this.grid2Dawn(); this.botanyDawn(); this.megaDawn(); this.potionDawn(); this.worldEventsDawn(); this.clockDawn(); this.archiveDawn();
     this.hired = 0; this.driftPrices();
     if (this.ship) { this.say('Ticaret gemisi iskeleye yanaştı. Akşama kadar iyi fiyat veriyor.', 'good', ...(this.has('harbor') ? this.placeOf('harbor') : this.placeOf('dock'))); this.emit({ type: 'ship' }); }
     this.voyageDawn();
@@ -2476,9 +2477,9 @@ export class World {
     if (!w.camps) w.placeCamps(); else w.markCamps(); // komşu yurtları öncesi kayıtlar
     w.toldIron ??= 0; if (!w.lodes) w.placeLodes(); if (!w.basins) w.placeBasins(); // özel mallar ve havzalar öncesi kayıtlar
     if (!w.horses) { w.horses = []; if (!w.wild.some((a) => a.type === 'horse')) for (let i = 0, home = w.wildSpot(); i < 2; i++) w.addWild('horse', home); } // at öncesi kayıtlar
-    w.cysts ??= []; w.voyage ??= null; w.ghosts ??= []; w.sky ??= null; w.dynasties ??= []; w.fallenHeroes ??= []; w.guilds ??= []; w.masterworks ??= []; w.festDay ??= 0; w.warcamp ??= null; w.campSiege ??= null; w.spies ??= []; w.citadelBoss ??= null; w.letters ??= 0; w.raceDay ??= 0; w.stagBless ??= 0; w.wolves ??= []; w.bardsongs ??= []; w.rumorDay ??= 0; w.feastDish ??= null; w.hornUntil ??= 0; w.adapt ??= freshAdapt(); w.smokes = []; w.convoys ??= []; w.barges ??= []; w.compost ??= 0; w.ashTiles ??= {}; w.counterSap ??= null; w.alchemy ??= freshAlchemy(); w.ethos ??= freshEthos(); w.finance ??= freshFinance(); w.plague ??= freshPlague(); w.arch ??= freshArch(); w.airships ??= []; w.flares = []; w.ambushDay ??= 0; w.heritage ??= freshHeritage(); w.biome ??= freshBiome(); w.artisan ??= freshArtisan(); w.bells ??= freshBells(); w.botany ??= freshBotany(); w.siegecraft ??= freshSiegecraft(); w.mega ??= freshMega(); w.potions ??= freshPotions(); w.worldEv ??= freshWorldEv(); w.clockwork ??= freshClockwork();
+    w.cysts ??= []; w.voyage ??= null; w.ghosts ??= []; w.sky ??= null; w.dynasties ??= []; w.fallenHeroes ??= []; w.guilds ??= []; w.masterworks ??= []; w.festDay ??= 0; w.warcamp ??= null; w.campSiege ??= null; w.spies ??= []; w.citadelBoss ??= null; w.letters ??= 0; w.raceDay ??= 0; w.stagBless ??= 0; w.wolves ??= []; w.bardsongs ??= []; w.rumorDay ??= 0; w.feastDish ??= null; w.hornUntil ??= 0; w.adapt ??= freshAdapt(); w.smokes = []; w.convoys ??= []; w.barges ??= []; w.compost ??= 0; w.ashTiles ??= {}; w.counterSap ??= null; w.alchemy ??= freshAlchemy(); w.ethos ??= freshEthos(); w.finance ??= freshFinance(); w.plague ??= freshPlague(); w.arch ??= freshArch(); w.airships ??= []; w.flares = []; w.ambushDay ??= 0; w.heritage ??= freshHeritage(); w.biome ??= freshBiome(); w.artisan ??= freshArtisan(); w.bells ??= freshBells(); w.botany ??= freshBotany(); w.siegecraft ??= freshSiegecraft(); w.mega ??= freshMega(); w.potions ??= freshPotions(); w.worldEv ??= freshWorldEv(); w.clockwork ??= freshClockwork(); w.archive ??= freshArchive();
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents, Mortar, Clockwork]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents, Mortar, Clockwork, Archive]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

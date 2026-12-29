@@ -321,4 +321,18 @@ export const EXTRA_ART = { ...HUTS,
     door(p, 13, 30, 6, 12, '#4a2e1a');
     p(f.lit ? LAMP : '#6d8f9e', 22, 29, 5, 6);
   }],
+  archive: [32, 50, (p, g, f) => {
+    p('#0004', 1, 46, 30, 3);
+    stones(p, 3, 22, 26, 24, '#cfc2a5', 5);
+    stones(p, 7, 10, 18, 14, '#dcd0b4', 6);
+    tiles(p, 5, 4, 22, 7, '#5c3c4f');
+    // Pirinç usturlap tepeliği
+    p(GOLD, 15, 0, 2, 5); p(GOLD, 12, 2, 8, 1);
+    // Kemerli kütüphane pencereleri
+    for (const x of [10, 19]) p(f.lit ? '#ffe2a4' : '#5f7d8f', x, 13, 3, 6);
+    for (const x of [6, 23]) p(f.lit ? '#ffe2a4' : '#5f7d8f', x, 26, 3, 7);
+    door(p, 13, 33, 6, 13, '#4f3524');
+    // Parşömen kabartması
+    p('#f5ebd0', 12, 25, 8, 5); p('#9a8460', 13, 26, 6, 1); p('#9a8460', 13, 28, 5, 1);
+  }],
 };
