@@ -79,7 +79,7 @@ export const Adapt = {
     if (!b) return 'arrow';
     if (b.type === 'cauldron' || (this.knows('flame') && (b.type === 'archer' || b.type === 'ballista')) || (b.type === 'archer' && b.lv >= 2)) return 'fire';
     if (b.type === 'frost' || b.type === 'spark' || b.type === 'coil') return 'magic';
-    if (b.type === 'catapult' || b.type === 'cannon' || b.type === 'howitzer') return 'heavy';
+    if (b.type === 'catapult' || b.type === 'cannon' || b.type === 'howitzer' || b.type === 'mortar') return 'heavy';
     return 'arrow';
   },
 

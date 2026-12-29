@@ -93,6 +93,7 @@ import { Siegecraft, freshSiegecraft } from './siegecraft.js';
 import { Megaprojects, freshMega } from './megaprojects.js';
 import { Potions, freshPotions } from './potions.js';
 import { WorldEvents, freshWorldEv } from './worldevents.js';
+import { Mortar } from './mortar.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Grove } from './grove.js';
 import { Forge, freshForge } from './forge.js';
@@ -1925,15 +1926,21 @@ export class World {
     b.cool -= dt * this.hornRateFx() * (d.grid ? Math.max(0.2, (b.pw ?? 0) * this.fitness(b) * (b.push ? GRID.push.pace : 1)) : 1) * (this.buildingCorrupted(b) ? 0.5 : 1) * (b.eye ? LOOKOUT.haste : 1) * (b.rung > this.now ? b.rungK : 1) * (1 + this.loreFx('rate'));
     if (d.mana) b.dim = this.res.mana < d.mana;
     if (b.cool > 0) return;
-    const cx = b.x + b.w / 2, cy = b.y + b.h / 2, range = this.reachOf(b), damage = this.damageOf(b.type, b.lv);
-    const targets = this.enemies.filter((e) => e.hp > 0 && !(d.around && ENEMIES[e.type].flies) && Math.hypot(e.x - cx, e.y - cy) <= range && (d.sees || b.eye || this.visible(e)));
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2, range = this.reachOf(b), minR = d.minRange ?? 0, damage = this.damageOf(b.type, b.lv);
+    const targets = this.enemies.filter((e) => {
+      if (e.hp <= 0 || (d.around && ENEMIES[e.type].flies)) return false;
+      const dist = Math.hypot(e.x - cx, e.y - cy);
+      return dist <= range && dist >= minR && (d.sees || b.eye || this.visible(e));
+    });
     let t = null, chain = null;
     if (targets.length) {
       this.ammoPrepare(b);
+      if (b.type === 'mortar') this.mortarPrepare(b);
+      const shotDmg = damage * this.mortarDamageScale(b);
       b.lock = this.knows('lockshot') && (b.shots = (b.shots ?? 0) + 1) % LORE.lock === 0;
       const f = this.getField();
       const near = (a) => targets.filter((e) => Math.hypot(e.x - a.x, e.y - a.y) <= d.splash);
-      if (d.around) for (const e of targets) this.strike(b, t = e, damage); // kazan: çevresindeki herkes
+      if (d.around) for (const e of targets) this.strike(b, t = e, shotDmg); // kazan: çevresindeki herkes
       else if (d.chain) { // şimşek yakındaki düşmana sıçrar
         if (b.dim) { b.cool = 0.5; return; }
         this.res.mana -= d.mana ?? 0;
@@ -1942,14 +1949,15 @@ export class World {
           const o = chain.at(-1), next = this.enemies.filter((e) => e.hp > 0 && !chain.includes(e) && Math.hypot(e.x - o.x, e.y - o.y) <= d.leap).sort((p, q) => Math.hypot(p.x - o.x, p.y - o.y) - Math.hypot(q.x - o.x, q.y - o.y))[0];
           if (!next) break; chain.push(next);
         }
-        chain.forEach((e, i) => this.strike(b, e, damage * 0.85 ** i));
+        chain.forEach((e, i) => this.strike(b, e, shotDmg * 0.85 ** i));
       } else if (d.splash) { // en kalabalık yer
         const fresh = d.slow ? targets.filter((e) => !(e.slow > 0.4)) : targets; // buz önce yavaşlamamış olana
         const crowd = (fresh.length ? fresh : targets).map(near).reduce((a, c) => (c.length > a.length ? c : a));
         t = crowd[0];
-        for (const e of crowd) { this.strike(b, e, damage); if (d.slow) e.slow = Math.max(e.slow ?? 0, d.slow); }
-      } else this.strike(b, t = this.pickTarget(b, targets, f), damage);
-      if (b.lv > 1) this.featShot(b, d, t, targets, damage);
+        for (const e of crowd) { this.strike(b, e, shotDmg); if (d.slow) e.slow = Math.max(e.slow ?? 0, d.slow); }
+        if (b.type === 'mortar') this.onMortarHit(b, t, crowd);
+      } else this.strike(b, t = this.pickTarget(b, targets, f), shotDmg);
+      if (b.lv > 1) this.featShot(b, d, t, targets, shotDmg);
     } else {
       const core = !d.around && !d.slow && !d.chain && this.cores.find((c) => c.hp > 0 && Math.hypot(c.x + 0.5 - cx, c.y + 0.5 - cy) <= range);
       const ghost = !core && !d.around && !d.slow && !d.chain && this.ghosts?.find((g) => g.hp > 0 && Math.hypot(g.x - cx, g.y - cy) <= range);
@@ -2471,5 +2479,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents, Mortar]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

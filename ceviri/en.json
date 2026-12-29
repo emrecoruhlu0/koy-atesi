@@ -6852,5 +6852,20 @@
   "Kuşatma, Simya ve Büyük Bilim Projeleri": "Siegecraft, Alchemy & Grand Science Projects",
   "Kuşatma Atölyesi Hisar ve Ordugâhlara karşı Demirli Koçbaşı ile bekçilere 2 günlük Saha Kalkanı üretir.": "The Siege Workshop builds Ironclad Battering Rams against Citadels and Warcamps, plus 2-day Field Mantlets for guards.",
   "Simya Mahzeni ot, bal ve manadan Cesaret İksiri (+%25 bekçi gücü), Taş Derisi İksiri (-%30 bina hasarı) ve Bereket Damlası (toprak verimi + hasat hızı) şişeler.": "The Alchemist Cellar bottles Valor Elixir (+25% guard fury), Stonehide Elixir (-30% building damage), and Bloom Drop (soil fertility + harvest speed) from herbs, honey, and mana.",
-  "Modern Çağdaki Araştırma Enstitüsü elektrikle çalışır ve üç kalıcı Büyük Bilim Projesi kurar: Güneş Kalkanı Ağı, İklim Kubbesi ve Yıldız Dizisi.": "The Modern Age Research Institute runs on power and constructs three permanent Grand Science Projects: Solar Shield Grid, Climate Dome, and Starlight Array."
+  "Modern Çağdaki Araştırma Enstitüsü elektrikle çalışır ve üç kalıcı Büyük Bilim Projesi kurar: Güneş Kalkanı Ağı, İklim Kubbesi ve Yıldız Dizisi.": "The Modern Age Research Institute runs on power and constructs three permanent Grand Science Projects: Solar Shield Grid, Climate Dome, and Starlight Array.",
+  "havan": "mortar",
+  "Havan mermisi:": "Mortar shell:",
+  "12,5 kareye Tahrip, Işık veya Kükürt mermisi atar": "Fires HE, Star, or Brimstone shells up to 12.5 tiles",
+  "Ağır Havan": "Heavy Mortar",
+  "Surların üstünden 12,5 kareye geniş alan bombası atar (3,5 kare kör nokta). Tahrip, Işık ya da Kükürt mermisi seçilebilir.": "Lobs wide-area shells over walls up to 12.5 tiles (3.5-tile dead zone). Switches between HE, Star, and Brimstone shells.",
+  "Tahrip Güllesi": "HE Shell",
+  "Geniş alana ağır patlama hasarı indirir, ek malzeme istemez.": "Delivers heavy blast damage over a wide area with no extra material cost.",
+  "Işık Mermisi": "Star Shell",
+  "Atış başına 2 mana ile düştüğü yeri 8 sn aydınlatır: gölgeleri açar ve düşmanı yavaşlatır.": "Costs 2 mana per shot to illuminate the impact zone for 8 s, revealing shades and slowing foes.",
+  "Kükürt Mermisi": "Brimstone Shell",
+  "Atış başına 1 kömürle zırh kırar, düşmanları 6 sn yakar ve Kül/Siper uyumlarını zayıflatır.": "Costs 1 coal per shot to shatter armor, burn foes for 6 s, and crack Ash/Shield adaptations.",
+  "Yalnızca Ağır Havan için geçerli": "Valid only for Heavy Mortar",
+  "Geçersiz havan mermisi": "Invalid mortar shell",
+  "Seçili mermi: {0} — {1}": "Selected shell: {0} — {1}",
+  "Kör nokta: 3,5 kareden yakın düşmanlara ateş edemez; önüne sur, hendek ya da kazan kur.": "Dead zone: cannot fire within 3.5 tiles; pair with walls, moats, or cauldrons."
 }

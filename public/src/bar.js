@@ -7,7 +7,7 @@ export const BAR = {
   war: { name: 'Savunma', cards: row('archer light wall gate barracks moat trap cauldron banner lookout rampart outpost') },
   lore: { name: 'Bilgi', cards: row('shrine library workshop device magetower observatory runestone sunmirror siphon belltower alchemist') },
   craft: { name: 'Atölye', cards: row('sawmill mason weaver charcoal smelter smithy glassworks siegeworks automat steelworks factory') },
-  heavy: { name: 'Ağır silah', cards: row('ballista catapult frost spark floodlight cannon coil balloon howitzer beacon decoy') },
+  heavy: { name: 'Ağır silah', cards: row('ballista catapult frost spark floodlight cannon coil balloon howitzer beacon decoy mortar') },
   source: { name: 'Kaynak', cards: row('claypit mine herbalist nursery aqueduct botanical autosaw drill openpit shaft derrick') },
   way: { name: 'Ulaşım', cards: row('road passage bridge deck tunnel stable lighthouse harbor riverport stop avenue airport') },
   deco: { name: 'Süs ve eser', cards: row('lantern daisy tulip lavender rose sunflower monument sunspire citadel forum lifetree greatwheel') },
