@@ -58,6 +58,15 @@ export const MODERN_ART = {
     base(p, 1, 129, 46); const tower = (x, y, w, h, c) => { concrete(p, x, y, w, h, c); for (let j = y + 3; j < y + h - 4; j += 6) for (let i = x + 2; i < x + w - 4; i += 5) { const on = f.lit && (i * 7 + j * 3) % 5 > 1; p(on ? LAMP : '#6f9db4', i, j, 3, 4); p(on ? '#fff0b8' : '#bfe0ea', i, j, 1, 4); } };
     tower(3, 58, 42, 72, '#7f93a0'); tower(9, 30, 30, 32, '#8ba0ad'); tower(15, 12, 18, 20, '#99aeba'); p(STEEL, 23, 0, 2, 12); p(f.lit ? '#ff6a5a' : '#c0392f', 23, 0, 2, 2); for (const [x, y, w] of [[3, 57, 42], [9, 29, 30], [15, 11, 18]]) { p('#d5e0e4', x, y, w, 1); snowTop(p, f, x, y - 1, w); } p('#4a5a64', 3, 117, 42, 2); p(f.lit ? LAMP : GLASS, 17, 119, 14, 11); p('#4a5a64', 24, 119, 1, 11); p(GOLD, 16, 116, 16, 2);
   }],
+  institute: [48, 66, (p, g, f) => {
+    base(p, 1, 61, 46); concrete(p, 2, 30, 44, 32, '#d8e0e4'); concrete(p, 14, 22, 20, 40, '#e9eff2');
+    for (let i = 0; i < 11; i++) { const w = Math.round(Math.sqrt(1 - ((11 - i) / 11.5) ** 2) * 10); p(tint('#5ba4b8', 0.2 - i * 0.03), 24 - w, 11 + i, w * 2, 1); }
+    p('#8be9ff', 17, 16, 14, 2); p(GOLD, 23, 2, 2, 10); disc(p, 24, 4, 2, f.lit ? '#8be9ff' : '#4a93ad');
+    for (const x of [5, 10, 34, 39]) { win(p, f, x, 36, 3, 7); win(p, f, x, 48, 3, 7); }
+    p(f.lit ? '#a6f4ff' : GLASS, 18, 28, 12, 8); p('#4b6f7f', 24, 28, 1, 8);
+    p(f.lit ? LAMP : GLASS, 19, 48, 10, 13); p('#4b6f7f', 24, 48, 1, 13);
+    p('#4a93ad', 2, 28, 13, 2); p('#4a93ad', 33, 28, 13, 2); snowTop(p, f, 2, 27, 12); snowTop(p, f, 34, 27, 12);
+  }],
   lorry: [30, 22, (p, g, f) => { p('#7a5230', 1, 4, 17, 12); planks(p, 2, 5, 15, 10, '#a87843'); p('#8a6a34', 2, 2, 14, 3); p('#3f6d86', 18, 6, 10, 10); p('#5f93ae', 18, 6, 10, 1); p(f.lit ? LAMP : GLASS, 21, 8, 5, 4); p(IRON, 1, 16, 28, 2); p(f.lit ? '#fff0b8' : GOLD, 28, 13, 1, 2); for (const x of [6, 23]) { disc(p, x, 18, 3, '#1c1a18'); p(STEEL, x, 18, 1, 1); } }],
   lorryV: [16, 26, (p, g, f) => { p('#7a5230', 2, 2, 12, 14); planks(p, 3, 3, 10, 12, '#a87843'); p('#3f6d86', 2, 15, 12, 8); p(f.lit ? LAMP : GLASS, 4, 16, 8, 3); p(f.lit ? '#fff0b8' : GOLD, 3, 21, 2, 1); p(f.lit ? '#fff0b8' : GOLD, 11, 21, 2, 1); p('#1c1a18', 1, 20, 2, 5); p('#1c1a18', 13, 20, 2, 5); }],
 };

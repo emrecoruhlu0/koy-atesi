@@ -35,7 +35,7 @@ export const AIR_MODES = {
 
 export const Airships = {
   airGrounded() {
-    return this.sky === 'tempest' || this.sky === 'blizzard';
+    return this.sky === 'tempest' || (this.sky === 'blizzard' && !this.hasClimateDome?.());
   },
 
   airModeOf(b) {
