@@ -34,7 +34,7 @@ export const City = {
     for (let y = b.y - 5; y < b.y + b.h + 5; y++) for (let x = b.x - 5; x < b.x + b.w + 5; x++) if (inside(x, y)) { const i = y * N + x; if (this.bloom[i]) bloom++; if (this.terrain[i] === FOREST) trees++; else if (this.terrain[i] === WATER) sea++; if (this.corrupt[i]) dark++; }
     ring(b, (i) => { if (this.road[i]) road = true; });
     add('Çiçekler', Math.min(3, bloom / 6) * (this.knows('parks') ? 1 : 0.5) * (this.law('green') ? LAW_FX.green : 1)); add('Ağaçlar', Math.min(1.5, trees / 16)); add('Su kıyısı', Math.min(1, sea / 20)); add('Bozuk toprak', -Math.min(6, dark / 2)); if (road) add('Yola bakıyor', this.knows('paving') ? 1.5 : 0.5);
-    for (const [t, n] of [...this.wardWorth(b), ...this.avenueWorth(b)]) add(t, n); add('Çöp', this.trashWorth(b));
+    for (const [t, n] of [...this.wardWorth(b), ...this.avenueWorth(b), ...(this.masterworkWorth?.(b) ?? [])]) add(t, n); add('Çöp', this.trashWorth(b));
     list.sort((p, q) => q[1] - p[1]); return { v, list };
   },
   /** Katman için bütün haritanın değeri: -1 kötü, 1 çok değerli. */

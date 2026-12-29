@@ -558,6 +558,21 @@ export const HERO_TITLES = {
   shadow: 'Gölge Avcısı',
   vigil: 'Şafak Kalkanı',
 };
+export const GUILD_CFG = { minMembers: 2, dailyXp: 5, dues: 2, mwMorale: 65, mwChance: 0.22, mwMood: 5, worth: 2.5, worthReach: 11, charm: 4, festFood: 25, festGold: 10, festMood: 8, halls: ['tavern', 'library', 'shrine', 'townhall', 'theatre', 'hotel', 'monument'] };
+export const GUILDS = {
+  smiths: { name: 'Demirciler Loncası', trades: ['craft', 'stone'], key: 'smith', fx: 0.08, text: 'üretim ve taşçılık +%8, her sabah bir çırağa ders' },
+  builders: { name: 'Yapıcılar Loncası', trades: ['build', 'wood'], key: 'build', fx: 0.1, text: 'inşaat hızı +%10, her sabah bir çırağa ders' },
+  merchants: { name: 'Tüccarlar Loncası', trades: ['food', 'herder', 'fisher', 'gardener'], key: 'trade', fx: 0.15, text: 'çarşı el işi bolluğu ve Pazar varken +2 altın aidat' },
+  scholars: { name: 'Bilgeler Loncası', trades: ['lore', 'mana', 'heal'], key: 'lore', fx: 0.1, text: 'araştırma hızı +%10, her sabah bir çırağa ders' },
+};
+export const MASTERWORKS = [
+  { id: 'epic', name: 'Ateş Destanı' },
+  { id: 'astrolabe', name: 'Şafak Usturlabı' },
+  { id: 'carpet', name: 'Altın Başak Halısı' },
+  { id: 'relief', name: 'Gölge Kıran Kabartması' },
+  { id: 'fresco', name: 'Yıldızlı Kubbe Nakşı' },
+  { id: 'banneret', name: 'Gümüş İlmek Sancağı' },
+];
 export const MOAT = { pace: 0.6, cost: 2 }; // pace: içindeki düşmanın hızı, cost: düşmanın yol hesabındaki ağırlığı
 export const LOOKOUT = { haste: 1.2 }, BANNER = { fury: 1.25, armor: 0.8 };
 export const AIMS = { front: 'En öndeki', strong: 'En sağlam', weak: 'En zayıf' }; // tek hedefli kulelerin seçimi
@@ -822,6 +837,9 @@ export const GOODS = {
   charm: { name: 'Muska', price: 8, days: 6, by: ['mana', 'lore', 'heal'], text: 'düşmandan %10 az yara aldırır' },
   toy: { name: 'Oyuncak', price: 5, days: 99, by: ['build', 'fisher'], text: 'çocuğu sevindirir, moral verir' },
   treat: { name: 'Tatlı', price: 3, days: 0, by: ['food', 'gardener'], text: 'karnını doyurur, moral verir' },
+  book: { name: 'El yazması', price: 15, days: 10, rank: 3, by: ['lore', 'mana'], text: 'bilgisini artırır, araştırmayı %10 hızlandırır' },
+  lute: { name: 'İnce saz', price: 14, days: 9, rank: 3, by: ['wood', 'build'], text: 'akşamları neşe saçar, sabah moralini artırır' },
+  ring: { name: 'İşlemeli yüzük', price: 18, days: 12, rank: 3, by: ['stone', 'craft'], text: 'sahibine şevk verir, %5 hızlı çalıştırır' },
 };
 // toil: kaç saniye iş 1 akçe eder, wage: günde en çok kazanç, watch: bir gecelik nöbet, cut: vergi oranıyla çarpılıp köy kasasına giren pay
 export const BAZAAR = { takesAfter: 0.75, craft: 0.5, craftMarket: 0.75, toil: 70, wage: 2, watch: 1, purse: 60, spreadOut: 110, closes: 206, walk: 26, patience: 25, haggle: 0.9, cut: 0.15, joy: 1, cheerTo: 75, cheerMax: 3, tool: 1.06, charm: 0.9 };

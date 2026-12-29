@@ -55,7 +55,7 @@ Dal: `yeni-ufuklar` (Çalışma ağacı: `.claude/worktrees/yeni-ufuklar`, Canl�
 - [x] **Dalga 2**: Deniz Ufukları — Deniz Feneri, Tersane/Liman, Yüzen Tekneler, Açık Deniz Seferleri ve Hayalet Gemiler
 - [x] **Dalga 3**: Dinamik Gökyüzü, Yönlü Rüzgâr ve Büyük Doğa Olayları (Kara Kış Tipisi, Yıldırım Fırtınası, Kızıl Tutulma, Bereket Yağmuru)
 - [x] **Dalga 4**: Boylar (Hanedanlar), Yaşayan Usta Yadigârları ve Ünvanlı Köy Kahramanları
-- [ ] **Dalga 5**: Zanaat Loncaları, İsimli Şaheserler, Lüks Çarşı Eşyaları ve Mevsim Şenlikleri
+- [x] **Dalga 5**: Zanaat Loncaları, İsimli Şaheserler, Lüks Çarşı Eşyaları ve Mevsim Şenlikleri
 - [ ] **Dalga 6**: Arıcılık & Balmumu Mum Işığı, Sulak/Donan Hendekler ve Toprak Bereketi Sinerjisi
 - [ ] **Dalga 7**: Çok Aşamalı Kadim Mahzen Seferleri, Komşu Yurt Kurtarma Kuşatmaları ve Kervansaraylar
 - [ ] **Dalga 8**: Karanlığın Efendisi Haritada (Fiziksel Kuşatma Ordugâhları & Dikilitaşlar) ve Fiziksel Casusluk / Karşı-İstihbarat

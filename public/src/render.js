@@ -28,7 +28,7 @@ const SMOKE = { boiler: [26, 0, 0.6], engine: [25, 0, 0.6], powerplant: [10, 0, 
 const LAMPS = { lighthouse: ['#ffe699', 8.5, 38], harbor: ['#ffc060', 3.2, 8], floodlight: ['#fff0c0', 7, 14], reactor: ['#5fe0d6', 3.4, 18], greenhouse: ['#d8f0a0', 2.8, 6], observatory: ['#a9c4ff', 3, 26], engine: ['#ff8a3c', 3, 4], balloon: ['#ffb050', 3.4, 44], center: ['#ff9a3c', 7.5, 0], lantern: ['#ffd98a', 4.5, 16], tavern: ['#ffb050', 3, 6], school: ['#ffb050', 2.4, 6], dryer: ['#ffc878', 2.6, 14], light: ['#ffd98a', 5, 20], house: ['#ffb050', 2.6, 6], library: ['#ffb050', 2.8, 8], infirmary: ['#ffc878', 2.6, 6], kitchen: ['#ff8a3c', 2.8, 0], bakery: ['#ff8a3c', 2.8, 0], smokehouse: ['#ff7a3c', 2.2, 0], market: ['#ffb050', 2.4, 0], dock: ['#ffc060', 2.4, 6], shrine: ['#5fe0d6', 3, 4], barracks: ['#ffb050', 2, 6], cauldron: ['#ff8a3c', 2.6, 8], frost: ['#8fd8f0', 2.4, 22], spark: ['#8fb0ff', 3.2, 26], lookout: ['#ffc060', 1.8, 30] };
 const EYES = { crawler: '#ff5a80', runner: '#ffb04a', brute: '#ff6a3a', corruptor: '#e85ab0', burrower: '#ffb04a', shade: '#8ac8ff', drowned: '#9affd0', spitter: '#b8f050', warden: '#ff5ab0' };
 const SOLID = new Set(['bridge', 'dam', 'deck', 'farm', 'garden', 'pen', 'trap', 'moat', 'graveyard', 'center']); // yere gölge düşürmeyenler
-const LIFE = { cystpop: 1.1, gizmo: 0.35, gust: 0.5, spellcast: 0.9, divine: 1, blink: 0.5, blast: 0.8, barter: 1.6, calm: 0.9, birth: 1.2, scare: 0.8, heal: 0.8, timber: FALL, chop: 0.35, plant: 0.5, pick: 0.35, hammer: 0.3, clash: 0.2, bash: 0.3,  rank: 1, slam: 0.6, trap: 0.4, warden: 1.4, upgrade: 0.9, treasure: 1.2, arrow: 0.16, bolt: 0.2, rock: 0.45, splash: 0.7, fish: 0.6, craft: 0.4, spit: 0.3, lightning: 0.5, mend: 0.8, purify: 0.8, cleanse: 0.7, kill: 0.45, death: 1, zap: 0.28, oil: 0.5, frost: 0.55, age: 2.6, built: 0.6, collapse: 0.8, coredeath: 2, mana: 0.9 };
+const LIFE = { fest: 1.8, cystpop: 1.1, gizmo: 0.35, gust: 0.5, spellcast: 0.9, divine: 1, blink: 0.5, blast: 0.8, barter: 1.6, calm: 0.9, birth: 1.2, scare: 0.8, heal: 0.8, timber: FALL, chop: 0.35, plant: 0.5, pick: 0.35, hammer: 0.3, clash: 0.2, bash: 0.3,  rank: 1, slam: 0.6, trap: 0.4, warden: 1.4, upgrade: 0.9, treasure: 1.2, arrow: 0.16, bolt: 0.2, rock: 0.45, splash: 0.7, fish: 0.6, craft: 0.4, spit: 0.3, lightning: 0.5, mend: 0.8, purify: 0.8, cleanse: 0.7, kill: 0.45, death: 1, zap: 0.28, oil: 0.5, frost: 0.55, age: 2.6, built: 0.6, collapse: 0.8, coredeath: 2, mana: 0.9 };
 
 const FRUIT_TINT = [['#c22f28', '#ff9a7a'], ['#4a1f4f', '#a86ab0'], ['#6b4a26', '#c9a468']]; // elma, dut, ceviz
 const SEASON_IDS = SEASONS.map((s) => s.id);
@@ -919,6 +919,15 @@ export class Renderer {
       else { g.fillStyle = '#2a120a60'; g.beginPath(); g.arc(X, Y, 17, 0, 7); g.fill(); for (const [x, y, r] of [[-9, 2, 4], [2, -5, 5], [10, 4, 4], [-1, 8, 4]]) this.flame(X + x, Y + y, r, t + x); }
     }
     for (const b of w.buildings) if (b.lv > 2 && w.needsPick(b) && !w.isBarrier(b.type)) { const X = (b.x + b.w / 2) * T, Y = b.y * T - 10 + Math.sin(t * 3 + b.id) * 2; g.fillStyle = '#17130fd8'; g.beginPath(); g.arc(X, Y, 7.5, 0, 7); g.fill(); g.fillStyle = '#ffd257'; for (const [x, y, a, h] of [[-1, -5, 2, 10], [-5, -2, 10, 2], [-3, 0, 6, 2], [-4, 2, 2, 3], [2, 2, 2, 3]]) g.fillRect(X + x, Y + y, a, h); }
+    for (const b of w.buildings) if (b.built && b.masterwork) { const X = (b.x + b.w / 2) * T, Y = (b.y + b.h) * T - 10; g.fillStyle = '#f7cf62'; g.fillRect(X - 3, Y - 2, 6, 3); g.fillStyle = '#fff8d6'; g.fillRect(X - 1, Y - 3, 2, 2); }
+    if (w.festDay === w.day && w.center) {
+      const cx = (w.center.x + 1) * T, cy = (w.center.y + 1) * T, cols = ['#ff6b5a', '#ffd257', '#6fd8a8', '#f29ac0'];
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + t * 0.25, lx = cx + Math.cos(a) * 44, ly = cy + Math.sin(a) * 32 - 8 + Math.sin(t * 3 + i) * 1.5;
+        g.fillStyle = cols[i % 4]; g.fillRect(lx - 2, ly - 2, 4, 5);
+        g.fillStyle = '#fff6d8'; g.fillRect(lx - 1, ly - 1, 2, 2);
+      }
+    }
   }
   /** Teller, dönen parçalar ve araç eldeyken kurulacak bağlantılar. */
   machines(time) {
@@ -1043,7 +1052,7 @@ export class Renderer {
     const g = this.g;
     if (dt) { for (const e of this.fx) e.age += dt; this.fx = this.fx.filter((e) => e.age < e.life); }
     for (const e of this.fx) {
-      const k = e.age / e.life, X = e.x * T, Y = e.y * T, glow = ['cystpop', 'gust', 'spellcast', 'divine', 'blink', 'blast', 'lightning', 'mend', 'purify', 'cleanse', 'spit', 'coredeath', 'mana', 'rank', 'treasure', 'age'].includes(e.type);
+      const k = e.age / e.life, X = e.x * T, Y = e.y * T, glow = ['fest', 'cystpop', 'gust', 'spellcast', 'divine', 'blink', 'blast', 'lightning', 'mend', 'purify', 'cleanse', 'spit', 'coredeath', 'mana', 'rank', 'treasure', 'age'].includes(e.type);
       if (glow !== bright) continue;
       const burst = (n, r, c, size = 2, rise = 0) => {
         g.fillStyle = c; g.globalAlpha = 1 - k;
@@ -1083,6 +1092,7 @@ export class Renderer {
         g.beginPath(); g.arc(X, Y, e.radius * T * (0.3 + 0.7 * k), 0, 7); g.stroke(); burst(22, e.radius * T, g.strokeStyle, 2, 10);
       } else if (e.type === 'cleanse') burst(6, 9, '#ffe9a3', 1.5, 9);
       else if (e.type === 'cystpop') { burst(22, 34, '#d46bff', 2.5, 12); burst(14, 24, '#ffe9a3', 2, 16); g.globalAlpha = (1 - k) * 0.8; g.strokeStyle = '#f2b8ff'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 44 * k, 0, 7); g.stroke(); }
+      else if (e.type === 'fest') { burst(28, 60, '#ffd257', 2.5, 22); burst(18, 48, '#ff7a68', 2, 26); }
       else if (e.type === 'rank') burst(8, 10, '#f7cf62', 2, 14);
       else if (e.type === 'age') { burst(44, 120, '#ffe2a0', 2.5, 26); g.globalAlpha = (1 - k) * 0.7; g.strokeStyle = '#ffe2a0'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 150 * k, 0, 7); g.stroke(); }
       else if (e.type === 'treasure') burst(26, 34, '#ffe08a', 2, 14);
