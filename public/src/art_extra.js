@@ -148,4 +148,13 @@ export const EXTRA_ART = { ...HUTS,
     crate(p, 17, 22); barrel(p, 25, 21);
     if (f.lit) { p(LAMP, 20, 12, 2, 3); p(PALE, 20, 12, 1, 2); }
   }],
+  runestone: [16, 36, (p, g, f) => {
+    p('#0003', 1, 32, 14, 3);
+    stones(p, 2, 27, 12, 6, '#6e6a73', 2);
+    stones(p, 4, 9, 8, 20, '#85828d', 3);
+    p('#9c9aa8', 5, 5, 6, 5); p('#b5b3c2', 6, 3, 4, 3); p('#585460', 11, 9, 1, 19);
+    const glow = f.lit ? '#9ee6ff' : '#73b8d9';
+    p(glow, 7, 10, 2, 3); p(glow, 6, 14, 4, 1); p(glow, 7, 16, 2, 5); p(glow, 6, 22, 4, 1);
+    if (f.lit) { p('#eefcff', 7, 11, 1, 2); p('#eefcff', 7, 17, 1, 3); }
+  }],
 };

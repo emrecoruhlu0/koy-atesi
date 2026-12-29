@@ -382,6 +382,8 @@ export const BUILDINGS = {
     desc: 'Köyün mucidi burada çalışır. Ona bir dert anlatabilir ya da kendi aklına geleni yapmasını beklersin. Denemeler her zaman beklendiği gibi bitmez.' },
   magetower: { name: 'Büyücü Kulesi', w: 2, h: 2, hp: 240, cost: { wood: 25, stone: 45, mana: 20 }, build: 14,
     desc: 'Mana işine en yatkın köylü burada büyücü olur. Büyüler onun gücüyle yapılır, her sabah da biraz mana getirir.' },
+  runestone: { name: 'Rün Dikilitaşı', w: 1, h: 1, hp: 180, cost: { stone: 22, mana: 15 }, build: 9, age: 1, range: 6, up: { range: 1 },
+    desc: 'Üstüne dört kadim ründen biri kazınır: Alev, Bereket, Kalkan ya da Yel. Farklı iki rün taşı yakın durunca aralarında Rün Bağı oluşur.' },
   device: { name: 'İcat', w: 2, h: 2, hp: 230, cost: {}, build: 10,
     desc: 'Mucitlerin yaptığı bir makine. Hangisini kuracağını açılan kutudan seç.' },
   cannon: { name: 'Topçu Kulesi', w: 2, h: 2, hp: 420, cost: { plank: 30, block: 40 }, build: 18, tech: 'powder', range: 10.5, damage: 78, splash: 1.5, cooldown: 4.2, up: { damage: 0.5, range: 0.5 },
@@ -465,7 +467,7 @@ export const BUILD = {
     span: { names: ['Ayaklar çakılıyor', 'Kirişler uzatılıyor', 'Döşeme kaplanıyor'], from: [0, 0.35, 0.65] },
     wall: { names: ['Temel atılıyor', 'Gövde örülüyor'], from: [0, 0.35] },
   },
-  kinds: { farm: 'flat', garden: 'flat', pen: 'flat', graveyard: 'flat', claypit: 'flat', trap: 'flat', moat: 'flat', bridge: 'span', dam: 'span', deck: 'span', dock: 'span', harbor: 'span', wall: 'wall', rampart: 'wall', gate: 'wall', passage: 'wall', tunnel: 'wall', pole: 'wall', pump: 'wall', floodlight: 'wall', stop: 'flat', flywheel: 'wall', automat: 'wall', heater: 'wall', coil: 'wall', lantern: 'wall', monument: 'wall', well: 'wall', banner: 'wall', park: 'flat', streetlamp: 'wall' },
+  kinds: { farm: 'flat', garden: 'flat', pen: 'flat', graveyard: 'flat', claypit: 'flat', trap: 'flat', moat: 'flat', bridge: 'span', dam: 'span', deck: 'span', dock: 'span', harbor: 'span', wall: 'wall', rampart: 'wall', gate: 'wall', passage: 'wall', tunnel: 'wall', pole: 'wall', pump: 'wall', floodlight: 'wall', stop: 'flat', flywheel: 'wall', automat: 'wall', heater: 'wall', coil: 'wall', lantern: 'wall', monument: 'wall', well: 'wall', banner: 'wall', runestone: 'wall', park: 'flat', streetlamp: 'wall' },
 };
 export const REBUILD = { off: 'Kapalı', walls: 'Duvarlar', all: 'Hepsi' }; // gece yıkılanın sabah kendiliğinden plana girmesi
 export const PLAN = { max: 300, every: 0.5, clearFirst: 30 }; // clearFirst: planlı ağaç ve kayanın iş seçimindeki önceliği (kare)
