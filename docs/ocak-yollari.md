@@ -25,3 +25,23 @@ Gemini’nin planına göre kapsamı güncelle. `yeni-ufuklar` dalındaki doğa,
 ## Doğrulama
 
 Başlangıçta `node test/hepsi.mjs` ile 483 test geçti. Her turda değişen davranışı yeniden dene. Ana köy kaydının bayt bayt aynı kaldığını, aynı başlangıcın iki dilde de aynı sonucu verdiğini ve senaryonun son şafağı geçmediğini kontrol et.
+
+## İlk oynanabilir sürüm
+
+`npm start` ile oyunu açıp **Ocak Yolları** düğmesini seç. Açık köy varsa önce onu kaydeder. **Hedef** kutusundaki satırlar ilgili aracı açar. Balık satırı, yürüyerek ulaşılabilen bir iskele yerini gösterir. Yükü gönderdiğinde mal ambardan düşer. Ana köye dönmek için **Menü → Kaydet ve ayrıl → Devam et** yolunu izle.
+
+| Yol | Son şafak | Ana hedef | Ek yıldızlar |
+|---|---|---|---|
+| İlk Çatılar | 2. gün | 11 kişilik yer | 9 köylü, 3 × 20 odun gönder |
+| Ağların Payı | 3. gün | 3 × 30 balık gönder | Bir bahçe, 11 köylü |
+| Taş Geçidi | 4. gün | Ayakta 4 okçu kulesi | 3 buluş, 3 × 30 taş gönder |
+
+Kayıtlar ve en iyi yıldız sayısı tarayıcıda her yol için ayrı bir `koyatesi.ocak.1.*` anahtarında. Bir sınav değişen dili takip eder. Bir sınavın sonucunda normal zafer, göç ve kayıt temizleme akışı çalışmaz.
+
+- `node --test test/ocak.test.js` kuralları, haritayı ve kayıtları denetler.
+- `node test/ocak-denge.mjs` her yolu sıfırdan oynar. Mevcut bota yalnızca teslimat, iskele ve bahçe emirleri ekler. Üç yolda da üçer yıldız alındı. Bu, belirli bir stratejinin mümkün olduğunu gösterir. Farklı oyuncuların başarı oranını ölçmez.
+- İlk kıyı denemesinde iskele 38 kare uzaktaydı. Aynı tohumun 96×96 sürümünde yaklaşık 20 kareye indi. İki günlük hedef böylece keşif yapmadan da görülebiliyor.
+
+## Sıradaki çalışmalar
+
+Haftalık ortak rota ve paylaşım bağlantısını tamamla. Ardından Gemini ile [kararlaştırılan](https://github.com/emrecoruhlu0/koy-atesi/issues/1) diğer iki alana geç. Ana köyde nüfus, yemek ve savunma değişimlerini anlatan geçmiş ekranını ve bir mahalleyi seçip başka bir yere plan olarak koyma aracını ayrı modüllerde dene. Denemeler sırasında normal kaydı, mevcut planlama kurallarını ve iki dili koru.

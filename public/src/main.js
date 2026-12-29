@@ -27,6 +27,7 @@ import { Sound } from './audio.js';
 import { Notices } from './notices.js';
 import { BAR, HOME, SHELF, WAS, shelfOf, tabOpen } from './bar.js';
 import { pager } from './pages.js';
+import { trialsUi } from './trials_ui.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -66,7 +67,7 @@ const store = {
 let testing = false; // #dev ile açılan deneme dünyası oyuncunun kaydına yazılmaz
 function save(loud) {
   if (!playing || world.over || testing) return true;
-  const ok = store.set(world.save());
+  const ok = trials.active ? trials.save(world) : store.set(world.save());
   if (loud) message(ok ? 'Oyun kaydedildi.' : 'Kaydedilemedi: tarayıcı depolamaya izin vermiyor.', ok ? 'good' : 'critical');
   return ok;
 }
@@ -79,7 +80,7 @@ function start(w) {
   notices.clear(); rows.clear(); $('messages').replaceChildren(); eventList(); $('report').hidden = true;
   $('overlay').hidden = true; $('techs').hidden = true; $('larder').hidden = true;
   setSpeed(1); guide.stop();
-  const shut = barShut; setTab('fav'); shutBar(shut); buildJobs(); refresh(); toldMoved();
+  const shut = barShut; setTab('fav'); shutBar(shut); buildJobs(); refresh(); if (!trials.active) toldMoved();
 }
 
 // ---------- menü ----------
@@ -173,14 +174,23 @@ function help(topic = 0) {
   const show = (i) => { [...tabs.children].forEach((b, j) => { b.classList.toggle('on', i === j); }); ul.replaceChildren(...TOPICS[i][1].map((t) => el('li', '', t))); };
   TOPICS.forEach(([name], i) => { const b = el('button', '', name); b.onclick = () => show(i); tabs.append(b); });
   box.append(el('h2', '', 'Nasıl oynanır?'), tabs, ul); show(topic);
-  card('Yardım', 'Merak ettiğin konuya tıkla.', box, [...(playing && !world.over ? [['Oyuna dön', back], ['Rehberi baştan başlat', () => { back(); guide.forget(); guide.begin(0); }]] : []), ['Ana menü', menu]]); $('card').classList.add('wide');
+  const actions = playing && !world.over ? [['Oyuna dön', back]] : [];
+  if (actions.length && !trials.active) actions.push(['Rehberi baştan başlat', () => { back(); guide.forget(); guide.begin(0); }]);
+  card('Yardım', 'Merak ettiğin konuya tıkla.', box, [...actions, ['Ana menü', menu]]); $('card').classList.add('wide');
 }
 /** İlk kez oynayan için: seçim ekranı olmadan geniş ve kolay bir vadi. */
 function learn() { start(new World((Math.random() * 1e9) | 0, 'easy', 'valley', null, SIZES.epic.n)); save(); guide.begin(0); setSpeed(0); }
 function menu() {
   if (playing) setSpeed(0);
+  closeMaps();
   const actions = [], saved = store.get();
   if (playing && !world.over) actions.push(['Oyuna dön', () => { $('overlay').hidden = true; setSpeed(lastSpeed || 1); }], ['Kaydet', () => { save(true); $('overlay').hidden = true; setSpeed(lastSpeed || 1); }]);
+  if (trials.active) {
+    actions.push(['Kaydet ve ayrıl', trials.suspend], ['Yardım', () => help()]);
+    card(trials.active.name, trials.active.hint, null, actions);
+    $('card').append(settings());
+    return;
+  }
   if (saved && !playing) actions.push(['Devam et', () => {
     try { start(World.load(saved)); guide.resume(); } catch (e) { console.error(e); playing = false; message('Kayıt okunamadı. Silinmedi, sayfayı yenileyip yeniden dene.', 'critical'); }
   }]);
@@ -189,7 +199,7 @@ function menu() {
   if (party && !(playing && !world.over)) actions.push(['Göçe devam et', () => newGame(party)]);
   if (saved || (playing && !world.over)) actions.push(['Kaydı dosyaya indir', exportSave]);
   actions.push(['Kayıt dosyası aç', importSave]);
-  actions.push(['Yeni oyun', newGame], ['Yardım', () => help()]);
+  actions.push(['Yeni oyun', newGame], ['Ocak Yolları', trials.list], ['Yardım', () => help()]);
   const set = el('details'), sum = el('summary', '', 'Ayarlar'); sum.append(...Object.keys(LANGS).map(flag)); set.append(sum, settings()); set.open = playing;
   card('Köy Ateşi', playing && !world.over ? `${world.day}. gün, ${world.level.name} zorluk.` : 'Gündüz köyünü büyüt. Gece karanlıktan gelenlere dayan. Sonra toprağı geri al.', null, actions, 'night');
   $('card').append(set);
@@ -224,7 +234,7 @@ function flag(id) { const i = el('img', 'flag'); i.src = `bayrak/${id}.svg`; i.a
 function setLang(id) {
   if (id === LANG) return;
   if (!save()) return message('Kaydedilemedi: tarayıcı depolamaya izin vermiyor.', 'critical');
-  try { localStorage.setItem(LANG_KEY, id); if (playing && !world.over && !testing) sessionStorage.setItem(BACK_KEY, String(lastSpeed || 1)); } catch { /* depolama kapalı */ }
+  try { localStorage.setItem(LANG_KEY, id); if (playing && !world.over && !testing) sessionStorage.setItem(BACK_KEY, trials.active ? `ocak/${trials.active.id}/${lastSpeed}` : String(lastSpeed || 1)); } catch { /* depolama kapalı */ }
   location.replace(`${LANG === 'en' ? '../' : './'}${id === 'en' ? 'en/' : ''}`); // replace: Geri tuşu eski köyü açıp kaydın üstüne yazmasın
 }
 function langs() {
@@ -235,6 +245,12 @@ function langs() {
 /** Dil değişince menüde beklemeden kaldığı yerden sürer. */
 function comeBack() {
   let v = null; try { v = sessionStorage.getItem(BACK_KEY); sessionStorage.removeItem(BACK_KEY); } catch { /* depolama kapalı */ }
+  if (v?.startsWith('ocak/')) {
+    const [, id, speed] = v.split('/');
+    trials.resumeById(id);
+    if (trials.active) setSpeed(Number(speed) || 1);
+    return;
+  }
   if (v && store.get()) try { start(World.load(store.get())); guide.resume(); setSpeed(Number(v) || 1); } catch (e) { console.error(e); playing = false; menu(); }
 }
 function settings() {
@@ -1126,7 +1142,7 @@ function techButton() {
 // Sol sütun üç sekmedir: bir anda biri açıktır, açık sekmeye yeniden basınca kapanır. Seçim saklanır.
 const LEFT_KEY = 'koyatesi.sol2'; let leftTab = ''; // ilk açılışta kapalıdır, harita açık kalır
 try { leftTab = localStorage.getItem(LEFT_KEY) ?? leftTab; } catch { /* depolama kapalı */ }
-function setLeft(id) { leftTab = id; for (const b of $('leftTabs').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.p === id); b.setAttribute('aria-expanded', b.dataset.p === id); $(b.dataset.p).hidden = b.dataset.p !== id; } try { localStorage.setItem(LEFT_KEY, id); } catch { /* depolama kapalı */ } }
+function setLeft(id, remember = true) { leftTab = id; for (const b of $('leftTabs').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.p === id); b.setAttribute('aria-expanded', b.dataset.p === id); $(b.dataset.p).hidden = b.dataset.p !== id; } if (remember) try { localStorage.setItem(LEFT_KEY, id); } catch { /* depolama kapalı */ } }
 for (const b of $('leftTabs').querySelectorAll('button')) b.onclick = () => { setLeft(leftTab === b.dataset.p ? '' : b.dataset.p); eventList(); b.blur(); };
 setLeft(leftTab);
 // Sağ sütunda bir anda tek kutu durur; ötekiler sekme olarak bekler. Yeni karar ve olay kendiliğinden açılır, rapor yalnızca işaretlenir.
@@ -1157,6 +1173,7 @@ const MINI_KEY = 'koyatesi.kucukharita'; function setMini(v) { $('mini').classLi
 $('miniBtn').onclick = () => { setMini($('mini').classList.contains('shut')); $('miniBtn').blur(); }; { let v = true; try { v = localStorage.getItem(MINI_KEY) !== '0'; } catch { /* depolama kapalı */ } setMini(v); }
 /** Hedefler ve köylülerin istekleri. Yalnızca değişince çizilir, yoksa tıklamalar kaçar. */
 function goalPanel() {
+  trials.hud(world);
   const c = world.canAdvance(), next = AGES[world.age + 1], goals = world.ageGoals(), state = world.orders.map((o) => world.orderState(o));
   const key = JSON.stringify([world.age, c.ok, goals.map((g) => g.now), world.orders.map((o, i) => [o.id, state[i].now]), world.day, world.iceBreak, world.rootsCut, world.circle.works.map((q) => q.state).join(), !!world.free, world.cores.filter((k) => k.hp > 0).length]), box = $('goalRows');
   if (box.dataset.k === key) return;
@@ -1862,7 +1879,10 @@ let uiT = 0, seenPhase = 'day';
 const raiders = () => world.enemies.filter((e) => !e.home).length; // kalıntı bekçileri sayılmaz
 function tick(seconds) { // simülasyonu ilerlet
   acc = Math.min(acc + seconds, 0.5);
-  while (acc >= DT && !world.over) { world.step(DT); acc -= DT; }
+  while (acc >= DT && !world.over) {
+    world.step(DT); acc -= DT;
+    if (trials.done(world)) return;
+  }
   if (world.phase !== seenPhase) { if (world.phase === 'dusk') { sound.play('dusk'); $('report').hidden = true; } if (world.phase === 'day') sound.play('dawn'); seenPhase = world.phase; }
   sound.mood(world.phase, raiders());
   for (const m of world.log.splice(0)) message(m.text, m.level, m.who, m, m.group, true);
@@ -1888,7 +1908,8 @@ function frame(now) {
     if (playing && speed) tick(dt * speed);
     r.frame(speed || !playing ? dt : 0, now / 1000, view); if (room.on) room.frame(speed ? dt : 0); if (inner.on) inner.frame(speed ? dt : 0); if (mineView.on) mineView.frame(speed ? dt : 0);
     if ((uiT += dt) > 0.15) { if (playing && !world.over && $('overlay').hidden) guide.update(uiT); uiT = 0; refresh(); }
-    if (playing && world.over) gameOver();
+    if (playing && trials.done(world)) trials.end(world);
+    else if (playing && world.over) gameOver();
   }
 }
 // Mesaj ve ipuçları, satır sayısı değişebilen alt çubuğun üstünde dursun.
@@ -1898,6 +1919,18 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--mini', `$
 setInterval(() => { r.inset = { l: leftTab ? $('left').getBoundingClientRect().right + 26 : 40, r: rightNow ? innerWidth - $('right').getBoundingClientRect().left + 26 : 40, t: $('top').offsetHeight + 40, b: $('bar').offsetHeight + 40 }; }, 500); // kenar okları panellerin altında kalmasın
 addEventListener('pagehide', () => save());
 
+const trials = trialsUi({
+  el, icon, card, menu, world: () => world, World, start, save, message, sound,
+  drawMap, preview, closeMaps, goalGo, setLeft, resName, refresh,
+  point({ x, y }, title) {
+    setTool(null); view.follow = null; look(x, y);
+    view.hover = { x, y }; view.spot = { x, y, r: 1.6, title, till: performance.now() + 9000 };
+  },
+  stop() {
+    playing = false; setSpeed(0); guide.stop(); room.close(); inner.close(); mineView.close();
+    $('techs').hidden = $('larder').hidden = true;
+  },
+});
 // Menünün arkasında canlı bir köy görünsün.
 world = new World(11); r.reset(world); buildJobs(); refresh(); menu(); comeBack();
 requestAnimationFrame(loop);
