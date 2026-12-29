@@ -1637,7 +1637,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1876,6 +1876,12 @@ function info() {
       ab.disabled = !ac.ok; ab.title = ac.ok ? 'Düşman sancaktar, lağımcı ve tükürenleri gece pususuna düşürür (canları yarılanır, sancak susar).' : ac.reason;
       ab.onclick = () => { const r = world.nightAmbush(); if (r.ok) sound.play('clash'); else message(r.reason, 'warning'); refresh(); };
       box.append(ab, ' ');
+    }
+    if (cur.building && o.built && (o.type === 'dock' || o.type === 'harbor') && (world.biomeId() === 'atoll' || world.atSea)) {
+      const dc = world.canDiveReef(), db = el('button', '', 'İnci dalgıçlığı (10 tahıl)');
+      db.disabled = !dc.ok; db.title = dc.ok ? 'Mercan resifine dalarak mücevher (inci), tuz ve balık toplar.' : dc.reason;
+      db.onclick = () => { const r = world.diveReef(); if (r.ok) sound.play('splash'); else message(r.reason, 'warning'); refresh(); };
+      box.append(db, ' ');
     }
     if (cur.building && o.built && (o.type === 'infirmary' || o.type === 'hospital' || o.type === 'townhall')) {
       const qb = el('button', world.plague?.quarantine ? 'on' : '', world.plague?.quarantine ? 'Karantina açık' : 'Karantina ilan et');
