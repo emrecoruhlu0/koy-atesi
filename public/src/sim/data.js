@@ -692,6 +692,12 @@ export const BOONS = {
   guest: { name: 'Açık kapı', icon: 'pop', fx: 1, text: 'Göçmen geldiği sabahlar bir kişi fazla gelir.' },
   loot: { name: 'Ganimet', icon: 'gold', fx: 1, text: 'Gece devrilen her düşman 1 altın bırakır.' },
   spark: { name: 'Parlak akıl', icon: 'lore', fx: 1.3, text: 'Araştırma ve fikir arama %30 hızlanır.' },
+  runesmith: { name: 'Rün ustalığı', icon: 'mana', fx: 1.35, text: 'Rün Dikilitaşlarının gücü %35 artar.', when: (w) => w.has('runestone') },
+  harvestmoon: { name: 'Hasat ayı', icon: 'food', fx: 1.2, text: 'Yaz ve sonbaharda tarlalar %20 daha hızlı yetişir.' },
+  ironwill: { name: 'Demir irade', icon: 'defence', fx: 0.85, text: 'Tüm duvarlar ve kuleler gece %15 daha az hasar alır.' },
+  starlight: { name: 'Yıldız ışığı', icon: 'lore', fx: 1.25, text: 'Büyü gücü ve iyileştirme etkisi %25 artar.' },
+  windsail: { name: 'Açık yelken', icon: 'fish', fx: 1.35, text: 'Balıkçılık ve deniz seferleri %35 daha hızlı ve bereketli olur.', when: (w) => !!w.atSea },
+  beekeep: { name: 'Altın kovan', icon: 'honey', fx: 1.5, text: 'Arılıklar her sabah ek bal verir.', when: (w) => w.has('apiary') },
 };
 // Köylülerin istekleri. Yerine gelmeyen istek ceza vermeden kalkar. kind: give (malzeme ver), deed (köy şu kadar iş yapsın), build (bina kur), table (sofra çeşidi).
 export const ORDER = { from: 2, max: 2, days: 4, mood: 5, idea: 0.2 };
