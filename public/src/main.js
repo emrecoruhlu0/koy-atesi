@@ -142,24 +142,36 @@ function newGame(party) {
     b.append(el('strong', '', `${d.name} (${d.n}×${d.n})`), el('span', '', d.desc)); b.onclick = () => resize(id); sizes.append(b);
   }
   resize(size);
+  let level = DIFFICULTY[last] ? last : 'normal';
   const list = el('div', 'levels');
+  const pickLevel = (id) => {
+    level = id;
+    for (const o of list.children) {
+      const on = o.dataset.id === id;
+      o.classList.toggle('on', on);
+      o.setAttribute('aria-pressed', on);
+    }
+  };
   for (const [id, d] of Object.entries(DIFFICULTY)) {
-    const b = el('button', `level${id === last ? ' last' : ''}`);
+    const b = el('button', 'level');
+    b.dataset.id = id;
     b.append(el('strong', '', d.name), el('span', '', d.desc));
-    b.onclick = () => {
-      try { localStorage.setItem(LEVEL_KEY, id); localStorage.setItem(MAP_KEY, map); localStorage.setItem(SIZE_KEY, size); } catch { /* depolama kapalı */ }
-      turn++; closeMaps(); for (const o of list.children) o.disabled = true; about.textContent = 'Harita kuruluyor…';
-      setTimeout(() => { start(new World(seeds[map], id, map, party, SIZES[size].n)); caravanStore(null); save(); if (!party && !guide.finished) { guide.begin(0); setSpeed(0); } }, 40);
-    };
+    b.onclick = () => pickLevel(id);
     list.append(b);
   }
+  pickLevel(level);
+  const begin = () => {
+    try { localStorage.setItem(LEVEL_KEY, level); localStorage.setItem(MAP_KEY, map); localStorage.setItem(SIZE_KEY, size); } catch { /* depolama kapalı */ }
+    turn++; closeMaps(); for (const o of list.children) o.disabled = true; about.textContent = 'Harita kuruluyor…';
+    setTimeout(() => { start(new World(seeds[map], level, map, party, SIZES[size].n)); caravanStore(null); save(); if (!party && !guide.finished) { guide.begin(0); setSpeed(0); } }, 40);
+  };
   const risk = (playing && !world.over) || store.get();
   const body = el('div'), again = el('button', 'reroll', 'Başka haritalar üret');
   again.onclick = roll;
-  body.append(sizes, maps, about, again, el('h2', '', 'Zorluğu seçince oyun başlar'), list);
-  if (party) card(`${party.journey}. göç`, `${party.folk.map((v) => v.name).join(', ')} yola çıktı. Her göçte karanlık %${JOURNEY.attack * 100} daha kalabalık saldırır.`, body, [['Ana menü', menu]]);
-  else card('Yeni oyun', risk ? 'Normal serbest oyun (yol seçmek gerekmez). Başlatırsan kayıtlı köyünün yerine geçer.' : 'Normal serbest oyun (yol seçmek gerekmez). Aşağıdan harita ve zorluk seçip hemen başla.', body, [['Kısa senaryolar (Ocak Yolları)', () => { closeMaps(); trials.list(); }], ['Geri', menu]]);
-  (list.querySelector('.last') ?? list.firstChild).focus();
+  body.append(sizes, maps, about, again, el('h2', '', 'Zorluk'), list);
+  if (party) card(`${party.journey}. göç`, `${party.folk.map((v) => v.name).join(', ')} yola çıktı. Her göçte karanlık %${JOURNEY.attack * 100} daha kalabalık saldırır.`, body, [['Oyunu başlat', begin], ['Ana menü', menu]]);
+  else card('Yeni oyun', risk ? 'Normal serbest oyun (yol seçmek gerekmez). Başlatırsan kayıtlı köyünün yerine geçer.' : 'Normal serbest oyun (yol seçmek gerekmez). Aşağıdan harita ve zorluk seçip hemen başla.', body, [['Oyunu başlat', begin], ['Geri', menu]]);
+  $('card').classList.add('wide');
 }
 /** Yardım: o an yapılacaklar ve konular. */
 function help(topic = 0) {
