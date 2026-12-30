@@ -7303,5 +7303,20 @@
   "Cephe analizi — {0}{1}{2}.": "Front analysis — {0}{1}{2}.",
   "En güçlü hat: {0} ({1} düşman)": "Strongest line: {0} ({1} slain)",
   "En çok yara alan cephe: {0} ({1} darbe)": "Most breached front: {0} ({1} hits)",
-  "merkez": "center"
+  "merkez": "center",
+  "Saldırı kulesi seçilmeli": "Must select an attack tower",
+  "Demirci ya da Çelikhane gerekli": "Smithy or Steelworks required",
+  "Bu kule zaten çelik su verilmiş": "This tower is already steel-tempered",
+  "Demir, kömür ya da altın yetersiz": "Insufficient iron, coal, or gold",
+  "{0} çelik su verildi! Kalıcı +%18 hasar ve +1 menzil kazandı.": "{0} steel-tempered! Permanently gained +18% damage and +1 range.",
+  "Bekçi zırhı en üst seviyede": "Guard plate armor is already at max level",
+  "Demirciler Seviye {0} Ağır Bekçi Zırhı dövdü.": "Smiths forged Level {0} Heavy Guard Plate Armor.",
+  "Ağır Bekçi Zırhı Seviye {0}/{1} dövüldü! Tüm bekçiler +%{2} can ve -%{3} hasar koruması kazandı.": "Forged Heavy Guard Plate Lv.{0}/{1}! All guards gained +{2}% HP and -{3}% damage taken.",
+  "Çelik Su Verilmiş: kalıcı +%18 hasar ve +1 menzil.": "Steel-Tempered: permanent +18% damage and +1 range.",
+  "Ağır Bekçi Zırhı: Seviye {0}/{1}{2}.": "Heavy Guard Plate: Level {0}/{1}{2}.",
+  " (+%{0} bekçi canı, -%{1} alınan hasar)": " (+{0}% guard HP, -{1}% damage taken)",
+  "Çelik su ver ({0} demir, {1} kömür, {2} altın)": "Temper tower ({0} iron, {1} coal, {2} gold)",
+  "Bu kuleye kalıcı +%18 hasar ve +1 menzil verir.": "Permanently grants this tower +18% damage and +1 range.",
+  "Ağır bekçi zırhı döv ({0} demir, {1} kömür, {2} altın)": "Forge guard plate ({0} iron, {1} coal, {2} gold)",
+  "Tüm bekçilere kalıcı +%10 can ve -%6 alınan hasar koruması ekler.": "Permanently grants all guards +10% HP and -6% damage taken."
 }

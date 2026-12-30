@@ -49,6 +49,7 @@ import { CARAVAN_TIERS, GUILDHALL } from './sim/guildhall.js';
 import { HEIRLOOMS, LEGACY_MAX_DAY } from './sim/legacy.js';
 import { MEMORIAL } from './sim/memorial.js';
 import { NOMADCAMP } from './sim/nomadcamp.js';
+import { FORGECRAFT } from './sim/forgecraft.js';
 import { ACHIEVEMENTS } from './sim/achievements.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
@@ -1686,7 +1687,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1908,6 +1909,19 @@ function info() {
       all.onclick = () => { const k = world.ammoOf(o); let n = 0; for (const q of world.buildings) if (q.type === o.type && q.built) { world.setTowerAmmo(q, k); n++; } message(`${n} kule artık ${AMMO_KINDS[k].name} mühimmat kullanacak.`, 'good'); refresh(); };
       row.append(all);
       box.append(row);
+    }
+    if (cur.building && o.built && (BUILDINGS[o.type]?.damage > 0) && !o.tempered && world.hasMasterForge()) {
+      const tc = world.canTemperTower(o), tb = el('button', '', `Çelik su ver (${FORGECRAFT.temperCost.iron} demir, ${FORGECRAFT.temperCost.coal} kömür, ${FORGECRAFT.temperCost.gold} altın)`);
+      tb.disabled = !tc.ok; tb.title = tc.ok ? 'Bu kuleye kalıcı +%18 hasar ve +1 menzil verir.' : tc.reason;
+      tb.onclick = () => { const r = world.temperTower(o); if (r.ok) sound.play('upgrade'); else message(r.reason, 'warning'); refresh(); };
+      box.append(tb, ' ');
+    }
+    if (cur.building && o.built && (o.type === 'smithy' || o.type === 'steelworks') && world.plateCost()) {
+      const pc = world.canForgePlateArmor(), cost = world.plateCost();
+      const pb = el('button', '', `Ağır bekçi zırhı döv (${cost.iron} demir, ${cost.coal} kömür, ${cost.gold} altın)`);
+      pb.disabled = !pc.ok; pb.title = pc.ok ? 'Tüm bekçilere kalıcı +%10 can ve -%6 alınan hasar koruması ekler.' : pc.reason;
+      pb.onclick = () => { const r = world.forgePlateArmor(); if (r.ok) sound.play('upgrade'); else message(r.reason, 'warning'); refresh(); };
+      box.append(pb, ' ');
     }
     if (cur.building && o.built && o.type === 'moat' && !o.wetMoat && !o.icedMoat) {
       if (!o.tarred && !(o.tarLit > 0)) {
