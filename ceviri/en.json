@@ -7297,5 +7297,11 @@
   "Gezgin usta çağır ({0} altın)": "Invite nomad master ({0} gold)",
   "Acemi bir köylüye +45 ustalık öğretir ve nadir malzeme bırakır.": "Teaches an apprentice +45 skill XP and leaves rare goods.",
   "Göçebe kervanı çağır ({0} tahıl)": "Call nomad caravan ({0} grain)",
-  "Dost göçebeler panayır kurar (+28 altın, yün, bal ve yüksek güvende yadigâr şansı).": "Friendly nomads host a bazaar (+28 gold, wool, honey, and relic chance at high trust)."
+  "Dost göçebeler panayır kurar (+28 altın, yün, bal ve yüksek güvende yadigâr şansı).": "Friendly nomads host a bazaar (+28 gold, wool, honey, and relic chance at high trust).",
+  "Savaş tarihi": "Battle History",
+  "Yeşil: kule ve bekçilerin tarih boyunca en çok düşman kırdığı cepheler. Kırmızı: en çok gedik ve bina hasarı alınan zayıf hatlar.": "Green: proven killing grounds across all nights. Red: vulnerable fronts with the most breaches and damage.",
+  "Cephe analizi — {0}{1}{2}.": "Front analysis — {0}{1}{2}.",
+  "En güçlü hat: {0} ({1} düşman)": "Strongest line: {0} ({1} slain)",
+  "En çok yara alan cephe: {0} ({1} darbe)": "Most breached front: {0} ({1} hits)",
+  "merkez": "center"
 }

@@ -570,6 +570,7 @@ export const LAYERS = {
   heat: { name: 'Isı ve rüzgâr', good: [255, 165, 70], bad: [100, 175, 240], text: 'Turuncu: ocak, fırın, jeotermal ve rüzgâr gölgesiyle ısınan kareler. Mavi: açık ayaz ve rüzgâra maruz yerler.' },
   soil: { name: 'Toprak verimi', good: [130, 215, 95], bad: [215, 90, 65], text: 'Yeşil: dinç tarla, su kemeri, kül ve gübreli bereketli toprak. Kırmızı: yorgun tarla ya da çürümüş arazi.' },
   optics: { name: 'Optik ağ', good: [255, 225, 110], bad: [165, 70, 210], text: 'Altın: Güneş Aynası huzmeleri ve Yakıcı Odak noktaları. Mor: ışıksız kopuk ayna, karanlık çıban ya da derin kabuk.' },
+  battle: { name: 'Savaş tarihi', good: [110, 220, 150], bad: [235, 65, 65], text: 'Yeşil: kule ve bekçilerin tarih boyunca en çok düşman kırdığı cepheler. Kırmızı: en çok gedik ve bina hasarı alınan zayıf hatlar.' },
   names: { name: 'Yerler', good: [240, 210, 120], bad: [0, 0, 0], text: 'Yer adları ve bulduğun özel yerler. Sisli yere tıklayıp gözcü yollayabilirsin.' },
 };
 export const TAINT = { from: 4, grow1: 0.28, grow2: 0.22, cystFrom: 5, cystChance: 0.45, maxCysts: 4, minCenter: 13, cystGap: 10, cystHp: 140, dimReach: 9, dim: 1, burnDps: 9, party: 2, burst: 3.5, mana: 12, gem: 1, mood: 4, veinChance: 0.35, veinMana: 2, veinGem: 0.14 };
