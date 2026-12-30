@@ -7456,5 +7456,20 @@
   "Keşif heyeti {0} dönüşünü tamamladı: {1}.": "Expedition returned from {0}: {1}.",
   "Sınır ötesi keşif: {0} ({1} gün kaldı).": "Frontier expedition: {0} ({1} days left).",
   "Tamamlanan sınır ötesi keşif: {0}.": "Completed frontier expeditions: {0}.",
-  "Sınır ötesi keşif ({0} tahıl, {1} altın):": "Frontier expedition ({0} grain, {1} gold):"
+  "Sınır ötesi keşif ({0} tahıl, {1} altın):": "Frontier expedition ({0} grain, {1} gold):",
+  "Riskli": "At risk",
+  "Depo veya Soğuk Hava Deposu gerekli": "Storage or Cold Store required",
+  "Kış kileri bu mevsim zaten mühürlendi": "Winter larder already sealed this season",
+  "Tuz veya odun yetersiz": "Not enough salt or wood",
+  "Kış kileri mühürlendi: 4 gün boyunca gıda bozulması %40 azalır, moral +4.": "Winter larder sealed: 40% less food spoilage for 4 days, +4 morale.",
+  "Depo veya Kömürcü Ocağı gerekli": "Storage or Charcoal Kiln required",
+  "Acil kömür ocağı henüz soğumadı": "Emergency charcoal pit is still cooling",
+  "Yeterli odun yok": "Not enough wood",
+  "Acil kömür yakımı yapıldı: 18 odundan 12 kömür elde edildi.": "Emergency charcoal burn complete: 18 wood converted into 12 coal.",
+  "Kış hazırlığı: {0} günlük yakacak, {1} günlük erzak ({2}).": "Winter readiness: {0} days of fuel, {1} days of food ({2}).",
+  "Kış kileri mühürlü: bozulma %40 az ({0} gün kaldı).": "Winter larder sealed: 40% less spoilage ({0} days left).",
+  "Kış kilerini mühürle ({0} tuz, {1} odun)": "Seal winter larder ({0} salt, {1} wood)",
+  "4 gün boyunca gıda bozulmasını %40 azaltır ve +4 moral verir (mevsimde bir kez).": "Reduces food spoilage by 40% for 4 days and grants +4 morale (once per season).",
+  "Acil kömür yak ({0} odun → {1} kömür)": "Emergency charcoal ({0} wood → {1} coal)",
+  "Kış yakacak krizinde odunu anında kömüre çevirir (2 günde bir).": "Instantly converts wood into coal during winter fuel shortages (every 2 days)."
 }
