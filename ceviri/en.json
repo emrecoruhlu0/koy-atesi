@@ -7202,5 +7202,22 @@
   "Yıldız Limanı, Askerî Düzenler ve Lonca Siparişleri": "Starport, Military Stances & Guild Commissions",
   "Modern sekmesinin son yapısı Yıldız Limanı, elektrikle Yörünge Haritalama, Gökyüzü Feneri ve Stratosfer Işını sondaları fırlatır; üç sonda kalıcı Yıldız Çağını açar.": "The crowning Modern building, Starport launches powered Orbital Survey, Celestial Beacon, and Stratospheric Beam probes; three probes unlock the permanent Star Age.",
   "Kışlalardan Dengeli Nöbet, Kalkan Duvarı, Hücum Kolu veya Avcı Devriyesi düzeni seçebilir, gündüzleri Savaş Talimiyle bekçileri eğitebilirsin.": "Select Balanced Watch, Shield Wall, Vanguard Charge, or Skirmisher Patrol stances at Barracks, and hold daytime War Drills to train guards.",
-  "Pazar ve Bankanın Kredi sekmesinden Güvenli veya Uzak İpek Kervanına yatırım yapabilir; uygun yapılara doğrudan Lonca Şaheseri sipariş edebilirsin.": "Invest in Safe or Silk Road Caravans from the Market/Bank Credit tab, and commission permanent Guild Masterworks directly for eligible halls."
+  "Pazar ve Bankanın Kredi sekmesinden Güvenli veya Uzak İpek Kervanına yatırım yapabilir; uygun yapılara doğrudan Lonca Şaheseri sipariş edebilirsin.": "Invest in Safe or Silk Road Caravans from the Market/Bank Credit tab, and commission permanent Guild Masterworks directly for eligible halls.",
+  "Eski Ocak Közü": "Ancient Hearth Ember",
+  "Hemen +25 odun ve +20 taş verir; tüm inşaatlar kalıcı +%10 hızlanır.": "Grants +25 wood and +20 stone immediately; all construction is permanently 10% faster.",
+  "Gezgin Kütüphanesi": "Wayfarer Codex",
+  "Hemen +20 mana verir; tüm buluş araştırmaları kalıcı +%12 hızlanır.": "Grants +20 mana immediately; all research is permanently 12% faster.",
+  "Demir Yemin Kılıcı": "Iron Oathblade",
+  "Hemen +10 demir verir; bekçiler kalıcı +%12 can ve +%8 saldırı gücü kazanır.": "Grants +10 iron immediately; guards permanently gain +12% HP and +8% attack power.",
+  "Bereket Kesesi": "Harvest Seedpouch",
+  "Hemen +25 tahıl ve +10 sebze verir; tarla ve bahçeler kalıcı +%12 hızlanır.": "Grants +25 grain and +10 veg immediately; farms and gardens work permanently 12% faster.",
+  "Geçersiz yadigâr": "Invalid heirloom",
+  "Bu köyün kurucu yadigârı zaten seçildi": "This village already chose its founding heirloom",
+  "Kurucu yadigârı ilk {0} gün içinde seçilir": "Founding heirloom must be chosen within the first {0} days",
+  "Bu yadigâr eski köyden zaten taşındı": "This heirloom was already carried from your previous village",
+  "Kurucu yadigârı benimsendi: {0}.": "Founding heirloom adopted: {0}.",
+  "Kurucu Yadigârı: {0}! {1}": "Founding Heirloom: {0}! {1}",
+  "Kurucu Yadigârları: {0}.": "Founding Heirlooms: {0}.",
+  "İlk 3 gün içinde bu köye kalıcı bir Kurucu Yadigârı seçebilirsin.": "Within the first 3 days you may pick a permanent Founding Heirloom for this village.",
+  "Kurucu Yadigârı seç (ücretsiz, kalıcı):": "Choose Founding Heirloom (free, permanent):"
 }

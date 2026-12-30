@@ -46,6 +46,7 @@ import { AUTOHUB_MODES } from './sim/autohub.js';
 import { PROBE_MISSIONS, STARPORT } from './sim/starport.js';
 import { GUARD_STANCES, DRILLS } from './sim/drills.js';
 import { CARAVAN_TIERS, GUILDHALL } from './sim/guildhall.js';
+import { HEIRLOOMS, LEGACY_MAX_DAY } from './sim/legacy.js';
 import { ACHIEVEMENTS } from './sim/achievements.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
@@ -1683,7 +1684,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1927,6 +1928,19 @@ function info() {
     if (cur.building && o.built && o.type === 'stop') box.append(lineBox(o));
     if (cur.building && o.built && world.isNode(o) && (o.type !== 'stop' || world.tramNeed(o))) box.append(powerBox(o));
     if (cur.building && o.built && world.isNode(o) && !['pole', 'engine', 'mill', 'flywheel', 'stop'].includes(o.type)) { const b = el('button', '', o.off ? 'Çalıştır' : 'Durdur'); b.onclick = () => { o.off = !o.off; refresh(); b.textContent = o.off ? 'Çalıştır' : 'Durdur'; }; box.append(b, ' '); if (!['windmill', 'boiler', 'reactor'].includes(o.type)) { const v = el('button', o.vital ? 'on' : '', 'Güç önce buraya'); v.onclick = () => { o.vital = !o.vital; v.classList.toggle('on', o.vital); refresh(); }; box.append(v, ' '); } }
+    if (cur.building && o.built && o.type === 'center' && !world.legacy?.chosenHere && world.day <= LEGACY_MAX_DAY) {
+      const lrow = el('div', 'aims');
+      lrow.append(el('span', 'dim', 'Kurucu Yadigârı seç (ücretsiz, kalıcı):'));
+      for (const [lk, ld] of Object.entries(HEIRLOOMS)) {
+        const c = world.canChooseLegacy(lk);
+        const lb = el('button', world.hasHeirloom(lk) ? 'on' : '', ld.name);
+        lb.disabled = !c.ok;
+        lb.title = c.ok ? ld.desc : c.reason;
+        lb.onclick = () => { const r = world.chooseLegacy(lk); if (r.ok) sound.play('treasure'); else message(r.reason, 'warning'); refresh(); };
+        lrow.append(lb);
+      }
+      box.append(lrow);
+    }
     if (cur.building && o.built && (o.type === 'center' || o.type === 'townhall' || o.type === 'firehouse') && (world.season?.id === 'winter' || world.sky === 'blizzard')) {
       const sc = world.canClearSnow(), sb = el('button', '', 'Kar kürüme seferberliği (10 odun)');
       sb.disabled = !sc.ok; sb.title = sc.ok ? 'Tipiyi ve soğuğu kırar, gün boyu +%12 yürüyüş hızı ve +3 moral verir.' : sc.reason;
