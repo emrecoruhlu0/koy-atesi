@@ -99,6 +99,7 @@ import { Archive, freshArchive } from './archive.js';
 import { Saltworks } from './saltworks.js';
 import { Autohub, freshAutohub } from './autohub.js';
 import { Achievements } from './achievements.js';
+import { Festivals } from './festivals.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Grove } from './grove.js';
 import { Forge, freshForge } from './forge.js';
@@ -1170,7 +1171,7 @@ export class World {
   paceOf(v) { return this.horseChampFx(v) * this.runePaceAt(v) * this.wheelPace(v) * (v.lift > this.now ? v.liftK : 1) * (1 + this.loreFx('pace') + this.starFx('pace')) * (this.sky === 'blizzard' && !this.hasClimateDome() && !this.road[tileOf(v)] ? SKY.blizzardPace : 1) * (v.mount ? RIDE.pace * this.mountFx(v, 'swift') * this.boon('hooves') * (this.knows('saddlery') ? LORE.saddle : 1) : 1) * (1 + HEREDITY.step * gene(v, 'swift')) * (this.isElder(v) ? this.elderFx : 1) * (this.phase === 'day' && shows(v, 'gloom') ? HEREDITY.gloomDay : 1); }
   /** Bu işe yarayan gen. */
   talent(v, kind) { return kind === 'wood' || kind === 'stone' || kind === 'build' ? gene(v, 'might') : kind === 'lore' ? gene(v, 'wit') : kind === 'herd' ? gene(v, 'swift') : 0; }
-  furyOf(v) { return this.potionGuardFx() * this.hornGuardFx() * this.bellGuardFx() * this.feastGuardFx() * this.heroAura(v) * this.dynastyFury(v) * this.heritageWarFx(v) * this.serviceFx('order') * (this.law('reserve') ? LAW_FX.reserve : 1) * this.trait(v, 'fight', 1) * (1 + HEREDITY.step * gene(v, 'brave')) * (this.phase !== 'day' && shows(v, 'gloom') ? HEREDITY.gloomNight : 1) * (this.mourns(v) ? MOURN.rage : 1); }
+  furyOf(v) { return this.potionGuardFx() * this.festNightFx() * this.hornGuardFx() * this.bellGuardFx() * this.feastGuardFx() * this.heroAura(v) * this.dynastyFury(v) * this.heritageWarFx(v) * this.serviceFx('order') * (this.law('reserve') ? LAW_FX.reserve : 1) * this.trait(v, 'fight', 1) * (1 + HEREDITY.step * gene(v, 'brave')) * (this.phase !== 'day' && shows(v, 'gloom') ? HEREDITY.gloomNight : 1) * (this.mourns(v) ? MOURN.rage : 1); }
   /** Dışarıdan gelen köylüye soy, yaş ve gen verir. */
   settle(v) {
     v.genes = newGenes(this.grand);
@@ -1930,7 +1931,7 @@ export class World {
   }
 
   updateTower(b, d, dt) {
-    b.cool -= dt * this.hornRateFx() * this.clockTowerFx(b) * (d.grid ? Math.max(0.2, (b.pw ?? 0) * this.fitness(b) * (b.push ? GRID.push.pace : 1)) : 1) * (this.buildingCorrupted(b) ? 0.5 : 1) * (b.eye ? LOOKOUT.haste : 1) * (b.rung > this.now ? b.rungK : 1) * (1 + this.loreFx('rate'));
+    b.cool -= dt * this.hornRateFx() * this.festNightFx() * this.clockTowerFx(b) * (d.grid ? Math.max(0.2, (b.pw ?? 0) * this.fitness(b) * (b.push ? GRID.push.pace : 1)) : 1) * (this.buildingCorrupted(b) ? 0.5 : 1) * (b.eye ? LOOKOUT.haste : 1) * (b.rung > this.now ? b.rungK : 1) * (1 + this.loreFx('rate'));
     if (d.mana) b.dim = this.res.mana < d.mana;
     if (b.cool > 0) return;
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2, range = this.reachOf(b), minR = d.minRange ?? 0, damage = this.damageOf(b.type, b.lv);
@@ -2089,7 +2090,7 @@ export class World {
     this.feastDusk();
     this.feedHerds(); this.feedHorses();
     this.feedDogs(); this.duskDevices();
-    const heat = this.hasClimateDome() ? 0 : Math.ceil((this.season.heat ?? 0) * (this.sky === 'blizzard' ? SKY.blizzardHeat : 1) * this.boon('hearth') * this.villagers.filter((v) => !this.owns(v, 'scarf') && !this.clad(v)).length), warmed = (this.season.heat ?? 0) && Math.max(0, heat - this.snug() - this.heated() - this.runeWarmth() - this.feastWarmth() - this.climateWarmth());
+    const heat = this.hasClimateDome() ? 0 : Math.ceil((this.season.heat ?? 0) * (this.sky === 'blizzard' ? SKY.blizzardHeat : 1) * this.boon('hearth') * this.villagers.filter((v) => !this.owns(v, 'scarf') && !this.clad(v)).length), warmed = (this.season.heat ?? 0) && Math.max(0, heat - this.snug() - this.heated() - this.runeWarmth() - this.feastWarmth() - this.festWarmth() - this.climateWarmth());
     if (heat) {
       const wool = Math.min(Math.floor(this.res.wool ?? 0), Math.ceil(warmed / HERD.warm)), cold = this.coalHeat(Math.max(0, warmed - wool * HERD.warm));
       if (wool) this.res.wool -= wool; // yün giyen odun yakmaz
@@ -2204,7 +2205,7 @@ export class World {
   }
   /** Köylünün bugünkü çalışma gücü: tokluk ve sofra. */
   vigor(v, kind) {
-    return this.megaWorkFx() * this.autohubWorkFx() * this.clockCraftFx(kind) * this.potionFarmFx(kind) * this.plagueWorkFx() * this.cultureFx(kind) * this.heritageWorkFx(v, kind) * this.biomeWorkFx(kind) * this.bellWorkFx() * this.feastWorkFx() * (kind === 'craft' ? this.runeWorkAt(this.byId.get(v.job?.id)) : 1) * (kind === 'craft' || kind === 'stone' ? this.guildFx('smith') : 1) * (this.owns(v, 'ring') ? 1.05 : 1) * (kind === 'lore' && this.owns(v, 'book') ? 1.1 : 1) * this.dynastyFx(v, kind) * this.homeFx(v) * this.degreeWork(v, kind) * this.wardWork(v, kind) * (kind === 'craft' ? (this.walks('factory') ? PATHS.factory.fx : 1) * (this.law('industry') ? LAW_FX.industry : 1) * this.workZone(this.byId.get(v.job?.id)) : 1) * (this.walks('toil') ? PATHS.toil.fx : 1) * (kind === 'build' ? this.boon('hands') : 1) * this.trait(v, 'work', 1) * (this.owns(v, 'tool') ? BAZAAR.tool : 1) * (1 + HEREDITY.step * this.talent(v, kind)) * this.bloodWork(v, kind) * (1 + this.loreFx('work')) * (this.isElder(v) ? this.elderFx : 1) * (shows(v, 'gloom') ? HEREDITY.gloomDay : 1) * (this.mourns(v) ? MOURN.work : 1)
+    return this.megaWorkFx() * this.autohubWorkFx() * this.festWorkFx(kind) * this.clockCraftFx(kind) * this.potionFarmFx(kind) * this.plagueWorkFx() * this.cultureFx(kind) * this.heritageWorkFx(v, kind) * this.biomeWorkFx(kind) * this.bellWorkFx() * this.feastWorkFx() * (kind === 'craft' ? this.runeWorkAt(this.byId.get(v.job?.id)) : 1) * (kind === 'craft' || kind === 'stone' ? this.guildFx('smith') : 1) * (this.owns(v, 'ring') ? 1.05 : 1) * (kind === 'lore' && this.owns(v, 'book') ? 1.1 : 1) * this.dynastyFx(v, kind) * this.homeFx(v) * this.degreeWork(v, kind) * this.wardWork(v, kind) * (kind === 'craft' ? (this.walks('factory') ? PATHS.factory.fx : 1) * (this.law('industry') ? LAW_FX.industry : 1) * this.workZone(this.byId.get(v.job?.id)) : 1) * (this.walks('toil') ? PATHS.toil.fx : 1) * (kind === 'build' ? this.boon('hands') : 1) * this.trait(v, 'work', 1) * (this.owns(v, 'tool') ? BAZAAR.tool : 1) * (1 + HEREDITY.step * this.talent(v, kind)) * this.bloodWork(v, kind) * (1 + this.loreFx('work')) * (this.isElder(v) ? this.elderFx : 1) * (shows(v, 'gloom') ? HEREDITY.gloomDay : 1) * (this.mourns(v) ? MOURN.work : 1)
       * (v.sick ? HEALTH.work : 1) * (v.hungry ? TABLE.hungry : 1) * (this.table?.kinds >= 3 ? TABLE.fit : 1) * RATIONS[this.table?.ration ?? 1].work;
   }
   /** Köylünün bir akşamlık öğünü. */
@@ -2486,5 +2487,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents, Mortar, Clockwork, Archive, Saltworks, Autohub, Achievements]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents, Mortar, Clockwork, Archive, Saltworks, Autohub, Achievements, Festivals]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

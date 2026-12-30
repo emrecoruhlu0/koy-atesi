@@ -1331,6 +1331,24 @@ export class Renderer {
       else if (e.type === 'coredeath') { burst(60, 110, '#ffb3d6', 3); g.strokeStyle = '#fff0b8'; g.lineWidth = 3; g.beginPath(); g.arc(X, Y, 115 * k, 0, 7); g.stroke(); }
       g.globalAlpha = 1;
     }
+    if (bright && this.world?.festLanternColor?.()) {
+      const col = this.world.festLanternColor(), c = this.world.center, t = (this.clock ?? 0);
+      if (c) {
+        const cx = (c.x + 1.5) * T, cy = (c.y + 1.5) * T, gl = glowSprite(col);
+        for (let i = 0; i < 18; i++) {
+          const ph = ((t * (0.045 + hash(i, 3, 1) * 0.03) + hash(i, 7, 2)) % 1);
+          const x = cx + (hash(i, 11, 3) - 0.5) * 240 + Math.sin(t * 1.4 + i) * 7;
+          const y = cy + (hash(i, 17, 4) - 0.5) * 140 - ph * 110;
+          const a = Math.sin(ph * Math.PI) * (this.night > 0.15 ? 0.95 : 0.65);
+          g.globalAlpha = a * 0.5;
+          g.drawImage(gl, x - 14, y - 14, 28, 28);
+          g.globalAlpha = a;
+          g.fillStyle = col; g.fillRect(x - 2, y - 3, 4, 5);
+          g.fillStyle = '#fff8dc'; g.fillRect(x - 1, y - 2, 2, 3);
+        }
+        g.globalAlpha = 1;
+      }
+    }
   }
 
   /** Yerleştirme önizlemesi, seçim ve menzil halkaları. */

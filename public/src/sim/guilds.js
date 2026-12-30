@@ -110,6 +110,7 @@ export const Guilds = {
     }
     for (const a of this.allies) this.shiftBond(a, 3);
     this.tryMasterwork(true);
+    this.applySeasonFest?.();
     this.chronicle(`${this.season.name} şenliğinde fenerler yakıldı, sofralar kuruldu.`, 'mood');
     this.say(`${this.season.name} şenliği başladı! Köy ateşinin çevresinde fenerler yandı, yorgunluk silindi ve dostluklar pekişti.`, 'good', this.center.x, this.center.y);
     this.emit({ type: 'fest', x: this.center.x + 1, y: this.center.y + 1 });

@@ -6977,5 +6977,17 @@
   "Toprak verimi": "Soil fertility",
   "Yeşil: dinç tarla, su kemeri, kül ve gübreli bereketli toprak. Kırmızı: yorgun tarla ya da çürümüş arazi.": "Green: fertile farms, aqueducts, ash, and manured land. Red: exhausted soil or corrupted ground.",
   "Optik ağ": "Optical grid",
-  "Altın: Güneş Aynası huzmeleri ve Yakıcı Odak noktaları. Mor: ışıksız kopuk ayna, karanlık çıban ya da derin kabuk.": "Gold: Sun Mirror beams and Focal Burn points. Purple: unlit mirrors, blight cysts, or deep crust."
+  "Altın: Güneş Aynası huzmeleri ve Yakıcı Odak noktaları. Mor: ışıksız kopuk ayna, karanlık çıban ya da derin kabuk.": "Gold: Sun Mirror beams and Focal Burn points. Purple: unlit mirrors, blight cysts, or deep crust.",
+  "Bahar Çiçeği Şenliği": "Spring Blossom Festival",
+  "Tüm tarlalara +12 toprak verimi ekler; boş ev varsa 1 yeni göçmen gelir.": "Adds +12 soil fertility to all farms; attracts 1 new settler if housing is open.",
+  "Gündönümü Ateşi": "Solstice Fire",
+  "+20 mana kazandırır; o gece bekçiler ve kuleler +%15 güçlenir.": "Grants +20 mana; guards and towers fight +15% harder that night.",
+  "Hasat Bayramı": "Harvest Fair",
+  "Şenlik tezgâhlarından +25 altın gelir ve gün boyu tüm hasat/zanaat işleri +%20 hızlanır.": "Festival stalls bring +25 gold and all harvest/crafting work runs +20% faster all day.",
+  "Kış Fener Gecesi": "Winter Lantern Night",
+  "O akşam ısınma odunu yarıya iner, 2 hasta iyileşir ve simya huzursuzluğu -6 azalır.": "Halves heating wood demand that evening, heals 2 sick villagers, and lowers alchemy dread by 6.",
+  "{0}: tarlalar tazelendi, bahar fenerleri göğe yükseldi!": "{0}: fields refreshed and spring lanterns rose into the sky!",
+  "{0}: +20 mana ve bu gece tüm savunmaya +%15 şenlik ateşi gücü!": "{0}: +20 mana and +15% festival fire power for all defenses tonight!",
+  "{0}: +25 altın ve gün boyu hasat ile zanaat +%20 hızlı!": "{0}: +25 gold and +20% harvest & crafting speed all day!",
+  "{0}: buzlu gökte fenerler yandı, ısınma yükü hafifledi ve gönüller ısındı!": "{0}: lanterns glowed over the snow, easing heating demand and lifting hearts!"
 }
