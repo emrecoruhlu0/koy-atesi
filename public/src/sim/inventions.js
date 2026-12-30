@@ -222,7 +222,7 @@ export const Inventions = {
     if (power === 'sun') k *= (night ? 0.7 : 1.4) * ({ summer: 1.25, winter: 0.7 }[s] ?? 1);
     if (power === 'beast') k *= night ? 0.9 : 1.2; if (power === 'mana') k *= 1.35; if (power === 'fire') k *= s === 'winter' ? 1.4 : 1.15; if (power === 'spring') k *= 0.9;
     for (const q of i.quirks) k *= QUIRKS[q].fx?.(this, b, i) ?? 1;
-    k *= this.deviceGridBoost?.(b) ?? 1;
+    k *= (this.deviceGridBoost?.(b) ?? 1) * (this.deviceOverclockFx?.(b) ?? 1);
     return Math.max(0, k);
   },
   nearFolk(b, r, fn) { for (const v of this.villagers) if (Math.hypot(v.x - b.x - 1, v.y - b.y - 1) <= r) fn(v); },

@@ -7367,5 +7367,19 @@
   "Dua Töreni tamamlandı! +{0} inanç kazanıldı, büyü gerilimi sıfırlandı (+{1} moral).": "Prayer Ritual complete! +{0} faith gained, magic strain cleared (+{1} morale).",
   "İnanç doktrini: {0} (Merhamet {1}) — {2}": "Faith doctrine: {0} (Mercy {1}) — {2}",
   "Dua töreni düzenle ({0} mana)": "Hold prayer ritual ({0} mana)",
-  "+{0} inanç kazandırır, büyü gerilimini sıfırlar ve +{1} moral verir.": "Grants +{0} faith, resets magic strain, and adds +{1} morale."
+  "+{0} inanç kazandırır, büyü gerilimini sıfırlar ve +{1} moral verir.": "Grants +{0} faith, resets magic strain, and adds +{1} morale.",
+  "Mucit Atölyesi gerekli": "Inventor's Workshop required",
+  "Atölyede süren deney yok": "No active experiment in the workshop",
+  "Sonraki hibe için {0} gün beklenmeli": "Must wait {0} more days for the next grant",
+  "Altın ya da demir yetersiz": "Insufficient gold or iron",
+  "Mucit hibesi verildi! Deney +%45 ilerledi{0}.": "Inventor grant awarded! Experiment advanced +45%{0}.",
+  " ve {0} yeni parça uyumu deftere işlendi": " and {0} new part harmonies recorded in the journal",
+  "Kurulu bir İcat seçilmeli": "Must select a built Invention",
+  "Bu makine bugün zaten aşırı yüklendi": "This machine was already overclocked today",
+  "İcat aşırı yüklendi! Bugün ve bu gece +%35 yüksek güçle çalışacak.": "Invention overclocked! Runs at +35% power today and tonight.",
+  "Aşırı Yükleme etkin: bugün +%35 güçle çalışıyor.": "Overclock active: running at +35% power today.",
+  "Mucit hibesi ({0} altın, {1} demir)": "Inventor grant ({0} gold, {1} iron)",
+  "Süren deneyi +%45 hızlandırır ve doğa defterine 2 gizli parça uyumu ekler.": "Advances the active experiment +45% and records 2 hidden part harmonies.",
+  "Aşırı yükle ({0} mana)": "Overclock ({0} mana)",
+  "Bu icadı bugün ve bu gece +%35 yüksek güçle çalıştırır.": "Runs this invention at +35% power today and tonight."
 }
