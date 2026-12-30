@@ -57,6 +57,7 @@ import { WONDER_MIRACLES } from './sim/wonder2.js';
 import { HUSBANDRY } from './sim/husbandry.js';
 import { EXPEDITIONS, EXPEDITION_CFG } from './sim/expedition.js';
 import { WINTERPREP } from './sim/winterprep.js';
+import { CONGRESS } from './sim/congress.js';
 import { ACHIEVEMENTS } from './sim/achievements.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
@@ -1695,7 +1696,7 @@ function info() {
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
     if ((o.type === 'center' || o.type === 'townhall') && o.built) lines.push(world.pulseSummaryLine());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.cultureLines(o), ...world.devotionLines(o), ...world.invent2Lines(o), ...world.wonder2Lines(o), ...world.husbandryLines(o), ...world.expeditionLines(o), ...world.winterPrepLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.cultureLines(o), ...world.devotionLines(o), ...world.invent2Lines(o), ...world.wonder2Lines(o), ...world.husbandryLines(o), ...world.expeditionLines(o), ...world.winterPrepLines(o), ...world.congressLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -2351,6 +2352,12 @@ function info() {
       cb.disabled = !cc.ok; cb.title = cc.ok ? 'Dost göçebeler panayır kurar (+28 altın, yün, bal ve yüksek güvende yadigâr şansı).' : cc.reason;
       cb.onclick = () => { const r = world.callNomadCaravan(); if (r.ok) sound.play('deal'); else message(r.reason, 'warning'); refresh(); };
       box.append(mb, ' ', cb, ' ');
+    }
+    if (cur.building && o.built && (o.type === 'townhall' || o.type === 'post')) {
+      const gc = world.canHostCongress(), gb = el('button', '', `Bölge kongresi topla (${CONGRESS.cost.gold} altın, ${CONGRESS.cost.food} tahıl)`);
+      gb.disabled = !gc.ok; gb.title = gc.ok ? '4 günlük Ortak Ticaret Paktı kurar (+18 altın/gün, +2 dostluk, +%10 satış); tüm komşular 50+ dostsa rekabet kalıcı diner.' : gc.reason;
+      gb.onclick = () => { const r = world.hostCongress(); if (r.ok) sound.play('deal'); else message(r.reason, 'warning'); refresh(); };
+      box.append(gb, ' ');
     }
     if (cur.building && o.built && !o.masterwork && ['tavern', 'library', 'townhall', 'theatre', 'museum', 'university'].includes(o.type)) {
       const mc = world.canCommissionMasterwork(o);
