@@ -2092,7 +2092,7 @@ function info() {
     if (cur.building && o.built && o.type === 'saltworks') {
       const cc = world.canCureProvisions(), cb = el('button', '', `Erzak kürle (${SALTWORKS.cureRaw} balık/et, ${SALTWORKS.cureSalt} tuz)`);
       cb.disabled = !cc.ok; cb.title = cc.ok ? 'Taze balık veya eti anında bozulmayan kışlık erzağa çevirir.' : cc.reason;
-      cb.onclick = () => { const r = world.cureProvisions(); if (r.ok) sound.play('craft'); else message(r.reason, 'warning'); refresh(); };
+      cb.onclick = () => { const r = world.cureProvisions(); if (r.ok) sound.play('sizzle'); else message(r.reason, 'warning'); refresh(); };
       const sc = world.canSellSaltCrate(), sb = el('button', '', `Tuz sandığı sat (+${SALTWORKS.crateGold} altın)`);
       sb.disabled = !sc.ok; sb.title = sc.ok ? `${SALTWORKS.crateSalt} tuz satıp ${SALTWORKS.crateGold} altın kazanır.` : sc.reason;
       sb.onclick = () => { const r = world.sellSaltCrate(); if (r.ok) sound.play('coin'); else message(r.reason, 'warning'); refresh(); };

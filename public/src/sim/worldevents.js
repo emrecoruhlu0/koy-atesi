@@ -145,16 +145,16 @@ export const WorldEvents = {
         const v = this.addVillager();
         this.train(v, k === 0 ? 'craft' : 'build', 65);
       }
-      this.shiftKarma?.(8);
+      this.swayKarma?.(8);
       this.mood(3);
       this.say('İki usta zanaatkâr köye kabul edildi! (+8 merhamet)', 'good', ...this.placeOf());
     } else if (i === 1) {
       this.res.gold = (this.res.gold ?? 0) + 22;
-      this.shiftKarma?.(6);
+      this.swayKarma?.(6);
       for (const a of this.allies ?? []) a.bond = Math.min(100, (a.bond ?? 0) + 6);
       this.say('Yolculara azık verildi: +22 altın ve komşularla dostluk arttı.', 'good', ...this.placeOf());
     } else {
-      this.shiftKarma?.(-5);
+      this.swayKarma?.(-5);
       this.mood(-2);
       this.say('Mülteciler karda yoluna devam etti. (-5 merhamet)', 'warning', ...this.placeOf());
     }

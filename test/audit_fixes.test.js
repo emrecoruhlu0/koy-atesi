@@ -76,3 +76,32 @@ test('gain(gold) ambar kapasitesi (cap) sınırına takılıp altını yutmaz', 
   w.gain('gold', 55);
   assert.equal(w.res.gold, w.cap + 175, 'altın ambar sınırından bağımsız artmalı');
 });
+
+test('WinterRefugees olayı karma (merhamet) değerini gerçekten swayKarma ile günceller', () => {
+  const w = flatWorld(106);
+  const k0 = w.karma ?? 0;
+  w.onWinterRefugees({}, 0);
+  assert.equal(w.karma, k0 + 8, 'kabul etmek +8 merhamet vermeli');
+  w.onWinterRefugees({}, 2);
+  assert.equal(w.karma, k0 + 3, 'geri çevirmek -5 merhamet düşürmeli');
+});
+
+test('Meyhane söylentisi Efendi planını gerçek plan.known ve karar kutusuyla açar', () => {
+  const w = flatWorld(107);
+  const tav = { id: w.nextId++, type: 'tavern', x: 25, y: 25, w: 2, h: 2, hp: 170, maxHp: 170, built: true, lv: 1 };
+  w.buildings.push(tav);
+  w.byId.set(tav.id, tav);
+  w.res.gold = 50;
+  w.lord.plan = { kind: 'arson', known: false, off: false, ambush: false, was: ['crawler'], from: [1] };
+  // deterministik roll < 0.45 olan bir gün seç
+  for (let d = 1; d < 40; d++) {
+    w.day = d; w.rumorDay = 0; w.lord.plan.known = false; w.asks = [];
+    const r = w.buyRumor();
+    if (r.kind === 'intel') {
+      assert.equal(w.lord.plan.known, true, 'lord.plan.known açılmalı');
+      assert.ok(w.asks.some((a) => a.kind === 'Plan'), 'Plan karar kutusu açılmalı');
+      return;
+    }
+  }
+  assert.fail('40 gün içinde intel söylentisi tetiklenmedi');
+});

@@ -58,8 +58,8 @@ export const Folklore = {
     const hall = this.buildings.find((b) => b.type === 'tavern' && b.built);
     const hx = hall ? hall.x + 1 : this.center.x, hy = hall ? hall.y + 1 : this.center.y;
     const roll = dice(this.seed, this.day * 67, 994);
-    if (this.lord?.plan && !this.lord.known && roll < 0.45) {
-      this.lord.known = true;
+    if (this.lord?.plan && !this.lord.plan.known && roll < 0.45) {
+      this.knowPlan();
       this.say(`Söylenti tuttu: gezginler Karanlığın Efendisi'nin bu geceki planını fısıldadı!`, 'good', hx, hy);
       this.emit({ type: 'bard', x: hx, y: hy });
       return { ok: true, kind: 'intel' };
