@@ -53,6 +53,10 @@ export function sagaUi(c) {
     box.append(el('p', 'lead', `${L.name} her gün köyünü izler, savunmana göre plan kurar.`), el('p', '', `Huyu: ${t.name}. ${t.text}`), el('p', '', L.anger ? `Öfkesi ${L.anger}/${LORD.angry}. Öfkelendikçe daha kalabalık gelir.` : 'Şu an öfkeli değil.'));
     box.append(el('h2', '', 'Bu gece')); box.append(el('p', '', L.pact ? `Aranızda söz var, ${L.pact.until}. gecenin sonuna dek saldırmaz. Büyük gece bu sözün dışındadır.` : p?.known ? `${PLANS[p.kind].name}: ${PLANS[p.kind].tell} ${p.off ? 'Hazırlığını bozdun.' : p.ambush ? 'Yoluna pusu kurdun.' : ''}` : L.trace ? 'Köyün dışında izler var. Bir gözcü yollarsan planını öğrenirsin.' : w.day < LORD.from ? 'Henüz sizi tanımıyor.' : 'Ne kurduğunu bilmiyorsun.'));
     if (L.trace) box.append(act('İzin peşine gözcü yolla', 'Gözcü izin sonuna varınca planı öğrenirsin', w.canTrack(), () => w.track(), c.redraw));
+    box.append(
+      act('Karşı istihbarat yürüt (25 altın, 10 mana)', 'Efendi planını açar, öfkesini azaltır ve bu gece kulelere +%15 güç verir', w.canCounterLordIntel(), () => w.counterLordIntel(), c.redraw),
+      act('Efendiye meydan oku!', 'Bu gece akını +%25 büyütür; bina kaybetmezsen şafakta +45 altın, +25 mana, +2 mücevher', w.canDefyLord(), () => w.defyLord(), c.redraw),
+    );
     const past = L.past.slice(0, p && !p.known ? -1 : undefined); if (past.length) box.append(el('h2', '', 'Eski planları'), el('p', '', past.map((q) => `${q.day}. gün ${PLANS[q.kind].name.toLocaleLowerCase('tr')}`).join(', ')));
     const wise = w.inv.list.filter((i) => i.wise >= i.lv); if (wise.length) box.append(el('p', 'flaw', `Tanıdığı icatlar: ${wise.map((i) => i.name).join(', ')}. Geliştirirsen yine işler.`));
     box.append(el('h2', '', 'Yadigârlar')); if (!w.relics.length) box.append(el('p', 'dim', 'Göçebeleri iyi ağırlarsan yadigâr bırakabilirler.')); for (const k of w.relics) box.append(el('p', '', `${RELICS[k].name}: ${RELICS[k].text}`));
