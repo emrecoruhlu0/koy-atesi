@@ -104,6 +104,19 @@ Bir durakta yenilirsen önceki köylerin puanı ve son köyün gönderdiği yük
 
 Tam denetimde 522 test geçti. Üç temel ve 28 haftalık görev üçer yıldızla tamamlandı. `yeni-ufuklar` (`3879851`) ve `birlesik-onizleme` (`4552aaa`) ile geçici birleşimler aynı dosyaları üretti. Birleşimde 560 test geçti, iki yol yine 9/9 yıldız aldı. Chromium’da Boz Yamaç kaydı Türkçeden İngilizceye ve tekrar Türkçeye geçerken kalan 40 odun korundu.
 
-## Sıradaki deneme
+## Köyün büyümesi
 
-**Gidişat** içinde köyün hangi yöne büyüdüğünü sabah sabah izlemeyi dene. Önce kurulan ve yıkılan binaların haritadaki değişimini ölç. Keşfedilmemiş arazinin gizli kalmasını, kayıt boyutunun sınırlı olmasını ve simülasyonun aynı kalmasını doğrula.
+**J → Köyün büyümesi → Oynat** ile köyün sabahlarını sırayla izle. Oyun bu sırada durur. Gün çubuğunu ok tuşlarıyla da hareket ettirebilirsin. Artı işareti yeni yapıları, çarpı ise önceki ölçümden beri kaldırılan veya yıkılan yapıları gösterir.
+
+![Sekizinci sabah köy ateşinin çevresinde kurulan yeni yapılar](gorsel/koyun-buyumesi.png)
+
+Haritadan veya listeden bir yapı seç. **İlk kayıt** o yapının ilk göründüğü ölçüme döner. Sonraki düğme, yapı ortadan kalktıysa bunu ilk gördüğümüz güne, hâlâ ayaktaysa bugüne gider. **Haritada göster** ile güncel köyde o konuma dönersin. Aynı yere yeni bir bina dikilmişse sağdaki kutuda adını görürsün.
+
+Yapı türleri ve konumları seçilen sabaha aittir. Arazi bugünkü keşif durumunu gösterir. İnşaat aşamaları, yükseltmeler, yollar ve iki şafak arasında yapılıp kaldırılan binalar geçmişe girmez. Eski kayıtta bilinmeyen günler boş kalır. Görüntü geçmişi son 60 sabahla sınırlıdır. Toplam 1.600 değişiklik aşılırsa yalnız yapı geçmişi güncel görünümden yeniden başlar. Sayılar ve uyarılar korunur.
+
+## Son doğrulama
+
+- `node test/hepsi.mjs` kendi dalında 528, `main` dalının `559ab39` sürümüyle geçici birleşimde 566 test geçti. İki sürümde de eksik veya kullanılmayan İngilizce çeviri bulunmadı.
+- Üç temel görevde üçer yıldız, Yol ayrımı’nın iki kolunda dokuzar yıldız alındı. İki sürümde de `node test/ocak-denge.mjs` ve `node test/yol-ayrimi.mjs` çalıştı.
+- `386f8c1` ile aynı emirleri alan iki köyün kayıtları karşılaştırıldı. 7 numaralı tohumun sekizinci sabahında 2.000, 8 numaralı tohumun on altıncı sabahında 3.769 karakter eklendi. Yeni yapı geçmişi çıkarıldığında iki kayıt da önceki sürümle birebir aynıydı.
+- Chromium’da Türkçe ve İngilizce olarak bir sundurmanın 7. gün ilk görünümü ile 8. gün ortadan kalkışı arasında gidip gelindi. Türkçe oyunda **Haritada göster** aynı noktada şimdi bir ağıl olduğunu gösterdi. İngilizce birleşik sürümde 1024 × 640 ekranda %125 yazı büyüklüğüyle de denendi.
