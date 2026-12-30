@@ -2,6 +2,7 @@
 import { ACTS, POWERS, QUIRKS, PROBLEMS, PLANS, LORD_TEMPERS, LORD, RELICS, ALLIES, POLITICS, BUILDINGS, MAGE } from './sim/data.js';
 import { NEAR, JOINTS } from './sim/neighbours.js';
 import { partsOf, deviceCost } from './sim/inventions.js';
+import { SEALS } from './sim/endgame.js';
 
 export function sagaUi(c) {
   const { el, symbol, icon, bar, costRow } = c, W = () => c.world();
@@ -55,6 +56,15 @@ export function sagaUi(c) {
     const past = L.past.slice(0, p && !p.known ? -1 : undefined); if (past.length) box.append(el('h2', '', 'Eski planları'), el('p', '', past.map((q) => `${q.day}. gün ${PLANS[q.kind].name.toLocaleLowerCase('tr')}`).join(', ')));
     const wise = w.inv.list.filter((i) => i.wise >= i.lv); if (wise.length) box.append(el('p', 'flaw', `Tanıdığı icatlar: ${wise.map((i) => i.name).join(', ')}. Geliştirirsen yine işler.`));
     box.append(el('h2', '', 'Yadigârlar')); if (!w.relics.length) box.append(el('p', 'dim', 'Göçebeleri iyi ağırlarsan yadigâr bırakabilirler.')); for (const k of w.relics) box.append(el('p', '', `${RELICS[k].name}: ${RELICS[k].text}`));
+    const eg = w.endgame ?? {}, top = w.topTowerKill?.();
+    box.append(el('h2', '', 'Savaş Dökümü'));
+    box.append(el('p', '', `Toplam gece düşmanı: ${eg.totalKills ?? 0} · Kusursuz gece: ${eg.perfectNights ?? 0}${eg.lastGrade ? ` · Son gece derecesi: ${eg.lastGrade}` : ''}${top ? ` · En etkili kule: ${BUILDINGS[top.type]?.name ?? top.type} (${top.count})` : ''}.`));
+    box.append(el('h2', '', 'Karanlık Mühürler (Meydan Okuma)'), el('p', 'dim', 'İstediğin mührü açıp kapatabilirsin: geceyi sertleştirir ama yüksek ödül verir.'));
+    for (const [sid, sd] of Object.entries(SEALS)) {
+      const on = w.hasSeal?.(sid), b = act(`${sd.name}${on ? ' ✓' : ''}`, `${sd.risk} ${sd.reward}`, { ok: true }, () => w.toggleSeal(sid), c.redraw);
+      if (on) b.classList.add('on');
+      box.append(b);
+    }
     return box;
   }
 
