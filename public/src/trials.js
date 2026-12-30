@@ -28,6 +28,24 @@ export const TRIALS = [
     hint: 'Kuleleri birbirini koruyacak aralıkta kur. Bilge Evi araştırmayı hızlandırır.',
     goals: [built('archer', 4), { label: 'Buluşlar', need: 3, go: 'tech', read: w => w.tech.done.length }, parcel('Gönderilen taş', 'stone', 30, 'jobs')],
   },
+  {
+    id: 'canyon_sun', name: 'Kanyon Geçidi', building: 'archer', seed: 101, map: 'canyon', level: 'normal', size: 96, nights: 2,
+    story: 'Kızıl kanyonun güneşli duvarları altında üç okçu kulesi dik ve kervan yoluna taş ulaştır.',
+    hint: 'Kanyon kayalarında taş ve güneş boldur; okçu kuleleriyle geçidi güvene al.',
+    goals: [built('archer', 3), people(10), parcel('Gönderilen taş', 'stone', 25, 'jobs')],
+  },
+  {
+    id: 'atoll_salt', name: 'Mercan Lagünü', building: 'dock', seed: 101, map: 'atoll', level: 'normal', size: 96, nights: 2,
+    story: 'Mercan halka adasında kıyıya iskele kur, lagün balığını komşu adalara yolla ve köy bahçesini yeşert.',
+    hint: 'Atol sularında balık ve inci bereketlidir; iskeleyi ilk günden kur.',
+    goals: [parcel('Gönderilen balık', 'fish', 25, 'dock'), built('garden', 1), people(10)],
+  },
+  {
+    id: 'hearth_ward', name: 'Vadi Nöbeti', building: 'shrine', seed: 101, map: 'valley', level: 'normal', size: 192, nights: 2,
+    story: 'Vadinin karanlığına karşı iki tapınak ve üç okçu kulesi kur; yakındaki nöbet karakoluna odun gönder.',
+    hint: 'Tapınak mana biriktirir, okçu kuleleri iki gece boyunca köyü korur.',
+    goals: [built('shrine', 2), built('archer', 3), parcel('Gönderilen odun', 'wood', 25, 'jobs')],
+  },
 ];
 
 // Aynı hafta bütün oyuncular aynı haritayı alır. Yeni tohumlar sona eklenebilir.

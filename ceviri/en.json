@@ -7185,5 +7185,14 @@
   "Piyasa özeti — En ucuz: {0} (%{1}), en pahalı: {2} (%{3}){4}.": "Market outlook — Cheapest: {0} ({1}%), highest: {2} ({3}%){4}.",
   "{0} ({1} altın, {2} gün)": "{0} ({1} gold, {2} days)",
   "Şaheser sipariş et ({0} altın)": "Commission masterwork ({0} gold)",
-  "Lonca ustalarına bu yapı için kalıcı bir Şaheser yaptırır (+6 moral, mahalle değeri ve turizm).": "Commissions guild masters to craft a permanent Masterwork here (+6 morale, neighborhood worth, and tourism)."
+  "Lonca ustalarına bu yapı için kalıcı bir Şaheser yaptırır (+6 moral, mahalle değeri ve turizm).": "Commissions guild masters to craft a permanent Masterwork here (+6 morale, neighborhood worth, and tourism).",
+  "Kanyon Geçidi": "Canyon Pass",
+  "Kızıl kanyonun güneşli duvarları altında üç okçu kulesi dik ve kervan yoluna taş ulaştır.": "Build three archer towers beneath the sunlit red canyon walls and ship stone to the caravan trail.",
+  "Kanyon kayalarında taş ve güneş boldur; okçu kuleleriyle geçidi güvene al.": "Stone and sunlight abound in the canyon; secure the pass with archer towers.",
+  "Mercan Lagünü": "Coral Lagoon",
+  "Mercan halka adasında kıyıya iskele kur, lagün balığını komşu adalara yolla ve köy bahçesini yeşert.": "Build a dock on the coral ring atoll, ship lagoon fish to neighboring isles, and tend a village garden.",
+  "Atol sularında balık ve inci bereketlidir; iskeleyi ilk günden kur.": "Fish and pearls thrive in atoll waters; build your dock on day one.",
+  "Vadi Nöbeti": "Valley Vigil",
+  "Vadinin karanlığına karşı iki tapınak ve üç okçu kulesi kur; yakındaki nöbet karakoluna odun gönder.": "Raise two shrines and three archer towers against the valley dark, and send timber to the nearby watchpost.",
+  "Tapınak mana biriktirir, okçu kuleleri iki gece boyunca köyü korur.": "Shrines gather mana while archer towers guard the village across two nights."
 }
