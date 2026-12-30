@@ -424,6 +424,8 @@ export const BUILDINGS = {
     desc: 'Suya yakın kurulur. Güneşle her sabah yenilenebilir tuz buharlaştırır, yemek bozulmasını %25 azaltır ve balığı/eti bozulmayan erzağa kürler.' },
   autohub: { name: 'Otomasyon Merkezi', w: 3, h: 2, hp: 400, cost: { block: 70, iron: 40, gold: 100 }, build: 22, age: 4, grid: true, cap: 120,
     desc: 'Elektriği varken yangın söndürür ve binaları otomatik onarır. Acil Müdahale, Sıfır Atık geri dönüşümü ya da Akıllı Şebeke modunda çalışır.' },
+  starport: { name: 'Yıldız Limanı', w: 3, h: 3, hp: 500, cost: { block: 90, iron: 50, mana: 40, gold: 180 }, build: 28, age: 4, grid: true,
+    desc: 'Elektriği varken stratosfere Gök Sondası fırlatır: harita sisini dağıtır, şöhret ve bilim getirir; 3 sonda Yıldız Çağını açar.' },
   device: { name: 'İcat', w: 2, h: 2, hp: 230, cost: {}, build: 10,
     desc: 'Mucitlerin yaptığı bir makine. Hangisini kuracağını açılan kutudan seç.' },
   cannon: { name: 'Topçu Kulesi', w: 2, h: 2, hp: 420, cost: { plank: 30, block: 40 }, build: 18, tech: 'powder', range: 10.5, damage: 78, splash: 1.5, cooldown: 4.2, up: { damage: 0.5, range: 0.5 },

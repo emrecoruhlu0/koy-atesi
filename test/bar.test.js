@@ -6,7 +6,7 @@ import { BUILDINGS } from '../public/src/sim/data.js';
 const all = Object.keys(BUILDINGS).filter((id) => id !== 'center');
 test('her bina çubukta tam bir yerde, sekmede en çok 12 kart', () => {
   const cards = Object.values(BAR).flatMap((q) => q.cards); assert.deepEqual([...cards].sort(), [...all].sort()); for (const [t, q] of Object.entries(BAR)) assert.ok(q.cards.length <= 12, t);
-  const LATER = ['nursery', 'smithy', 'channel', 'levee', 'barrel', 'leanto', 'lighthouse', 'harbor', 'runestone', 'beacon', 'sunmirror', 'outpost', 'riverport', 'siphon', 'museum', 'aqueduct', 'decoy', 'glassworks', 'belltower', 'geothermal', 'botanical', 'siegeworks', 'institute', 'alchemist', 'mortar', 'clockmaker', 'archive', 'saltworks', 'autohub']; // yeni düzenden sonra eklenenlerin eski yeri yoktur
+  const LATER = ['nursery', 'smithy', 'channel', 'levee', 'barrel', 'leanto', 'lighthouse', 'harbor', 'runestone', 'beacon', 'sunmirror', 'outpost', 'riverport', 'siphon', 'museum', 'aqueduct', 'decoy', 'glassworks', 'belltower', 'geothermal', 'botanical', 'siegeworks', 'institute', 'alchemist', 'mortar', 'clockmaker', 'archive', 'saltworks', 'autohub', 'starport']; // yeni düzenden sonra eklenenlerin eski yeri yoktur
   assert.deepEqual([...Object.keys(WAS), ...LATER].sort(), [...all].sort());
 });
 test('sonradan gelen sekmeler sağda ve açılana kadar gizli; ilk sekmelerde ilk günden kurulabilen bina var', () => {

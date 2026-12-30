@@ -79,6 +79,23 @@ export const MODERN_ART = {
     door(p, 20, 44, 8, 11, '#2f454d'); p(GOLD, 18, 42, 12, 2);
     snowTop(p, f, 10, 13, 28);
   }],
+  starport: [48, 86, (p, g, f) => {
+    base(p, 1, 81, 46); concrete(p, 2, 62, 44, 20, '#6e777d'); concrete(p, 5, 58, 38, 6, '#94a0a8');
+    // Çelik fırlatma iskelesi (sol kule)
+    for (let y = 14; y < 60; y += 6) { p('#a84232', 7, y, 8, 2); p('#c95842', 7, y, 2, 6); p('#c95842', 13, y, 2, 6); }
+    p('#7a8790', 14, 24, 9, 2); p('#7a8790', 14, 40, 9, 2);
+    // Stratosfer roketi (fildişi gövde, altın burun, kanatçıklar)
+    p('#e6eef2', 23, 18, 8, 40); p('#c2cfd6', 29, 18, 2, 40);
+    p(GOLD, 24, 12, 6, 6); p('#fff0b8', 25, 8, 4, 4); p('#ff6a4a', 26, 5, 2, 3);
+    p('#325c78', 23, 28, 8, 4); p('#c43e2d', 23, 44, 8, 3);
+    p('#424a50', 20, 52, 3, 7); p('#424a50', 31, 52, 3, 7);
+    p(f.lit ? '#ffd978' : '#7a6840', 24, 58, 6, 2);
+    // Kontrol binası ve fırlatma ışıkları
+    concrete(p, 35, 48, 10, 14, '#8896a0'); win(p, f, 37, 51, 6, 5);
+    disc(p, 11, 12, 2, f.lit ? '#8be9ff' : '#4a8599');
+    disc(p, 40, 45, 2, f.lit ? '#ffd56a' : '#b89440');
+    snowTop(p, f, 35, 47, 10);
+  }],
   lorry: [30, 22, (p, g, f) => { p('#7a5230', 1, 4, 17, 12); planks(p, 2, 5, 15, 10, '#a87843'); p('#8a6a34', 2, 2, 14, 3); p('#3f6d86', 18, 6, 10, 10); p('#5f93ae', 18, 6, 10, 1); p(f.lit ? LAMP : GLASS, 21, 8, 5, 4); p(IRON, 1, 16, 28, 2); p(f.lit ? '#fff0b8' : GOLD, 28, 13, 1, 2); for (const x of [6, 23]) { disc(p, x, 18, 3, '#1c1a18'); p(STEEL, x, 18, 1, 1); } }],
   lorryV: [16, 26, (p, g, f) => { p('#7a5230', 2, 2, 12, 14); planks(p, 3, 3, 10, 12, '#a87843'); p('#3f6d86', 2, 15, 12, 8); p(f.lit ? LAMP : GLASS, 4, 16, 8, 3); p(f.lit ? '#fff0b8' : GOLD, 3, 21, 2, 1); p(f.lit ? '#fff0b8' : GOLD, 11, 21, 2, 1); p('#1c1a18', 1, 20, 2, 5); p('#1c1a18', 13, 20, 2, 5); }],
 };

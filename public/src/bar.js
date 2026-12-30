@@ -14,7 +14,7 @@ export const BAR = {
   // sonradan gelenler hep sağ uca eklenir, öğrenilen yer kaymaz
   power: { name: 'Enerji', late: true, cards: row('pole mill dam windmill engine boiler flywheel reactor heater geothermal powerplant solar') },
   city: { name: 'Şehir', late: true, cards: row('townhall streetlamp park watertower bath firehouse cleaner bank post theatre hotel museum') },
-  modern: { name: 'Modern', late: true, cards: row('university hospital apartment precinct newsroom cinema radio sunlamp skyscraper institute autohub') },
+  modern: { name: 'Modern', late: true, cards: row('university hospital apartment precinct newsroom cinema radio sunlamp skyscraper institute autohub starport') },
 };
 /** El altı rafı: oyuncunun kendi seçtiği kartlar. Kendiliğinden değişmez. */
 export const SHELF = { max: 12, first: row('farm archer house shrine library garden storage light barracks wall road market') };
