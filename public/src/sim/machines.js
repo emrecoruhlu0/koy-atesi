@@ -9,7 +9,7 @@ const mid = (b) => [b.x + b.w / 2, b.y + b.h / 2];
 
 export const Machines = {
   // ---------- hat ----------
-  isNode(b) { return !!BUILDINGS[b.type].grid; },
+  isNode(b) { return !!BUILDINGS[b.type].grid || (b.type === 'dam' && !!b.hydro); },
   /** İki yapı arasında tel çekilebilir mi? Direkler birbirini uzaktan, makineleri yakından görür; direksiz ancak bitişik olanlar bağlanır. */
   wires(a, b) {
     const n = (a.type === 'pole') + (b.type === 'pole'), [ax, ay] = mid(a), [bx, by] = mid(b);
@@ -73,6 +73,7 @@ export const Machines = {
     if (b.type === 'windmill') return s.make * this.wind * this.windAt(b) * this.fitness(b);
     if (b.type === 'solar') return this.phase === 'day' ? s.make * (this.season.id === 'winter' ? 0.5 : 1) * (this.sky === 'eclipse' ? 0.2 : 1) * this.fitness(b) : 0;
     if (b.type === 'mill') return s.make * this.millPower(b);
+    if (b.type === 'dam') return b.hydro ? s.make * ((b.level ?? 0) >= 25 || b.open ? 1 : 0.45) * Math.max(0.5, this.flow) * this.fitness(b) : 0;
     if (b.type === 'engine') return b.hot === this.day ? s.make : 0;
     return this.fuelOf(b) ? s.make * this.fitness(b) : 0;
   },
@@ -160,7 +161,7 @@ export const Machines = {
       for (const b of [...g.nodes]) {
         const k = (b.pw ?? 0) * this.fitness(b); if (b.type === 'coil') b.dim = !(b.pw > 0);
         if (b.type === 'floodlight' || b.type === 'sunlamp') { const on = b.pw >= 0.5; if (on !== !!b.shine) { b.shine = on; lamps = true; } }
-        if (k > 0 || b.load > 0 && b.type !== 'mill' && b.type !== 'engine') b.hp = Math.max(Math.min(b.hp, b.maxHp * GRID.floor), b.hp - b.maxHp * GRID.wear * (b.push ? GRID.push.wear : 1) * dt / (TIME.day + TIME.dusk + TIME.night));
+        if (k > 0 || b.load > 0 && b.type !== 'mill' && b.type !== 'engine' && b.type !== 'dam') b.hp = Math.max(Math.min(b.hp, b.maxHp * GRID.floor), b.hp - b.maxHp * GRID.wear * (b.push ? GRID.push.wear : 1) * dt / (TIME.day + TIME.dusk + TIME.night));
         if (k > 0) this.runMachine(b, k * dt * (b.push ? GRID.push.pace : 1));
       }
       if (g.need && g.got < g.need * 0.6 && this.toldPower !== this.day) { this.toldPower = this.day; const b = g.nodes.find((q) => MACHINE[q.type]); this.say(g.make > 0 || g.store > 0 ? 'Enerji yetmiyor, makineler yavaşladı.' : 'Makinelerin enerjisi kesildi.', 'warning', b.x, b.y); }

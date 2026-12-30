@@ -2383,7 +2383,18 @@ function info() {
       const row = el('div', 'row'), gate = el('button', '', o.open ? 'Kapağı kapat' : 'Kapağı aç'), wave = el('button', '', 'Sel sal');
       gate.onclick = () => { o.open = !o.open; sound.play('click'); refresh(); };
       wave.disabled = (o.level ?? 0) < DAM.wave; wave.title = `Gölet en az %${DAM.wave} doluyken`; wave.onclick = () => { const c = world.releaseDam(o); if (!c.ok) message(`${c.reason}.`, 'warning'); refresh(); };
-      row.append(gate, wave); box.append(row);
+      const ic = world.canIrrigateValley(o), irr = el('button', '', 'Vadiyi sula');
+      irr.disabled = !ic.ok; irr.title = ic.ok ? 'Gölet suyunun bir kısmıyla 16 karedeki tarla ve bahçeleri sular, toprağa bereket verir.' : ic.reason;
+      irr.onclick = () => { const c = world.irrigateValley(o); if (c.ok) sound.play('click'); else message(`${c.reason}.`, 'warning'); refresh(); };
+      row.append(gate, wave, irr); box.append(row);
+      if (o.hydro) {
+        box.append(el('p', 'note', 'Hidroelektrik türbin aktif: nehir akışıyla temiz elektrik üretiyor.'));
+      } else {
+        const hc = world.canFitHydro(o), hb = el('button', '', 'Hidro türbin kur (16 demir, 20 tahta, 30 altın)');
+        hb.disabled = !hc.ok; hb.title = hc.ok ? 'Barajı temiz hidroelektrik santraline dönüştürür; elektrik hattına bağlanır ve su değirmenlerini hızlandırır.' : hc.reason;
+        hb.onclick = () => { const c = world.fitHydroTurbine(o); if (c.ok) sound.play('place'); else message(`${c.reason}.`, 'warning'); refresh(); };
+        box.append(hb);
+      }
     }
     if (cur.building && o.type === 'stable' && o.built) {
       const row = el('div', 'aims'); row.append(el('span', 'dim', 'Atlara kim binsin?'));

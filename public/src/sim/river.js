@@ -177,7 +177,7 @@ export const Rivers = {
 
   // ---------- değirmen ----------
   /** Nehrin k. sırasındaki akış; yukarıda kapağı açık ve boş olmayan baraj varsa artar. */
-  flowAt(k) { return this.flow + (this.buildings.some((b) => b.type === 'dam' && b.built && b.open && b.level > 5 && k >= this.damRow(b) && k - this.damRow(b) <= DAM.below) ? DAM.boost : 0); },
+  flowAt(k) { return this.flow + (this.buildings.some((b) => b.type === 'dam' && b.built && b.open && b.level > 5 && k >= this.damRow(b) && k - this.damRow(b) <= DAM.below) ? DAM.boost : 0) + (this.hydroFlowBonus?.(k) ?? 0); },
   millPower(b) { return b.built && !this.buildingCorrupted(b) ? this.flowAt(this.bankOf(b)) : 0; },
   servedBy(m) { return this.buildings.filter((b) => b.built && CRAFT[b.type] && this.nearMill(m, b)); },
   nearMill(m, b) { return rectDist(m.x, m.y, b) <= MILL.reach || rectDist(b.x, b.y, m) <= MILL.reach; },

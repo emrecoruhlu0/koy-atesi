@@ -7423,5 +7423,18 @@
   "Sürüyü aşıla ({0} ot, {1} tuz)": "Vaccinate flock ({0} herbs, {1} salt)",
   "6 gün ağıl salgınına tam bağışıklık ve +%15 sürü verimi sağlar.": "Grants 6 days of murrain immunity and +15% livestock yield.",
   "Damızlık panayırı ({0} tahıl)": "Livestock expo ({0} grain)",
-  "En yüksek genetik puanlı sürüyü sergileyip yüksek altın ve +6 moral kazanır.": "Showcases your highest-rated livestock for gold and +6 morale."
+  "En yüksek genetik puanlı sürüyü sergileyip yüksek altın ve +6 moral kazanır.": "Showcases your highest-rated livestock for gold and +6 morale.",
+  "Hazır baraj gerekli": "Built dam required",
+  "Bu barajda zaten türbin var": "This dam already has a turbine",
+  "Demir, tahta veya altın yetersiz": "Not enough iron, planks, or gold",
+  "Baraja hidroelektrik türbin kuruldu: nehir gücüyle temiz elektrik üretiyor.": "Hydroelectric turbine fitted to the dam: generating clean power from the river.",
+  "Sulama kanalları henüz dinleniyor": "Irrigation sluices are still recharging",
+  "Sulama için gölet en az %{0} dolu olmalı": "Reservoir must be at least {0}% full to irrigate",
+  "16 kare içinde tarla ya da bahçe yok": "No farms or gardens within 16 tiles",
+  "Baraj kapaklarından vadi sulandı: {0} tarla ve bahçe taze su ve bereket aldı.": "Valley irrigated from the dam gates: {0} farms and gardens received fresh water and fertility.",
+  "Vadiyi sula": "Irrigate valley",
+  "Gölet suyunun bir kısmıyla 16 karedeki tarla ve bahçeleri sular, toprağa bereket verir.": "Uses part of the reservoir to water farms and gardens within 16 tiles and enrich their soil.",
+  "Hidroelektrik türbin aktif: nehir akışıyla temiz elektrik üretiyor.": "Hydroelectric turbine active: generating clean power from river flow.",
+  "Hidro türbin kur (16 demir, 20 tahta, 30 altın)": "Fit hydro turbine (16 iron, 20 planks, 30 gold)",
+  "Barajı temiz hidroelektrik santraline dönüştürür; elektrik hattına bağlanır ve su değirmenlerini hızlandırır.": "Converts the dam into a clean hydroelectric plant; connects to power grids and boosts watermills."
 }
