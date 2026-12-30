@@ -44,6 +44,7 @@ import { ARCHIVE, ARCHIVE_EDICTS } from './sim/archive.js';
 import { SALTWORKS } from './sim/saltworks.js';
 import { AUTOHUB_MODES } from './sim/autohub.js';
 import { PROBE_MISSIONS, STARPORT } from './sim/starport.js';
+import { GUARD_STANCES, DRILLS } from './sim/drills.js';
 import { ACHIEVEMENTS } from './sim/achievements.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
@@ -1668,7 +1669,7 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -2239,6 +2240,25 @@ function info() {
       post.onclick = () => setTool({ kind: 'post', id: o.id, b: o });
       const group = el('button', '', 'Topluca yönet'); group.title = 'Başka kışlaları da ekleyip hepsinin yerini birlikte seç.'; group.onclick = () => setTool({ kind: 'squad', id: 'squad', ids: o.built ? [o.id] : [] });
       row.append(less, more, post, group); box.append(row);
+      if (o.built) {
+        const srow = el('div', 'aims'), curSt = world.guardStanceOf(o);
+        srow.append(el('span', 'dim', 'Askerî düzen:'));
+        for (const [sk, sd] of Object.entries(GUARD_STANCES)) {
+          const sb = el('button', curSt === sk ? 'on' : '', sd.name);
+          sb.title = sd.desc;
+          sb.onclick = () => { world.setGuardStance(o, sk); sound.play('place'); refresh(); };
+          srow.append(sb);
+        }
+        const allS = el('button', 'all', 'Tüm kışlalara uygula');
+        allS.onclick = () => { world.setAllGuardStance(world.guardStanceOf(o)); sound.play('place'); refresh(); };
+        srow.append(allS);
+        const dc = world.canDrillGuards(o), db = el('button', 'all', `Savaş talimi (${DRILLS.foodCost} yiyecek)`);
+        db.disabled = !dc.ok;
+        db.title = dc.ok ? 'Tüm bekçilere anında ustalık ve bu gece +%10 saldırı gücü verir.' : dc.reason;
+        db.onclick = () => { const r = world.drillGuards(o); if (r.ok) sound.play('horn'); else message(r.reason, 'warning'); refresh(); };
+        srow.append(db);
+        box.append(srow);
+      }
     }
     if (cur.building && o.built && BUILDINGS[o.type].up && o.up === undefined && o.lv < world.topLevel(o) && !(o.type === 'center' && HEARTH.age[o.lv + 1] > world.age)) {
       const b = el('button', 'choice raise'), gain = upText(o);
