@@ -7244,5 +7244,18 @@
   "Ata İlhamı sürüyor ({0}. güne dek +%10 iş, +%12 bekçi gücü).": "Ancestral Inspiration active (+10% work, +12% guard power until day {0}).",
   "Düzenlenen anma töreni: {0} (son: {1}).": "Memorial vigils held: {0} (latest: {1}).",
   "Anma Günü düzenle ({0} mana)": "Hold Memorial Vigil ({0} mana)",
-  "Köyün yitirdiklerini anar: yası siler, 2 gün +%10 iş ve +%12 bekçi gücü verir.": "Honors the village fallen: clears grief, grants +10% work and +12% guard power for 2 days."
+  "Köyün yitirdiklerini anar: yası siler, 2 gün +%10 iş ve +%12 bekçi gücü verir.": "Honors the village fallen: clears grief, grants +10% work and +12% guard power for 2 days.",
+  "Yeşil Denge": "Thriving Wilds",
+  "Ekolojik Yorgunluk": "Ecological Strain",
+  "Dengeli Doğa": "Balanced Nature",
+  "Ağaçlandırma gündüz yapılır": "Reforestation is done during daytime",
+  "Fidanlık ya da Botanik Bahçesi gerekli": "Nursery or Botanical Garden required",
+  "Kışın fidan dikilemez": "Saplings cannot be planted in winter",
+  "Sonraki ağaçlandırma için {0} gün beklenmeli": "Must wait {0} more days for next reforestation",
+  "Toplu ağaçlandırma yapıldı: {0} yeni fidan dikildi ve yakındaki tarlalar tazelendi (+2 moral).": "Mass reforestation complete: {0} new saplings planted and nearby fields revitalized (+2 morale).",
+  " (+%8 tarım hızı, bahar/yaz yabani ot ve meyve)": " (+8% farm pace, spring/summer wild herbs & fruit)",
+  " (-%8 tarım hızı; ağaçlandırma ya da park önerilir)": " (-8% farm pace; reforestation or parks advised)",
+  "Ekosistem dengesi: {0} ({1}/100){2}.": "Ecosystem balance: {0} ({1}/100){2}.",
+  "Toplu ağaçlandırma (10 tahıl, 5 odun)": "Mass reforestation (10 grain, 5 wood)",
+  "Çevreye 6 yeni fidan diker, yakındaki tarlaları tazeler (+2 moral).": "Plants 6 new saplings nearby and revitalizes local fields (+2 morale)."
 }
