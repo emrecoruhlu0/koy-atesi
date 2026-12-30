@@ -129,14 +129,14 @@ export const City = {
   // ---------- kararlar ve bütçe ----------
   /** Karar bugün işliyor mu? */
   law(id) { return this.city?.poor !== this.day && !!this.city?.laws.includes(id) && this.civic; },
-  get lawSlots() { return this.civic ? Math.max(1, this.city.rank) + ((this.parliamentSeats?.() ?? 0) >= 3 ? 1 : 0) : 0; },
+  get lawSlots() { return this.civic ? Math.max(1, this.city.rank) + ((this.parliamentSeats?.() ?? 0) >= 3 ? 1 : 0) + (this.charterExtraLawSlot?.() ?? 0) : 0; },
   setLaw(id) {
     const c = this.city, on = c.laws.includes(id); if (on) { c.laws = c.laws.filter((k) => k !== id); return { ok: true }; }
     if (!this.civic) return { ok: false, reason: 'Belediye gerekli' }; if (c.laws.length >= this.lawSlots) return { ok: false, reason: `Aynı anda ${this.lawSlots} karar olabilir` };
     c.laws.push(id); return { ok: true };
   },
   /** Bir kararın günlük bedeli: kalabalık büyüdükçe artar. */
-  lawCost(id) { return Math.round(LAWS[id].cost * (1 + Math.max(0, this.villagers.length - 30) / 40) * (this.parliamentDiscount?.() ?? 1)); },
+  lawCost(id) { return Math.round(LAWS[id].cost * (1 + Math.max(0, this.villagers.length - 30) / 40) * (this.parliamentDiscount?.() ?? 1) * (this.charterLawDiscount?.() ?? 1)); },
   // ---------- yatırımlar ----------
   fundCost(id) { return Math.round(FUNDS[id].cost * FUND.dear ** (this.city.funds?.[id] ?? 0)); },
   canFund(id) {

@@ -4,6 +4,7 @@ import { ZONE } from './sim/citydata.js';
 import { BUILDINGS } from './sim/data.js';
 import { ETHOS, ETHOS_AXES } from './sim/ethos.js';
 import { CRESTS, TOURNEYS } from './sim/heritage.js';
+import { CHARTERS } from './sim/constitution.js';
 
 const STATE = { ask: 'Sana soruyor', wait: 'Malzeme bekliyor', build: 'Yapılıyor', test: 'Deneniyor', good: 'İşe yaradı', bad: 'Tutmadı', undone: 'Geri alındı' };
 const STEPS = ['Dert', 'Oylama', 'Yapım', 'Deneme', 'Sonuç'], AT = { ask: 1, wait: 2, build: 2, test: 3, good: 4, bad: 4, undone: 4 };
@@ -115,6 +116,29 @@ export function circleUi(c) {
         g.append(card);
       }
       root.append(g);
+      // Köy Anayasası
+      const cg = el('div', 'cgrid'), cc = el('div', 'cwork wide'), curC = w.activeCharter();
+      cc.append(el('p', 'whead', curC ? `Köy Anayasası: ${CHARTERS[curC].name}` : 'Köy Anayasası (Henüz seçilmedi)'));
+      if (curC) {
+        const syn = w.charterSynergy();
+        cc.append(el('p', syn ? 'good' : 'dim', syn ? `Sinerji etkin — ${CHARTERS[curC].synergyName}: ${CHARTERS[curC].synergyText}` : `${CHARTERS[curC].desc} (Sinerji: ${CHARTERS[curC].synergyName})`));
+      } else {
+        cc.append(el('p', 'dim', '5. günden sonra (veya Belediye kurulunca) üç anayasal ilkeden biri kabul edilir; Ocak Tüzüğüyle sinerji doğurur.'));
+      }
+      const cfoot = el('div', 'foot');
+      for (const [ck, cd] of Object.entries(CHARTERS)) {
+        const can = w.canAdoptCharter(ck);
+        const b = button(curC === ck ? `${cd.name} (Yürürlükte)` : cd.name, curC === ck ? 'on' : '', () => {
+          const r = w.adoptCharter(ck);
+          if (r.ok) c.sound('place'); else c.no(r.reason);
+          done();
+        }, can.ok ? `${cd.desc} Sinerji: ${cd.synergyName} — ${cd.synergyText}` : can.reason);
+        b.disabled = !can.ok;
+        cfoot.append(b);
+      }
+      cc.append(cfoot);
+      cg.append(cc);
+      root.append(cg);
       // Boy Armaları ve Büyük Turnuva
       const hg = el('div', 'cgrid');
       const tc = el('div', 'cwork wide');
