@@ -66,7 +66,7 @@ export const Breeding = {
   murrain() {
     if (this.day < MURRAIN.from) return;
     for (const b of this.pens) {
-      const l = this.flockOf(b); if (l.length <= MURRAIN.least || this.feat(b, 'vet') || this.geneRoll() >= MURRAIN.risk * Math.min(1, l.length / this.roomOf(b))) continue;
+      const l = this.flockOf(b); if (l.length <= MURRAIN.least || this.feat(b, 'vet') || this.flockVaccinated?.(b) || this.geneRoll() >= MURRAIN.risk * Math.min(1, l.length / this.roomOf(b))) continue;
       const vet = this.has('infirmary') ? MURRAIN.vet : 1, dead = l.filter((a) => !this.markSum(a, b.animal, 'immune') && this.geneRoll() < vet * Math.max(MURRAIN.low, MURRAIN.die - STOCK_GENES.hardy.step * sumOf(a.g, 'hardy'))).slice(0, l.length - MURRAIN.least);
       if (!dead.length) { this.say('Ağılda hastalık görüldü, dayanıklı sürü kayıp vermeden atlattı.', 'good', b.x + 1, b.y + 1); continue; }
       b.flock = l.filter((a) => !dead.includes(a)); b.herd = b.flock.length;

@@ -54,6 +54,7 @@ import { CULTURE } from './sim/culture.js';
 import { DEVOTION } from './sim/devotion.js';
 import { INVENT2 } from './sim/invent2.js';
 import { WONDER_MIRACLES } from './sim/wonder2.js';
+import { HUSBANDRY } from './sim/husbandry.js';
 import { ACHIEVEMENTS } from './sim/achievements.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
@@ -1692,7 +1693,7 @@ function info() {
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
     if ((o.type === 'center' || o.type === 'townhall') && o.built) lines.push(world.pulseSummaryLine());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.cultureLines(o), ...world.devotionLines(o), ...world.invent2Lines(o), ...world.wonder2Lines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.cultureLines(o), ...world.devotionLines(o), ...world.invent2Lines(o), ...world.wonder2Lines(o), ...world.husbandryLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -2448,6 +2449,15 @@ function info() {
     }
     if (cur.building && o.type === 'pen' && o.built) box.append(...inTab('Sürü', penBox(o)), ...inTab('Soy', flockBox(world, o, breedUi)));
     if (cur.building && o.type === 'stable' && o.built) box.append(...inTab('Soy', studBox(world, o, breedUi)));
+    if (cur.building && o.built && (o.type === 'pen' || o.type === 'stable')) {
+      const vc = world.canVaccinateFlock(o), vb = el('button', '', `Sürüyü aşıla (${HUSBANDRY.vaxCost.herb} ot, ${HUSBANDRY.vaxCost.salt} tuz)`);
+      vb.disabled = !vc.ok; vb.title = vc.ok ? '6 gün ağıl salgınına tam bağışıklık ve +%15 sürü verimi sağlar.' : vc.reason;
+      vb.onclick = () => { const r = world.vaccinateFlock(o); if (r.ok) sound.play('heal'); else message(r.reason, 'warning'); refresh(); };
+      const ec = world.canHoldLivestockExpo(), eb = el('button', '', `Damızlık panayırı (${HUSBANDRY.expoFood} tahıl)`);
+      eb.disabled = !ec.ok; eb.title = ec.ok ? 'En yüksek genetik puanlı sürüyü sergileyip yüksek altın ve +6 moral kazanır.' : ec.reason;
+      eb.onclick = () => { const r = world.holdLivestockExpo(); if (r.ok) sound.play('fest'); else message(r.reason, 'warning'); refresh(); };
+      box.append(vb, ' ', eb, ' ');
+    }
     if (cur.building && o.built && world.isField(o)) box.append(...inTab('Tohum', seedBox(world, o, breedUi)));
     if (cur.building && (o.type === 'smithy' || o.type === 'center') && o.built) { const q = forgeBox(o); if (q) box.append(...inTab(o.type === 'smithy' ? 'Durum' : 'Aletler', q)); }
     if (cur.building && o.type === 'nursery' && o.built) { const d = el('div', 'row'); for (const k in GROVE_KINDS) { const b = el('button', world.groveKind(o) === k ? 'on' : '', GROVE_KINDS[k].name); b.title = GROVE_KINDS[k].text; b.onclick = () => { world.setGrove(o, k); sound.play('click'); infoFor = null; refresh(); }; d.append(b); } box.append(d); }

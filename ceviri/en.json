@@ -7407,5 +7407,21 @@
   "{0} gün sonra hazır": "ready in {0} days",
   "hazır": "ready",
   "1. aşama gerekli": "Stage 1 required",
-  "Mucize: {0}": "Miracle: {0}"
+  "Mucize: {0}": "Miracle: {0}",
+  "Ağıl ya da Ahır seçilmeli": "Must select a Pen or Stable",
+  "Ağılda hayvan yok": "No animals in this pen",
+  "Ahırda at yok": "No horses in this stable",
+  "Aşı {0} gün daha geçerli": "Vaccine still active for {0} more days",
+  "Şifalı ot ya da tuz yetersiz": "Insufficient herbs or salt",
+  "Sürü aşılandı ve şifalı yem verildi! {0} gün boyunca salgına tam bağışıklık ve +%15 verim.": "Flock vaccinated and given herbal feed! Full plague immunity and +15% yield for {0} days.",
+  "Panayır yalnızca gündüz düzenlenir": "Expos are held during daytime",
+  "Sürü ya da at gerekli": "Livestock or horses required",
+  "Bu mevsim damızlık panayırı zaten yapıldı": "Livestock expo was already held this season",
+  "Damızlık Panayırı düzenlendi (en iyi soy +{0}, +{1} altın).": "Hosted Livestock Expo (best bloodline +{0}, +{1} gold).",
+  "Damızlık Panayırı büyük ilgi gördü! En seçkin soy (+{0}) köye +{1} altın ve +{2} moral getirdi!": "Livestock Expo drew crowds! Top bloodline (+{0}) won +{1} gold and +{2} morale!",
+  "Veteriner aşısı etkin ({0}. güne dek salgına bağışık, +%15 verim).": "Veterinary vaccine active (plague immune, +15% yield until day {0}).",
+  "Sürüyü aşıla ({0} ot, {1} tuz)": "Vaccinate flock ({0} herbs, {1} salt)",
+  "6 gün ağıl salgınına tam bağışıklık ve +%15 sürü verimi sağlar.": "Grants 6 days of murrain immunity and +15% livestock yield.",
+  "Damızlık panayırı ({0} tahıl)": "Livestock expo ({0} grain)",
+  "En yüksek genetik puanlı sürüyü sergileyip yüksek altın ve +6 moral kazanır.": "Showcases your highest-rated livestock for gold and +6 morale."
 }
