@@ -465,8 +465,8 @@ ol.ages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns
 #bar #tabs { flex: 1 1 auto; width: auto; min-width: 0; gap: 3px; } #bar #tabs button { padding: 3px 4px; font-size: calc(12.5px * var(--fs)); overflow: hidden; text-overflow: ellipsis; }
 #bar #spells { flex: none; flex-wrap: nowrap; gap: 3px; } #bar #spells .item { position: relative; padding: 2px 5px; gap: 3px; height: auto; } #bar #spells .item > :is(.name, .cost) { display: none; } #bar #spells .item > canvas { width: 20px; height: 20px; } #bar #spells kbd { font-size: calc(10px * var(--fs)); }
 #bar #build { gap: 4px; }
-#bar #build .item { display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: auto auto; gap: 1px 5px; align-items: center; padding: 3px 5px; }
-#bar #build .item > canvas { width: 34px; height: 34px; grid-column: 1; grid-row: 1; } #bar #build .item .name { grid-column: 2; grid-row: 1; height: 2.4em; display: flex; align-items: center; text-align: left; font-size: calc(12.5px * var(--fs)); line-height: 1.2; padding-right: 8px; hyphens: auto; }
+#bar #build .item { display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: auto auto; gap: 1px 4px; align-items: center; padding: 3px 4px; }
+#bar #build .item > canvas { width: 30px; height: 30px; grid-column: 1; grid-row: 1; } #bar #build .item .name { grid-column: 2; grid-row: 1; height: 2.35em; display: flex; align-items: center; text-align: left; font-size: calc(11.5px * var(--fs)); line-height: 1.15; padding-right: 2px; overflow-wrap: anywhere; hyphens: auto; }
 #bar #build .item :is(.cost, .gains) { grid-column: 1 / -1; margin: 0; } #bar #build .item kbd { top: 1px; left: 3px; font-size: calc(10px * var(--fs)); }
 @media (max-height: 900px) { #bar #build .gains { display: none; } }
 @media (max-width: 1100px) { #bar #build { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: auto; } #barTop { flex-wrap: wrap; } #bar #tabs { flex-wrap: wrap; } #bar #tabs button { flex: 0 1 auto; padding-inline: 7px; } }
@@ -482,7 +482,7 @@ ol.ages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns
 /* Sığmayan kutu kayar: hep görünen çubuk, altta "Aşağıda: ..." düğmesi (pages.js) */
 #techCard, #card, .folkbox, #larder, #room > .panel, #room .talk { overflow: hidden; }
 .paged { overflow: hidden auto !important; overscroll-behavior: contain; overflow-anchor: none; scrollbar-width: auto !important; scrollbar-color: auto !important; }
-.paged::after { content: ''; display: block; flex: none; height: 40px; }
+.paged::after { content: ''; display: block; flex: none; height: 60px; }
 .paged::-webkit-scrollbar { width: 11px; } .paged::-webkit-scrollbar-track { background: #0005; border-radius: 6px; }
 .paged::-webkit-scrollbar-thumb { background: #a98350; border: 2px solid #1d211f; border-radius: 6px; min-height: 34px; } .paged::-webkit-scrollbar-thumb:hover, .paged::-webkit-scrollbar-thumb:active { background: #e6bd7c; }
 @supports not selector(::-webkit-scrollbar) { .paged { scrollbar-color: #a98350 #0005 !important; } }
@@ -531,3 +531,6 @@ ol.ages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns
 .honor strong { display: flex; align-items: center; gap: 6px; font-size: calc(13.5px * var(--fs)); }
 .honor.ever { opacity: .82; border-color: #8a7346; }
 .honor.on { opacity: 1; border-color: #ffd257; background: #ffd2571c; }
+.mapcard.loading canvas { background: repeating-linear-gradient(135deg, #2b241d 0 8px, #352c22 8px 16px); animation: mappulse 1.2s ease-in-out infinite alternate; }
+@keyframes mappulse { from { opacity: .55; } to { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .mapcard.loading canvas { animation: none; } }

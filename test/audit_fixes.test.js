@@ -69,3 +69,10 @@ test('karanlık çıban ve ordugâh yıkımı Gölge Özü verir', () => {
   w.smashWarcamp();
   assert.equal(w.alchemy.essence, 4);
 });
+
+test('gain(gold) ambar kapasitesi (cap) sınırına takılıp altını yutmaz', () => {
+  const w = flatWorld(105);
+  w.res.gold = w.cap + 120;
+  w.gain('gold', 55);
+  assert.equal(w.res.gold, w.cap + 175, 'altın ambar sınırından bağımsız artmalı');
+});

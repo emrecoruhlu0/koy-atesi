@@ -7,6 +7,7 @@ const PHASE_KEYS = [
   'adapt', 'convoys', 'barges', 'compost', 'ashTiles', 'counterSap', 'alchemy', 'ethos',
   'finance', 'plague', 'arch', 'airships', 'ambushDay', 'heritage', 'biome', 'artisan',
   'bells', 'botany', 'siegecraft', 'mega', 'potions', 'worldEv',
+  'clockwork', 'archive', 'autohub', 'honors', 'endgame',
 ];
 
 function assertFiniteResources(w, label) {

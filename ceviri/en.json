@@ -7008,5 +7008,13 @@
   "Kayıpsız atlatılan her gecede +30 altın, +15 mana ve +4 moral ödülü.": "Surviving a night with zero losses grants +30 gold, +15 mana, and +4 morale.",
   "Geçersiz meydan okuma mührü": "Invalid challenge seal",
   "{0} kaldırıldı.": "{0} deactivated.",
-  "Çetin Akın Mührü — Kusursuz Savunma! (+30 altın, +15 mana, +4 moral)": "Relentless Raid Seal — Flawless Defense! (+30 gold, +15 mana, +4 morale)"
+  "Çetin Akın Mührü — Kusursuz Savunma! (+30 altın, +15 mana, +4 moral)": "Relentless Raid Seal — Flawless Defense! (+30 gold, +15 mana, +4 morale)",
+  "Ağır Havan, Saatçi, Arşiv ve Tuzla": "Heavy Mortar, Clockmaker, Archive & Saltworks",
+  "Ağır Havan 12,5 kareye (3,5 kare kör nokta) Tahrip, Işık ya da Kükürt mermisi atarak gölgeleri açar ve düşman zırhını kırar.": "The Heavy Mortar lobs HE, Star, or Brimstone shells up to 12.5 tiles (3.5-tile dead zone), exposing shades and shattering enemy armor.",
+  "Saatçi Atölyesi atölyeleri ya da mekanik kuleleri hızlandırır, lüks cep saati ihraç eder ve günde bir Büyük Zemberek kurar.": "The Clockmaker speeds workshops or mechanical towers, exports luxury pocket watches, and winds the Great Mainspring once per day.",
+  "Arşiv Kulesi ölen ustaların bilgisini kalıcı Arşiv Tomarlarına yazar ve Bilim/Çıraklık/Vekayiname fermanları ilan eder. Tuzla ise su kıyısında güneşle tuz buharlaştırır, bozulmayı %25 azaltır ve erzak kürler.": "The Archive Tower preserves departed masters' wisdom as permanent Archive Scrolls and issues Scholarship, Apprentice, or Chronicle edicts. Saltworks evaporate coastal salt, cut spoilage by 25%, and cure provisions.",
+  "Otomasyon, Nişanlar, Fenerler ve Mühürler": "Automation, Honors, Sky Lanterns & Seals",
+  "Otomasyon Merkezi elektrikle yangın söndürür ve bina onarır; Acil Müdahale, Sıfır Atık geri dönüşümü ya da Akıllı Şebeke modunda çalışır.": "The Automation Hub auto-douses fires and repairs buildings on power; runs in Emergency Dispatch, Zero Waste, or Smart Grid mode.",
+  "Her mevsim şenliği kendi özel ritüelini taşır ve akşam göğe renkli fenerler bırakır. L tuşundaki Toprak verimi ve Optik ağ katmanlarıyla tarla ve ayna düzenini izleyebilirsin.": "Each seasonal festival carries its own ritual and releases glowing sky lanterns at dusk. Use Soil fertility and Optical grid layers (L) to inspect fields and sun-mirror beams.",
+  "Kronik ekranında 15 kalıcı Köy Nişanı takip edilir; Karanlığın Efendisi sayfasında savaş dökümünü görüp yüksek ödüllü Karanlık Mühürler açabilirsin.": "Track 15 persistent Village Honors in the Chronicle screen; check the Combat Ledger and toggle high-reward Dark Seals on the Dark Lord screen."
 }

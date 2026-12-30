@@ -1048,7 +1048,7 @@ export class World {
     this.removeBuilding(b); if (prevLit) this.noteMirrorBreak(b, prevLit); if (b.type === 'reactor' && b.built) this.burst(b);
   }
   gain(r, n) {
-    const v = this.res[r] ?? 0; this.res[r] = Math.max(0, Math.min(Math.max(this.cap, v), v + n));
+    const v = this.res[r] ?? 0; this.res[r] = r === 'gold' ? Math.max(0, v + n) : Math.max(0, Math.min(Math.max(this.cap, v), v + n));
     if (this.phase === 'night' && this.stats) { const t = (this.stats.night ??= {}); t[r] = (t[r] ?? 0) + this.res[r] - v; } // sabah raporu için
   }
   mood(d) { this.morale = Math.max(0, Math.min(100, this.morale + d)); }

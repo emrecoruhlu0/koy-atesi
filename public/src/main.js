@@ -148,9 +148,10 @@ function newGame(party) {
     const mine = ++turn, jobs = [];
     maps.replaceChildren(...Object.entries(MAPS).map(([id, d]) => {
       seeds[id] = (Math.random() * 1e9) | 0;
-      const b = el('button', 'mapcard'); b.dataset.id = id;
+      const b = el('button', 'mapcard loading'); b.dataset.id = id;
       const slot = el('canvas'), n = SIZES[size].n; slot.width = slot.height = 256; b.append(slot, el('span', '', d.name));
-      jobs.push(() => drawMap(seeds[id], id, n, (d) => { if (mine === turn && d) slot.replaceWith(preview(d)); next(); }));
+      const job = () => drawMap(seeds[id], id, n, (d) => { if (mine === turn && d) { slot.replaceWith(preview(d)); b.classList.remove('loading'); } next(); });
+      if (id === map) jobs.unshift(job); else jobs.push(job);
       b.onclick = () => pick(id);
       return b;
     }));
