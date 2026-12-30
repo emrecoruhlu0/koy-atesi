@@ -7482,5 +7482,16 @@
   "Ortak Ticaret Paktı aktif: sabah +{0} altın, +{1} dostluk ve +%10 satış ({2} gün).": "Joint Trade Pact active: +{0} gold and +{1} bond at dawn, +10% sell prices ({2} days).",
   "Komşu köyler arasındaki rekabet kalıcı olarak dindi.": "Rivalries among neighboring villages have permanently ended.",
   "Bölge kongresi topla ({0} altın, {1} tahıl)": "Convene regional congress ({0} gold, {1} grain)",
-  "4 günlük Ortak Ticaret Paktı kurar (+18 altın/gün, +2 dostluk, +%10 satış); tüm komşular 50+ dostsa rekabet kalıcı diner.": "Starts a 4-day Joint Trade Pact (+18 gold/day, +2 bond, +10% sell); if all neighbors are at 50+ bond, rivalries end permanently."
+  "4 günlük Ortak Ticaret Paktı kurar (+18 altın/gün, +2 dostluk, +%10 satış); tüm komşular 50+ dostsa rekabet kalıcı diner.": "Starts a 4-day Joint Trade Pact (+18 gold/day, +2 bond, +10% sell); if all neighbors are at 50+ bond, rivalries end permanently.",
+  "Güvenli": "Safe",
+  "Tehlikeli": "Dangerous",
+  "Kritik": "Critical",
+  "Seferberlik borusu yakın zamanda çalındı": "Mobilization horn was sounded recently",
+  "Yalnız Büyük Gecede ya da 10+ düşman yaklaşırken ilan edilir": "Only available on Great Nights or when 10+ enemies approach",
+  "Tahıl veya mana yetersiz": "Not enough grain or mana",
+  "Topyekûn seferberlik ilan edildi! Bekçiler dinçleşti, surlar yamandı; bu gece kuleler +%15 hızlı, bekçiler +%12 sert!": "Total mobilization declared! Guards rallied, walls patched; towers fire +15% faster and guards hit +12% harder tonight!",
+  "Gece tehdit ölçeri: {0} (tehdit {1} / savunma {2}).": "Night threat gauge: {0} (threat {1} / defense {2}).",
+  "Topyekûn seferberlik aktif: kule hızı +%15, bekçi hasarı +%12.": "Total mobilization active: +15% tower fire rate, +12% guard damage.",
+  "Topyekûn seferberlik ({0} tahıl, {1} mana)": "Total mobilization ({0} grain, {1} mana)",
+  "Bekçileri %35 iyileştirir, hasarlı surları +50 onarır; bu gece kule hızı +%15 ve bekçi hasarı +%12.": "Heals guards by 35%, patches damaged walls by +50 HP; +15% tower speed and +12% guard damage tonight."
 }
