@@ -17,7 +17,7 @@ export const Nomads = {
   onNomads(d, i) {
     const q = this.nomads; if (!q) return;
     q.state = i === 0 ? 'in' : i === 1 ? 'watched' : 'out';
-    if (q.state !== 'out') { q.x = N / 2 + 2.5; q.y = N / 2 + 3; this.swayKarma?.(2); }
+    if (q.state !== 'out') { q.x = N / 2 + 2.5; q.y = N / 2 + 3; this.swayKarma?.(2); this.shiftNomadTrust?.(i === 0 ? 15 : 8); }
     if (i === 1) { const v = this.villagers.find((o) => o.guard && !o.away && !o.rest); if (v) { this.dropJob(v); q.watch = v.id; } }
     this.say(q.state === 'out' ? 'Kervan karanlığa doğru çekildi, uzakta küçük bir ateş yaktı.' : 'Göçebeler köy ateşinin çevresine yerleşti.', 'info', q.x, q.y);
   },
