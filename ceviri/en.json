@@ -7354,5 +7354,18 @@
   "Karşı İstihbarat, Savaş Tarihi, Demircilik ve Kültür": "Counter-Intel, Battle History, Master Forging & Culture",
   "Karanlığın Efendisi sayfasında Karşı İstihbarat yürüterek planını açıp öfkesini düşürebilir, ya da gece akınına Meydan Okuyarak bina kayıpsız dev ganimet toplayabilirsin.": "Run Counter-Intel on the Dark Lord page to expose plans and calm anger, or Defy the Lord to grow tonight's wave for a massive no-loss bounty.",
   "L tuşundaki Savaş tarihi katmanı ve Cephe analizi tüm oyun boyunca en güçlü savunma hattı ile en çok gedik açılan cepheyi gösterir. Köy Ateşi ve Belediyedeki Köy Nabzı sorunlara tek tıkla götürür.": "The Battle History layer (L) and Front Analysis highlight your strongest killzones and most breached sectors. Village Pulse on the Hearth/Town Hall jumps straight to bottlenecks.",
-  "Demirci ve Çelikhane tekil kulelere kalıcı Çelik Su Verme (+%18 hasar, +1 menzil) ve tüm bekçilere 3 seviyeli Ağır Bekçi Zırhı döver. Park, tiyatro, müze ve şaheserler Kültür Mertebesini yükselterek kârlı Kültür Galası açar.": "Smithies and Steelworks can steel-temper individual towers (+18% damage, +1 range) and forge 3 tiers of Heavy Guard Plate. Parks, theatres, museums, and masterworks raise Cultural Renown and unlock profitable Culture Galas."
+  "Demirci ve Çelikhane tekil kulelere kalıcı Çelik Su Verme (+%18 hasar, +1 menzil) ve tüm bekçilere 3 seviyeli Ağır Bekçi Zırhı döver. Park, tiyatro, müze ve şaheserler Kültür Mertebesini yükselterek kârlı Kültür Galası açar.": "Smithies and Steelworks can steel-temper individual towers (+18% damage, +1 range) and forge 3 tiers of Heavy Guard Plate. Parks, theatres, museums, and masterworks raise Cultural Renown and unlock profitable Culture Galas.",
+  "Şefkat Nuru": "Light of Mercy",
+  "Şifa +%20, hastalık riski -%15, her sabah +3 inanç ve +2 moral.": "Healing +20%, sickness risk -15%, +3 faith and +2 morale every dawn.",
+  "Korku Saltanatı": "Reign of Dread",
+  "Bekçi ve kule saldırıları +%12 sertleşir; her sabah -2 moral.": "Guard and tower attacks +12% stronger; -2 morale every dawn.",
+  "Dengeli İnanç": "Balanced Faith",
+  "Merhamet (+35) Şefkat Nurunu, Zulüm (-35) Korku Saltanatını açar.": "Mercy (+35) unlocks Light of Mercy; Ruthlessness (-35) unlocks Reign of Dread.",
+  "Dua töreni gündüz yapılır": "Prayer rituals are held during daytime",
+  "Tapınak ya da Büyücü Kulesi gerekli": "Shrine or Mage Tower required",
+  "Sonraki tören için {0} gün beklenmeli": "Must wait {0} more days for the next ritual",
+  "Dua Töreni tamamlandı! +{0} inanç kazanıldı, büyü gerilimi sıfırlandı (+{1} moral).": "Prayer Ritual complete! +{0} faith gained, magic strain cleared (+{1} morale).",
+  "İnanç doktrini: {0} (Merhamet {1}) — {2}": "Faith doctrine: {0} (Mercy {1}) — {2}",
+  "Dua töreni düzenle ({0} mana)": "Hold prayer ritual ({0} mana)",
+  "+{0} inanç kazandırır, büyü gerilimini sıfırlar ve +{1} moral verir.": "Grants +{0} faith, resets magic strain, and adds +{1} morale."
 }

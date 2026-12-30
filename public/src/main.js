@@ -51,6 +51,7 @@ import { MEMORIAL } from './sim/memorial.js';
 import { NOMADCAMP } from './sim/nomadcamp.js';
 import { FORGECRAFT } from './sim/forgecraft.js';
 import { CULTURE } from './sim/culture.js';
+import { DEVOTION } from './sim/devotion.js';
 import { ACHIEVEMENTS } from './sim/achievements.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
@@ -1689,7 +1690,7 @@ function info() {
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
     if ((o.type === 'center' || o.type === 'townhall') && o.built) lines.push(world.pulseSummaryLine());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.cultureLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.cultureLines(o), ...world.devotionLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1940,6 +1941,12 @@ function info() {
         ib.onclick = () => { const r = world.igniteMoat(o); if (r.ok) sound.play('blast'); else message(r.reason, 'warning'); refresh(); };
         box.append(ib, ' ');
       }
+    }
+    if (cur.building && o.built && (o.type === 'shrine' || o.type === 'magetower')) {
+      const pc = world.canHoldPrayer(), pb = el('button', '', `Dua töreni düzenle (${DEVOTION.prayerMana} mana)`);
+      pb.disabled = !pc.ok; pb.title = pc.ok ? `+${DEVOTION.prayerFaith} inanç kazandırır, büyü gerilimini sıfırlar ve +${DEVOTION.prayerMood} moral verir.` : pc.reason;
+      pb.onclick = () => { const r = world.holdPrayer(); if (r.ok) sound.play('divine'); else message(r.reason, 'warning'); refresh(); };
+      box.append(pb, ' ');
     }
     if (cur.building && (o.type === 'workshop' || o.type === 'device')) { const b = el('button', '', 'İcatları aç'); b.onclick = () => openTechs('invent'); box.append(b, ' '); }
     if (cur.building && o.built && canEnter(o)) { const b = el('button', 'send', hasFloor(o.type) ? 'Aşağı in' : 'İçeri gir'); b.title = hasFloor(o.type) ? 'Ocağa çift tıklayarak ya da U ile de inersin.' : 'Binaya çift tıklayarak da girersin.'; b.onclick = () => enterRoom(o); box.append(b, ' '); }

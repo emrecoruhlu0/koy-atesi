@@ -106,7 +106,7 @@ export const City = {
   /** Oturduğu evin işe katkısı. */
   homeFx(v) { const h = v.home && this.byId.get(v.home); return h?.cls || BUILDINGS[h?.type]?.home ? 1 + CLASSES[this.classOf(h)].work : 1; },
   cityRisk(v) {
-    const h = v.home && this.byId.get(v.home); const cure = this.serviceFx('health') * this.degreeFx('doctor'); if (!h) return (this.law('clean') ? LAW_FX.clean : 1) * cure;
+    const h = v.home && this.byId.get(v.home); const cure = this.serviceFx('health') * this.degreeFx('doctor') * (this.devotionRiskFx?.() ?? 1); if (!h) return (this.law('clean') ? LAW_FX.clean : 1) * cure;
     return (this.law('clean') ? LAW_FX.clean : 1) * cure * this.trashRisk(h) * (this.airRisk?.(h) ?? 1) * (this.close(h, ['bath'], 14) ? 0.7 : 1) * (this.city.rank && this.piped(h) ? (this.knows('sewer') ? 0.5 : 0.8) : 1);
   },
 
