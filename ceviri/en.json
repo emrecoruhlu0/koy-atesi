@@ -7346,5 +7346,13 @@
   "{0} karanlık bulaşmış, verimi düşük.": "{0} is corrupted by darkness, output reduced.",
   "Köy nabzı: tüm sistemler dengeli ve sorunsuz çalışıyor.": "Village pulse: all systems running smoothly.",
   "Köy nabzı ({0} uyarı): {1}": "Village pulse ({0} alerts): {1}",
-  "Köy Nabzı (tıkla ve konuma git):": "Village Pulse (click to jump):"
+  "Köy Nabzı (tıkla ve konuma git):": "Village Pulse (click to jump):",
+  "Kurucu Yadigârları, Anma Günü, Ekosistem ve Göçebeler": "Founding Heirlooms, Memorials, Ecosystem & Nomads",
+  "Her yeni köy ilk 3 gün içinde Köy Ateşinden kalıcı bir Kurucu Yadigârı seçebilir; göç kafilesi önceki yadigârları yeni topraklara taşır.": "Each new village may pick a permanent Founding Heirloom from the Hearth within the first 3 days; migrating caravans carry heirlooms onward.",
+  "Mezarlık ya da Anıt Taşından mevsimde bir Anma Günü düzenleyerek yası silip 2 günlük Ata İlhamı açabilirsin. Her köylünün kartında yaşayan unvanı ve özeti görünür.": "Hold a seasonal Memorial Vigil at a Graveyard or Monument to soothe grief and grant 2 days of Ancestral Inspiration. Villager cards show living titles.",
+  "Ekosistem puanı 70 üstünde Yeşil Denge açar (tarım +%8, bahar/yaz yabani ot ve meyve); Fidanlık ve Botanik Bahçesinden Toplu Ağaçlandırma yapılır. Göçebe güveniyle Köy Odasından Gezgin Usta ve Dost Kervan çağrılabilir.": "Ecosystem score 70+ unlocks Thriving Wilds (+8% farming, wild spring/summer herbs & fruit); reforest from Nurseries or Botanical Gardens. High nomad trust unlocks Wandering Masters and Friendly Caravans.",
+  "Karşı İstihbarat, Savaş Tarihi, Demircilik ve Kültür": "Counter-Intel, Battle History, Master Forging & Culture",
+  "Karanlığın Efendisi sayfasında Karşı İstihbarat yürüterek planını açıp öfkesini düşürebilir, ya da gece akınına Meydan Okuyarak bina kayıpsız dev ganimet toplayabilirsin.": "Run Counter-Intel on the Dark Lord page to expose plans and calm anger, or Defy the Lord to grow tonight's wave for a massive no-loss bounty.",
+  "L tuşundaki Savaş tarihi katmanı ve Cephe analizi tüm oyun boyunca en güçlü savunma hattı ile en çok gedik açılan cepheyi gösterir. Köy Ateşi ve Belediyedeki Köy Nabzı sorunlara tek tıkla götürür.": "The Battle History layer (L) and Front Analysis highlight your strongest killzones and most breached sectors. Village Pulse on the Hearth/Town Hall jumps straight to bottlenecks.",
+  "Demirci ve Çelikhane tekil kulelere kalıcı Çelik Su Verme (+%18 hasar, +1 menzil) ve tüm bekçilere 3 seviyeli Ağır Bekçi Zırhı döver. Park, tiyatro, müze ve şaheserler Kültür Mertebesini yükselterek kârlı Kültür Galası açar.": "Smithies and Steelworks can steel-temper individual towers (+18% damage, +1 range) and forge 3 tiers of Heavy Guard Plate. Parks, theatres, museums, and masterworks raise Cultural Renown and unlock profitable Culture Galas."
 }
