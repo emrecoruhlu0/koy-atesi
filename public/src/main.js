@@ -55,6 +55,7 @@ import { DEVOTION } from './sim/devotion.js';
 import { INVENT2 } from './sim/invent2.js';
 import { WONDER_MIRACLES } from './sim/wonder2.js';
 import { HUSBANDRY } from './sim/husbandry.js';
+import { EXPEDITIONS, EXPEDITION_CFG } from './sim/expedition.js';
 import { ACHIEVEMENTS } from './sim/achievements.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
@@ -1693,7 +1694,7 @@ function info() {
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
     if ((o.type === 'center' || o.type === 'townhall') && o.built) lines.push(world.pulseSummaryLine());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.cultureLines(o), ...world.devotionLines(o), ...world.invent2Lines(o), ...world.wonder2Lines(o), ...world.husbandryLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.cultureLines(o), ...world.devotionLines(o), ...world.invent2Lines(o), ...world.wonder2Lines(o), ...world.husbandryLines(o), ...world.expeditionLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -2219,6 +2220,19 @@ function info() {
       db.disabled = !dc.ok; db.title = dc.ok ? 'Seçili salon temasında yeni bir kadim yadigâr arar.' : dc.reason;
       db.onclick = () => { const r = world.digArtifact(); if (r.ok) sound.play('treasure'); else message(r.reason, 'warning'); refresh(); };
       box.append(db, ' ');
+    }
+    if (cur.building && o.built && (o.type === 'museum' || o.type === 'library' || o.type === 'outpost')) {
+      const erow = el('div', 'aims');
+      erow.append(el('span', 'dim', `Sınır ötesi keşif (${EXPEDITION_CFG.cost.food} tahıl, ${EXPEDITION_CFG.cost.gold} altın):`));
+      for (const [ek, ed] of Object.entries(EXPEDITIONS)) {
+        const ec = world.canLaunchExpedition(ek);
+        const eb = el('button', world.expedition?.active?.region === ek ? 'on' : '', ed.name);
+        eb.disabled = !ec.ok;
+        eb.title = ec.ok ? ed.text : `${ed.text} (${ec.reason})`;
+        eb.onclick = () => { const r = world.launchExpedition(ek); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); refresh(); };
+        erow.append(eb);
+      }
+      box.append(erow);
     }
     if (cur.building && o.built && (o.type === 'balloon' || o.type === 'airport')) {
       const mode = world.airModeOf(o), row = el('div', 'aims');
