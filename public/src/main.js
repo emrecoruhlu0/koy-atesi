@@ -50,6 +50,7 @@ import { HEIRLOOMS, LEGACY_MAX_DAY } from './sim/legacy.js';
 import { MEMORIAL } from './sim/memorial.js';
 import { NOMADCAMP } from './sim/nomadcamp.js';
 import { FORGECRAFT } from './sim/forgecraft.js';
+import { CULTURE } from './sim/culture.js';
 import { ACHIEVEMENTS } from './sim/achievements.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
@@ -1687,7 +1688,8 @@ function info() {
     if (o.type === 'dock' && o.built && world.atSea) { const n = SHIP.every - (world.day % SHIP.every); lines.push(world.ship ? 'Ticaret gemisi limanda, fiyatlar iyi.' : `Gemi ${n} gün sonra gelir.`); }
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if ((o.type === 'center' || o.type === 'townhall') && o.built) lines.push(world.pulseSummaryLine());
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.cultureLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
@@ -1957,6 +1959,19 @@ function info() {
         lrow.append(lb);
       }
       box.append(lrow);
+    }
+    if (cur.building && o.built && (o.type === 'center' || o.type === 'townhall')) {
+      const pulse = world.villagePulse();
+      if (pulse.length) {
+        const prow = el('div', 'aims');
+        prow.append(el('span', 'dim', 'Köy Nabzı (tıkla ve konuma git):'));
+        for (const al of pulse) {
+          const pb = el('button', 'all', al.text);
+          pb.onclick = () => { look(al.x + 0.5, al.y + 0.5); sound.play('click'); };
+          prow.append(pb);
+        }
+        box.append(prow);
+      }
     }
     if (cur.building && o.built && (o.type === 'center' || o.type === 'townhall' || o.type === 'firehouse') && (world.season?.id === 'winter' || world.sky === 'blizzard')) {
       const sc = world.canClearSnow(), sb = el('button', '', 'Kar kürüme seferberliği (10 odun)');
@@ -2400,6 +2415,13 @@ function info() {
       mb.title = mc.ok ? 'Köyün yitirdiklerini anar: yası siler, 2 gün +%10 iş ve +%12 bekçi gücü verir.' : mc.reason;
       mb.onclick = () => { const r = world.holdMemorial(); if (r.ok) sound.play('bell'); else message(r.reason, 'warning'); refresh(); };
       box.append(mb, ' ');
+    }
+    if (cur.building && o.built && CULTURE.venues.has(o.type)) {
+      const gc = world.canHostGala(), gb = el('button', '', `Kültür galası düzenle (${CULTURE.galaCost} altın)`);
+      gb.disabled = !gc.ok;
+      gb.title = gc.ok ? 'Kültür puanına göre yüksek bilet geliri, +8 moral ve +10 şöhret kazandırır.' : gc.reason;
+      gb.onclick = () => { const r = world.hostGala(); if (r.ok) sound.play('fest'); else message(r.reason, 'warning'); refresh(); };
+      box.append(gb, ' ');
     }
     if (cur.building && o.type === 'pen' && o.built) box.append(...inTab('Sürü', penBox(o)), ...inTab('Soy', flockBox(world, o, breedUi)));
     if (cur.building && o.type === 'stable' && o.built) box.append(...inTab('Soy', studBox(world, o, breedUi)));
