@@ -45,6 +45,7 @@ import { SALTWORKS } from './sim/saltworks.js';
 import { AUTOHUB_MODES } from './sim/autohub.js';
 import { PROBE_MISSIONS, STARPORT } from './sim/starport.js';
 import { GUARD_STANCES, DRILLS } from './sim/drills.js';
+import { CARAVAN_TIERS, GUILDHALL } from './sim/guildhall.js';
 import { ACHIEVEMENTS } from './sim/achievements.js';
 import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
@@ -1565,7 +1566,20 @@ function tradeBox(o) {
       const cs = world.finance?.contracts ?? [];
       put(cList, cs.length ? `Açık kontratlar: ${cs.map((k) => `${k.qty} ${RES[k.res][0]} (${k.due}. gün → ${k.payout} altın)`).join(' · ')}` : 'Açık vadeli kontrat yok.');
     });
-    fin.append(cList);
+    const outLine = el('p', 'dim');
+    live.push(() => {
+      const mo = world.marketOutlook();
+      const gh = world.guildhall;
+      const vTxt = gh?.venture ? ` · Yolda: ${CARAVAN_TIERS[gh.venture.tier].name} (${Math.max(1, gh.venture.dueDay - world.day)} gün kaldı)` : '';
+      put(outLine, mo.cheap && mo.high ? `Piyasa özeti — En ucuz: ${RES[mo.cheap.key][0]} (%${Math.round(mo.cheap.r * 100)}), en pahalı: ${RES[mo.high.key][0]} (%${Math.round(mo.high.r * 100)})${vTxt}.` : '');
+    });
+    fin.append(cList, outLine);
+    for (const [tk, td] of Object.entries(CARAVAN_TIERS)) {
+      fin.append(button(`${td.name} (${td.cost} altın, ${td.days} gün)`, () => world.investCaravan(tk), (b) => {
+        const c = world.canInvestCaravan(tk);
+        b.classList.toggle('off', !c.ok); b.title = c.ok ? td.desc : c.reason;
+      }));
+    }
   }
   goods.update = rare.update = foods.update = fin.update = () => {}; box.update = () => live.forEach((f) => f()); box.update();
   const tabs = [...inTab('Köy işleri', box), ...inTab('Malzeme', goods), ...inTab('Özel mallar', rare), ...inTab('Yiyecek', foods)];
@@ -2231,6 +2245,14 @@ function info() {
       rb.title = rc.ok ? 'Gezginlerden hazine yeri, Efendi planı ya da kervan haberi öğrenir.' : rc.reason;
       rb.onclick = () => { const r = world.buyRumor(); if (r.ok) sound.play('bard'); else message(r.reason, 'warning'); refresh(); };
       box.append(rb, ' ');
+    }
+    if (cur.building && o.built && !o.masterwork && ['tavern', 'library', 'townhall', 'theatre', 'museum', 'university'].includes(o.type)) {
+      const mc = world.canCommissionMasterwork(o);
+      const mb = el('button', '', `Şaheser sipariş et (${GUILDHALL.commissionCost.gold} altın)`);
+      mb.disabled = !mc.ok;
+      mb.title = mc.ok ? 'Lonca ustalarına bu yapı için kalıcı bir Şaheser yaptırır (+6 moral, mahalle değeri ve turizm).' : mc.reason;
+      mb.onclick = () => { const r = world.commissionMasterwork(o); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); refresh(); };
+      box.append(mb, ' ');
     }
     if (cur.building && o.type === 'barracks') {
       const row = el('div', 'row'), less = el('button', '', '−'), more = el('button', '', '+'), post = el('button', '', 'Nöbet yeri seç');
