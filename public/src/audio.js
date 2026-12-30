@@ -9,7 +9,7 @@ export class Sound {
     this.prefs = { music: 0.6, sfx: 0.8, muted: false };
     try { Object.assign(this.prefs, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* varsayılanlar kalır */ }
     this.ctx = null; this.last = {}; this.phase = 'day'; this.danger = 0; this.step = 0; this.motif = null;
-    this.scene = { season: 'spring', sky: null, fest: false, boss: false };
+    this.scene = { season: 'spring', sky: null, map: 'valley', fest: false, boss: false };
   }
   /** Tarayıcı kuralı: ilk tıklama ya da tuştan sonra çağrılır. */
   init(ctx) {
@@ -121,11 +121,14 @@ export class Sound {
   /** Sekizlik nota: mevsim, şenlik, doğa olayı ve gece tehlikesine göre dinamik makam ve atmosfer. */
   beat(t, n) {
     const sc = this.scene ?? {}, night = this.phase !== 'day', fest = !!sc.fest && !night, dread = sc.sky === 'eclipse' || !!sc.boss;
-    const cycle = fest ? 14 : 16, i = n % cycle, bar = Math.floor(n / cycle), root = dread ? 130.81 : sc.season === 'winter' ? 164.81 : 146.83;
-    const key = `${night ? 'n' : 'd'}:${sc.season}:${fest ? 1 : 0}:${dread ? 1 : 0}`;
+    const biome = sc.map ?? 'valley', seaBiome = biome === 'coast' || biome === 'islands' || biome === 'atoll';
+    const cycle = fest ? 14 : 16, i = n % cycle, bar = Math.floor(n / cycle), root = dread ? 130.81 : sc.season === 'winter' ? 164.81 : biome === 'canyon' ? 138.59 : seaBiome ? 155.56 : 146.83;
+    const key = `${night ? 'n' : 'd'}:${sc.season}:${biome}:${fest ? 1 : 0}:${dread ? 1 : 0}`;
     const scale = dread ? [0, 1, 4, 6, 7, 8, 10, 12]
       : night ? [0, 1, 4, 5, 7, 8, 10, 12]
       : fest ? [0, 2, 4, 5, 7, 9, 11, 12]
+      : biome === 'canyon' ? [0, 1, 4, 5, 7, 8, 10, 12]
+      : seaBiome && sc.season !== 'winter' ? [0, 2, 4, 6, 7, 9, 11, 12]
       : sc.season === 'summer' ? [0, 2, 4, 7, 9, 12, 14, 16]
       : sc.season === 'autumn' ? [0, 2, 3, 5, 7, 8, 10, 12]
       : sc.season === 'winter' ? [0, 2, 3, 7, 8, 10, 12, 15]
@@ -147,7 +150,19 @@ export class Sound {
     if (k >= 0 && !(bar % 4 === 3 && i > cycle - 6)) {
       const freq = semi(night ? root : root * 2, scale[k]);
       if (sc.season === 'winter' && !fest) this.tone(this.music, t, freq * 2, { type: 'sine', g: 0.08, a: 0.008, d: 1.3 });
-      else this.pluck(t, freq, i % 4 === 0 ? 0.2 : 0.14);
+      else if (biome === 'highland' && !night && i % 4 === 0) { // yayla ney / kaval nefesi
+        this.tone(this.music, t, freq, { type: 'sine', g: 0.13, a: 0.09, d: 1.1 });
+        this.noise(this.music, t, freq * 1.5, { q: 6, g: 0.025, a: 0.08, d: 0.6 });
+      } else this.pluck(t, freq, i % 4 === 0 ? 0.2 : 0.14);
+    }
+    if (!night && !fest && seaBiome && i % 8 === 0) { // kıyı / atol dalga nefesi ve arp dokunuşu
+      this.noise(this.music, t, 360, { to: 720, q: 0.9, g: 0.045, a: 0.45, d: 1.3 });
+    }
+    if (!night && !fest && biome === 'canyon' && (i % 8 === 0 || i % 8 === 5)) { // kanyon bendir nabzı
+      this.tone(this.music, t, i % 8 === 0 ? 116 : 152, { to: 62, g: 0.14, d: 0.18 });
+    }
+    if (dread && i === 0) { // tutulma / boss derin rezonans dronu
+      this.tone(this.music, t, Math.max(40, root / 4), { type: 'triangle', g: 0.14, a: 0.6, d: 3.4 });
     }
     if (fest) { // 7/8 aksak şenlik davulu ve tefi (2+2+3)
       const p = i % 7;
@@ -169,7 +184,7 @@ export class Sound {
 }
 
 const WORK = new Set(['plant', 'calm', 'hen', 'sheep', 'cow', 'kitchen', 'smokehouse', 'heal', 'chop', 'timber', 'pick', 'hammer', 'sawmill', 'mason', 'bakery', 'fish']); // gün boyu duyulan işler arkada kalsın
-const HALL = new Set(['great', 'flood', 'lightning', 'coredeath', 'dusk', 'dawn', 'research', 'event', 'age', 'season', 'ship', 'treasure', 'warden', 'upgrade', 'win', 'lose', 'purify', 'mend', 'death', 'bell', 'flare']);
+const HALL = new Set(['great', 'flood', 'lightning', 'coredeath', 'dusk', 'dawn', 'research', 'event', 'age', 'season', 'ship', 'treasure', 'warden', 'upgrade', 'win', 'lose', 'purify', 'mend', 'death', 'bell', 'flare', 'probe', 'mortar']);
 const chord = (s, o, t, f, notes, gap, opt) => notes.forEach((n, i) => s.tone(o, t + i * gap, semi(f, n), opt));
 export const FX = {
   timber: (s, o, t, r) => { for (const [k, f] of [[0, 210], [0.13, 260], [0.24, 190]]) s.noise(o, t + k, f * r * 4, { to: f * 2, q: 6, g: 0.3, a: 0.02, d: 0.1 }); s.noise(o, t + 0.45, 500, { to: 1600, q: 0.7, g: 0.25, a: 0.25, d: 0.15 }); s.tone(o, t + 0.86, 95 * r, { to: 38, g: 0.55, d: 0.3 }); s.noise(o, t + 0.86, 900, { to: 160, type: 'lowpass', g: 0.4, d: 0.3 }); },
@@ -254,4 +269,8 @@ export const FX = {
   coin: (s, o, t, r) => { s.tone(o, t, 2200 * r, { type: 'triangle', g: 0.11, d: 0.09 }); s.tone(o, t + 0.06, 2950 * r, { type: 'triangle', g: 0.12, d: 0.14 }); },
   flare: (s, o, t) => { s.noise(o, t, 1200, { to: 4200, q: 1.5, g: 0.35, a: 0.04, d: 0.45 }); s.tone(o, t + 0.35, 980, { to: 1480, g: 0.12, d: 0.3 }); },
   sizzle: (s, o, t, r) => { s.noise(o, t, 2600 * r, { to: 1400, q: 1.1, g: 0.32, a: 0.02, d: 0.35 }); },
+  probe: (s, o, t) => { s.noise(o, t, 320, { to: 2800, q: 0.7, g: 0.65, a: 0.18, d: 1.4 }); s.tone(o, t, 88, { to: 240, type: 'sawtooth', g: 0.26, a: 0.12, d: 1.1, lp: 900 }); chord(s, o, t + 0.55, 523, [0, 7, 12, 16, 19], 0.09, { type: 'triangle', g: 0.15, d: 0.9 }); },
+  mortar: (s, o, t, r) => { s.tone(o, t, 130 * r, { to: 42, g: 0.65, d: 0.26 }); s.noise(o, t, 900 * r, { to: 180, type: 'lowpass', g: 0.55, d: 0.28 }); s.tone(o, t + 0.06, 820 * r, { to: 380, type: 'sine', g: 0.09, d: 0.35 }); },
+  clock: (s, o, t, r) => { s.tone(o, t, 1850 * r, { type: 'triangle', g: 0.11, d: 0.05 }); s.tone(o, t + 0.14, 1480 * r, { type: 'triangle', g: 0.09, d: 0.05 }); chord(s, o, t + 0.22, 660, [0, 7, 12], 0.06, { g: 0.09, d: 0.45 }); },
+  lantern: (s, o, t) => { chord(s, o, t, 587, [0, 4, 7, 12], 0.09, { type: 'sine', g: 0.11, a: 0.02, d: 0.7 }); },
 };

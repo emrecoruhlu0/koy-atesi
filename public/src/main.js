@@ -1423,7 +1423,7 @@ const put = (n, t) => { if (n.textContent !== t) n.textContent = t; };
 
 function refresh() {
   if (!world) return;
-  sound.setScene({ season: world.season?.id, sky: world.sky, fest: world.festDay === world.day, boss: !!(world.citadelBoss?.hp > 0 || world.warcamp) });
+  sound.setScene({ season: world.season?.id, sky: world.sky, map: world.map, fest: world.festDay === world.day, boss: !!(world.citadelBoss?.hp > 0 || world.warcamp || world.naval?.leviathan?.hp > 0) });
   const cap = world.cap, pop = world.villagers.length;
   resNodes.gold.d.hidden = !world.res.gold && !world.has('market') && !world.has('dock');
   const shops = world.buildings.some((b) => b.type === 'sawmill' || b.type === 'mason');
@@ -2117,7 +2117,7 @@ function info() {
         const b = el('button', '', pd.name);
         b.disabled = !c.ok;
         b.title = c.ok ? pd.desc : c.reason;
-        b.onclick = () => { const r = world.launchProbe(o, pk); if (r.ok) sound.play('flare'); else message(r.reason, 'warning'); refresh(); };
+        b.onclick = () => { const r = world.launchProbe(o, pk); if (r.ok) sound.play('probe'); else message(r.reason, 'warning'); refresh(); };
         row.append(b);
       }
       box.append(row);
