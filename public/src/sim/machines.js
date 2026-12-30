@@ -64,7 +64,7 @@ export const Machines = {
   /** Yıpranan makine yarım güçle çalışır. */
   fitness(b) { return b.hp < b.maxHp * GRID.worn ? 0.5 : 1; },
   /** Kaynağın şu an verebileceği en çok güç. */
-  outputOf(b) { return this.rawOutput(b) * (this.overdriveFx?.(b) ?? 1) * this.degreeFx('engineer') * (this.walks('current') ? PATHS.current.fx : 1); },
+  outputOf(b) { return this.rawOutput(b) * (this.overdriveFx?.(b) ?? 1) * (this.weatherGridFx?.() ?? 1) * this.degreeFx('engineer') * (this.walks('current') ? PATHS.current.fx : 1); },
   rawOutput(b) {
     const s = SOURCE[b.type]; if (!s || !b.built || b.off) return 0;
     if (b.type === 'siphon') return this.siphonPower(b) * this.fitness(b);

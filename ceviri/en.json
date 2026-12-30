@@ -7095,5 +7095,19 @@
   "{0} (Sinerji: {1})": "{0} (Synergy: {1})",
   "5. günden sonra (veya Belediye kurulunca) üç anayasal ilkeden biri kabul edilir; Ocak Tüzüğüyle sinerji doğurur.": "After day 5 (or with a Town Hall), ratify one of three constitutional charters; harmonizes with Hearth Ethos.",
   "{0} (Yürürlükte)": "{0} (Active)",
-  "{0} Sinerji: {1} — {2}": "{0} Synergy: {1} — {2}"
+  "{0} Sinerji: {1} — {2}": "{0} Synergy: {1} — {2}",
+  "Yalnızca kışın veya tipide kullanılır": "Only available during winter or a blizzard",
+  "Bugün yollar zaten küründü": "Roads were already cleared today",
+  "Odun yetersiz": "Insufficient wood",
+  "Kar kürüme seferberliği yolları açtı! Soğuk kırıldı, köylüler gün boyu %12 hızlı yürür (+3 moral).": "Snowplow mobilization cleared the roads! Cold broken, villagers walk 12% faster all day (+3 morale).",
+  "Açık gök": "Clear sky",
+  "Paratoner Ağı şimşekleri topladı! +{0} mana kazanıldı ve bugün elektrik şebekesi +%25 güçlü!": "Lightning Rod Network harvested the storm! +{0} mana gained and +25% electric grid output today!",
+  "Tutulma Rasadı tamamlandı: gök haritası genişledi.": "Eclipse Observation completed: the celestial chart expanded.",
+  "Tutulma Rasadı tamamlandı! Araştırma hızlandı ve +{0} altın bilim ödeneği geldi.": "Eclipse Observation completed! Research surged and +{0} gold science grant arrived.",
+  "{0}.gün: {1}": "Day {0}: {1}",
+  "3 günlük gök tahmini: {0}.": "3-day sky forecast: {0}.",
+  "Paratoner Fırtına Şebekesi etkin (+%25 elektrik üretimi).": "Lightning Rod Storm Surge active (+25% electric power).",
+  "Kar kürüme etkin: bugün yürüyüş hızı +%12 ve soğuk kırıldı.": "Snow clearing active: +12% walk speed today and cold broken.",
+  "Kar kürüme seferberliği (10 odun)": "Snowplow mobilization (10 wood)",
+  "Tipiyi ve soğuğu kırar, gün boyu +%12 yürüyüş hızı ve +3 moral verir.": "Breaks blizzard cold, grants +12% walk speed all day and +3 morale."
 }
