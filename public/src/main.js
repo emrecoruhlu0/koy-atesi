@@ -1798,6 +1798,28 @@ function info() {
           sec.append(b, el('p', 'dim', `${vd.text} (${cost})${can.ok ? '' : ` — ${can.reason}`}`));
         }
       }
+      const gal = world.galleonOf(o);
+      if (gal) {
+        sec.append(el('p', '', `Kıyı Kalyonu devriyede (Can ${Math.round(gal.hp)}/${gal.maxHp}, şafakta +4 balık, +2 altın).`));
+        if (gal.hp < gal.maxHp) {
+          const rc = world.canRepairGalleon(o);
+          const rb = el('button', '', 'Kalyonu onar (10 odun, 4 demir)');
+          rb.disabled = !rc.ok;
+          rb.title = rc.ok ? 'Kıyı Kalyonunu tersanede tamir eder.' : rc.reason;
+          rb.onclick = () => { const r = world.repairGalleon(o); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); info(); };
+          sec.append(rb);
+        }
+      } else {
+        const gc = world.canBuildGalleon(o);
+        const gb = el('button', '', 'Kıyı Kalyonu inşa et (30 odun, 10 demir, 6 kumaş)');
+        gb.disabled = !gc.ok;
+        gb.title = gc.ok ? 'Açık suda devriye gezen, hayalet gemilere ve kıyı düşmanlarına top atan savaş gemisi.' : gc.reason;
+        gb.onclick = () => { const r = world.buildGalleon(o); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); info(); };
+        sec.append(gb);
+      }
+      if (world.naval?.leviathan?.hp > 0) {
+        sec.append(el('p', 'dim', `Derinlik Leviathanı açıkta: Can ${Math.round(world.naval.leviathan.hp)}/${world.naval.leviathan.maxHp}!`));
+      }
       box.append(...inTab('Seferler', sec));
     }
     if (cur.building && o.type === 'library') { const b = el('button', '', 'Buluşları aç'); b.onclick = () => openTechs('tech'); box.append(b, ' '); }

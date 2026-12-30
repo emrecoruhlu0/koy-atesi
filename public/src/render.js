@@ -557,6 +557,8 @@ export class Renderer {
       if (spot && w.phase !== 'night') list.push([spot.y * T + 4, () => this.seaBoat(b, spot, time)]);
     }
     for (const gh of w.ghosts ?? []) if (gh.hp > 0) list.push([gh.y * T + 10, () => this.ghostShip(gh, time)]);
+    for (const gl of w.naval?.galleons ?? []) if (gl.hp > 0) list.push([gl.y * T + 10, () => this.warGalleon(gl, time)]);
+    if (w.naval?.leviathan?.hp > 0) list.push([w.naval.leviathan.y * T + 12, () => this.seaLeviathan(w.naval.leviathan, time)]);
     for (const c of w.cores) if (c.hp > 0) list.push([(c.y + 1) * T, () => this.core(c, time)]);
     for (const c of w.cysts ?? []) if (c.hp > 0 && !w.fog[c.y * N + c.x]) list.push([(c.y + 1) * T, () => this.cyst(c, time)]);
     if (w.warcamp?.hp > 0 && !w.fog[w.warcamp.y * N + w.warcamp.x]) list.push([(w.warcamp.y + 1) * T, () => this.warcamp(w.warcamp, time)]);
@@ -1187,6 +1189,30 @@ export class Renderer {
     if (gh.hp < gh.maxHp) this.bar(X, Y - 28, 26, gh.hp / gh.maxHp);
   }
 
+  warGalleon(gl, time) {
+    const g = this.g, bob = this.calm ? 0 : Math.sin(time * 2.4 + gl.id) * 1.5, X = gl.x * T, Y = gl.y * T + bob;
+    g.fillStyle = '#3b2414'; g.fillRect(X - 13, Y - 4, 26, 7);
+    g.fillStyle = '#7c4c26'; g.fillRect(X - 11, Y - 6, 22, 4);
+    g.fillStyle = '#4a3019'; g.fillRect(X - 1, Y - 22, 2, 18);
+    g.fillStyle = '#f2e5c9'; g.fillRect(X - 9, Y - 19, 17, 10);
+    g.fillStyle = '#c43e2d'; g.fillRect(X - 9, Y - 16, 17, 3);
+    g.fillStyle = '#ffd968'; g.fillRect(X + 9, Y - 7, 3, 3);
+    if (gl.hp < gl.maxHp) this.bar(X, Y - 26, 24, gl.hp / gl.maxHp);
+  }
+
+  seaLeviathan(lv, time) {
+    const g = this.g, X = lv.x * T, Y = lv.y * T;
+    for (let s = 3; s >= 0; s--) {
+      const ox = -s * 9, oy = this.calm ? 0 : Math.sin(time * 3.4 - s * 1.1) * 3;
+      const r = 6 - s;
+      g.fillStyle = '#152942'; g.fillRect(X + ox - r, Y + oy - r, r * 2, r * 2);
+      g.fillStyle = '#47f0d2'; g.fillRect(X + ox - 2, Y + oy - r - 2, 4, 3);
+    }
+    g.fillStyle = '#1e3c5c'; g.fillRect(X + 2, Y - 8, 12, 11);
+    g.fillStyle = '#ffdf78'; g.fillRect(X + 9, Y - 5, 3, 2);
+    this.bar(X, Y - 18, 34, lv.hp / lv.maxHp);
+  }
+
   darkness(dt, time, z, ox, oy) {
     const w = this.world, want = w.phase === 'night' ? 1 : w.phase === 'dusk' ? 0.15 + 0.6 * (1 - w.phaseLeft / TIME.dusk) : 0;
     this.night += (want - this.night) * Math.min(1, dt * 1.5);
@@ -1241,6 +1267,8 @@ export class Renderer {
     for (const c of w.cores) if (c.hp > 0) glow(c.x + 0.5, c.y, 3.5, 0.5);
     for (const c of w.cysts ?? []) if (c.hp > 0) glow(c.x + 0.5, c.y + 0.5, 2.2, 0.4);
     for (const gh of w.ghosts ?? []) if (gh.hp > 0) glow(gh.x, gh.y, 3.2, 0.55);
+    for (const gl of w.naval?.galleons ?? []) if (gl.hp > 0) glow(gl.x, gl.y, 4.4, 0.78);
+    if (w.naval?.leviathan?.hp > 0) glow(w.naval.leviathan.x, w.naval.leviathan.y, 4.6, 0.65);
     if (!w.airGrounded?.()) for (const sh of w.airships ?? []) glow(sh.x, sh.y, 4.2, 0.72);
     for (const fl of w.flares ?? []) if (fl.until > w.now) glow(fl.x, fl.y, 8.5 + flick, 0.96);
     for (const v of w.villagers) if (v.guard && !v.inside) glow(v.x, v.y, 2.6 + flick, 0.6);
