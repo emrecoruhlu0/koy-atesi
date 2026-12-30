@@ -8,6 +8,7 @@ const PHASE_KEYS = [
   'finance', 'plague', 'arch', 'airships', 'ambushDay', 'heritage', 'biome', 'artisan',
   'bells', 'botany', 'siegecraft', 'mega', 'potions', 'worldEv',
   'clockwork', 'archive', 'autohub', 'honors', 'endgame',
+  'naval', 'undertrade', 'constitution', 'weatherOps', 'starport', 'drills', 'guildhall',
 ];
 
 function assertFiniteResources(w, label) {
@@ -28,6 +29,7 @@ test('Geriye dönük kayıt uyumluluğu: Faz I-III alanları silinmiş eski v1 k
   assert.ok(loaded.adapt && loaded.alchemy && loaded.ethos && loaded.finance && loaded.plague);
   assert.ok(loaded.arch && loaded.heritage && loaded.biome && loaded.artisan && loaded.bells);
   assert.ok(loaded.botany && loaded.siegecraft && loaded.mega && loaded.potions && loaded.worldEv);
+  assert.ok(loaded.naval && loaded.undertrade && loaded.constitution && loaded.weatherOps && loaded.starport && loaded.drills && loaded.guildhall);
   assert.ok(Array.isArray(loaded.convoys) && Array.isArray(loaded.barges) && Array.isArray(loaded.airships));
 
   // Gündüz -> akşam -> gece -> şafak tam döngü
