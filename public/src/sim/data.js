@@ -500,6 +500,8 @@ export const RAIN = { seasons: ['spring', 'autumn'], wear: 0.06, floor: 0.7, rea
 export const LEVELS = { refinedFrom: 3, refined: { wood: ['plank', 0.5], stone: ['block', 0.5] }, max: 3, cost: [0, 0, 1.25, 1.75], hp: 0.35, work: 1.2, names: ['', '', ' II', ' III', ' IV', ' V'] };
 // Şantiyedeki ağaç: inşaatçı speed kat hızlı keser, odunun keep payı depoya girer (gerisi taşınmadan ziyan olur).
 export const CLEAR = { speed: 2.5, keep: 0.5 };
+// Şantiyeye taşıma. load: bir sırt yükü, far: depo her bu kadar kare uzakta bir yük fazla, near: artan yükün bölüşüleceği uzaklık, crew: büyük şantiyede aynı anda taşıyan, skill: bırakılan yükün ustalığa katkısı (sn), free: taşınmadan ödenen.
+export const SUPPLY = { load: 15, far: 8, near: 4, crew: 3, skill: 1, free: ['gold', 'mana'] };
 // Kurulma adımları. pace: sürüklenmeyen binaların emek çarpanı, from: adımın başladığı ilerleme, kinds: türün adım takımı (yazmayan 'house').
 export const BUILD = {
   pace: 1.6,

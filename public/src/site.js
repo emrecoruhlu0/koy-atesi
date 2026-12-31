@@ -14,7 +14,7 @@ export function scaffold(g, X, Y, W, H, level) {
   g.fillStyle = WOOD[1]; for (let y = 2; y < top - 2; y += 3) g.fillRect(L - 3, foot - y, 3, 1); // merdiven
   g.fillStyle = WOOD[0]; g.fillRect(L - 4, foot - top + 2, 1, top - 2);
 }
-/** Şantiyenin önünde azalan malzeme yığını. */
+/** Şantiyenin önünde gelen ve kullandıkça azalan malzeme yığını. */
 function pile(g, X, foot, cost, left) {
   const n = Math.ceil(5 * left), stone = (cost.stone ?? 0) + (cost.block ?? 0), wood = (cost.wood ?? 0) + (cost.plank ?? 0), clay = cost.clay ?? 0;
   for (let i = 0; i < n; i++) {
@@ -32,8 +32,8 @@ function footing(g, X, Y, W, H, u) {
 /** Çizimin alttan yukarı k kadarı. */
 const rise = (g, s, X, foot, k) => { const h = Math.round(s.height * Math.min(1, k)); if (h > 0) g.drawImage(s, 0, s.height - h, s.width, h, X, foot - h, s.width, h); };
 
-/** st: world.stageOf(b), s: bitmiş binanın çizimi, cost: malzemesi, along: köprü dikey mi uzanıyor */
-export function drawSite(g, b, st, s, cost, along) {
+/** st: world.stageOf(b), s: bitmiş binanın çizimi, cost: malzemesi, along: köprü dikey mi uzanıyor, got: gelen malzemenin oranı */
+export function drawSite(g, b, st, s, cost, along, got = 1) {
   const X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T, foot = Y + H, { kind, i, u } = st, big = W > 16;
   if (kind === 'span') { // suyun içinde kazıklar, üstünde kirişler, sonra döşeme
     g.globalAlpha = 0.28; g.drawImage(s, X, foot - s.height); g.globalAlpha = 1; // kurulacak yerin silueti
@@ -50,7 +50,7 @@ export function drawSite(g, b, st, s, cost, along) {
     for (const [x, y] of [[0, 3], [W - 2, 3], [0, H], [W - 2, H]]) pole(g, X + x, Y + y, 5);
     if (i > 0) for (let y = 3; y < H - 3; y += 4) { const L = Math.max(0, Math.min(1, (i > 1 ? 1 : u) * (H / 4) - y / 4)) * (W - 6); if (L > 0) { g.fillStyle = '#4d351f'; g.fillRect(X + 3, Y + y, L, 2); g.fillStyle = '#9a744a'; g.fillRect(X + 3, Y + y - 1, L, 1); } }
     if (i > 1) { const h = Math.round(s.height * u); if (h > 0) g.drawImage(s, 0, 0, s.width, h, X, foot - s.height, s.width, h); }
-    pile(g, X + W - 12, foot + 2, cost, 1 - b.progress); return;
+    pile(g, X + W - 12, foot + 2, cost, got - b.progress); return;
   }
   footing(g, X + 1, Y + 1, W - 2, H - 2, i > 0 ? 1 : u);
   if (kind === 'wall') { if (i > 0) { rise(g, s, X, foot, u); if (s.height > 20) scaffold(g, X, Y, W, H, s.height * u); } return; }
@@ -66,5 +66,5 @@ export function drawSite(g, b, st, s, cost, along) {
   if (i === 2) rise(g, s, X, foot, 0.56 * u);
   if (i === 3) rise(g, s, X, foot, 0.56 + 0.44 * u);
   if (i > 1) scaffold(g, X, Y, W, H, i === 2 ? eave * u : eave + (s.height - eave) * u);
-  pile(g, X + W - 14, foot + 4, cost, 1 - b.progress);
+  pile(g, X + W - 14, foot + 4, cost, got - b.progress);
 }

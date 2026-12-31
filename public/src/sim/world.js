@@ -128,6 +128,7 @@ import { Congress, freshCongress } from './congress.js';
 import { Wartime, freshWartime } from './wartime.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Grove } from './grove.js';
+import { Supply } from './supply.js';
 import { Forge, freshForge } from './forge.js';
 import { Materials, matOf, recipeOf, costOf } from './build.js';
 import { Blights } from './blight.js';
@@ -372,12 +373,12 @@ export class World {
   upgrade(b) {
     const c = this.canUpgrade(b);
     if (!c.ok) return c;
-    for (const [k, n] of Object.entries(this.upgradeCost(b))) this.res[k] -= n;
-    b.up = 0;
+    const cost = this.upgradeCost(b); for (const [k, n] of Object.entries(cost)) this.res[k] -= n;
+    b.up = 0; this.order(b, cost);
     return c;
   }
   levelUp(b) {
-    delete b.up;
+    delete b.up; delete b.lack;
     const grew = !b.to;
     if (grew) b.lv++; else { b.mat = b.to; delete b.to; }
     const max = this.hpOf(b.type, b.lv, b.mat);
@@ -846,7 +847,7 @@ export class World {
     if (isWay(type)) { this.road[at(x, y)] = type === 'avenue' ? 2 : 1; if (type === 'avenue') this.city.avenue = true; this.bloom[at(x, y)] = 0; this.rig[at(x, y)] = 0; if (this.ditch[at(x, y)]) this.fillDitch(at(x, y)); this.field = null; return r; }
     if (BUILDINGS[type].ditch) { this.digDitch(type, x, y); return r; }
     if (BUILDINGS[type].bloom) { this.plant(type, x, y); return r; }
-    r.building = this.addBuilding(type, x, y, false, mat);
+    r.building = this.addBuilding(type, x, y, false, mat); this.order(r.building, costOf(type, mat));
     return r;
   }
   addBuilding(type, x, y, built, mat) {
@@ -1005,7 +1006,7 @@ export class World {
   }
 
   finish(b) {
-    b.built = true; b.progress = 1; this.wonderMap = null; delete b.first; this.noteBuilt(b); if (b.type === 'tunnel') this.linkTunnel(b);
+    b.built = true; b.progress = 1; this.wonderMap = null; delete b.first; delete b.lack; this.noteBuilt(b); if (b.type === 'tunnel') this.linkTunnel(b);
     if (b.type === 'light') this.deed('light', 1, this.villagers.find((v) => v.job?.id === b.id));
     if (b.type === 'lighthouse') this.reveal(b.x + 1, b.y + 1, SEA.fogReach);
     if (b.type === 'pen') { const n = (t) => this.wild.filter((a) => a.type === t && !a.dead).length - (this.buildings.some((q) => q !== b && q.type === 'pen' && q.animal === t) ? 100 : 0); this.bringHerd(b, Object.keys(ANIMALS).sort((p, q) => n(q) - n(p))[0]); } // köyde olmayan, çevrede en çok bulunan tür
@@ -1472,8 +1473,8 @@ export class World {
     const safe = (x, y) => (!night || this.glow[at(Math.floor(x), Math.floor(y))] === 1) && !foes.some((e) => Math.hypot(e.x - x, e.y - y) < WITS.avoid);
     const load = (id) => this.villagers.reduce((s, o) => s + (o.job?.id === id ? 1 : 0), 0);
     if (kind === 'build') {
-      const b = this.nearest(v, this.buildings.filter((b) => safe(b.x, b.y) && (!b.built || b.up !== undefined || b.hp < b.maxHp * 0.95) && ok('b' + b.id) && this.canReach(v, b) && load(b.id) < (b.w > 1 ? 3 : 1)), this.pull);
-      return b ? { kind, id: b.id } : night ? null : this.haulJob(v);
+      const b = this.nearest(v, this.buildings.filter((b) => safe(b.x, b.y) && (!b.built || b.up !== undefined || b.hp < b.maxHp * 0.95) && ok('b' + b.id) && this.canReach(v, b) && (b.lack ? !!this.siteJob(v, b) : load(b.id) < (b.w > 1 ? 3 : 1))), this.pull);
+      return b ? this.siteJob(v, b) : night ? null : this.haulJob(v);
     }
     if (kind === 'lore') {
       if (!this.tech.active && !this.openIdeas().length) return null;
@@ -1581,7 +1582,7 @@ export class World {
     const r = this.goTo(v, home, dt);
     if (r === 'there') {
       v.inside = home.id; v.path = null; if (home.type === 'tavern') this.sitDown(v, home);
-      if (v.carry && BUILDINGS[home.type].depot) { this.deliver(home, v.carry.res, v.carry.n); this.deed(v.carry.res, v.carry.n, v); v.carry = null; }
+      if (v.carry && !v.carry.drop && BUILDINGS[home.type].depot) { this.deliver(home, v.carry.res, v.carry.n); this.deed(v.carry.res, v.carry.n, v); v.carry = null; }
     } else if (r === 'blocked') { v.wait = 2; this.freeTrapped(v); }
   }
   /** Akşam çalışan köylü ne zaman eve döner? Yolu yetişecek kadar süre kalınca; o gün bir daha çıkmaz. */
@@ -1633,6 +1634,8 @@ export class World {
     if (this.onDuty(v)) return this.updateGuard(v, dt);
     if (v.rest || !day) { v.visit = null; return this.takeShelter(v, dt); } // yükü sırtında kalır
     if (v.job?.haul) return this.updateHaul(v, dt);
+    if (v.carry?.drop && !v.job) { v.job = { kind: 'build', id: v.carry.drop[0]?.[0], res: v.carry.res, drop: v.carry.drop, t: 0 }; v.trade = 'build'; } // dün yarım kalan taşıma
+    if (v.job?.drop) return this.updateSupply(v, dt);
     if (v.carry) { // önce yükü bırak
       const depot = this.headed(v, this.depots.filter((b) => !((this.unreachable.get('b' + b.id) ?? -1) > this.now))) ?? this.center;
       const r = this.goTo(v, depot, dt);
@@ -1656,6 +1659,7 @@ export class World {
       if (!this.goShopping(v) && !(v.inventor && this.tinker(v)) && this.pickJob(v) === false) return; // sırası gelmedi, uykuya dalmasın
       if (!v.job) { if (this.phase === 'night') v.nap = this.now + NIGHT.nap; return; }
     } else if (this.phase === 'night' && !this.nightSpot(v.job)) return this.dropJob(v); // karanlıkta kalan iş sabahı bekler
+    if (v.job.drop) return this.updateSupply(v, dt); // iş bu adımda seçildi
     if (v.job.kind === 'barter') return this.updateBarter(v, dt);
     if (v.job.kind === 'scout') return this.updateScout(v, dt);
     if (v.job.wild) return this.updateHandler(v, dt);
@@ -1696,13 +1700,15 @@ export class World {
       if (Math.floor(j.t / 0.9) !== beat) this.emit(tree < 0 ? { type: 'hammer', x: v.x, y: v.y } : { type: 'chop', x: (tree % N) + 0.5, y: ((tree / N) | 0) + 0.5 });
       if (tree >= 0) this.clearTree(b, tree, work);
       else if (!b.built) {
-        const step = (work * this.buildPace(b)) / (this.buildWork(b) * (recipeOf(b.type, b.mat)?.work ?? 1));
-        b.progress += step;
+        const pace = (work * this.buildPace(b)) / (this.buildWork(b) * (recipeOf(b.type, b.mat)?.work ?? 1));
+        const most = this.supplied(b); if (b.progress >= most) return this.dropJob(v); // malzeme bekleniyor
+        const step = Math.min(pace, most - b.progress); b.progress += step;
         b.hp = Math.min(b.maxHp, b.hp + step * b.maxHp);
         if (b.progress >= 1) { this.finish(b); this.dropJob(v); }
       } else if (b.fire > 0) this.douse(b, v, work);
       else if (b.up !== undefined) {
-        b.up += (work * this.buildPace(b)) / (b.type === 'center' ? HEARTH.work[b.lv + 1] : BUILDINGS[b.type].build * LEVELS.work);
+        const most = this.supplied(b); if (b.up >= most && b.lack) return this.dropJob(v);
+        b.up = Math.min(most, b.up + (work * this.buildPace(b)) / (b.type === 'center' ? HEARTH.work[b.lv + 1] : BUILDINGS[b.type].build * LEVELS.work));
         if (b.up >= 1) { this.levelUp(b); this.dropJob(v); }
       } else {
         b.hp = Math.min(b.maxHp, b.hp + work * 18);
@@ -2219,7 +2225,7 @@ export class World {
     if (j.tile !== undefined && this.planTiles.has(j.tile)) return 'planlanan binaya yer açıyor';
     if (j.kind === 'wood' && this.season.id === 'autumn' && r.wood < this.villagers.length * 4) return 'kış için odun gerekiyor';
     if (j.kind === 'food') { const k = this.cropOf(this.byId.get(j.id)); if (this.meals < this.dinner) return 'akşama yemek yetmiyor'; if (FOODS[k] && r[k] < this.cap * 0.15) return `${GROUPS[FOODS[k].group[0]]} azaldı`; }
-    if (j.haul) return 'büyük esere malzeme taşıyor';
+    if (j.haul) return 'büyük esere malzeme taşıyor'; if (j.drop) return 'şantiye malzeme bekliyor';
     if (j.kind === 'build') { const b = this.byId.get(j.id); return !b ? null : b.fire > 0 ? 'yangın var' : !b.built ? 'yeni bina' : b.to ? 'malzeme değişimi' : b.up !== undefined ? 'yükseltme' : 'onarım'; }
     if (this.byId.get(j.id)?.push) return 'burada iş yoğunlaştırıldı';
     if (this.phase === 'dusk' && v.trait === 'diligent') return 'çalışkan, eve en son o döner';
@@ -2530,5 +2536,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents, Mortar, Clockwork, Archive, Saltworks, Autohub, Achievements, Festivals, Endgame, Naval, Undertrade, Constitution, WeatherOps, Starport, Drills, Guildhall, Legacy, Memorial, Ecology, LordOps, NomadCamp, Heatmap, Forgecraft, Culture, Planner, Devotion, Invent2, Wonder2, Husbandry, Hydro, Expedition, WinterPrep, Congress, Wartime]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents, Mortar, Clockwork, Archive, Saltworks, Autohub, Achievements, Festivals, Endgame, Naval, Undertrade, Constitution, WeatherOps, Starport, Drills, Guildhall, Legacy, Memorial, Ecology, LordOps, NomadCamp, Heatmap, Forgecraft, Culture, Planner, Devotion, Invent2, Wonder2, Husbandry, Hydro, Expedition, WinterPrep, Congress, Wartime, Supply]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

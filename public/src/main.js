@@ -80,7 +80,7 @@ const RES = { wood: ['Odun'], stone: ['Taş'], clay: ['Kil'], food: ['Tahıl'], 
 const JOB_NAMES = { build: 'İnşaat', food: 'Yemek', wood: 'Odun', stone: 'Taş', mana: 'Mana', lore: 'Araştırma', craft: 'Zanaat', heal: 'Şifa', herd: 'Hayvan' };
 const JOB_DOING = { build: 'İnşa ediyor', food: 'Yemek topluyor', wood: 'Ağaç kesiyor', stone: 'Taş kırıyor', mana: 'Dua ediyor', lore: 'Araştırıyor', craft: 'Atölyede çalışıyor', heal: 'Hastalara bakıyor', invent: 'İcat üstünde çalışıyor', scout: 'Keşifte', barter: 'Alışverişte' };
 const TRADE_DOING = { fisher: 'Balık tutuyor', gardener: 'Bahçeyle uğraşıyor', food: 'Tarlada çalışıyor', herder: 'Hayvanlara bakıyor', hunter: 'Avlanıyor' };
-const doingOf = (j) => (j.cyst ? 'Karanlık çıbanı temizliyor' : j.act === 'water' ? (j.full ? 'Tarlaya su taşıyor' : 'Kovayla suya gidiyor') : j.haul ? 'Esere malzeme taşıyor' : j.kind === 'invent' ? JOB_DOING.invent : j.kind === 'lore' && !world.tech.active ? 'Fikir arıyor' : j.act === 'tame' ? 'Evcilleştiriyor' : PIT.types.includes(world.byId.get(j.id)?.type) ? 'Madende kazıyor' : world.byId.get(j.id)?.type === 'herbalist' ? 'Ot topluyor' : j.act === 'plant' ? 'Fidan dikiyor' : j.act === 'pick' ? 'Meyve topluyor' : j.kind === 'stone' && j.id ? 'Kil çıkarıyor' : j.kind === 'build' && world.byId.get(j.id)?.fire > 0 ? 'Yangın söndürüyor' : TRADE_DOING[world.tradeOf(j)] ?? JOB_DOING[j.kind]);
+const doingOf = (j) => (j.cyst ? 'Karanlık çıbanı temizliyor' : j.act === 'water' ? (j.full ? 'Tarlaya su taşıyor' : 'Kovayla suya gidiyor') : j.haul ? 'Esere malzeme taşıyor' : j.drop ? 'Şantiyeye malzeme taşıyor' : j.kind === 'invent' ? JOB_DOING.invent : j.kind === 'lore' && !world.tech.active ? 'Fikir arıyor' : j.act === 'tame' ? 'Evcilleştiriyor' : PIT.types.includes(world.byId.get(j.id)?.type) ? 'Madende kazıyor' : world.byId.get(j.id)?.type === 'herbalist' ? 'Ot topluyor' : j.act === 'plant' ? 'Fidan dikiyor' : j.act === 'pick' ? 'Meyve topluyor' : j.kind === 'stone' && j.id ? 'Kil çıkarıyor' : j.kind === 'build' && world.byId.get(j.id)?.fire > 0 ? 'Yangın söndürüyor' : TRADE_DOING[world.tradeOf(j)] ?? JOB_DOING[j.kind]);
 
 const canvas = $('game'), view = { tool: null, hover: null, selected: null, layer: null, planning: false, roofs: false };
 const r = new Renderer(canvas, $('minimap'), !/[?&]cizim=2d/.test(location.search)), sound = new Sound();
@@ -1702,6 +1702,7 @@ function info() {
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
     if (o.up !== undefined) lines.push(`${o.to ? `${MATERIALS[o.to].to} çevriliyor` : 'Yükseltiliyor'}: %${Math.round(o.up * 100)}`);
+    if (o.lack) lines.push(`Gelen malzeme: ${world.supplyOf(o).map(([k, n, all]) => `${n}/${all} ${lowName(k)}`).join(', ')}. Köylüler depodan taşıyor.`);
     if (o.built && world.buildingCorrupted(o)) lines.push(o.type === 'pen' ? 'Karanlık bulaşmış, hayvanlar ürün vermiyor. Toprağı arındır.' : 'Karanlık bulaşmış, verimi düştü.');
     if (d.guards) lines.push(`Bekçi: ${world.guardsOf(o).length}/${o.want}`);
     if (d.guards && o.built && world.guardsOf(o).length < o.want) lines.push('Köyün en az yarısı sivil kalır. Daha çok bekçi için nüfusu artır.');

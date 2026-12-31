@@ -25,8 +25,8 @@ export const Materials = {
   convert(b, mat) {
     const c = this.canConvert(b, mat);
     if (!c.ok) return c;
-    for (const [k, n] of Object.entries(this.convertCost(b, mat))) this.res[k] -= n;
-    b.up = 0; b.to = mat;
+    const cost = this.convertCost(b, mat); for (const [k, n] of Object.entries(cost)) this.res[k] -= n;
+    b.up = 0; b.to = mat; this.order(b, cost);
     return c;
   },
   // ---------- malzemenin faydaları ----------

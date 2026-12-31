@@ -86,7 +86,7 @@ export const Minds = {
     const id = v.mind?.crew; if (!id) return null; const w = this.circle.works.find((q) => q.id === id); if (!w || w.state !== 'build') { delete v.mind.crew; return null; } if (!(this.priority.build > 0) || this.phase !== 'day') return null;
     const bad = (k) => (this.unreachable.get(k) ?? -1) > this.now;
     if (w.rig) { const k = w.tiles.findIndex((i, n) => !w.laid.includes(n) && !this.villagers.some((o) => o !== v && o.job?.act === 'rig' && o.job.work === id && o.job.n === n) && !bad('r' + i)); if (k >= 0) { const i = w.tiles[k], safe = !this.raiders.some((e) => Math.hypot(e.x - (i % N), e.y - ((i / N) | 0)) < WITS.avoid); return safe ? { kind: 'build', act: 'rig', work: id, n: k, from: { x: i % N, y: (i / N) | 0, w: 1, h: 1 } } : null; } return null; }
-    const b = w.ids?.map((q) => this.byId.get(q)).find((b) => b && !b.built && !bad('b' + b.id) && !this.raiders.some((e) => Math.hypot(e.x - b.x, e.y - b.y) < WITS.avoid) && this.canReach(v, b)); return b ? { kind: 'build', id: b.id } : null;
+    const b = w.ids?.map((q) => this.byId.get(q)).find((b) => b && !b.built && !bad('b' + b.id) && !this.raiders.some((e) => Math.hypot(e.x - b.x, e.y - b.y) < WITS.avoid) && this.canReach(v, b) && this.siteJob(v, b)); return b ? this.siteJob(v, b) : null;
   },
   rigWork(v, j, dt) {
     const w = this.circle.works.find((q) => q.id === j.work); if (!w || w.state !== 'build' || w.laid.includes(j.n)) return this.dropJob(v); const i = w.tiles[j.n], r = this.goTo(v, j.from, dt); if (r === 'blocked') { this.unreachable.set('r' + i, this.now + 60); w.laid.push(j.n); this.dropJob(v); return this.workCheck(w); } if (r !== 'there') return;

@@ -869,7 +869,8 @@ export class Renderer {
     const g = this.g, X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T, season = this.world.season.id, s = sprite(b.type === 'passage' ? (this.world.passRuns(b.x, b.y) ? 'passage' : 'passageV') : this.world.isSpan(b.type) ? this.spanArt(b.type, b.x, b.y) : b.type === 'trap' && b.built && b.hp < b.maxHp * TRAP.wear * 0.99 ? 'sprung' : b.type, { mat: b.mat, snow: season === 'winter', lit: this.night > 0.12, season, tone: b.id % 4, age: this.world.age, lv: b.lv, cls: b.cls, crop: b.grain, rust: b.blight > this.world.day, rich: b.strain ? Math.max(0, Math.min(2, (b.strain.g.crop[0] + b.strain.g.crop[1]) >> 1)) : 0, mask: b.type === 'deck' ? this.world.deckMask(b.x, b.y) : undefined });
     if (!b.built) {
       const st = this.world.stageOf(b), mask = b.type === 'deck' && this.world.deckMask(b.x, b.y), along = mask ? (mask & 5) && !(mask & 10) : b.type === 'dock' ? false : this.world.isSpan(b.type) && !this.world.runsDown(b.x, b.y);
-      drawSite(g, b, st, s, costOf(b.type, b.mat), along);
+      drawSite(g, b, st, s, costOf(b.type, b.mat), along, this.world.supplied(b));
+      if (b.lack) this.bar(X + W / 2, Y + H + 7, W - 4, this.world.supplied(b));
       this.bar(X + W / 2, Y + H + 4, W - 4, b.progress);
       g.fillStyle = '#17130f'; for (const c of st.cuts) g.fillRect(X + 2 + (W - 4) * c, Y + H + 4, 0.5, 1.5); // adım sınırları
       return;
