@@ -49,6 +49,8 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 | `public/src/sim/merchant.js` | Dolan deponun fazlasını satan tüccarlar |
 | `public/src/sim/ages.js` | Çağlar, hedefler, yol seçimi, araştırma sırası |
 | `public/src/sim/night.js` | Gece vardiyası, ışıklı alan, evler ve kimin nerede yaşadığı, köy odası, okul, çeşme |
+| `public/src/sim/supply.js` | Şantiyeye malzeme taşıma: eksik mal, yük bölüşme, taşıyan ve kuran ayrımı |
+| `public/src/sim/coop.js`, `public/src/net.js`, `coop_ui.js`, `oda.js` | Birlikte oynama: komut listesi ve kancası, ağ, ekran, sunucudaki odalar |
 | `public/src/sim/works.js` | Öncelikli yerler, sağlam köprü, kurulma adımları, köylünün yolculuğu |
 | `public/src/site.js` | Şantiye çizimleri: temel, iskelet, duvar, çatı, iskele |
 | `public/src/sim/decor.js` | Çiçekler ve tahıl çeşitleri |
@@ -91,6 +93,21 @@ Kaynak Türkçedir, İngilizce kopya ondan üretilir ve `/en/` altında açılı
 - **Parçadan kurulan cümle:** Türkçe ekle ya da sıra değişimiyle kurulan yer sözlüğe sığmaz, `ceviri/yama.mjs` içindeki `PATCHES` listesine yazılır. Kişi ve soy adları `KEEP` ile çevrilmeden kalır. `index.html` metinleri `PAGE`, uzun adların sığması için ek stil `EXTRA`.
 - **Araçlar değişince** (`kur.mjs`, `yama.mjs`) 3008 sunucusunu yeniden başlat, sözlük değişince gerekmez.
 - **Metne bakan kod:** Türkçe metni `===` ya da düzenli ifadeyle sınayan kod İngilizcede sessizce bozulur. Test aynı tohumla iki sürümü oynatıp karşılaştırır, yine de böyle kod yazma; kimlik kullan.
+
+## Şantiyeye malzeme taşıma (31 Aralık 2026)
+
+- **Akış:** `place`, `upgrade` ve `convert` bedeli depodan hemen düşer ve `order` ile `b.lack` alanına yazar. Köylüler bunu depodan sırtlayıp götürür; ilerleme `supplied(b)` oranını geçemez. Altın ve mana taşınmaz. Yol, hendek ve çiçek eskisi gibi anında olur.
+- **Yük kaybolmaz:** Sırttaki yük yalnızca gösterimdir, depo hesabına bir daha girmez. Taşıyan ölürse şantiye o malı eksik saymayı sürdürür. Yıkılan şantiyenin bedeli tam döner.
+- **Ayarlar:** `SUPPLY` (`data.js`). Taşımaya karşılık `BUILD.pace` 1,6'dan 1,3'e indi.
+- **Denge (aynı bot, tohum 13–36, 14 gün):** Eski kural 24/24 zafer, ortalama 8,5. gün. Yük 15 ve pace 1,6: 24/24, 9,8. gün. Yük 30 ve pace 1,3 (seçilen): 24/24, 9,3. gün.
+
+## Birlikte oynama (31 Aralık 2026)
+
+- **Yöntem:** Her bilgisayar aynı köyü kendisi hesaplar. Ev sahibi adım sayısını ve komutları sırasıyla yollar, konuk aynı sırayla tekrar eder. Konuğun komutu önce ev sahibine gider. Trafik saniyede yaklaşık 0,2 KB; katılırken bir kez kayıt gönderilir (en büyük haritada 550 KB).
+- **Kural:** Arayüzden dünyayı değiştiren her yöntemin adı `COMMANDS` listesinde olur. Alana doğrudan yazma, `world.assign(nesne, alan, değer)` kullan ve alanı `coop.js` içindeki listeye ekle. `test/coop.test.js` unutulanı yakalar.
+- **Okuma oyunu değiştirmemeli:** Panel açmak rastgele sayı üretir ya da yol haritasını erken hesaplarsa dünyalar ayrışır. Bilinen yerler `LAZY` ve `FILLS` listelerinde korunur.
+- **Fark çıkarsa:** 60 adımda bir özet karşılaştırılır, tutmazsa köy yeniden gönderilir. `koy.net.syncs` kaç kez gönderildiğini söyler.
+- **Sınırlar:** Oyunu ev sahibinin sekmesi yürütür; sekme arkaya atılırsa oyun herkeste bekler. Yalnız `server.js` ile çalışır, GitHub Pages'te sunucu yoktur. Ocak Yolları tek kişiliktir. En çok 6 kişi.
 
 ## Kalınan yer (28 Aralık 2026)
 

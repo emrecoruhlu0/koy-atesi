@@ -129,6 +129,7 @@ import { Wartime, freshWartime } from './wartime.js';
 import { TOUR, STREET, MAYOR, MODERN, FUND } from './data.js';
 import { Grove } from './grove.js';
 import { Supply } from './supply.js';
+import { Coop } from './coop.js';
 import { Forge, freshForge } from './forge.js';
 import { Materials, matOf, recipeOf, costOf } from './build.js';
 import { Blights } from './blight.js';
@@ -2492,6 +2493,7 @@ export class World {
     for (const k of ARRAYS) o[k] = pack(this[k]);
     return JSON.stringify(o);
   }
+  static get fields() { return PLAIN; }
   static load(json) {
     const o = JSON.parse(json);
     if (o.saveVersion !== SAVE_VERSION) throw new Error(`Desteklenmeyen kayıt sürümü: ${o.saveVersion}`);
@@ -2536,5 +2538,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents, Mortar, Clockwork, Archive, Saltworks, Autohub, Achievements, Festivals, Endgame, Naval, Undertrade, Constitution, WeatherOps, Starport, Drills, Guildhall, Legacy, Memorial, Ecology, LordOps, NomadCamp, Heatmap, Forgecraft, Culture, Planner, Devotion, Invent2, Wonder2, Husbandry, Hydro, Expedition, WinterPrep, Congress, Wartime, Supply]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents, Mortar, Clockwork, Archive, Saltworks, Autohub, Achievements, Festivals, Endgame, Naval, Undertrade, Constitution, WeatherOps, Starport, Drills, Guildhall, Legacy, Memorial, Ecology, LordOps, NomadCamp, Heatmap, Forgecraft, Culture, Planner, Devotion, Invent2, Wonder2, Husbandry, Hydro, Expedition, WinterPrep, Congress, Wartime, Supply, Coop]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

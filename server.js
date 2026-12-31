@@ -22,12 +22,16 @@ const shelf = new Map(), TOOL = fileURLToPath(new URL('./ceviri/kur.mjs', import
 if (!LIVE) for (const e of readdirSync(ROOT, { recursive: true, withFileTypes: true })) if (e.isFile()) { const f = join(e.parentPath ?? e.path, e.name); shelf.set(relative(ROOT, f), readFileSync(f)); }
 if (!LIVE && en) try { for (const [rel, body] of en.pages()) shelf.set(join('en', ...rel.split('/')), body); } catch (e) { console.error(`İngilizce sürüm üretilemedi: ${e.message}`); }
 
+const ROOMS = fileURLToPath(new URL('./oda.js', import.meta.url)), oda = existsSync(ROOMS) ? await import(pathToFileURL(ROOMS)) : null; // birlikte oynama
+const homes = () => (HOST === '0.0.0.0' ? Object.values(networkInterfaces()).flat().filter((n) => n.family === 'IPv4' && !n.internal && n.address.startsWith(LAN)).map((n) => `http://${n.address}:${PORT}`) : []);
+
 /** İstek bu bilgisayardan ya da ev ağından mı? */
 function welcome(address = '') { const a = address.replace(/^::ffff:/, ''); return a === '::1' || a.startsWith('127.') || a.startsWith(LAN); }
 
 createServer(async (req, res) => {
   if (!welcome(req.socket.remoteAddress)) return res.writeHead(403).end('Yalnız yerel ağ');
   try {
+    if (oda && await oda.rooming(req, res, homes())) return;
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (path === '/en') return res.writeHead(302, { Location: '/en/' }).end();
     const file = resolve(ROOT, '.' + (path.endsWith('/') ? `${path}index.html` : path));
@@ -45,5 +49,5 @@ createServer(async (req, res) => {
   }
 }).listen(PORT, HOST, () => {
   console.log(`Oyun hazır: http://localhost:${PORT}${LIVE ? ' (geliştirme, dosyalar canlı okunur)' : ''}`);
-  if (HOST === '0.0.0.0') for (const l of Object.values(networkInterfaces())) for (const n of l) if (n.family === 'IPv4' && !n.internal && n.address.startsWith(LAN)) console.log(`Yerel ağdan: http://${n.address}:${PORT}`);
+  for (const a of homes()) console.log(`Yerel ağdan: ${a}`);
 });

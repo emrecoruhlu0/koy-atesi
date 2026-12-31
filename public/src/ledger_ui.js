@@ -1,4 +1,4 @@
-import { balance, LEDGER_DAYS, setWatch, timeline, watchReasons, WATCHES } from './sim/ledger.js';
+import { balance, LEDGER_DAYS, timeline, watchReasons, WATCHES } from './sim/ledger.js';
 import { ledgerChart, seasonOf } from './ledger_chart.js';
 import { townView } from './town_view.js';
 
@@ -185,7 +185,7 @@ export function ledgerBox(w, { el, symbol, icon, go, save, message, show }) {
     checkbox.checked = !!w.ledger.watch[key];
     checkbox.dataset.watch = key;
     checkbox.onchange = () => {
-      setWatch(w, key, checkbox.checked);
+      w.watchFor(key, checkbox.checked);
       if (!save()) message('Uyarı bu oyun için değişti ancak kaydedilemedi.', 'warning');
     };
     label.append(checkbox, warnings[key][0]);

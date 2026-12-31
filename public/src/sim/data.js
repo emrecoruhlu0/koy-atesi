@@ -501,10 +501,10 @@ export const LEVELS = { refinedFrom: 3, refined: { wood: ['plank', 0.5], stone: 
 // Şantiyedeki ağaç: inşaatçı speed kat hızlı keser, odunun keep payı depoya girer (gerisi taşınmadan ziyan olur).
 export const CLEAR = { speed: 2.5, keep: 0.5 };
 // Şantiyeye taşıma. load: bir sırt yükü, far: depo her bu kadar kare uzakta bir yük fazla, near: artan yükün bölüşüleceği uzaklık, crew: büyük şantiyede aynı anda taşıyan, skill: bırakılan yükün ustalığa katkısı (sn), free: taşınmadan ödenen.
-export const SUPPLY = { load: 15, far: 8, near: 4, crew: 3, skill: 1, free: ['gold', 'mana'] };
+export const SUPPLY = { load: 30, far: 8, near: 4, crew: 3, skill: 1, free: ['gold', 'mana'] };
 // Kurulma adımları. pace: sürüklenmeyen binaların emek çarpanı, from: adımın başladığı ilerleme, kinds: türün adım takımı (yazmayan 'house').
 export const BUILD = {
-  pace: 1.6,
+  pace: 1.3,
   steps: {
     house: { names: ['Temel atılıyor', 'İskelet kuruluyor', 'Duvarlar örülüyor', 'Çatı kapatılıyor'], from: [0, 0.22, 0.45, 0.76] },
     flat: { names: ['Yer işaretleniyor', 'Toprak hazırlanıyor', 'Son işler yapılıyor'], from: [0, 0.25, 0.6] },

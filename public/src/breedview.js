@@ -69,7 +69,7 @@ function pairBox(w, b, ui) {
   for (const [k, d] of Object.entries(genes)) { const h = el('th', '', d.short), c = el('td', tone(f.g[k].mean), signed(f.g[k].mean)); h.title = c.title = `${d.name}: en düşük ${signed(f.g[k].lo)}, en yüksek ${signed(f.g[k].hi)}. Değişim bunu bir puan oynatabilir.`; head.append(h); row.append(c); } t.append(head, row);
   box.append(el('b', '', 'Eşleşen çift'), t); const notes = f.marks.map((m) => `${MARKS[type][m.id].name} olasılığı %${Math.round(m.odds * 100)}.`);
   if (f.kin) notes.push('Yakın akrabalar, yavru zayıf doğabilir.'); if (f.pure) notes.push('Aynı ırktan, yavru saf kalır.'); if (f.mix) notes.push('İki ayrı ırk: yavru melez gücüyle doğar ama ırkını yitirir.'); notes.push(w.res.food < feed ? `Bu gece için ${feed} tahıl yok.` : `Her gece ${feed} tahıl yer.`);
-  const off = el('button', 'wide', 'Çifti ayır'); off.onclick = () => { b.mate = undefined; ui.run({ ok: true }); }; box.append(el('p', 'dim', notes.join(' ')), off); return box;
+  const off = el('button', 'wide', 'Çifti ayır'); off.onclick = () => { w.assign(b, 'mate', null); ui.run({ ok: true }); }; box.append(el('p', 'dim', notes.join(' ')), off); return box;
 }
 /** Bu türün nişanları; köyde görülmeyenler soru işareti. */
 function markList(w, where, b) {
@@ -106,8 +106,8 @@ function showBox(w, type, ui) {
 export function dogBox(w, o, ui) {
   const box = el('div', 'breed'), g = w.dogGenes(o), row = el('div', 'aims'), tags = tagsOf(w, o, 'dog'), marks = w.shown(o, 'dog').map((id) => `${MARKS.dog[id].name}: ${MARKS.dog[id].text}.`);
   box.append(bars(DOG_GENES, (k) => sumOf(g, k))); if (tags.childNodes.length) box.append(tags); if (marks.length) box.append(el('p', '', marks.join(' ')));
-  row.append(el('span', 'dim', 'Köpeklerde hangi özellik seçilsin?')); for (const [k, name] of [[null, 'Seçme'], ['all', 'Hepsi'], ...Object.entries(DOG_GENES).map(([k, d]) => [k, d.name])]) { const q = el('button', (w.dogAim ?? null) === k ? 'on' : '', name); q.setAttribute('aria-pressed', (w.dogAim ?? null) === k); q.onclick = () => { w.dogAim = k; ui.run({ ok: true }); }; row.append(q); }
-  const keep = el('button', o.keep ? 'on' : '', 'Damızlık'), c = w.canSellBeast(o, 'dog'), sell = el('button', '', c.ok ? `Sat (${c.price} altın)` : 'Sat'), two = el('div', 'row'); keep.title = 'Yavruların ana babası önce damızlıklardan seçilir.'; keep.setAttribute('aria-pressed', !!o.keep); keep.onclick = () => { o.keep = !o.keep; ui.run({ ok: true }); }; sell.title = c.ok ? 'Köpek yeni sahibine gider.' : `${c.reason}.`; sell.onclick = () => ui.run(w.sellBeast(o, 'dog'), 'deal');
+  row.append(el('span', 'dim', 'Köpeklerde hangi özellik seçilsin?')); for (const [k, name] of [[null, 'Seçme'], ['all', 'Hepsi'], ...Object.entries(DOG_GENES).map(([k, d]) => [k, d.name])]) { const q = el('button', (w.dogAim ?? null) === k ? 'on' : '', name); q.setAttribute('aria-pressed', (w.dogAim ?? null) === k); q.onclick = () => { w.assign(null, 'dogAim', k); ui.run({ ok: true }); }; row.append(q); }
+  const keep = el('button', o.keep ? 'on' : '', 'Damızlık'), c = w.canSellBeast(o, 'dog'), sell = el('button', '', c.ok ? `Sat (${c.price} altın)` : 'Sat'), two = el('div', 'row'); keep.title = 'Yavruların ana babası önce damızlıklardan seçilir.'; keep.setAttribute('aria-pressed', !!o.keep); keep.onclick = () => { w.assign(o, 'keep', !o.keep); ui.run({ ok: true }); }; sell.title = c.ok ? 'Köpek yeni sahibine gider.' : `${c.reason}.`; sell.onclick = () => ui.run(w.sellBeast(o, 'dog'), 'deal');
   two.append(keep, sell); box.append(row, two, showBox(w, 'dog', ui), el('p', 'dim', `Köyde ${w.dogs.length}/${DOG.max} köpek var. Yer varken iki tok köpekten yavru doğabilir.`)); return box;
 }
 /** Ağılın soy sayfası. */
@@ -116,7 +116,7 @@ export function flockBox(w, b, ui) {
   if (!l.length) { box.append(el('p', 'dim', 'Ağıl boş. Yaban hayvanına tıklarsan genlerini görür, iyi olanı evcilleştirebilirsin.'), aims(w, b, ui), studOf(w, b, ui), breedStuds(w, b, ui)); return box; }
   l.sort((p, q) => score(q) - score(p)); const all = showAll.has(b.id);
   box.append(el('p', 'dim', `Sürü ortalaması, ${Math.max(...l.map((a) => a.n ?? 0))}. kuşak`), bars(STOCK_GENES, (k) => w.flockMean(b, k)), aims(w, b, ui), pairBox(w, b, ui));
-  box.append(table(w, b, all ? l : l.slice(0, 8), STOCK_GENES, ui, { name: (a) => (a.n ? `${a.n}.` : 'yeni'), kept: (a) => a.keep, keep: (a) => { a.keep = !a.keep; ui.run({ ok: true }); }, out: 'Kes', drop: (a) => ui.run({ ok: w.butcher(b, a) }) }));
+  box.append(table(w, b, all ? l : l.slice(0, 8), STOCK_GENES, ui, { name: (a) => (a.n ? `${a.n}.` : 'yeni'), kept: (a) => a.keep, keep: (a) => { w.assign(a, 'keep', !a.keep); ui.run({ ok: true }); }, out: 'Kes', drop: (a) => ui.run({ ok: w.butcher(b, a) }) }));
   if (l.length > 8) { const q = el('button', 'wide', all ? 'Yalnız en iyileri göster' : `Kalan ${l.length - 8} hayvanı göster`); q.onclick = () => { if (all) showAll.delete(b.id); else showAll.add(b.id); ui.run({ ok: true }); }; box.append(q); }
   box.append(markList(w, 'pen', b), breedBox(w, b, ui), showBox(w, b.animal, ui), studOf(w, b, ui), breedStuds(w, b, ui));
   box.append(el('p', 'dim', `Ağıl dolunca ${b.aim ? 'seçtiğin özellikte en zayıf' : 'en yaşlı'} hayvan kesilir. Akraba hayvanların yavrusu zayıf doğabilir, arada yaban hayvanı ya da pazardan damızlık kat.`));
@@ -127,7 +127,7 @@ export function studBox(w, b, ui) {
   const box = el('div', 'breed'), l = w.horsesOf(b); for (const h of l) w.horseGenes(h);
   if (l.length) box.append(el('p', 'dim', 'Atların ortalaması'), bars(HORSE_GENES, (k) => l.reduce((s, h) => s + sumOf(h.g, k), 0) / l.length));
   box.append(aims(w, b, ui)); if (l.length) box.append(pairBox(w, b, ui));
-  if (l.length) box.append(table(w, b, l, HORSE_GENES, ui, { name: (h) => h.name, kept: (h) => h.keepBlood, keep: (h) => { h.keepBlood = !h.keepBlood; ui.run({ ok: true }); }, out: 'Sal', drop: (h) => { w.freeHorse(h, true); ui.run({ ok: true }); } }), markList(w, 'stable', b), breedBox(w, b, ui), showBox(w, 'horse', ui), el('p', 'dim', 'Tay yalnız boş yer varken doğar. Zayıf atı salarsan yerine yenisi doğabilir.'));
+  if (l.length) box.append(table(w, b, l, HORSE_GENES, ui, { name: (h) => h.name, kept: (h) => h.keepBlood, keep: (h) => { w.assign(h, 'keepBlood', !h.keepBlood); ui.run({ ok: true }); }, out: 'Sal', drop: (h) => { w.freeHorse(h, true); ui.run({ ok: true }); } }), markList(w, 'stable', b), breedBox(w, b, ui), showBox(w, 'horse', ui), el('p', 'dim', 'Tay yalnız boş yer varken doğar. Zayıf atı salarsan yerine yenisi doğabilir.'));
   box.append(studOf(w, b, ui), breedStuds(w, b, ui));
   return box;
 }

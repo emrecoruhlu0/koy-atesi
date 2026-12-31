@@ -1,6 +1,8 @@
 import { circleUi } from './circle_ui.js';
 import { banner } from './banner.js';
 import { World, DT } from './sim/world.js';
+import { Net } from './net.js';
+import { coopUi } from './coop_ui.js';
 import { TRIBE, TRIBES, NIGHT, HEARTH, GRAINS, GRAIN, BLOOMS, BLOOM, SIGHTS, BLOCK, HILL, DAM, RIVER, BOONS, RIDE, COATS, STABLE_USE, REBUILD, AIMS, AGES, AGE, PATHS, ALLIES, ALLY, N, BUILDINGS, SPELLS, ENEMIES, JOB_KINDS, TIME, VILLAGER, TECHS, BRANCHES, DIFFICULTY, RANKS, TRADES, EVENTS, RUINS, SCOUT, LEVELS, WARDEN, LAYERS, RAW, REFINED, CRAFT, KEEPS, MAPS, SEASONS, SEASON_DAYS, LOT, PRICES, SHIP, TAX, SERVICE, FOODS, GROUPS, RATIONS, TABLE, ANIMALS, HERD, WILD, DOGS, DOG, GENES, SIZES, IDEA, DEEDS, GRAVES, BLOODS, GENE_USE, EVOLVING, MATERIALS, RECIPES, TRAITS, GOODS, HIDDEN, JOURNEY, FAMILY, GRASS, FOREST, STONE } from './sim/data.js';
 import { featBox, featNext, featStamp } from './featview.js';
 import { breedStamp, dogBox, flockBox, studBox, seedBox, wildLine } from './breedview.js';
@@ -94,7 +96,7 @@ addEventListener('click', (e) => { if (e.target.closest?.('button')) sound.play(
 // Rehberin oyuna uzanan eli
 const ctx = {
   get world() { return world; }, get cam() { return r.cam; }, get speed() { return speed; }, get screen() { return !$('techs').hidden; }, view,
-  pick: (id) => pickBuild(id), tab: (t) => openTechs(t), start: () => setSpeed(1), look: (x, y) => look(x, y), food: () => { world.priority.food = 3; buildJobs(); },
+  pick: (id) => pickBuild(id), tab: (t) => openTechs(t), start: () => setSpeed(1), look: (x, y) => look(x, y), food: () => { world.assign(null, 'priority', { ...world.priority, food: 3 }); buildJobs(); },
 };
 const guide = new Guide($('guide'), ctx);
 const pages = pager('#techCard, #card, .folkbox, #info, #spot, #grid, #report, #asks, #event, #larder, #left > section, #room > .panel, #room .talk'); // sığmayan kutular kayar
@@ -108,20 +110,22 @@ const store = {
 };
 let testing = false; // #dev ile açılan deneme dünyası oyuncunun kaydına yazılmaz
 function save(loud) {
-  if (!playing || world.over || testing) return true;
+  if (!playing || world.over || testing || net.guest) return true; // konuğun kaydına ev sahibinin köyü yazılmaz
   const ok = trials.active ? trials.save(world) : store.set(world.save());
   if (loud) message(ok ? 'Oyun kaydedildi.' : 'Kaydedilemedi: tarayıcı depolamaya izin vermiyor.', ok ? 'good' : 'critical');
   return ok;
 }
 
-function start(w) {
+/** remote: köy ev sahibinden geldi. */
+function start(w, remote) {
+  if (!remote && net.guest) net.leave(true); else if (net.host) w = net.share(w); // yeni köy odadakilere de gider
   room.close(); world = w; w.focus(); seenDay = w.day; playing = true; acc = 0;
   view.selected = null; view.spot = null; $('spot').hidden = $('grid').hidden = true; setTool(null); setLayer(null); setPlanning(false);
   seenPhase = w.phase; w.fx.length = 0; sound.mood(w.phase, raiders());
   r.reset(w);
   notices.clear(); rows.clear(); $('messages').replaceChildren(); eventList(); $('report').hidden = true;
   $('overlay').hidden = true; $('techs').hidden = true; $('larder').hidden = true;
-  setSpeed(1); guide.stop();
+  applySpeed(remote ? net.pace : 1); net.speed(1); guide.stop();
   const shut = barShut; setTab('fav'); shutBar(shut); buildJobs(); refresh(); if (!trials.active) toldMoved();
 }
 
@@ -239,6 +243,7 @@ function menu() {
   if (playing) setSpeed(0);
   closeMaps();
   const actions = [], saved = store.get();
+  if (net.guest) return card('Köy Ateşi', `${world.day}. gün. ${net.hostName()} kişisinin köyündesin.`, null, [['Oyuna dön', () => { $('overlay').hidden = true; }], ['Birlikte oynayanlar', netUi.open], ['Yardım', () => help()], ['Odadan ayrıl', () => net.leave()]]), void $('card').append(settings());
   if (playing && !world.over) actions.push(['Oyuna dön', () => { $('overlay').hidden = true; setSpeed(lastSpeed || 1); }], ['Kaydet', () => { save(true); $('overlay').hidden = true; setSpeed(lastSpeed || 1); }]);
   if (trials.active) {
     actions.push(['Kaydet ve ayrıl', trials.suspend], ['Yardım', () => help()]);
@@ -254,7 +259,7 @@ function menu() {
   if (party && !(playing && !world.over)) actions.push(['Göçe devam et', () => newGame(party)]);
   if (saved || (playing && !world.over)) actions.push(['Kaydı dosyaya indir', exportSave]);
   actions.push(['Kayıt dosyası aç', importSave]);
-  actions.push(['Yeni oyun · Serbest', newGame], ['Ocak Yolları · Kısa senaryolar', trials.list], ['Yardım', () => help()]);
+  actions.push(['Birlikte oyna', netUi.open], ['Yeni oyun · Serbest', newGame], ['Ocak Yolları · Kısa senaryolar', trials.list], ['Yardım', () => help()]);
   const set = el('details'), sum = el('summary', '', 'Ayarlar'); sum.append(...Object.keys(LANGS).map(flag)); set.append(sum, settings()); set.open = playing;
   card('Köy Ateşi', playing && !world.over ? `${world.day}. gün, ${world.level.name} zorluk.` : 'Gündüz köyünü büyüt. Gece karanlıktan gelenlere dayan. Sonra toprağı geri al.', null, actions, 'night');
   $('card').append(el('p', 'dim', 'Normal tam oyun için Yeni oyun · Serbest seç; Ocak Yolları isteğe bağlı 1–3 gecelik kısa görevlerdir.'), set);
@@ -335,10 +340,10 @@ function soundButton() {
   b.title = m ? 'Sesi aç (M)' : 'Sesi kapat (M)'; b.setAttribute('aria-label', b.title);
 }
 function gameOver() {
-  playing = false; room.close(); store.clear(); guide.stop();
+  playing = false; room.close(); if (!net.guest) store.clear(); guide.stop();
   const o = world.over;
   sound.play(o.won ? 'win' : 'lose'); $('techs').hidden = true;
-  card(o.won ? 'Şafak söktü' : 'Ateş söndü', `${o.text} ${o.day}. gün, ${world.level.name}.`, null, [...(o.won ? [['Bu köyle devam et', carryOn], ['Yeni haritaya göç et', migrate]] : []), ['Yeni oyun', newGame], ['Ana menü', menu]], o.won ? 'dawn' : 'dead');
+  card(o.won ? 'Şafak söktü' : 'Ateş söndü', `${o.text} ${o.day}. gün, ${world.level.name}.`, null, net.guest ? [['Ev sahibini bekle', () => { $('overlay').hidden = true; }], ['Odadan ayrıl', () => net.leave()]] : [...(o.won ? [['Bu köyle devam et', carryOn], ['Yeni haritaya göç et', migrate]] : []), ['Yeni oyun', newGame], ['Ana menü', menu]], o.won ? 'dawn' : 'dead');
 }
 /** Zaferden sonra aynı köy: çağlar, şehir ve arada bir açılan yarıklar sürer. */
 function carryOn() { if (!world.carryOn()) return; playing = true; $('overlay').hidden = true; setSpeed(1); save(); refresh(); canvas.focus?.(); }
@@ -766,17 +771,17 @@ function squadHint(t, h) {
   if (!all.length) return h.replaceChildren(el('div', '', 'Önce bir Kışla kur, bekçiler orada yetişir.'), cmd('Kışlayı seç', () => pickBuild('barracks')));
   if (list.length < all.length) row.append(cmd('Tüm kışlalar', () => { t.ids = all.map((b) => b.id); }));
   if (list.length) {
-    const add = (n) => { for (const b of list) b.want = Math.max(0, Math.min(world.perk(b, 'guards'), b.want + n)); world.musterGuards(); };
+    const add = (n) => { for (const b of list) world.assign(b, 'want', Math.max(0, Math.min(world.perk(b, 'guards'), b.want + n))); world.musterGuards(); };
     row.append(cmd('−', () => add(-1), 'Her kışladan bir bekçi azalt'), cmd('+', () => add(1), 'Her kışlaya bir bekçi ekle'));
     if (flags.length) row.append(cmd('Sancağa topla', () => { const c = list[0], f = flags.reduce((a, b) => (Math.hypot(b.x - c.x, b.y - c.y) < Math.hypot(a.x - c.x, a.y - c.y) ? b : a)); sendSquad(t, f.x, f.y); }, 'En yakın Sancağın çevresine dizilirler'));
-    if (list.some((b) => b.post)) row.append(cmd('Kışla önüne dön', () => { for (const b of list) b.post = null; }));
+    if (list.some((b) => b.post)) row.append(cmd('Kışla önüne dön', () => { for (const b of list) world.assign(b, 'post', null); }));
   }
   h.replaceChildren(el('div', '', list.length ? `${list.length} kışla seçili, ${men}/${want} bekçi. Duracakları yere tıkla.` : 'Kışlaların ya da bekçilerin üstünden basılı tutup sürükle.'), el('div', 'dim', list.length ? 'Yeniden sürükleyince başkasını seçersin, Shift ile eklersin. Esc ile biter.' : 'Tek kışla için üstüne tıkla.'), row);
 }
 function sendSquad(t, x, y) {
   const list = squadOf(t); if (!world.sendSquads(list, x, y)) { message('Bekçiler buraya yürüyemez ya da sığmaz.', 'warning'); return sound.play('no'); }
-  t.pk = ''; view.ping = { x: list[0].post.x, y: list[0].post.y, t: performance.now() }; sound.play('place');
-  message(`${list.length > 1 ? `${list.length} kışlanın bekçileri` : 'Bekçiler'} gece burada duracak.`, 'good', undefined, list[0].post);
+  const spot = list[0].post ?? { x, y }; t.pk = ''; view.ping = { x: spot.x, y: spot.y, t: performance.now() }; sound.play('place');
+  message(`${list.length > 1 ? `${list.length} kışlanın bekçileri` : 'Bekçiler'} gece burada duracak.`, 'good', undefined, spot);
 }
 /** Fare bırakılınca: alan ya da kışla seçer, boş yere tıklandıysa seçilileri oraya yollar. */
 function squadUp(t, add) {
@@ -827,14 +832,14 @@ function use(shift) {
   if (t.kind === 'raise' || t.kind === 'favor' || t.kind === 'squad' || t.kind === 'zone') { t.from = { x: Math.floor(h.x), y: Math.floor(h.y) }; return hint(); }
   if (t.kind === 'post') {
     if (!world.setPost(t.b, h.x, h.y)) return message('Buraya yürünemez.', 'warning');
-    setTool(null); view.selected = t.b.breed ? { dog: t.b } : { building: t.b }; if (t.b.breed) t.b.stroll = null;
+    setTool(null); view.selected = t.b.breed ? { dog: t.b } : { building: t.b }; if (t.b.breed) world.assign(t.b, 'stroll', null);
   } else if (t.kind === 'match') {
     const o = world.villagers.filter((u) => !u.inside && u !== t.b && Math.hypot(u.x - h.x, u.y - 0.2 - h.y) < 0.8)[0], c = o && world.matchmake(t.b, o);
     if (!c?.ok) { message(c ? `${c.reason}.` : 'Burada köylü yok.', 'warning'); return sound.play('no'); }
     message(`${t.b.name} ile ${o.name} yakıştırıldı. Büyük olasılıkla yarın sabah evlenirler.`, 'good'); sound.play('deal');
     setTool(null); view.selected = { unit: t.b };
   } else if (t.kind === 'build') {
-    const first = t.id === 'tunnel' && !world.tunnelFor(t.at.x, t.at.y), res = put2(t.id, t.at.x, t.at.y); if (t.vein && res.building) { const q = world.lodesBy(res.building).find((o) => world.veinKey(o) === t.vein); if (q) world.setVein(res.building, q); } // ilk ağızdan sonra araç elde kalır
+    const first = t.id === 'tunnel' && !world.tunnelFor(t.at.x, t.at.y), res = t.vein && !view.planning ? world.placeOn(t.id, t.at.x, t.at.y, chosen[t.id], t.vein) : put2(t.id, t.at.x, t.at.y); // ilk ağızdan sonra araç elde kalır
     if (!res.ok) { message(res.poor ? 'Kaynak yetersiz. P ile planlarsan malzeme gelince kurulur.' : res.reason, 'warning'); sound.play('no'); } else sound.play('place');
     if (res.ok && !BUILDINGS[t.id].drag && !shift && !first) setTool(null);
   } else if (t.kind === 'demolish') {
@@ -956,7 +961,7 @@ addEventListener('keydown', (e) => {
   held.add(e.code);
   if (e.code === 'Tab' && view.tool?.kind === 'build' && RECIPES[view.tool.id]) { e.preventDefault(); const id = view.tool.id, all = Object.keys(RECIPES[id]); return choose(id, all[(all.indexOf(matOf({ type: id, mat: chosen[id] })) + 1) % all.length]); }
   if (e.code === 'Tab' && view.tool?.kind === 'build' && BUILDINGS[view.tool.id].lode && view.tool.at) { e.preventDefault(); const d = BUILDINGS[view.tool.id], q = { ...view.tool.at, w: d.w, h: d.h, type: view.tool.id, vein: view.tool.vein }, all = world.lodesBy(q), now = world.lodeOf(q); if (all.length > 1) { view.tool.vein = world.veinKey(all[(all.findIndex((o) => world.veinKey(o) === world.veinKey(now)) + 1) % all.length]); hint(); } return; }
-  if (e.code === 'Space') { e.preventDefault(); return setSpeed(speed ? 0 : lastSpeed || 1); }
+  if (e.code === 'Space') { e.preventDefault(); return askSpeed(speed ? 0 : lastSpeed || 1); }
   if (e.repeat) return;
   const k = e.code.replace(/^(Key|Digit|Numpad)/, '');
   if (k === 'T') return openTechs();
@@ -976,12 +981,16 @@ addEventListener('keydown', (e) => {
   if (k === 'B') return blueprints.toggle();
   for (const [id, s] of Object.entries(SPELLS)) if (s.key === k) return setTool({ kind: 'spell', id });
 });
-function setSpeed(s) {
+/** Oyunun kendi duraklatmaları (menü, pencere). Birlikte oynarken bir kişinin menüsü herkesi durdurmaz. */
+function setSpeed(s) { if (!net.on) applySpeed(s); }
+/** Oyuncunun seçtiği hız; birlikte oynarken ortaktır. */
+function askSpeed(s) { if (net.guest) return net.askSpeed(s); applySpeed(s); net.speed(s); }
+function applySpeed(s) {
   if (s) lastSpeed = s;
   speed = s;
   for (const b of $('speed').querySelectorAll('[data-speed]')) b.classList.toggle('on', Number(b.dataset.speed) === s);
 }
-for (const b of $('speed').querySelectorAll('[data-speed]')) b.onclick = () => { setSpeed(Number(b.dataset.speed)); b.blur(); };
+for (const b of $('speed').querySelectorAll('[data-speed]')) b.onclick = () => { askSpeed(Number(b.dataset.speed)); b.blur(); };
 /** Tam ekranda Esc oyuna bırakılır: pencereleri kapatır. Tarayıcı bunu yalnız güvenli adreste (localhost, https) ve Chrome ile Edge'de destekler. */
 const full = () => { const d = document; if (d.fullscreenElement) return void d.exitFullscreen(); d.documentElement.requestFullscreen?.().then(async () => { let ok = false; try { await navigator.keyboard.lock(['Escape']); ok = true; } catch { /* tarayıcı desteklemiyor */ } message(ok ? 'Esc artık oyundaki pencereleri kapatır. Tam ekrandan çıkmak için Esc\'e basılı tut ya da F11\'e bas.' : 'Bu tarayıcı Esc\'i oyuna bırakmıyor. Pencereleri Geri tuşuyla (Backspace) kapat, tam ekrandan çıkmazsın.', 'info'); }, () => message('Tarayıcı tam ekrana izin vermedi. Oyunu Chrome ya da Edge ile aç.', 'warning')); };
 addEventListener('keydown', (e) => { if (e.code === 'F11') { e.preventDefault(); if (!e.repeat) full(); } }); // F11'i de oyun açar, yoksa Esc'i tutamaz
@@ -1017,14 +1026,14 @@ function setPlanning(v) {
   if (world) { hint(); planPanel(); }
 }
 $('planBtn').onclick = (e) => { setPlanning(!view.planning); e.currentTarget.blur(); };
-for (const [k, name] of Object.entries(REBUILD)) { const b = el('button', '', name); b.dataset.id = k; b.title = { off: 'Sabah raporundaki düğmeyle sen eklersin.', walls: 'Gece yıkılan duvar, sur, kapı, tuzak ve hendek sabah aynı yere, aynı seviyede kurulur.', all: 'Gece yıkılan her bina sabah aynı yere, aynı seviyede kurulur.' }[k]; b.onclick = () => { world.rebuild = k; planPanel(); b.blur(); }; $('rebuild').append(b); }
+for (const [k, name] of Object.entries(REBUILD)) { const b = el('button', '', name); b.dataset.id = k; b.title = { off: 'Sabah raporundaki düğmeyle sen eklersin.', walls: 'Gece yıkılan duvar, sur, kapı, tuzak ve hendek sabah aynı yere, aynı seviyede kurulur.', all: 'Gece yıkılan her bina sabah aynı yere, aynı seviyede kurulur.' }[k]; b.onclick = () => { world.assign(null, 'rebuild', k); planPanel(); b.blur(); }; $('rebuild').append(b); }
 function liftPanel() {
   for (const b of $('rebuild').children) { b.classList.toggle('on', b.dataset.id === world.rebuild); b.setAttribute('aria-pressed', b.dataset.id === world.rebuild); }
   const box = $('liftInfo'), list = world.lifts.map((id) => world.byId.get(id)).filter(Boolean), need = world.raiseCost(list), key = JSON.stringify([list.length, need, Object.keys(need).map((k) => world.res[k] < need[k])]);
   box.hidden = !list.length;
   if (box.dataset.k === key) return;
   box.dataset.k = key;
-  const row = el('div', 'needs'), x = el('button', '', 'Yükseltmeyi iptal et'); x.onclick = () => { world.lifts = []; refresh(); };
+  const row = el('div', 'needs'), x = el('button', '', 'Yükseltmeyi iptal et'); x.onclick = () => { world.assign(null, 'lifts', []); refresh(); };
   for (const [k, c] of Object.entries(need)) { const m = el('span', `mat${world.res[k] < c ? ' no' : ''}`); m.append(symbol(k), String(c)); row.append(m); }
   box.replaceChildren(el('p', '', `${list.length} yükseltme sırada, gereken:`), row, x);
 }
@@ -1310,7 +1319,7 @@ function buildJobs() {
     for (let i = 1; i <= 3; i++) {
       const b = el('button');
       b.title = `${JOB_NAMES[k]}: öncelik ${i}. Aynısına basınca bir azalır.`; b.setAttribute('aria-label', b.title);
-      b.onclick = () => { world.priority[k] = world.priority[k] === i ? i - 1 : i; paint(); b.blur(); };
+      b.onclick = () => { world.assign(null, 'priority', { ...world.priority, [k]: world.priority[k] === i ? i - 1 : i }); paint(); b.blur(); };
       pips.append(b);
     }
     row.append(label, pips); paint();
@@ -1424,7 +1433,7 @@ function larder() {
     const li = el('li'), m = el('span', 'mat'); m.append(symbol(k), RES[k][0]);
     li.append(m, el('span', 'dim', FOODS[k].spoil ? `günde %${Math.round(FOODS[k].spoil * kept * 100)} bozulur` : 'bozulmaz'), el('b', '', `${Math.floor(world.res[k])}/${world.cap}`), bar(world.res[k] / world.cap)); list.append(li);
   }
-  row.append(el('span', '', 'Tayın'), ...RATIONS.map((q, i) => { const b = el('button', world.ration === i ? 'on' : '', q.name); b.title = q.mood ? `Moral ${signed(q.mood)}${q.work < 1 ? ', çalışma %10 yavaş' : ''}` : 'Herkes doyar'; b.onclick = () => { world.ration = i; box.dataset.k = ''; refresh(); }; return b; }));
+  row.append(el('span', '', 'Tayın'), ...RATIONS.map((q, i) => { const b = el('button', world.ration === i ? 'on' : '', q.name); b.title = q.mood ? `Moral ${signed(q.mood)}${q.work < 1 ? ', çalışma %10 yavaş' : ''}` : 'Herkes doyar'; b.onclick = () => { world.assign(null, 'ration', i); box.dataset.k = ''; refresh(); }; return b; }));
   const last = !t ? 'İlk akşam henüz gelmedi.' : t.hungry ? `Dün akşam ${t.hungry} köylü aç kaldı.` : `Son sofrada ${t.groups.map((g) => GROUPS[g]).join(', ')} vardı${t.kinds >= 3 ? ': köylüler hızlı ve sağlıklı' : `, moral ${signed(TABLE.mood[t.kinds])}`}.`;
   box.replaceChildren(el('h2', '', 'Ambar'), list, el('p', '', `Bu akşam ${num(world.dinner)} öğün gerek, ${num(world.meals)} öğün var.`), el('p', 'dim', last), row);
   if (world.canTrade) { const b = el('button', '', 'Pazarda al sat'); b.onclick = () => openMarket('fish'); box.append(b); }
@@ -1533,7 +1542,7 @@ function tradeBox(o) {
   const button = (label, fn, state) => { const b = el('button', '', label); b.onclick = () => act(fn()); live.push(() => state(b)); return b; };
   for (const q of [goods, rare, foods]) q.append(el('p', 'dim', `${LOT} birimin altın fiyatı`));
   { const note = el('p', 'dim'); live.push(() => { const t = world.sold; put(note, !world.autosell ? 'Tüccarlar kendiliğinden satmıyor.' : t ? `Bugün satılan fazlalık: ${Object.entries(t.of).map(([k, n]) => `${n} ${RES[k][0].toLocaleLowerCase('tr')}`).join(', ')}. ${t.gold} altın geldi.` : `Depo %${MERCHANT.full * 100} dolunca fazlası satılır, %${MERCHANT.keep * 100} payı hep kalır.`); });
-    box.append(button('', () => { world.autosell = !world.autosell; return { ok: true }; }, (b) => { put(b, `Fazlayı kendiliğinden sat: ${world.autosell ? 'açık' : 'kapalı'}`); b.classList.toggle('on', world.autosell); }), note); }
+    box.append(button('', () => world.assign(null, 'autosell', !world.autosell), (b) => { put(b, `Fazlayı kendiliğinden sat: ${world.autosell ? 'açık' : 'kapalı'}`); b.classList.toggle('on', world.autosell); }), note); }
   for (const k of Object.keys(PRICES)) {
     const row = el('div', 'deal'), name = el('span', 'mat'), trend = el('i'); row.dataset.k = k;
     name.append(symbol(k), el('span', '', RES[k][0])); name.title = RES[k][0];
@@ -1545,7 +1554,7 @@ function tradeBox(o) {
   }
   if (o.type === 'market') {
     const row = el('div', 'taxes');
-    row.append(el('span', '', 'Vergi'), ...TAX.map((t, i) => button(t.name, () => { world.tax = i; return { ok: true }; }, (b) => { b.classList.toggle('on', world.tax === i); b.title = `Her sabah ${world.taxOf(i)} altın, moral ${t.mood}`; })));
+    row.append(el('span', '', 'Vergi'), ...TAX.map((t, i) => button(t.name, () => world.assign(null, 'tax', i), (b) => { b.classList.toggle('on', world.tax === i); b.title = `Her sabah ${world.taxOf(i)} altın, moral ${t.mood}`; })));
     const note = el('p', 'dim'); live.push(() => put(note, `Her sabah +${world.taxOf()} altın${TAX[world.tax].mood ? `, moral ${TAX[world.tax].mood}` : ''}`));
     box.append(row, note,
       button(`Göçmen çağır (${SERVICE.settler} altın)`, () => world.hire(), (b) => { const c = world.canHire(); b.classList.toggle('off', !c.ok); b.title = c.reason ?? ''; }),
@@ -1791,7 +1800,7 @@ function info() {
     const m = el('div', 'meter'); m.append(el('i'));
     m.hidden = !!(cur.sight || cur.fog || cur.camp || cur.kin); box.replaceChildren(el('h2', '', title), m, el('div', 'lines'));
     if (cur.building && !o.built) { const st = world.stageOf(o), ol = el('ol', 'steps'); st.names.forEach((n, i) => { const li = el('li', i < st.step ? 'did' : i === st.step ? 'now' : '', n); if (i === st.step) li.setAttribute('aria-current', 'step'); ol.append(li); }); box.append(ol); }
-    if (cur.building && world.canFavor(o)) { const b = el('button', o.first ? 'on' : '', o.first ? 'Önceliği kaldır' : o.built ? 'Öncelik ver' : 'Önce bunu kur'); b.title = 'Köylüler bu işte önce burayı seçer.'; b.onclick = () => { if (o.first) delete o.first; else o.first = true; sound.play('click'); refresh(); }; box.append(b, ' '); }
+    if (cur.building && world.canFavor(o)) { const b = el('button', o.first ? 'on' : '', o.first ? 'Önceliği kaldır' : o.built ? 'Öncelik ver' : 'Önce bunu kur'); b.title = 'Köylüler bu işte önce burayı seçer.'; b.onclick = () => { world.assign(o, 'first', o.first ? null : true); sound.play('click'); refresh(); }; box.append(b, ' '); }
     if (cur.unit && o.genes) { box.prepend(portrait(o)); const b = el('button', 'follow'); b.onclick = () => { view.follow = view.follow === o ? null : o; info(); }; box.append(b, ...personBox(o)); }
     if (cur.kin) { box.prepend(portrait(o)); const b = el('button', '', 'Yurdunu göster'); b.onclick = () => { const q = world.campOf(o.camp); look(q.x, q.y); view.selected = { camp: q }; refresh(); }; box.append(b); }
     if (ally) {
@@ -1806,7 +1815,7 @@ function info() {
       }
     }
     if (cur.animal) box.append(wildBox(o));
-    if (cur.dog) { const post = el('button', '', 'Bekleyeceği yeri seç'), free = el('button', '', 'Köyde dolaşsın'); post.onclick = () => setTool({ kind: 'post', id: o.id, b: o }); free.onclick = () => { o.post = null; o.stroll = null; info(); }; const row = el('div', 'row'); row.append(post, free); box.append(row, dogBox(world, o, breedUi)); }
+    if (cur.dog) { const post = el('button', '', 'Bekleyeceği yeri seç'), free = el('button', '', 'Köyde dolaşsın'); post.onclick = () => setTool({ kind: 'post', id: o.id, b: o }); free.onclick = () => { world.assign(o, 'post', null); world.assign(o, 'stroll', null); info(); }; const row = el('div', 'row'); row.append(post, free); box.append(row, dogBox(world, o, breedUi)); }
     if (cur.fog) { const b = el('button', 'send', 'Gözcü yolla'); b.onclick = () => { const c = world.survey(o.x, o.y); if (c.ok) { sound.play('place'); message(`${c.scout.name} yola çıktı.`, 'good'); } else message(`${c.reason}.`, 'warning'); refresh(); }; box.append(b); }
     if (cur.ruin) { const b = el('button', 'send', `Keşif ekibi yolla (${SCOUT.party} kişi)`); b.onclick = () => { const c = world.explore(o); if (c.ok) sound.play('place'); else message(c.reason, 'warning'); refresh(); }; box.append(b); }
     if (cur.cyst) { const b = el('button', 'send', 'Temizlik ekibi yolla (2 kişi)'); b.onclick = () => { const c = world.raidCyst(o); if (c.ok) sound.play('place'); else message(c.reason, 'warning'); refresh(); }; box.append(b); }
@@ -1905,8 +1914,8 @@ function info() {
     }
     if (cur.building && o.built && world.isTower(o.type) && !BUILDINGS[o.type].splash) { // tek hedefli kule: kime atsın
       const row = el('div', 'aims'); row.append(el('span', 'dim', 'Önce kime atsın?'));
-      for (const [k, name] of Object.entries(AIMS)) { const b = el('button', world.aimOf(o) === k ? 'on' : '', name); b.onclick = () => { o.aim = k; for (const q of row.querySelectorAll('button')) q.classList.toggle('on', q === b); }; row.append(b); }
-      const all = el('button', 'all', 'Aynı tür kulelerin hepsine uygula'); all.onclick = () => { const k = world.aimOf(o); let n = 0; for (const q of world.buildings) if (q.type === o.type) { q.aim = k; n++; } message(`${n} kule artık önce ${AIMS[k].toLocaleLowerCase('tr')} düşmana atacak.`, 'good'); }; row.append(all); box.append(row);
+      for (const [k, name] of Object.entries(AIMS)) { const b = el('button', world.aimOf(o) === k ? 'on' : '', name); b.onclick = () => { world.assign(o, 'aim', k); for (const q of row.querySelectorAll('button')) q.classList.toggle('on', q === b); }; row.append(b); }
+      const all = el('button', 'all', 'Aynı tür kulelerin hepsine uygula'); all.onclick = () => { const k = world.aimOf(o); let n = 0; for (const q of world.buildings) if (q.type === o.type) { world.assign(q, 'aim', k); n++; } message(`${n} kule artık önce ${AIMS[k].toLocaleLowerCase('tr')} düşmana atacak.`, 'good'); }; row.append(all); box.append(row);
     }
     if (cur.building && o.built && world.canAmmoTower(o)) {
       const row = el('div', 'aims'); row.append(el('span', 'dim', 'Mühimmat:'));
@@ -1972,10 +1981,10 @@ function info() {
       }
     }
     if (cur.building && o.built && canEnter(o)) { const b = el('button', 'send', hasFloor(o.type) ? 'Aşağı in' : 'İçeri gir'); b.title = hasFloor(o.type) ? 'Ocağa çift tıklayarak ya da U ile de inersin.' : 'Binaya çift tıklayarak da girersin.'; b.onclick = () => enterRoom(o); box.append(b, ' '); }
-    if (cur.building && o.type === 'engine' && o.built) { const b = el('button', '', o.off ? 'Çalıştır' : 'Durdur'); b.onclick = () => { o.off = !o.off; if (o.off) delete o.hot; b.textContent = o.off ? 'Çalıştır' : 'Durdur'; info(); }; box.append(b, ' '); }
+    if (cur.building && o.type === 'engine' && o.built) { const b = el('button', '', o.off ? 'Çalıştır' : 'Durdur'); b.onclick = () => { const off = !o.off; world.assign(o, 'off', off); if (off) world.assign(o, 'hot', null); b.textContent = off ? 'Çalıştır' : 'Durdur'; info(); }; box.append(b, ' '); }
     if (cur.building && o.built && o.type === 'stop') box.append(lineBox(o));
     if (cur.building && o.built && world.isNode(o) && (o.type !== 'stop' || world.tramNeed(o))) box.append(powerBox(o));
-    if (cur.building && o.built && world.isNode(o) && !['pole', 'engine', 'mill', 'flywheel', 'stop'].includes(o.type)) { const b = el('button', '', o.off ? 'Çalıştır' : 'Durdur'); b.onclick = () => { o.off = !o.off; refresh(); b.textContent = o.off ? 'Çalıştır' : 'Durdur'; }; box.append(b, ' '); if (!['windmill', 'boiler', 'reactor'].includes(o.type)) { const v = el('button', o.vital ? 'on' : '', 'Güç önce buraya'); v.onclick = () => { o.vital = !o.vital; v.classList.toggle('on', o.vital); refresh(); }; box.append(v, ' '); } }
+    if (cur.building && o.built && world.isNode(o) && !['pole', 'engine', 'mill', 'flywheel', 'stop'].includes(o.type)) { const b = el('button', '', o.off ? 'Çalıştır' : 'Durdur'); b.onclick = () => { const off = !o.off; world.assign(o, 'off', off); refresh(); b.textContent = off ? 'Çalıştır' : 'Durdur'; }; box.append(b, ' '); if (!['windmill', 'boiler', 'reactor'].includes(o.type)) { const v = el('button', o.vital ? 'on' : '', 'Güç önce buraya'); v.onclick = () => { const vital = !o.vital; world.assign(o, 'vital', vital); v.classList.toggle('on', vital); refresh(); }; box.append(v, ' '); } }
     if (cur.building && o.built && o.type === 'center' && !world.legacy?.chosenHere && world.day <= LEGACY_MAX_DAY) {
       const lrow = el('div', 'aims');
       lrow.append(el('span', 'dim', 'Kurucu Yadigârı seç (ücretsiz, kalıcı):'));
@@ -2378,7 +2387,7 @@ function info() {
     if (cur.building && o.type === 'barracks') {
       const row = el('div', 'row'), less = el('button', '', '−'), more = el('button', '', '+'), post = el('button', '', 'Nöbet yeri seç');
       less.setAttribute('aria-label', 'Bekçi azalt'); more.setAttribute('aria-label', 'Bekçi artır');
-      const want = (n) => { o.want = Math.max(0, Math.min(world.perk(o, 'guards'), o.want + n)); world.musterGuards(); info(); };
+      const want = (n) => { world.assign(o, 'want', Math.max(0, Math.min(world.perk(o, 'guards'), o.want + n))); world.musterGuards(); info(); };
       less.onclick = () => want(-1); more.onclick = () => want(1);
       post.onclick = () => setTool({ kind: 'post', id: o.id, b: o });
       const group = el('button', '', 'Topluca yönet'); group.title = 'Başka kışlaları da ekleyip hepsinin yerini birlikte seç.'; group.onclick = () => setTool({ kind: 'squad', id: 'squad', ids: o.built ? [o.id] : [] });
@@ -2423,7 +2432,7 @@ function info() {
     if (cur.building && o.built) { const q = featBox(world, o, breedUi); if (q) box.append(...inTab('Yükselt', q)); }
     if (cur.building && o.type === 'dam' && o.built) {
       const row = el('div', 'row'), gate = el('button', '', o.open ? 'Kapağı kapat' : 'Kapağı aç'), wave = el('button', '', 'Sel sal');
-      gate.onclick = () => { o.open = !o.open; sound.play('click'); refresh(); };
+      gate.onclick = () => { world.assign(o, 'open', !o.open); sound.play('click'); refresh(); };
       wave.disabled = (o.level ?? 0) < DAM.wave; wave.title = `Gölet en az %${DAM.wave} doluyken`; wave.onclick = () => { const c = world.releaseDam(o); if (!c.ok) message(`${c.reason}.`, 'warning'); refresh(); };
       const ic = world.canIrrigateValley(o), irr = el('button', '', 'Vadiyi sula');
       irr.disabled = !ic.ok; irr.title = ic.ok ? 'Gölet suyunun bir kısmıyla 16 karedeki tarla ve bahçeleri sular, toprağa bereket verir.' : ic.reason;
@@ -2440,7 +2449,7 @@ function info() {
     }
     if (cur.building && o.type === 'stable' && o.built) {
       const row = el('div', 'aims'); row.append(el('span', 'dim', 'Atlara kim binsin?'));
-      for (const [k, name] of Object.entries(STABLE_USE)) { const b = el('button', (o.use ?? 'mix') === k ? 'on' : '', name); b.onclick = () => { o.use = k; world.assignHorses(); refresh(); }; row.append(b); }
+      for (const [k, name] of Object.entries(STABLE_USE)) { const b = el('button', (o.use ?? 'mix') === k ? 'on' : '', name); b.onclick = () => { world.assign(o, 'use', k); world.assignHorses(); refresh(); }; row.append(b); }
       box.append(row);
       const rc = world.canHorseRace(), rb = el('button', '', 'Köy at yarışı düzenle (12 tahıl)');
       rb.disabled = !rc.ok; rb.title = rc.ok ? 'En az 2 atla kır koşusu düzenler; kazanan kalıcı şampiyon hızı ve altın getirir.' : rc.reason;
@@ -2522,7 +2531,7 @@ function info() {
       box.append(rb, ' ');
     }
     if (cur.building && o.type === 'light' && o.built && !o.gem && world.res.gem >= 1) { const b = el('button', '', `Mücevher tak (${USES.gem})`); b.onclick = () => { const c = world.setGem(o); if (c.ok) { sound.play('deal'); infoFor = null; } else { message(`${c.reason}.`, 'warning'); sound.play('no'); } refresh(); }; box.append(b, ' '); }
-    if (cur.building && WONDERS[o.type] && o.built && (o.stage ?? 0) < WONDER.max) { const b = el('button', '', o.off ? 'Taşımayı başlat' : 'Taşımayı durdur'); b.onclick = () => { o.off = !o.off; sound.play('click'); infoFor = null; info(); }; box.append(b, ' '); }
+    if (cur.building && WONDERS[o.type] && o.built && (o.stage ?? 0) < WONDER.max) { const b = el('button', '', o.off ? 'Taşımayı başlat' : 'Taşımayı durdur'); b.onclick = () => { const off = !o.off; world.assign(o, 'off', off); sound.play('click'); infoFor = null; info(); }; box.append(b, ' '); }
     if (cur.building && WONDER_MIRACLES[o.type] && o.built) {
       const wc = world.canInvokeWonder(o), wm = WONDER_MIRACLES[o.type], wb = el('button', '', `Mucize: ${wm.name}`);
       wb.disabled = !wc.ok; wb.title = wc.ok ? wm.desc : wc.reason;
@@ -2530,10 +2539,10 @@ function info() {
       box.append(wb, ' ');
     }
     if (cur.building && world.canPush(o)) { const b = el('button', o.push ? 'on' : '', o.push ? 'Yoğunlaştırmayı bırak' : 'Yoğunlaştır'); b.title = MACHINE[o.type] ? `Makine %${Math.round((GRID.push.pace - 1) * 100)} hızlanır, %${Math.round((GRID.push.use - 1) * 100)} fazla enerji ister ve iki kat çabuk yıpranır.` : `Bir kişi fazla çalışır, köylüler önce buraya gelir ve iş %${Math.round((PUSH.pace - 1) * 100)} hızlanır. Uzun çalışan ertesi gün yorgun olur.`; b.onclick = () => { world.setPush(o, !o.push); sound.play('click'); infoFor = null; info(); }; box.append(b, ' '); }
-    if (cur.building && CRAFT[o.type] && o.built) { const b = el('button', '', o.off ? 'Çalıştır' : 'Durdur'); b.onclick = () => { o.off = !o.off; b.textContent = o.off ? 'Çalıştır' : 'Durdur'; info(); };
+    if (cur.building && CRAFT[o.type] && o.built) { const b = el('button', '', o.off ? 'Çalıştır' : 'Durdur'); b.onclick = () => { const off = !o.off; world.assign(o, 'off', off); b.textContent = off ? 'Çalıştır' : 'Durdur'; info(); };
       const k = el('button'), name = () => { k.textContent = `Yedek %${Math.round((o.keep ?? CRAFT[o.type].keep) * 100)}`; };
       k.title = 'Deponun bu kadarına dokunmaz. Tıklayınca değişir.'; name();
-      k.onclick = () => { o.keep = KEEPS[(KEEPS.indexOf(o.keep ?? CRAFT[o.type].keep) + 1) % KEEPS.length]; name(); info(); };
+      k.onclick = () => { world.assign(o, 'keep', KEEPS[(KEEPS.indexOf(o.keep ?? CRAFT[o.type].keep) + 1) % KEEPS.length]); name(); info(); };
       box.append(b, ' ', k, ' '); }
     if (cur.building && o.type !== 'center') { const b = el('button', '', 'Yık'); b.onclick = () => { world.demolish(o.x, o.y); view.selected = null; refresh(); }; box.append(b); }
   }
@@ -2552,7 +2561,7 @@ function pitActs(b) {
   d.update = () => {
     const s = world.pitState(b), list = world.lodesBy(b), now = world.lodeOf(b), next = list.length > 1 || (list.length && !now) ? list[(list.findIndex((q) => now && world.veinKey(q) === world.veinKey(now)) + 1) % list.length] : null, k = `${s.act}/${!!b.first}/${next ? world.veinKey(next) : ''}`;
     if (k === last) return; last = k; d.replaceChildren();
-    if (s.act === 'dig') { const q = el('button', '', 'Yine de kaz'); q.title = 'Öncelik verir: depo dolana kadar kazarlar. Önceliği kaldırınca yeterince olunca dururlar.'; q.onclick = () => { b.first = true; infoFor = null; sound.play('click'); refresh(); }; d.append(q); }
+    if (s.act === 'dig') { const q = el('button', '', 'Yine de kaz'); q.title = 'Öncelik verir: depo dolana kadar kazarlar. Önceliği kaldırınca yeterince olunca dururlar.'; q.onclick = () => { world.assign(b, 'first', true); infoFor = null; sound.play('click'); refresh(); }; d.append(q); }
     if (next) { const q = el('button', '', `Şunu kaz: ${next.name}`); q.onclick = () => { world.setVein(b, next); sound.play('click'); refresh(); }; d.append(q); }
     d.hidden = !d.children.length;
   };
@@ -2709,8 +2718,8 @@ function report(p) {
 let uiT = 0, seenPhase = 'day';
 const raiders = () => world.enemies.filter((e) => !e.home).length; // kalıntı bekçileri sayılmaz
 function tick(seconds) { // simülasyonu ilerlet
-  acc = Math.min(acc + seconds, 0.5);
-  while (acc >= DT && !world.over) {
+  if (net.guest) net.advance(seconds); else acc = Math.min(acc + seconds, 0.5);
+  while (!net.guest && acc >= DT && !world.over) {
     world.step(DT); acc -= DT;
     if (trials.done(world)) return;
   }
@@ -2741,7 +2750,8 @@ function frame(now) {
     if (k('KeyS', 'ArrowDown')) r.cam.y += pan;
     if (view.follow) { const v = view.follow, at = v.inside ? world.byId.get(v.inside) : v; if (view.selected?.unit !== v || !at || drag?.moved || held.size) view.follow = null; else { const q = Math.min(1, dt * 5); r.cam.x += (at.x - r.cam.x) * q; r.cam.y += (at.y - r.cam.y) * q; } }
     r.clamp();
-    if (playing && speed) tick(dt * speed);
+    if (net.guest) { if (net.live) { tick(dt); if (!playing && !world.over) { playing = true; $('overlay').hidden = true; } } } else if (playing && speed) tick(dt * speed);
+    netUi.frame(dt);
     r.frame(speed || !playing ? dt : 0, now / 1000, view); if (room.on) room.frame(speed ? dt : 0); if (inner.on) inner.frame(speed ? dt : 0); if (mineView.on) mineView.frame(speed ? dt : 0);
     if ((uiT += dt) > 0.15) { if (playing && !world.over && $('overlay').hidden && view.tool?.kind !== 'blueprint') guide.update(uiT); uiT = 0; refresh(); }
     if (playing && trials.done(world)) trials.end(world);
@@ -2752,8 +2762,9 @@ function frame(now) {
 new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${$('bar').offsetHeight + 16}px`)).observe($('bar'));
 new ResizeObserver(() => document.documentElement.style.setProperty('--top', `${$('top').offsetHeight + 16}px`)).observe($('top'));
 new ResizeObserver(() => document.documentElement.style.setProperty('--mini', `${$('mini').offsetHeight + 8}px`)).observe($('mini'));
+
 setInterval(() => { r.inset = { l: leftTab ? $('left').getBoundingClientRect().right + 26 : 40, r: rightNow ? innerWidth - $('right').getBoundingClientRect().left + 26 : 40, t: $('top').offsetHeight + 40, b: $('bar').offsetHeight + 40 }; }, 500); // kenar okları panellerin altında kalmasın
-addEventListener('pagehide', () => save());
+addEventListener('pagehide', () => { save(); net.bye(); });
 
 const trials = trialsUi({
   el, icon, card, menu, newGame, world: () => world, World, start, save, message, sound,
@@ -2767,11 +2778,29 @@ const trials = trialsUi({
     $('techs').hidden = $('larder').hidden = true;
   },
 });
+// ---------- birlikte oynama ----------
+/** Aynı köyün yeni kopyası: kamera ve seçim yerinde kalır. */
+function swap(w) {
+  const cam = w.seed === world.seed && w.size === world.size && { ...r.cam }, s = view.selected, b = s?.building && w.byId.get(s.building.id), u = s?.unit && w.person(s.unit.id);
+  room.close(); inner.close(); mineView.close(); view.follow = null; if (view.tool?.b) setTool(null); if (view.tool?.kind === 'blueprint') setTool(null);
+  world = w; w.focus(); w.fx.length = 0; w.log.length = 0; r.reset(w); if (cam) Object.assign(r.cam, cam); else seenDay = w.day; view.selected = b ? { building: b } : u ? { unit: u } : null; acc = 0; buildJobs(); refresh();
+}
+const net = new Net({
+  World, world: () => world, swap, applySpeed, speedNow: () => speed,
+  enter(w) { start(w, true); message(`${net.hostName()} kişisinin köyündesin.`, 'good'); },
+  left(why) { playing = false; applySpeed(0); $('techs').hidden = true; netUi.ended(why); },
+  told: (text, level = 'info') => message(text, level), changed: () => netUi.draw(),
+});
+const netUi = coopUi({ el, card, net, message, menu, renderer: r, view, World, look: (x, y) => look(x, y), sound,
+  ready: () => playing && !world.over && !trials.active && !testing, close: () => { $('overlay').hidden = true; setSpeed(lastSpeed || 1); },
+  resumeSaved() { const t = store.get(); if (!t || trials.active) return false; try { start(World.load(t)); return true; } catch { return false; } },
+  keep() { const w = World.load(world.save()); start(w); save(); } });
+
 // Menünün arkasında canlı bir köy görünsün.
 world = new World(11); r.reset(world); buildJobs(); refresh(); menu(); comeBack();
-if (!playing) trials.shared(location.hash);
-addEventListener('hashchange', () => { if (!playing) trials.shared(location.hash); });
+if (!playing) trials.shared(location.hash); netUi.link(location.hash);
+addEventListener('hashchange', () => { if (!playing) trials.shared(location.hash); netUi.link(location.hash); });
 requestAnimationFrame(loop);
-window.koy = { get world() { return world; }, view, renderer: r, start, World, refresh, sound, Sound, guide }; // hata ayıklama
+window.koy = { get world() { return world; }, get net() { return net; }, view, renderer: r, start, World, refresh, sound, Sound, guide }; // hata ayıklama
 // Geliştirirken konsoldan bakmak için: adresin sonuna #dev ekle
 if (location.hash === '#dev') globalThis.koy = { r, view, get world() { return world; }, open: (w) => { testing = true; start(w); }, World, refresh, setSpeed, look };

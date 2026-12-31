@@ -92,6 +92,8 @@ npm start
 
 Sonra <http://localhost:3007> adresini aç ve **Öğrenerek başla**'yı seç. Port `PORT` ortam değişkeniyle değişir. Kayıtlar tarayıcıda durur, menüden dosya olarak da indirilebilir.
 
+**Birlikte oynamak için** sunucuyu `HOST=0.0.0.0` ile başlat, menüden **Birlikte oyna** de ve odanın adresini aynı ev ağındaki arkadaşına ver. Aynı köyü en çok 6 kişi yönetir. GitHub'daki sürümde sunucu olmadığı için bu yalnız kendi bilgisayarından çalışır.
+
 | Tuş | İş |
 |---|---|
 | `W` `A` `S` `D`, fare tekerleği | Haritada gezin, yakınlaş |

@@ -1,5 +1,5 @@
 import { BUILDINGS, PLAN } from './sim/data.js';
-import { EXAMPLES, pattern, transform, selection, capture, preview, stamp, unqueue } from './sim/blueprints.js';
+import { EXAMPLES, pattern, transform, selection, capture, preview } from './sim/blueprints.js';
 import { miniature } from './blueprint_art.js';
 
 const LAST = 'koyatesi.sablon.1';
@@ -131,7 +131,7 @@ export function blueprintBar({ el, world, view, camera, setTool, symbol, resName
   function place() {
     const t = current();
     if (!t || t.copy || !t.pin) return;
-    const placed = stamp(world(),t.plan,t.pin);
+    const placed = world().stampPlan(t.plan,t.pin);
     if (!placed.length) { sound.play('no'); return update(); }
     t.placed = placed;
     t.pin = null;
@@ -140,7 +140,7 @@ export function blueprintBar({ el, world, view, camera, setTool, symbol, resName
     changed();
   }
   function cancelLast() {
-    const t = current(), n = unqueue(world(),t.placed);
+    const t = current(), n = world().unqueuePlans(t.placed);
     t.placed = [];
     message(n ? `Bekleyen ${n} plan geri alındı.` : 'Bekleyen plan kalmadı.', 'info');
     changed();

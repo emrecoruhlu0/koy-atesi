@@ -1,0 +1,14 @@
+#coop { position: fixed; z-index: 3; left: 50%; top: calc(var(--top, 64px) + 2px); transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 8px; max-width: min(560px, calc(100vw - 24px)); }
+#coop .folkline { display: flex; flex-wrap: wrap; gap: 4px; }
+#coop button { padding: 2px 8px; border-left-width: 4px; }
+#coop button.code { border-left-width: 1px; font-family: ui-monospace, Consolas, monospace; letter-spacing: .1em; }
+#coop input, .coopfield input { background: #1a1f1d; color: var(--text); border: 1px solid var(--line); border-radius: 3px; padding: 4px 8px; font: inherit; user-select: text; }
+#coop input { width: 150px; }
+body.coop #guide { top: calc(var(--top, 64px) + 56px); }
+.bare #coop { display: none; }
+#coopMarks { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+#coopMarks div { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 0 6px 6px 6px; background: var(--c); color: #17130f; font-size: calc(12px * var(--fs)); font-weight: 600; white-space: nowrap; transition: transform .14s linear; }
+.coopcard { display: grid; gap: 8px; } .coopcard p { margin: 0; } .coopcard ul { margin: 0; padding-left: 18px; font-weight: 600; }
+.coopcard .warn { min-height: 1.4em; color: #f0b35a; }
+.coopcode { font: 600 calc(30px * var(--fs))/1.2 ui-monospace, Consolas, monospace; letter-spacing: .25em; user-select: text; }
+.coopfield { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; }
