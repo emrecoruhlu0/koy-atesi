@@ -33,7 +33,7 @@ const bedAt = (b, i) => { const per = Math.max(1, Math.floor((b.h * T - 2) / 10)
 
 const PILE = { wood: 'w', plank: 'w', stone: 's', block: 's', clay: 's', food: 'f', veg: 'f', fruit: 'f', ore: 'o', coal: 'o', iron: 'o', mana: 'b', milk: 'b', fish: 'b' };
 /** Deponun yığınları: en dolu mallar önce, her harf bir yığın. */
-export const stockOf = (w, b) => { const hold = roomOf(b.type).stock; if (!hold) return ''; return Object.entries(hold === 'hold' ? b.hold ?? {} : b.shelf ?? w.res).filter(([k, n]) => k !== 'gold' && n > (hold === 'hold' ? 1 : b.shelf ? 5 : w.cap * 0.1)).sort((m, n) => n[1] - m[1]).slice(0, b.w > 2 ? 12 : 6).map(([k]) => PILE[k] ?? 'c').join(''); };
+export const stockOf = (w, b) => { const hold = roomOf(b.type).stock; if (!hold) return ''; return Object.entries(hold === 'hold' ? { ...b.shelf, ...b.hold } : b.shelf ?? w.res).filter(([k, n]) => k !== 'gold' && n > (hold === 'hold' ? 1 : b.shelf ? 5 : w.cap * 0.1)).sort((m, n) => n[1] - m[1]).slice(0, b.w > 2 ? 12 : 6).map(([k]) => PILE[k] ?? 'c').join(''); };
 export function roomArt(b, beds, night, stock = '') {
   const key = `${stock}|${b.type}|${b.w}|${b.h}|${b.furn ?? ''}|${beds}|${night ? 1 : 0}`; let c = cache.get(key); if (c) return c; if (cache.size > 160) cache.clear();
   const R = roomOf(b.type), W = b.w * T, H = b.h * T + WALL, k = SKIN[R.skin ?? 'wood'], g = (c = Object.assign(document.createElement('canvas'), { width: W, height: H })).getContext('2d'), p = (f, x, y, w = 1, h = 1) => { g.fillStyle = f; g.fillRect(x, y, w, h); };

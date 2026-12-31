@@ -36,7 +36,7 @@ export const Stores = {
   // ---------- raflar ----------
   /** Raf tutan yerler: köy ateşi ve gerçek depolar. Sundurma ve iskele gibi bırakma yerlerinin malı köy ateşine geçer. */
   get racks() { return this.memo ? (this.memo.racks ??= this.listRacks()) : this.listRacks(); },
-  listRacks() { return this.buildings.filter((b) => b.type === 'center' || this.isStore(b)); },
+  listRacks() { return this.buildings.filter((b) => b.type === 'center' || this.isStore(b) || this.isBay(b)); },
   shelve(b, k, n) { if (n > 0 && !FREE.has(k) && (b.type === 'center' || this.isStore(b))) { const s = (b.shelf ??= {}); s[k] = (s[k] ?? 0) + n; this.ruffle(b); } },
   /** Raftan alır; alınabilen miktarı söyler. */
   unshelve(b, k, n) { const got = Math.min(n, b.shelf?.[k] ?? 0); if (got > 0) { b.shelf[k] -= got; if (b.shelf[k] < 0.01) delete b.shelf[k]; this.ruffle(b); } return got; },
@@ -48,6 +48,7 @@ export const Stores = {
     for (const k in this.res) if (!FREE.has(k) && this.res[k] > 0) due[k] = this.res[k];
     for (const b of this.buildings) for (const k in b.lack) due[k] = (due[k] ?? 0) + b.lack[k];
     for (const v of this.villagers) if (v.carry?.drop || v.carry?.shift) due[v.carry.res] = (due[v.carry.res] ?? 0) - v.carry.n;
+    for (const l of this.lines) for (const k in l.out) due[k] = (due[k] ?? 0) - l.out[k]; // araçla dışarı giden
     for (const b of this.buildings) if (b.shelf && !list.includes(b)) delete b.shelf; // depo olmaktan çıktı
     const have = {}; for (const b of list) for (const k in (b.shelf ??= {})) have[k] = (have[k] ?? 0) + b.shelf[k];
     const heap = this.center && list.includes(this.center) ? this.center : list[0];
@@ -74,14 +75,14 @@ export const Stores = {
     const go = (act, b, more) => b && { kind: 'store', act, id: b.id, ...more };
     const rat = near(list.filter((b) => b.rats && free('rats', b))); if (rat) return go('rats', rat);
     if (this.store.count?.day !== this.day && !busy.some((j) => j.act === 'count')) { const b = near(list); if (b) return go('count', b); }
-    const pre = this.stageJob(can, busy); if (pre) return pre;
+    const pre = this.bayJob(can, busy) ?? this.stageJob(can, busy); if (pre) return pre;
     const mess = near(list.filter((b) => (b.tidy ?? 0) < STORE.start && b.up === undefined && free('tidy', b))); if (mess) return go('tidy', mess);
     return this.sortJob(can, busy);
   },
   /** Uzak şantiyenin malını ona en yakın depoya indirir. */
   stageJob(can, busy) {
     for (const s of this.buildings) if (s.lack) {
-      const to = this.racks.filter(can).sort((p, q) => rectDist(s.x, s.y, p) - rectDist(s.x, s.y, q) || p.id - q.id)[0]; if (!to || !this.isStore(to)) continue;
+      const to = this.racks.filter((d) => can(d) && (!this.isBay(d) || this.isFar(d))).sort((p, q) => rectDist(s.x, s.y, p) - rectDist(s.x, s.y, q) || p.id - q.id)[0]; if (!to || !this.isStore(to)) continue;
       for (const k in s.lack) {
         const need = this.unclaimed(s, k) - (to.shelf?.[k] ?? 0); if (need < STORE.least || busy.some((j) => j.res === k && j.to === to.id)) continue;
         const from = this.sourceFor(to.x, to.y, k, need, (d) => d !== to && can(d) && (d.shelf?.[k] ?? 0) >= STORE.least); if (!from || rectDist(s.x, s.y, from) - rectDist(s.x, s.y, to) < STORE.gain) continue;
@@ -95,7 +96,7 @@ export const Stores = {
     const wanted = new Set(this.buildings.flatMap((b) => Object.keys(b.lack ?? {}))); // şantiyenin beklediği mal yerinde kalır
     let best = null, top = 0; for (const to of this.stores) {
       const sort = this.sortOf(to); if (!sort || !can(to)) continue; const room = this.perk(to, 'cap') * STORE.deep;
-      for (const from of this.racks) if (from !== to && this.sortOf(from) !== sort) for (const k in from.shelf) {
+      for (const from of this.racks) if (from !== to && !this.isBay(from) && this.sortOf(from) !== sort) for (const k in from.shelf) {
         if (sortOfGood(k) !== sort || wanted.has(k)) continue; const n = Math.min(STORE.load, from.shelf[k], room - (to.shelf?.[k] ?? 0)); if (n < STORE.least || busy.some((j) => j.res === k && j.id === from.id)) continue;
         const s = n / (12 + rectDist(from.x, from.y, to)); if (s > top && can(from)) { top = s; best = { kind: 'store', act: 'move', why: 'sort', id: from.id, to: to.id, res: k, most: n }; }
       }
@@ -108,7 +109,7 @@ export const Stores = {
     if (j.act === 'move') {
       v.path = null;
       if (!v.carry) { const n = this.unshelve(b, j.res, Math.min(j.most, STORE.load) * (1 + STORE.cart * this.rank(v, 'store'))); if (n < 1) { if (n) this.shelve(b, j.res, n); return this.dropJob(v); } v.carry = { res: j.res, n, shift: j.to, cart: this.neat(b) ? STORE.cartSite : 1 }; return; }
-      this.shelve(b, v.carry.res, v.carry.n); this.store.moved += v.carry.n; v.carry = null; this.train(v, 'store', STORE.skill); this.emit({ type: 'hammer', x: v.x, y: v.y }); return this.dropJob(v);
+      if (b.type === 'stop') this.stack(b, v.carry.res, v.carry.n); else this.shelve(b, v.carry.res, v.carry.n); this.store.moved += v.carry.n; v.carry = null; this.train(v, 'store', STORE.skill); this.emit({ type: 'hammer', x: v.x, y: v.y }); return this.dropJob(v);
     }
     v.working = true; v.face = b.x + b.w / 2 < v.x ? -1 : 1; v.toil = (v.toil ?? 0) + dt; const work = this.workOf(v, j, b, dt), beat = Math.floor(j.t / 1.2); j.t += work; this.train(v, 'store', dt);
     if (Math.floor(j.t / 1.2) !== beat) this.emit({ type: 'hammer', x: v.x, y: v.y });

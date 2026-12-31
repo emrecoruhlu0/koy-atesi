@@ -1,4 +1,9 @@
 {
+  " Dışarı götürdüğü: {0} mal.": " Carried out: {0} goods.",
+  "Şantiyeler için indirilen mal: {0}.": "Goods unloaded for building sites: {0}.",
+  "Uzak şantiyelere gidecek mal: {0}.": "Goods leaving for far building sites: {0}.",
+  "Uzak şantiyelerin beklediği mal: {0}.": "Goods the far building sites are waiting for: {0}.",
+  "araç uzak şantiyeye götürecek": "a vehicle will take it to a far site",
   "İlk kayıt · {0}": "First seen · {0}",
   "Kaldırıldı · {0}": "Removed · {0}",
   "Bugünkü hali": "View today",
@@ -1448,7 +1453,7 @@
   "Araç ve raylar kaldırılır, harcanan malzeme geri gelmez.": "The vehicle and rails are removed, the materials spent do not come back.",
   "{0} hattı çek": "New line: {0}",
   "{0}. {1} kare.": "{0}. {1} tiles.",
-  "Taşınan toplam: {0} mal, {1} sefer.{2}{3}": "Carried in total: {0} goods, {1} trips.{2}{3}",
+  "Taşınan toplam: {0} mal, {1} sefer.{2}{3}{4}": "Carried in total: {0} goods, {1} trips.{2}{3}{4}",
   " Araçta {0}.": " On board: {0}.",
   "Meclis": "Council",
   "Çağlar": "Ages",

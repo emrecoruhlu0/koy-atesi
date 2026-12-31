@@ -176,7 +176,7 @@ export function insideUi({ el, nameLink, world, sound, low, doing, titleOf, onCl
     if (d.housing) out.push(`Burada ${w.residents(b).length} kişi yaşıyor, ${w.perk(b, 'housing')} kişilik yer var.`);
     if (c) out.push(`${[c.use, c.also].filter(Boolean).map(([k, n]) => `${n} ${low(k)}`).join(' ve ')} harcar, ${c.make[1]} ${low(c.make[0])} yapar.`, w.craftBlock(b) ? 'Şu an iş yok: malzeme eksik ya da depo dolu.' : 'Malzemesi hazır.');
     if (b.type === 'storage') out.push(`Yığınlar bu depodaki malı gösterir. Köy her maldan en çok ${w.cap} saklar.`);
-    if (b.type === 'stop') { const h = Object.entries(b.hold ?? {}).filter(([, n]) => n >= 1); out.push(h.length ? `Araç bekleyen mal: ${h.map(([k, n]) => `${Math.floor(n)} ${low(k)}`).join(', ')}.` : 'Bekleyen mal yok.'); for (const l of w.linesOf(b)) out.push(`${w.endName(l.a === b.id ? l.b : l.a)}: ${w.lineState(l).toLocaleLowerCase('tr')}.`); }
+    if (b.type === 'stop') { const h = Object.entries(b.hold ?? {}).filter(([, n]) => n >= 1); out.push(h.length ? `Araç bekleyen mal: ${h.map(([k, n]) => `${Math.floor(n)} ${low(k)}`).join(', ')}.` : 'Bekleyen mal yok.', ...w.freightLines(b, low)); for (const l of w.linesOf(b)) out.push(`${w.endName(l.a === b.id ? l.b : l.a)}: ${w.lineState(l).toLocaleLowerCase('tr')}.`); }
     if (b.type === 'infirmary') out.push(`${who.filter((q) => q.how === 'bed').length}/${w.perk(b, 'beds')} yatak dolu.`); if (b.type === 'school') out.push(`${w.perk(b, 'desks')} sıra var.`); if (b.type === 'library') out.push(w.tech.active ? 'Masada süren bir araştırma var.' : 'Şu an araştırma seçilmemiş.');
     if (b.type === 'stable') out.push(`${w.horsesOf(b).filter((h) => h.in).length} at içeride, ${w.perk(b, 'stalls')} bölme var.`); return [...out, ...w.gridLines(b)];
   }
@@ -206,7 +206,7 @@ export function insideUi({ el, nameLink, world, sound, low, doing, titleOf, onCl
   function frame(dt, first) {
     if (!b) return; const w = world(); if (!w.byId.has(b.id) || !b.built) return close(); t += dt;
     const R = ROOMS[b.type], who = people(), on = running(who.length), night = w.phase === 'night', winter = w.season.id === 'winter'; drawSide(who);
-    const from = R.stock === 'hold' ? Object.entries(b.hold ?? {}).map(([k, n]) => ({ k, share: n / 60 })) : R.stock ? Object.entries(w.res).filter(([k]) => k !== 'gold').map(([k, n]) => ({ k, share: n / w.cap })) : [], stock = from.filter((q) => q.share > 0.01).sort((m, n) => n.share - m.share).slice(0, R.stock === 'hold' ? 4 : 10).map((q) => ({ k: q.k, share: Math.min(1, Math.ceil(q.share * 5) / 5) }));
+    const from = R.stock === 'hold' ? [...Object.entries(b.hold ?? {}), ...Object.entries(b.shelf ?? {})].map(([k, n]) => ({ k, share: n / 60 })) : R.stock ? Object.entries(w.res).filter(([k]) => k !== 'gold').map(([k, n]) => ({ k, share: n / w.cap })) : [], stock = from.filter((q) => q.share > 0.01).sort((m, n) => n.share - m.share).slice(0, R.stock === 'hold' ? 4 : 10).map((q) => ({ k: q.k, share: Math.min(1, Math.ceil(q.share * 5) / 5) }));
     const beds = R.beds ? Math.min(R.beds, Math.max(2, b.type === 'infirmary' ? w.perk(b, 'beds') : b.type === 'barracks' ? w.perk(b, 'guards') : w.residents(b).length)) : 0, key = JSON.stringify([b.id, b.lv, w.phase, winter, stock, beds, b.furn]); if (key !== backKey) { back = backdrop(b.type, b.lv, w.phase, winter, stock, beds, b.furn); backKey = key; }
     g.drawImage(back, 0, 0); const px = (c, x, y, a, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), a, h); };
     if (on) spin += dt * (MACHINE[b.type] ? 0.3 + (b.pw ?? 0) : 1);

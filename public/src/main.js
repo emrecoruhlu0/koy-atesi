@@ -1093,7 +1093,7 @@ function lineBox(b) {
       }
       const add = el('div', 'row'); for (const [id, v] of Object.entries(VEHICLES)) { const q = el('button', id === 'cart' ? 'on' : '', `${v.name} hattı çek`); q.disabled = !world.knows(v.tech); q.title = q.disabled ? `${v.needs} buluşu gerekli.` : v.text; q.onclick = () => setTool({ kind: 'link', id: `link-${id}`, from: b.id, car: id }); add.append(q); } box.append(add);
     }
-    for (const { l, state, load } of rows) { put(state, `${world.lineState(l)}. ${l.path.length} kare.`); const n = Object.entries(l.load).filter(([, m]) => m >= 1), who = world.aboard(l).length; put(load, `Taşınan toplam: ${Math.floor(l.moved ?? 0)} mal, ${l.trips ?? 0} sefer.${n.length ? ` Araçta ${n.map(([a, m]) => `${Math.floor(m)} ${lowName(a)}`).join(', ')}.` : ''}${who ? ` ${who} yolcu var.` : ''}`); }
+    for (const { l, state, load } of rows) { put(state, `${world.lineState(l)}. ${l.path.length} kare.`); const n = [...Object.entries(l.load), ...Object.entries(l.out ?? {})].filter(([, m]) => m >= 1), who = world.aboard(l).length; put(load, `Taşınan toplam: ${Math.floor(l.moved ?? 0)} mal, ${l.trips ?? 0} sefer.${l.sent >= 1 ? ` Dışarı götürdüğü: ${Math.floor(l.sent)} mal.` : ''}${n.length ? ` Araçta ${n.map(([a, m]) => `${Math.floor(m)} ${lowName(a)}`).join(', ')}.` : ''}${who ? ` ${who} yolcu var.` : ''}`); }
   };
   box.update(); return box;
 }
@@ -1640,6 +1640,7 @@ function info() {
     lines.push(...world.gridLines(o), ...world.cityLines(o), ...world.modernLines(o), ...world.tourLines(o), ...world.scholarLines(o));
     if (o.built && d.depot && o.type !== 'center' && world.isFar(o)) { const joined = o.type === 'stop' && world.hopsOf(o) < Infinity; lines.push(joined ? 'Buraya bırakılan malı araç köye taşır.' : `Köye uzak: bırakılan malın yarısı ulaşır.${o.type === 'stop' ? ' Köy durağına bağla.' : ''}`); }
     if (o.type === 'stop' && o.built && world.held(o) >= 1) lines.push(`Araç bekleyen mal: ${Object.entries(o.hold).filter(([, n]) => n >= 1).map(([k, n]) => `${Math.floor(n)} ${lowName(k)}`).join(', ')}.`);
+    lines.push(...world.freightLines(o, lowName));
     if (o.type === 'observatory' && o.built) lines.push(world.lord?.plan?.known ? 'Karanlığın Efendisi\'nin planı görüldü.' : 'Gökyüzünü izliyor.');
     if (d.damage && o.kills === undefined && o.type === 'balloon') lines.push('Gölgeleri de görür.');
     if (o.type === 'school' && o.built) lines.push(`${world.perk(o, 'desks')} sıra, ${world.villagers.filter((v) => world.isChild(v)).length} çocuk.`);

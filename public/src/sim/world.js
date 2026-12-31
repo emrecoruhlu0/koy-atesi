@@ -107,6 +107,7 @@ import { Constitution, freshConstitution } from './constitution.js';
 import { WeatherOps, freshWeatherOps } from './weatherops.js';
 import { Starport, freshStarport } from './starport.js';
 import { Stores, freshStore } from './store.js';
+import { Freight } from './freight.js';
 import { Drills, freshDrills } from './drills.js';
 import { Guildhall, freshGuildhall } from './guildhall.js';
 import { Legacy, freshLegacy } from './legacy.js';
@@ -2231,7 +2232,7 @@ export class World {
     if (j.tile !== undefined && this.planTiles.has(j.tile)) return 'planlanan binaya yer açıyor';
     if (j.kind === 'wood' && this.season.id === 'autumn' && r.wood < this.villagers.length * 4) return 'kış için odun gerekiyor';
     if (j.kind === 'food') { const k = this.cropOf(this.byId.get(j.id)); if (this.meals < this.dinner) return 'akşama yemek yetmiyor'; if (FOODS[k] && r[k] < this.cap * 0.15) return `${GROUPS[FOODS[k].group[0]]} azaldı`; }
-    if (j.kind === 'store') return { move: j.why === 'site' ? 'şantiye oraya yakın' : 'o depo bu mala ayrıldı', rats: 'depoda fare var', tidy: 'depo dağılmış', count: 'günlük sayım' }[j.act];
+    if (j.kind === 'store') return { move: j.why === 'freight' ? 'araç uzak şantiyeye götürecek' : j.why === 'site' ? 'şantiye oraya yakın' : 'o depo bu mala ayrıldı', rats: 'depoda fare var', tidy: 'depo dağılmış', count: 'günlük sayım' }[j.act];
     if (j.haul) return 'büyük esere malzeme taşıyor'; if (j.drop) return 'şantiye malzeme bekliyor';
     if (j.kind === 'build') { const b = this.byId.get(j.id); return !b ? null : b.fire > 0 ? 'yangın var' : !b.built ? 'yeni bina' : b.to ? 'malzeme değişimi' : b.up !== undefined ? 'yükseltme' : 'onarım'; }
     if (this.byId.get(j.id)?.push) return 'burada iş yoğunlaştırıldı';
@@ -2451,7 +2452,7 @@ export class World {
     this.timers.grid = (this.timers.grid ?? 0) + dt;
     if (this.timers.grid >= GRID.tick) { this.timers.grid = 0; this.gridTick(); }
     this.timers.muster = (this.timers.muster ?? 0) + dt;
-    if (this.timers.muster >= 1) { this.timers.muster = 0; this.tally(); this.napFoes(); this.musterGuards(); if (this.horses.length) this.assignHorses(); this.kinTick(); this.watchAge(); this.lookAround(); this.runQueue(); this.checkOrders(); this.expireAsks(); this.mageTick(); this.loreTick(); this.featTick(); this.cityTick(); this.hallTick(); this.merchantTick(); this.skyTick(); this.opticsTick(); this.autohubTick(); }
+    if (this.timers.muster >= 1) { this.timers.muster = 0; this.tally(); this.useHold(); this.napFoes(); this.musterGuards(); if (this.horses.length) this.assignHorses(); this.kinTick(); this.watchAge(); this.lookAround(); this.runQueue(); this.checkOrders(); this.expireAsks(); this.mageTick(); this.loreTick(); this.featTick(); this.cityTick(); this.hallTick(); this.merchantTick(); this.skyTick(); this.opticsTick(); this.autohubTick(); }
     for (const v of this.villagers) this.updateVillager(v, dt);
     if (this.lines.length) this.updateLines(dt);
     for (const a of this.wild) this.updateWild(a, dt);
@@ -2544,5 +2545,5 @@ export class World {
     return w;
   }
 }
-for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents, Mortar, Clockwork, Archive, Saltworks, Autohub, Achievements, Festivals, Endgame, Naval, Undertrade, Constitution, WeatherOps, Starport, Drills, Guildhall, Legacy, Memorial, Ecology, LordOps, NomadCamp, Heatmap, Forgecraft, Culture, Planner, Devotion, Invent2, Wonder2, Husbandry, Hydro, Expedition, WinterPrep, Congress, Wartime, Supply, Stores, Coop]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
+for (const m of [Rivers, Land, Night, Decor, Tribes, Works, Inventions, Lords, Nomads, Powers, Politics, Lore, Hall, Merchant, Goods, Wonders, Trails, Below, Waters, Minds, Council, Rooms, Deep, Tunnels, Machines, Routes, City, Modern, After, Wards, Street, Tourism, Services, Scholars, Treaty, Mining, Sources, Grove, Forge, Breeding, Bloodlines, Feats, Neighbours, Blights, Seas, Skies, Dynasties, Guilds, Hearthcraft, Frontier, Abyss, Parliament, Citadel, Runes, Wilds2, Folklore, Arcanum, Siege, Optics, Adapt, Outposts, Barges, Soil, Climate, Subterranean, Alchemy, Ethos, Kinship, Fortifications, Finance, Plague, Archaeology, Airships, Terrace, Diplomacy2, NightOps, Heritage, Biomes, Artisan, Bells, Grid2, Botany, Siegecraft, Megaprojects, Potions, WorldEvents, Mortar, Clockwork, Archive, Saltworks, Autohub, Achievements, Festivals, Endgame, Naval, Undertrade, Constitution, WeatherOps, Starport, Drills, Guildhall, Legacy, Memorial, Ecology, LordOps, NomadCamp, Heatmap, Forgecraft, Culture, Planner, Devotion, Invent2, Wonder2, Husbandry, Hydro, Expedition, WinterPrep, Congress, Wartime, Supply, Stores, Freight, Coop]) Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(m)); // içlerinde getter var
 Object.assign(World.prototype, Wildlife, Horses, Boons, Folk, Materials, Ideas, Ages, Bonds);

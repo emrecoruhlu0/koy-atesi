@@ -562,6 +562,8 @@ export const MACHINE = { ...PIT_MACHINE, pump: { fast: true, use: 3, reach: 7, w
 // ride: bundan kısa yolda araca binilmez, load: durakta bekleme, lay: saniyede döşenen ray, bite/fix/hp: düşman hasarı ve onarım, gives/takes/spare/warm: komşuyla günlük takas, rich: uzak yatağın zenginliği.
 export const ROUTE = { post: 1.15, from: 128, local: 26, lone: 0.5, hold: 300, ride: 18, load: 4, lay: 2.5, most: 4, patience: 45, hp: 60, bite: 14, fix: 45, trust: 10, gives: 10, spare: 30, takes: { cart: 16, steam: 28, tram: 36, lorry: 30, metro: 44 }, warm: 2, rich: 3 };
 // speed: kare/sn (araba yolda iki kat hızlıdır), rail: kare başına ray maliyeti, power: istediği enerji, coal: bir kömürle gittiği saniye, night: gece çalışır
+// Dışarı giden yük: gain: hat kaç kare kazandırıyorsa kullanılır, grab: köy durağına bu kadar yakın depodan araç kendi yükler, least: bundan az mal için sefere çıkılmaz
+export const FREIGHT = { gain: 18, grab: 8, least: 6 };
 export const VEHICLES = {
   cart: { name: 'At Arabası', tech: 'carts', needs: 'El Arabası', cost: { wood: 50 }, speed: 3.2, cargo: 40, seats: 4, text: 'Ray istemez. Taş yolda iki kat hızlı gider, gece durur.' },
   steam: { name: 'Buharlı Katar', tech: 'rails', needs: 'Raylı Yol', cost: { plank: 15, iron: 6 }, rail: { wood: 0.8, stone: 0.4 }, speed: 7.5, cargo: 110, seats: 10, coal: 40, night: true, text: 'Raydan gider, giderken kömür yakar, kömür yoksa odun. Gece de çalışır.' },

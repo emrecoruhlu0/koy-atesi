@@ -84,7 +84,7 @@ export const Routes = {
   },
   dropLine(l) { this.unload(l); this.putOff(l); this.lines = this.lines.filter((q) => q !== l); this.mapLines(); },
   /** Yoldaki yük köye gider sayılır, yolcular iner. */
-  unload(l) { for (const [k, n] of Object.entries(l.load)) this.gain(k, n); l.load = {}; },
+  unload(l) { for (const [k, n] of Object.entries(l.load)) this.gain(k, n); l.load = {}; delete l.out; },
   putOff(l) {
     const p = this.carAt(l);
     for (const v of this.villagers) if (v.ride === l.id || v.board === l.id) { const s = v.board === l.id && this.byId.get(v.inside); v.ride = v.board = v.stop = 0; v.inside = 0; v.path = null; v.hop = null; if (s) this.moveOut(v, s); else this.moveOut(v, { x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1 }); }
@@ -99,7 +99,7 @@ export const Routes = {
     const p = l.path, k = Math.max(0, Math.min(p.length - 1, l.at)), i = Math.floor(k), a = p[i], b = p[Math.min(p.length - 1, i + 1)], f = k - i, x = a % N, y = (a / N) | 0;
     return { x: x + ((b % N) - x) * f + 0.5, y: y + (((b / N) | 0) - y) * f + 0.5, dx: ((b % N) - x) * l.dir, dy: (((b / N) | 0) - y) * l.dir };
   },
-  carFull(l) { return Object.values(l.load).reduce((s, n) => s + n, 0); },
+  carFull(l) { return Object.values(l.load).reduce((s, n) => s + n, 0) + Object.values(l.out ?? {}).reduce((s, n) => s + n, 0); },
   aboard(l) { return this.villagers.filter((v) => v.ride === l.id); },
   /** Tramvayı besleyen durak: hattında üreteç olan uç. */
   feeder(l) { const a = this.endOf(l.a), b = this.endOf(l.b), live = (q) => q && !q.camp && this.gridOf(q)?.nodes.some((o) => SOURCE[o.type]); return live(a) ? a : live(b) ? b : a; },
@@ -141,14 +141,14 @@ export const Routes = {
   ambush(l, car, dt) {
     const near = this.enemies.filter((e) => !e.home && e.hp > 0 && Math.hypot(e.x - car.x, e.y - car.y) < 1.4).length; if (!near) return;
     l.hp -= near * ROUTE.bite * dt; if (l.hp > 0) return;
-    const n = Math.round(this.carFull(l)); l.load = {}; for (const v of this.aboard(l)) v.hp -= 8; this.putOff(l); l.hurt = ROUTE.fix; l.at = 0; l.dir = 1; l.wait = ROUTE.load; this.emit({ type: 'collapse', x: car.x, y: car.y, size: 1 });
+    const n = Math.round(this.carFull(l)); l.load = {}; this.loseOut(l); for (const v of this.aboard(l)) v.hp -= 8; this.putOff(l); l.hurt = ROUTE.fix; l.at = 0; l.dir = 1; l.wait = ROUTE.load; this.emit({ type: 'collapse', x: car.x, y: car.y, size: 1 });
     this.say(`Düşman ${VEHICLES[l.kind].name.toLocaleLowerCase('tr')} hattını vurdu${n ? `, ${n} birim mal gitti` : ''}.`, 'critical', car.x, car.y);
   },
   /** Aracın bulunduğu uç: 0 = a, 1 = b. */
   tipOf(l) { return l.at <= 0.01 ? [l.a, l.b] : [l.b, l.a]; },
   arrive(l) {
     const len = l.path.length - 1; l.at = l.dir > 0 ? len : 0; l.dir = -l.dir; l.wait = ROUTE.load; const [here] = this.tipOf(l), e = this.endOf(here); l.trips = (l.trips ?? 0) + 1;
-    if (e.camp) return this.barterStop(l, e.camp);
+    if (e.camp) return this.barterStop(l, e.camp); this.dropOut(l, e);
     for (const [k, n] of Object.entries(l.load)) if (!this.isFar(e)) { this.gain(k, n); l.moved = (l.moved ?? 0) + n; } else (e.hold ??= {})[k] = (e.hold[k] ?? 0) + n;
     l.load = {}; for (const v of this.aboard(l)) { v.ride = v.stop = 0; v.inside = 0; v.path = null; v.hop = null; this.moveOut(v, e); }
   },
@@ -157,8 +157,9 @@ export const Routes = {
     if (!this.running(l)) { l.wait = 1; return; }
     const [here, there] = this.tipOf(l), e = this.endOf(here), o = this.endOf(there), v = VEHICLES[l.kind];
     if (!e.camp && !o.camp && this.hopsOf(o) < this.hopsOf(e)) for (const [k, n] of Object.entries(e.hold ?? {})) { const m = Math.min(n, v.cargo - this.carFull(l)); if (m <= 0) continue; l.load[k] = (l.load[k] ?? 0) + m; e.hold[k] -= m; if (e.hold[k] < 0.01) delete e.hold[k]; }
+    this.loadOut(l, e, o);
     let seats = v.seats; if (!e.camp) for (const p of this.villagers) if (p.board === l.id && p.inside === here && seats-- > 0) { p.ride = l.id; p.board = 0; p.inside = p.stop; }
-    const called = !o.camp && ((this.hopsOf(e) < this.hopsOf(o) && this.held(o) >= 5) || this.villagers.some((p) => p.board === l.id && p.inside === there)); // öbür uçta iş var
+    const called = !o.camp && ((this.hopsOf(e) < this.hopsOf(o) && this.held(o) >= 5) || this.cargoFor(l, o, e).length > 0 || this.villagers.some((p) => p.board === l.id && p.inside === there)); // öbür uçta iş var
     if (this.carFull(l) || seats < v.seats || called || e.camp || (o.camp && l.traded !== this.day && this.canBarter(o.camp))) return; l.wait = 1;
   },
   canBarter(q) { const d = ALLIES[q.id]; return !q.lost && this.phase === 'day' && this.res[d.likes] >= ROUTE.gives + ROUTE.spare; },

@@ -38,7 +38,7 @@ export const Supply = {
   },
   /** Bir gidişte götürülecek yük; artan yer yakındaki öteki şantiyelere ayrılır. Depo uzaksa yük büyür. */
   loadFor(v, b, k) {
-    const first = this.unclaimed(b, k, v); if (!(first > 0)) return null;
+    const first = this.unclaimed(b, k, v); if (!(first > 0) || this.coming(b, k) >= first) return null;
     const from = this.sourceFor(b.x, b.y, k, first), far = from ? rectDist(b.x, b.y, from) : 0;
     let room = SUPPLY.load * Math.min(WITS.maxLoads, 1 + Math.floor(far / SUPPLY.far)); const drop = [[b.id, Math.min(room, first)]]; room -= drop[0][1];
     if (room > 0) for (const o of this.buildings) {
