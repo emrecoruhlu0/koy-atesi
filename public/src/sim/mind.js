@@ -4,7 +4,7 @@ import { N, JOB_KINDS, WITS, TRADES } from './data.js';
 import { MIND, WOES, RIGS, RIG, VOICE, POSTS } from './minddata.js';
 
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n)), keys = Object.keys;
-const KINDS = JOB_KINDS.filter((k) => k !== 'heal');
+const KINDS = JOB_KINDS.filter((k) => k !== 'heal' && k !== 'store');
 const LOVE = { ...TRADES, herd: TRADES.herder }; // hayvancılık işi herd, çobanın adı herder
 
 const CLASH = [['bold', 'timid'], ['stingy', 'generous'], ['diligent', 'merry']]; // birbirinin huyuna gelmeyenler

@@ -1,5 +1,5 @@
 // Göçebeler: bazı akşamlar karanlıktan köyün ışığına gelen kervanlar. Yöntemler World sınıfına eklenir (world.js sonu).
-import { N, NOMAD, NOMADS, TRADES, SKILL, TIME, HEALTH } from './data.js';
+import { N, NOMAD, NOMADS, BORN_TRADES, TRADES, SKILL, TIME, HEALTH } from './data.js';
 
 const keys = Object.keys;
 
@@ -34,7 +34,7 @@ export const Nomads = {
     if (q.kind === 'story') { this.mood(seen ? 3 : 7); const open = this.openIdeas(), v = this.adults[Math.floor(this.lrand() * this.adults.length)]; say(seen ? 'Göçebeler başlarında bekçi durunca az konuştu, yine de bir türkü bıraktılar.' : 'Göçebeler sabaha kadar uzak diyarları anlattı, kimse uyumak istemedi.'); if (!seen && open.length && v) this.inspire(open[Math.floor(this.lrand() * open.length)], 0.3, v, 'Göçebenin anlattığı masalı düşünürken'); }
     if (q.kind === 'master') {
       if (this.villagers.length >= this.housing + 1) { say('Kervandaki usta kalmak istedi ama boş ev yoktu. Aletlerini size bıraktı.', 'info'); return this.gain('plank', 10); }
-      const v = this.addVillager(), k = keys(TRADES)[Math.floor(this.lrand() * keys(TRADES).length)]; v.skill = { [k]: SKILL.xp[2] }; this.remember(v, 'Göçebe kervanından ayrılıp köyde kaldı'); say(`Kervandan ${this.tag(v)} köyde kalmaya karar verdi. Yıllardır yaptığı iş: ${TRADES[k]}.`);
+      const v = this.addVillager(), k = BORN_TRADES[Math.floor(this.lrand() * BORN_TRADES.length)]; v.skill = { [k]: SKILL.xp[2] }; this.remember(v, 'Göçebe kervanından ayrılıp köyde kaldı'); say(`Kervandan ${this.tag(v)} köyde kalmaya karar verdi. Yıllardır yaptığı iş: ${TRADES[k]}.`);
     }
     if (q.kind === 'relic') { if (seen) { this.res.gold += 15; say('Göçebeler ağırlamanıza karşılık 15 altın bıraktı. Bekçiyi görünce asıl hazinelerini göstermediler.', 'info'); } else this.giveRelic('Göçebeler ateşinizin hakkını ödedi.'); }
     if (q.kind === 'sick') { const well = this.villagers.filter((v) => !v.sick && !(v.immune > this.day)); const n = Math.min(well.length, seen ? 1 : 3); for (let k = 0; k < n; k++) Object.assign(well.splice(Math.floor(this.lrand() * well.length), 1)[0], { sick: HEALTH.days, cure: 0 }); this.mood(2); say(`Kervan hastaymış. ${n} köylüye bulaştı.${seen ? ' Bekçi onları ayrı tuttuğu için yayılmadı.' : ''}`, 'warning'); }

@@ -14,9 +14,9 @@ export const Routes = {
   /** Köylü yükünü bu depoya bıraktı. Hatlı uzak durakta mal aracı bekler, hatsız uzak depoda yarısı ulaşır. */
   deliver(b, k, n) {
     if (this.storeOutpost?.(b, k, n)) return;
-    if (!this.isFar(b)) return this.gain(k, n);
+    n += this.thriftOf(b, n); const was = this.res[k] ?? 0, shelve = () => this.shelve(b, k, this.res[k] - was); if (!this.isFar(b)) { this.gain(k, n); return shelve(); }
     if (b.type === 'stop' && this.hopsOf(b) < Infinity) { const room = ROUTE.hold - this.held(b), put = Math.min(n, room); if (put > 0) { (b.hold ??= {})[k] = (b.hold[k] ?? 0) + put; n -= put; } if (n <= 0) return; }
-    b.odd = (b.odd ?? 0) + n * ROUTE.lone; const whole = Math.floor(b.odd); b.odd -= whole; this.gain(k, whole);
+    b.odd = (b.odd ?? 0) + n * ROUTE.lone; const whole = Math.floor(b.odd); b.odd -= whole; this.gain(k, whole); shelve();
     if (!this.toldFar) { this.toldFar = true; this.say('Uzak depodan köye elle taşınan malın yarısı yolda kalıyor. Oraya ve köye birer Durak kurup hat çek.', 'warning', b.x + 1, b.y + 1); }
   },
   held(b) { return Object.values(b.hold ?? {}).reduce((s, n) => s + n, 0); },

@@ -502,6 +502,17 @@ export const LEVELS = { refinedFrom: 3, refined: { wood: ['plank', 0.5], stone: 
 export const CLEAR = { speed: 2.5, keep: 0.5 };
 // Şantiyeye taşıma. load: bir sırt yükü, far: depo her bu kadar kare uzakta bir yük fazla, near: artan yükün bölüşüleceği uzaklık, crew: büyük şantiyede aynı anda taşıyan, skill: bırakılan yükün ustalığa katkısı (sn), free: taşınmadan ödenen.
 export const SUPPLY = { load: 30, far: 8, near: 4, crew: 3, skill: 1, free: ['gold', 'mana'] };
+// Ambarcı. of: baktığı depolar, from: gereken yetişkin, per: bu kadar yetişkine bir ambarcı daha, neat: düzenli sayılma eşiği, start: altına inince toplanır, time: baştan toplama emeği (sn),
+// wear/fade: yük ve gün başına bozulma, room: düzenli deponun ek yeri, thrift: bırakılan malın dökülmeyip köye kalan fazlası, cartSite/cartBuild: şantiyeye el arabasıyla yürüyüş çarpanı, fresh/cool: düzenli ve yiyeceğe ayrılmış depoda bozulmanın azalması, craft: near kare içindeki atölyenin hızı,
+// load/least: depodan depoya yük, cart: rütbe başına fazla yük, gain: öne taşımanın kazandırması gereken yol, deep: ayrılmış deponun bir maldan alacağı en çok (sınırının katı), short: malı yetmeyen deponun yol cezası,
+// count/day: sayımın emeği ve bir günün saniyesi, soon/quiet: bu günden az kalınca haber, aynı mal için susulan gün, chase: fare kovalama emeği.
+export const STORE = {
+  of: ['storage', 'coldstore', 'harbor'], from: 12, per: 15, neat: 0.5, start: 0.7, time: 26, wear: 0.004, fade: 0.08, room: 0.15, thrift: 0.1, cartSite: 1.4, cartBuild: 1.8, fresh: 0.25, cool: 0.5, craft: 0.1, near: 8,
+  load: 60, least: 25, cart: 0.15, gain: 6, deep: 1.5, short: 30, count: 5, day: 345, soon: 2.5, quiet: 3, warn: ['wood', 'stone', 'food'], chase: 5, skill: 3,
+  rats: { from: 6, food: 60, chance: 0.35, eat: 0.05, most: 12, max: 3 }, cat: { after: 2, chance: 0.12, mood: 3 },
+  sorts: ['food', 'build', 'ware'], auto: ['food', 'ware'], names: { food: 'yiyecek', build: 'yapı malzemesi', ware: 'maden ve zanaat malı' },
+  text: { food: 'Düzenliyken burada yemek yarı yarıya geç bozulur.', build: 'Düzenliyken buradan şantiyeye mal götüren %80 hızlı yürür.', ware: 'Düzenliyken yakındaki atölyeler %10 hızlı çalışır.' },
+};
 // Kurulma adımları. pace: sürüklenmeyen binaların emek çarpanı, from: adımın başladığı ilerleme, kinds: türün adım takımı (yazmayan 'house').
 export const BUILD = {
   pace: 1.3,
@@ -613,7 +624,7 @@ export const GUILD_CFG = { minMembers: 2, dailyXp: 5, dues: 2, mwMorale: 65, mwC
 export const GUILDS = {
   smiths: { name: 'Demirciler Loncası', trades: ['craft', 'stone'], key: 'smith', fx: 0.08, text: 'üretim ve taşçılık +%8, her sabah bir çırağa ders' },
   builders: { name: 'Yapıcılar Loncası', trades: ['build', 'wood'], key: 'build', fx: 0.1, text: 'inşaat hızı +%10, her sabah bir çırağa ders' },
-  merchants: { name: 'Tüccarlar Loncası', trades: ['food', 'herder', 'fisher', 'gardener'], key: 'trade', fx: 0.15, text: 'çarşı el işi bolluğu ve Pazar varken +2 altın aidat' },
+  merchants: { name: 'Tüccarlar Loncası', trades: ['food', 'herder', 'fisher', 'gardener', 'store'], key: 'trade', fx: 0.15, text: 'çarşı el işi bolluğu ve Pazar varken +2 altın aidat' },
   scholars: { name: 'Bilgeler Loncası', trades: ['lore', 'mana', 'heal'], key: 'lore', fx: 0.1, text: 'araştırma hızı +%10, her sabah bir çırağa ders' },
 };
 export const MASTERWORKS = [
@@ -657,10 +668,10 @@ export const SPELLS = {
   purify: { name: 'Arındır', mana: 18, radius: 2.5, power: 0, key: 'R', desc: 'Alandaki karanlığı anında siler.' },
 };
 
-export const JOB_KINDS = ['build', 'food', 'wood', 'stone', 'mana', 'lore', 'craft', 'heal', 'herd'];
+export const JOB_KINDS = ['build', 'food', 'wood', 'stone', 'mana', 'lore', 'craft', 'heal', 'herd', 'store'];
 // Bir işin birden çok mesleği olabilir
 export const KIND_TRADES = { food: ['food', 'fisher', 'gardener'], herd: ['herder', 'hunter'] };
-export const DEFAULT_PRIORITY = { build: 3, food: 2, wood: 2, stone: 1, mana: 1, lore: 1, craft: 1, heal: 2, herd: 1 };
+export const DEFAULT_PRIORITY = { build: 3, food: 2, wood: 2, stone: 1, mana: 1, lore: 1, craft: 1, heal: 2, herd: 1, store: 1 };
 
 // Teknoloji ağacı. work: bir bilgenin saniye olarak emeği. Etkilerin sayıları TECH_FX içinde.
 export const BRANCHES = { war: 'Savunma', land: 'Emek', light: 'Işık', life: 'Yaşam', mind: 'Bilgi', city: 'Şehir' };
@@ -816,7 +827,8 @@ export const TECH_FX = {
 // Ustalık: iş yaptıkça artar. xp: basamak eşikleri (çalışılan saniye), perLevel: basamak başına hız.
 export const SKILL = { xp: [45, 130, 280, 520], perLevel: 0.12, guardArmor: 0.08, nightXp: 25, fightXp: 4 };
 export const RANKS = ['acemi', 'çırak', 'kalfa', 'usta', 'büyük usta'];
-export const TRADES = { build: 'inşaatçı', food: 'çiftçi', wood: 'oduncu', stone: 'taşçı', mana: 'rahip', lore: 'bilge', craft: 'zanaatkâr', heal: 'şifacı', fisher: 'balıkçı', gardener: 'bahçıvan', herder: 'çoban', hunter: 'avcı', guard: 'bekçi' };
+export const TRADES = { build: 'inşaatçı', food: 'çiftçi', wood: 'oduncu', stone: 'taşçı', mana: 'rahip', lore: 'bilge', craft: 'zanaatkâr', heal: 'şifacı', fisher: 'balıkçı', gardener: 'bahçıvan', herder: 'çoban', hunter: 'avcı', guard: 'bekçi', store: 'ambarcı' };
+export const BORN_TRADES = Object.keys(TRADES).filter((k) => k !== 'store'); // ambarcılık köyde öğrenilir, kimse bilerek gelmez
 
 // Rastgele olaylar. from: en erken gün, days: kaç gün sürer, choice: oyuncu akşama kadar seçim yapar.
 export const EVENTS = {
@@ -883,7 +895,7 @@ export const TRAITS = {
 // Soy özellikleri (BLOODS): ustanın çocuğunda wake olasılıkla uyanır, tek kopyası yeter, iki kopyası iki kat etkilidir. work: iş hızı, armor: az hasar.
 // knack: aynı meslekte kuşak başına öğrenme hızı. pup/herd: köpek ve ağıl soyunun gelişme olasılığı, line: basamak başına etki.
 export const EVOLVING = { copy: 2, gene: 0.07, wake: 0.3, knack: 0.2, knackMax: 3, herd: 0.12, pup: 0.15, pupUp: 0.5, line: 0.1, lineMax: 3 };
-export const GENE_USE = { might: ['wood', 'stone', 'build', 'craft'], swift: ['herder', 'hunter', 'food'], wit: ['lore', 'heal', 'mana', 'craft'], tough: ['fisher', 'gardener', 'stone'], brave: ['guard', 'hunter'] };
+export const GENE_USE = { might: ['wood', 'stone', 'build', 'craft'], swift: ['herder', 'hunter', 'food', 'store'], wit: ['lore', 'heal', 'mana', 'craft'], tough: ['fisher', 'gardener', 'stone'], brave: ['guard', 'hunter'] };
 export const BLOODS = {
   green: { name: 'Yeşil el', of: ['food', 'gardener', 'fisher'], kinds: ['food'], work: 0.1, text: 'Tarlada, bahçede ve iskelede daha hızlı çalışır.' },
   deft: { name: 'Usta el', of: ['build', 'craft'], kinds: ['build', 'craft'], work: 0.1, text: 'İnşaatta ve zanaatta daha hızlı çalışır.' },

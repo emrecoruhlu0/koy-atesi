@@ -36,7 +36,7 @@ Dayanırsan birkaç çadır, zamanla fabrikaları ve parkları olan bir şehre d
 | 🗣️ **Kendi kararını veren köy** | Köylüler gün içinde yaşadıklarından dert edinir, mecliste çare önerir, oylar ve imeceyle kurar. İşe yaramayanı söker, yarayanı töre yaparlar |
 | 🕯️ **Yerin altı** | Maden katlarına inersin: galeri, ray, hava, su baskını, eski bir ocak ve karanlığın kökleri |
 | 🌑 **Yayılan karanlık** | On düşman türü, büyük geceler ve planları olan bir Karanlığın Efendisi |
-| ⛏️ **Zengin ekonomi** | Tarım, hayvancılık, katmanlı madenler, petrol, çelik, enerji hatları ve makineler |
+| ⛏️ **Zengin ekonomi** | Tarım, hayvancılık, katmanlı madenler, petrol, çelik, enerji hatları ve makineler. İnşaat malzemesi sırtta taşınır; ambarcılar depoları düzenler, sayar ve fareleri kovalar |
 | 🚋 **Ulaşım** | At arabası, buharlı katar, tramvay, kamyon ve metro |
 | 🤝 **Komşular** | Kendi yurdu olan altı halk: ticaret, ittifak, küslük ve akınlar |
 | 🗺️ **Her oyunda yeni harita** | Vadi, Kıyı, Adalar, Dağlık, Kızıl Kanyon ve Mercan Atolü. 192×192'den 1024×1024'e altı boyut, dört zorluk, dört mevsim |

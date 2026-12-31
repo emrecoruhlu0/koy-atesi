@@ -39,7 +39,7 @@ export const Supply = {
   /** Bir gidişte götürülecek yük; artan yer yakındaki öteki şantiyelere ayrılır. Depo uzaksa yük büyür. */
   loadFor(v, b, k) {
     const first = this.unclaimed(b, k, v); if (!(first > 0)) return null;
-    const far = Math.min(...this.depots.map((d) => rectDist(b.x, b.y, d)));
+    const from = this.sourceFor(b.x, b.y, k, first), far = from ? rectDist(b.x, b.y, from) : 0;
     let room = SUPPLY.load * Math.min(WITS.maxLoads, 1 + Math.floor(far / SUPPLY.far)); const drop = [[b.id, Math.min(room, first)]]; room -= drop[0][1];
     if (room > 0) for (const o of this.buildings) {
       if (o === b || !o.lack?.[k] || rectDist(b.x, b.y, o) > SUPPLY.near || (this.unreachable.get('b' + o.id) ?? -1) > this.now) continue;
@@ -54,11 +54,16 @@ export const Supply = {
     if (!j.drop.length) { v.carry = null; return this.dropJob(v); }
     j.id = b.id;
     const ok = (d) => !((this.unreachable.get('b' + d.id) ?? -1) > this.now), stock = this.depots.filter(ok);
-    const to = v.carry ? b : (v.path && stock.find((d) => v.goal === `${d.x},${d.y}`)) || this.nearest(v, stock, (d) => rectDist(b.x, b.y, d)) || this.center, r = this.goTo(v, to, dt);
+    const to = v.carry ? b : (v.path && stock.find((d) => v.goal === `${d.x},${d.y}`)) || this.sourceFor(b.x, b.y, k, j.drop.reduce((s, d) => s + d[1], 0), ok) || this.nearest(v, stock, (d) => rectDist(b.x, b.y, d)) || this.center, r = this.goTo(v, to, dt);
     if (r === 'blocked') { this.unreachable.set('b' + to.id, this.now + 15); if (v.carry) { j.drop.shift(); v.path = null; if (!j.drop.length) { v.carry = null; this.dropJob(v); } return; } return this.dropJob(v); }
     if (r !== 'there') return;
     v.path = null;
-    if (!v.carry) { v.carry = { res: k, n: j.drop.reduce((s, d) => s + d[1], 0), drop: j.drop }; return; }
+    if (!v.carry) { // rafta ne varsa: yetmezse yük küçülür, kalanı başka depodan alınır
+      const want = j.drop.reduce((s, d) => s + d[1], 0); if (!((to.shelf?.[k] ?? 0) > 0)) this.tally(); let got = Math.ceil(this.unshelve(to, k, want) - 0.01);
+      if (got < 1) { if (this.sourceFor(b.x, b.y, k, want, (d) => d !== to && ok(d))) return this.dropJob(v); got = want; } // raf hesabı küsuratta kaldıysa iş durmasın
+      if (got < want) { for (const d of j.drop) { d[1] = Math.min(d[1], got); got -= d[1]; } j.drop = j.drop.filter((d) => d[1] > 0); }
+      v.carry = { res: k, n: j.drop.reduce((s, d) => s + d[1], 0), drop: j.drop, cart: this.cartFx(to) }; return;
+    }
     const n = Math.min(b.lack[k], j.drop.shift()[1]); b.lack[k] -= n; v.carry.n -= n; this.train(v, 'build', SUPPLY.skill);
     if (!(b.lack[k] > 0)) { delete b.lack[k]; if (!sum(b.lack)) delete b.lack; }
     this.emit({ type: 'hammer', x: v.x, y: v.y });

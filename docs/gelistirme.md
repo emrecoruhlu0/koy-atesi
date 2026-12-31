@@ -50,6 +50,7 @@ Sonra http://localhost:3007 adresini aç. Node 20+ yeterli, `npm install` gerekm
 | `public/src/sim/ages.js` | Çağlar, hedefler, yol seçimi, araştırma sırası |
 | `public/src/sim/night.js` | Gece vardiyası, ışıklı alan, evler ve kimin nerede yaşadığı, köy odası, okul, çeşme |
 | `public/src/sim/supply.js` | Şantiyeye malzeme taşıma: eksik mal, yük bölüşme, taşıyan ve kuran ayrımı |
+| `public/src/sim/store.js` | Ambarcı: depo rafları, düzen, depolar arası taşıma, sayım, fare ve kedi |
 | `public/src/sim/coop.js`, `public/src/net.js`, `coop_ui.js`, `oda.js` | Birlikte oynama: komut listesi ve kancası, ağ, ekran, sunucudaki odalar |
 | `public/src/sim/works.js` | Öncelikli yerler, sağlam köprü, kurulma adımları, köylünün yolculuğu |
 | `public/src/site.js` | Şantiye çizimleri: temel, iskelet, duvar, çatı, iskele |
@@ -100,6 +101,17 @@ Kaynak Türkçedir, İngilizce kopya ondan üretilir ve `/en/` altında açılı
 - **Yük kaybolmaz:** Sırttaki yük yalnızca gösterimdir, depo hesabına bir daha girmez. Taşıyan ölürse şantiye o malı eksik saymayı sürdürür. Yıkılan şantiyenin bedeli tam döner.
 - **Ayarlar:** `SUPPLY` (`data.js`). Taşımaya karşılık `BUILD.pace` 1,6'dan 1,3'e indi.
 - **Denge (aynı bot, tohum 13–36, 14 gün):** Eski kural 24/24 zafer, ortalama 8,5. gün. Yük 15 ve pace 1,6: 24/24, 9,8. gün. Yük 30 ve pace 1,3 (seçilen): 24/24, 9,3. gün.
+
+## Ambarcı (1 Ocak 2027)
+
+- **Raflar:** Köyün hesabı yine `world.res`. `b.shelf` o malın hangi depoda durduğunu söyler; `tally` ikisini saniyede bir eşitler. Yeni kod `res` alanını değiştirmeye devam edebilir, raf kendisi uyar: artan ateşin başına yığılır, harcanan her depodan payınca düşer. İnşaatçı malı gerçekten bulunduğu depodan alır (`sourceFor`).
+- **İş (`store`):** En az 12 yetişkin ve bir Depo ister, 15 yetişkinde bir kişi artar. Sırası: fare kovalama, günlük sayım, uzak şantiyenin malını yakın depoya indirme, düzenleme, malı ayrıldığı depoya taşıma.
+- **Düzen (`b.tidy`):** Yarıyı geçince depo %15 fazla mal alır, oraya bırakılan mal %10 artar, şantiyeye mal götüren el arabasıyla %40 hızlı yürür, yemek geç bozulur, fare girmez. Bakımsız depoda eski kurallar geçerlidir, ceza yalnız faredir.
+- **Görev (`b.sort`, `b.auto`):** Yiyecek, yapı ya da maden ve zanaat. Oyuncu vermezse ikinci depodan sonra ambarcı verir.
+- **Ayarlar:** `STORE` (`data.js`). Yeni gelenler bu mesleği bilerek gelmez (`BORN_TRADES`); böylece aynı tohum aynı köylüleri verir.
+- **Yeni mal eklersen:** `sortOfGood` onu türüne ayırır, listede yoksa maden ve zanaat sayılır.
+- **Denge (aynı bot, tohum 13–48, 14 gün):** Eski kural 35/36 zafer, ortalama 10,0. gün. Raflar var, ambarcı kapalı: 36/36, 10,1. Ambarcı açık (seçilen): 35/36, 10,1; kalan oyunlar 14 günde bitmedi, yenilgi yok.
+- **Denenip bırakılan:** Düzenli deponun şantiye yükünü büyütmesi (tek kişi çok yeri üstleniyor, ötekiler bekliyor), rafı sundurma ve iskeleye de vermek (inşaatçı orman kenarına yürüyor), 8 yetişkinde ambarcı. Üçü de zaferi yaklaşık yarım gün geciktirdi.
 
 ## Birlikte oynama (31 Aralık 2026)
 

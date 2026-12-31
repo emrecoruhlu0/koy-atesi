@@ -884,6 +884,7 @@ export class Renderer {
     if (b.type === 'center') this.flame(X + 24, Y + 28, 9 + b.lv, time);
     if (b.type === 'well' && !this.calm) { g.fillStyle = '#e6fbff'; const t = (time * 2 + b.id) % 1; g.fillRect(X + 7, Y + H - 19 + t * 7, 2, 2); g.fillRect(X + 3 + t * 8, Y + H - 12, 2, 1); }
     if (b.type === 'pen') this.herd(b, time);
+    if (b.shelf && this.world.isStore(b)) this.storeYard(b, time);
     if (b.type === 'light' && b.dim) { g.fillStyle = '#2b2622c0'; g.fillRect(X + 5, Y + H - s.height + 3, 6, 8); }
     if (b.type === 'light' && !b.dim && (b.waxed ?? 0) > this.world.now && this.world.res.mana < 0.5) { g.fillStyle = '#ffb845'; g.fillRect(X + 6, Y + H - s.height + 5, 4, 5); g.fillStyle = '#fff3b0'; g.fillRect(X + 7, Y + H - s.height + 4, 2, 3); }
     if (b.up !== undefined) { // iskele
@@ -925,6 +926,15 @@ export class Renderer {
     }
     for (const [y, s, x, f] of list.sort((m, n) => m[0] - n[0])) { g.fillStyle = '#0004'; g.fillRect(x - 5, y - 1, 10, 2); this.flip(s, x, y, f); }
     if (b.hp < b.maxHp * 0.98) this.bar(X + (b.w * T) / 2, Y - 3, Math.max(12, b.w * T - 6), b.hp / b.maxHp);
+  }
+  /** Deponun önü: dağınıkken saçılmış çuvallar, ayrılmışken renkli levha, varsa fare ve kedi. */
+  storeYard(b, time) {
+    const g = this.g, w = this.world, X = b.x * T, Y = (b.y + b.h) * T, W = b.w * T, sort = w.sortOf(b), box = (c, x, y, a, h) => { g.fillStyle = c; g.fillRect(X + x, Y + y, a, h); };
+    if (sort) { const c = { food: '#f0c04a', build: '#d08a4a', ware: '#9fc0de' }[sort]; box('#1c130d', W - 8, -22, 8, 8); box('#efe6cf', W - 7, -21, 6, 6); box(c, W - 6, -20, 4, 4); }
+    if (!w.neat(b) && Object.keys(b.shelf).length) for (const [x, y, c, l] of [[-1, 1, '#a07a48', '#c9a26a'], [6, 4, '#8a6238', '#b98350'], [11, 1, '#a07a48', '#c9a26a']]) { box('#1c130d', x - 1, y - 1, 7, 6); box(c, x, y, 5, 4); box(l, x, y, 5, 1); }
+    const sway = this.calm ? 0 : time;
+    if (b.cat) { const x = W - 12, y = 6, tail = Math.round(Math.sin(sway * 2)); box('#0003', x - 1, y + 1, 11, 1); box('#1c130d', x - 1, y - 6, 8, 7); box('#1c130d', x + 4, y - 10, 6, 7); box('#1c130d', x - 3, y - 7 + tail, 3, 6); box('#e08a3c', x, y - 5, 6, 5); box('#f6bd7c', x + 1, y - 5, 4, 1); box('#e08a3c', x + 5, y - 8, 4, 4); box('#e08a3c', x + 5, y - 9, 1, 1); box('#e08a3c', x + 8, y - 9, 1, 1); box('#f8e2c4', x + 7, y - 5, 2, 1); box('#22301c', x + 6, y - 7, 1, 1); box('#22301c', x + 8, y - 7, 1, 1); box('#e08a3c', x - 2, y - 6 + tail, 1, 4); }
+    for (let i = 0; i < (b.rats ?? 0); i++) { const k = Math.sin(sway * 1.7 + i * 2.1), x = Math.round(4 + i * 8 + k * 5), y = 9 + (i % 2) * 3, f = Math.cos(sway * 1.7 + i * 2.1) > 0; box('#1c130d', x - 1, y - 4, 7, 5); box('#8d8078', x, y - 3, 5, 3); box('#b5a89e', x + 1, y - 3, 3, 1); box('#f0a8a0', x + (f ? -3 : 6), y - 1, 2, 1); box('#1c130d', x + (f ? 4 : 0), y - 2, 1, 1); }
   }
   /** Ağıldaki hayvanlar: birkaç saniyede bir yer değiştirir, arada durup otlar. Geceleri ahırın önünde toplanır. */
   herd(b, time) {

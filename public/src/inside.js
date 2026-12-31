@@ -175,7 +175,7 @@ export function insideUi({ el, nameLink, world, sound, low, doing, titleOf, onCl
     const w = world(), d = BUILDINGS[b.type], out = [], c = CRAFT[b.type] && w.shopRecipe(b);
     if (d.housing) out.push(`Burada ${w.residents(b).length} kişi yaşıyor, ${w.perk(b, 'housing')} kişilik yer var.`);
     if (c) out.push(`${[c.use, c.also].filter(Boolean).map(([k, n]) => `${n} ${low(k)}`).join(' ve ')} harcar, ${c.make[1]} ${low(c.make[0])} yapar.`, w.craftBlock(b) ? 'Şu an iş yok: malzeme eksik ya da depo dolu.' : 'Malzemesi hazır.');
-    if (b.type === 'storage') out.push(`Yığınlar köyün deposunu gösterir. Her maldan en çok ${w.cap} saklanır.`);
+    if (b.type === 'storage') out.push(`Yığınlar bu depodaki malı gösterir. Köy her maldan en çok ${w.cap} saklar.`);
     if (b.type === 'stop') { const h = Object.entries(b.hold ?? {}).filter(([, n]) => n >= 1); out.push(h.length ? `Araç bekleyen mal: ${h.map(([k, n]) => `${Math.floor(n)} ${low(k)}`).join(', ')}.` : 'Bekleyen mal yok.'); for (const l of w.linesOf(b)) out.push(`${w.endName(l.a === b.id ? l.b : l.a)}: ${w.lineState(l).toLocaleLowerCase('tr')}.`); }
     if (b.type === 'infirmary') out.push(`${who.filter((q) => q.how === 'bed').length}/${w.perk(b, 'beds')} yatak dolu.`); if (b.type === 'school') out.push(`${w.perk(b, 'desks')} sıra var.`); if (b.type === 'library') out.push(w.tech.active ? 'Masada süren bir araştırma var.' : 'Şu an araştırma seçilmemiş.');
     if (b.type === 'stable') out.push(`${w.horsesOf(b).filter((h) => h.in).length} at içeride, ${w.perk(b, 'stalls')} bölme var.`); return [...out, ...w.gridLines(b)];

@@ -62,7 +62,7 @@ import { WINTERPREP } from './sim/winterprep.js';
 import { CONGRESS } from './sim/congress.js';
 import { WARTIME } from './sim/wartime.js';
 import { ACHIEVEMENTS } from './sim/achievements.js';
-import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
+import { GRID, SOURCE, MACHINE, TUNNEL, WONDER, WONDERS, EXTRA, LODES, USES, HERBS, STORE, TOOLS, GROVE_KINDS, BEES, PUSH, MAGIC, DIVINE, THEMES, ENGINE, MERCHANT } from './sim/data.js';
 import { rectDist } from './sim/path.js';
 import { icon, symbol } from './sprites.js';
 import { Sound } from './audio.js';
@@ -79,10 +79,10 @@ const resName = (k) => (k === 'faith' ? 'İnanç' : RES[k][0]), have = (k) => (k
 const SYMS = { power: 'Enerji', pop: 'Nüfus', mood: 'Moral', lore: 'Bilim', faith: 'İnanç', light: 'Işık', haul: 'Depo', defence: 'Savunma', threat: 'Hasar', gear: 'İş gücü', coin: 'Akçe', goods: 'Mallar', event: 'Olay', dark: 'Karanlık' };
 const SAVE_KEY = 'koyatesi.save';
 const RES = { wood: ['Odun'], stone: ['Taş'], clay: ['Kil'], food: ['Tahıl'], fish: ['Balık'], veg: ['Sebze'], fruit: ['Meyve'], milk: ['Süt'], egg: ['Yumurta'], meat: ['Et'], mana: ['Mana'], plank: ['Tahta'], block: ['Kesme taş'], bread: ['Ekmek'], stew: ['Yahni'], smoked: ['Tütsülü balık'], jerky: ['Kurutulmuş et'], dried: ['Kuru sebze'], wool: ['Yün'], gold: ['Altın'], ore: ['Cevher'], coal: ['Kömür'], salt: ['Tuz'], gem: ['Mücevher'], honey: ['Bal'], herb: ['Şifalı ot'], iron: ['Demir'], cloth: ['Kumaş'], copper: ['Bakır'], sulfur: ['Kükürt'], oil: ['Petrol'], quartz: ['Kuvars'], steel: ['Çelik'] };
-const JOB_NAMES = { build: 'İnşaat', food: 'Yemek', wood: 'Odun', stone: 'Taş', mana: 'Mana', lore: 'Araştırma', craft: 'Zanaat', heal: 'Şifa', herd: 'Hayvan' };
+const JOB_NAMES = { build: 'İnşaat', food: 'Yemek', wood: 'Odun', stone: 'Taş', mana: 'Mana', lore: 'Araştırma', craft: 'Zanaat', heal: 'Şifa', herd: 'Hayvan', store: 'Depo' };
 const JOB_DOING = { build: 'İnşa ediyor', food: 'Yemek topluyor', wood: 'Ağaç kesiyor', stone: 'Taş kırıyor', mana: 'Dua ediyor', lore: 'Araştırıyor', craft: 'Atölyede çalışıyor', heal: 'Hastalara bakıyor', invent: 'İcat üstünde çalışıyor', scout: 'Keşifte', barter: 'Alışverişte' };
 const TRADE_DOING = { fisher: 'Balık tutuyor', gardener: 'Bahçeyle uğraşıyor', food: 'Tarlada çalışıyor', herder: 'Hayvanlara bakıyor', hunter: 'Avlanıyor' };
-const doingOf = (j) => (j.cyst ? 'Karanlık çıbanı temizliyor' : j.act === 'water' ? (j.full ? 'Tarlaya su taşıyor' : 'Kovayla suya gidiyor') : j.haul ? 'Esere malzeme taşıyor' : j.drop ? 'Şantiyeye malzeme taşıyor' : j.kind === 'invent' ? JOB_DOING.invent : j.kind === 'lore' && !world.tech.active ? 'Fikir arıyor' : j.act === 'tame' ? 'Evcilleştiriyor' : PIT.types.includes(world.byId.get(j.id)?.type) ? 'Madende kazıyor' : world.byId.get(j.id)?.type === 'herbalist' ? 'Ot topluyor' : j.act === 'plant' ? 'Fidan dikiyor' : j.act === 'pick' ? 'Meyve topluyor' : j.kind === 'stone' && j.id ? 'Kil çıkarıyor' : j.kind === 'build' && world.byId.get(j.id)?.fire > 0 ? 'Yangın söndürüyor' : TRADE_DOING[world.tradeOf(j)] ?? JOB_DOING[j.kind]);
+const doingOf = (j) => (j.cyst ? 'Karanlık çıbanı temizliyor' : j.act === 'water' ? (j.full ? 'Tarlaya su taşıyor' : 'Kovayla suya gidiyor') : j.kind === 'store' ? { move: 'Depolar arasında mal taşıyor', tidy: 'Depoyu düzenliyor', count: 'Malları sayıyor', rats: 'Fare kovalıyor' }[j.act] : j.haul ? 'Esere malzeme taşıyor' : j.drop ? 'Şantiyeye malzeme taşıyor' : j.kind === 'invent' ? JOB_DOING.invent : j.kind === 'lore' && !world.tech.active ? 'Fikir arıyor' : j.act === 'tame' ? 'Evcilleştiriyor' : PIT.types.includes(world.byId.get(j.id)?.type) ? 'Madende kazıyor' : world.byId.get(j.id)?.type === 'herbalist' ? 'Ot topluyor' : j.act === 'plant' ? 'Fidan dikiyor' : j.act === 'pick' ? 'Meyve topluyor' : j.kind === 'stone' && j.id ? 'Kil çıkarıyor' : j.kind === 'build' && world.byId.get(j.id)?.fire > 0 ? 'Yangın söndürüyor' : TRADE_DOING[world.tradeOf(j)] ?? JOB_DOING[j.kind]);
 
 const canvas = $('game'), view = { tool: null, hover: null, selected: null, layer: null, planning: false, roofs: false };
 const r = new Renderer(canvas, $('minimap'), !/[?&]cizim=2d/.test(location.search)), sound = new Sound();
@@ -1708,7 +1708,8 @@ function info() {
     if ((o.type === 'center' || o.type === 'townhall') && o.built) lines.push(world.pulseSummaryLine());
     if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.cultureLines(o), ...world.devotionLines(o), ...world.invent2Lines(o), ...world.wonder2Lines(o), ...world.husbandryLines(o), ...world.expeditionLines(o), ...world.winterPrepLines(o), ...world.congressLines(o), ...world.wartimeLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
-    if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap')}`);
+    if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap') + world.storeCap(o)}`);
+    if (o.built && d.depot) { const l = world.shelfOf(o); lines.push(l.length ? `İçinde: ${l.slice(0, 6).map(([k, n]) => `${n} ${lowName(k)}`).join(', ')}${l.length > 6 ? ` ve ${l.length - 6} çeşit mal daha` : ''}.` : 'İçi boş.', ...world.storeLines(o)); if (world.isStore(o)) for (const [k, n, left] of world.trendOf()) lines.push(`Sayım: ${lowName(k)} günde ${n > 0 ? '+' : '−'}${Math.abs(n)}${left < 9 ? `, ${Math.max(1, Math.round(left))} güne biter` : ''}.`); }
     if (d.light) lines.push(`Işık yarıçapı: ${num(world.rangeOf('light', o.lv))} kare`);
     if (o.up !== undefined) lines.push(`${o.to ? `${MATERIALS[o.to].to} çevriliyor` : 'Yükseltiliyor'}: %${Math.round(o.up * 100)}`);
     if (o.lack) lines.push(`Gelen malzeme: ${world.supplyOf(o).map(([k, n, all]) => `${n}/${all} ${lowName(k)}`).join(', ')}. Köylüler depodan taşıyor.`);
@@ -2016,6 +2017,11 @@ function info() {
       sb.disabled = !sc.ok; sb.title = sc.ok ? 'Tipiyi ve soğuğu kırar, gün boyu +%12 yürüyüş hızı ve +3 moral verir.' : sc.reason;
       sb.onclick = () => { const r = world.clearSnow(); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); refresh(); };
       box.append(sb, ' ');
+    }
+    if (cur.building && world.isStore(o)) {
+      const row = el('div', 'aims'), names = [[null, 'Ambarcı seçsin'], ['any', 'Karışık'], ['food', 'Yiyecek'], ['build', 'Yapı'], ['ware', 'Maden ve zanaat']]; row.append(el('span', 'dim', 'Bu depoda dursun:'));
+      const list = [], paint = (on) => { for (const [k, q] of list) q.classList.toggle('on', k === on); }; list.push(...names.map(([k, name]) => { const q = el('button', '', name); q.title = k && STORE.text[k] ? STORE.text[k] : k ? 'Her mal gelebilir, ambarcı buraya özellikle taşımaz.' : 'Ambarcı, depolar ikiyi bulunca görevi kendisi verir.'; q.onclick = () => { world.setShelf(o, k); sound.play('click'); refresh(); paint(k); q.blur(); }; row.append(q); return [k, q]; }));
+      paint(o.sort ?? null); box.append(row);
     }
     if (cur.building && o.built && (o.type === 'storage' || o.type === 'coldstore')) {
       const lc = world.canSealLarder(), lb = el('button', '', `Kış kilerini mühürle (${WINTERPREP.sealCost.salt} tuz, ${WINTERPREP.sealCost.wood} odun)`);
