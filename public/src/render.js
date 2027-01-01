@@ -581,6 +581,10 @@ export class Renderer {
       const horse = v.mount && w.horses.find((h) => h.id === v.mount), on = horse && (!v.working || w.onDuty(v)), lift = on ? 9 : 0;
       if (horse) { const hs = beastSprite(`horse${horse.coat}e`, on && v.path?.length ? Math.floor(time * 10 + v.id) % 2 : 0), HX = X - (on ? 0 : 14); g.fillStyle = '#0004'; g.fillRect(HX - 10, Y + 5, 20, 2); this.flip(hs, HX, Y + 6, on ? v.face : 1); }
       if (on) this.rider(s, X, Y + 6 - (v.path?.length && !this.calm ? Math.floor(time * 10 + v.id) % 2 : 0), v.face);
+      else if (v.eve?.on) { // ateş başında kütüğe oturmuş
+        g.fillStyle = '#0003'; g.fillRect(X - 8, Y + 6, 16, 2); g.fillStyle = '#4b2f1c'; g.fillRect(X - 8, Y + 1, 16, 6); g.fillStyle = '#8a5f3a'; g.fillRect(X - 7, Y + 2, 14, 3); g.fillStyle = '#d8b27c'; g.fillRect(X - 7, Y + 2, 2, 3);
+        const h = s.height - 5, sway = this.calm ? 0 : Math.round(Math.sin(time * 1.6 + v.id) * 0.6); g.save(); g.translate(Math.round(X) + sway, Math.round(Y) + 3); g.scale(v.face === -1 ? -1 : 1, 1); g.drawImage(s, 0, 0, s.width, h, -s.width / 2, -h, s.width, h); g.restore(); g.fillStyle = '#2a1c13'; g.fillRect(X + (v.face === -1 ? -5 : 1), Y + 3, 4, 3);
+      }
       else this.flip(s, X, Y + 6 - dip, gait.view === 's' ? v.face : 1);
       if ((w.bestSkill(v)?.rank ?? 0) >= 3) { g.fillStyle = '#f7cf62'; g.fillRect(v.x * T + ((v.id * 7) % 5) - 3, v.y * T - 18, 2, 2); } // usta işareti
       if (shows(v, 'gloom')) { g.fillStyle = '#c9528f'; g.fillRect(X + (v.face === -1 ? -4 : 2), Y - 9, 2, 1); }

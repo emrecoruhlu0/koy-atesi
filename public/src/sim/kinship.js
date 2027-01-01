@@ -137,7 +137,7 @@ export const Kinship = {
         const master = this.person(x.id);
         if (!master || master.hp <= 0) { this.dropBond(v, x.id); continue; }
         const trade = x.trade ?? this.bestSkill(master)?.kind ?? 'wood';
-        this.train(v, trade, KINSHIP.mentorXp);
+        this.train(v, trade, KINSHIP.mentorXp); this.moment(v, master, 'lesson');
         if (this.day - x.since >= KINSHIP.mentorDays) {
           const sec = SECRET_KEYS[Math.floor(dice(this.seed, v.id * 43 + master.id * 17, 1101) * SECRET_KEYS.length)];
           if (!v.secret) v.secret = sec;

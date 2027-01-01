@@ -71,7 +71,7 @@ export const Materials = {
   douse(b, v, work) {
     b.fire -= work * FIRE.douse * (this.moatFireSafe?.(b) || this.buildings.some((q) => q.built && ((q.type === 'well' && rectDist(b.x, b.y, q) <= WELL.reach) || (q.type === 'barrel' && rectDist(b.x, b.y, q) <= 5))) ? WELL.douse : 1);
     if (b.fire > 0) return;
-    delete b.fire; delete b.leapt;
+    delete b.fire; delete b.leapt; this.firemates(b);
     this.deed('douse', 1, v); this.mood(FIRE.mood); this.remember(v, `${BUILDINGS[b.type].name} yangınını söndürdü`);
     this.say(`${this.tag(v)} yangını söndürdü. Dayanışma köyün moralini yükseltti.`, 'good', b.x, b.y);
   },

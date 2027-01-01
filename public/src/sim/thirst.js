@@ -48,7 +48,7 @@ export const Thirst = {
   },
   quench(v, b) {
     if (b?.type === 'center') this.jug--; else if (b) this.drawFrom(b); v.water = 1; this.emit({ type: 'sip', x: v.x, y: v.y });
-    const o = this.villagers.find((q) => q !== v && this.drinks(q) && !q.inside && Math.hypot(q.x - v.x, q.y - v.y) < DRINK.ear); if (o && !this.isChild(o)) { this.lean(v, o, DRINK.warm); this.lean(o, v, DRINK.warm); this.mindOf(v).met = this.mindOf(o).met = this.day; } // çeşme başı
+    const o = this.villagers.find((q) => q !== v && this.drinks(q) && !q.inside && Math.hypot(q.x - v.x, q.y - v.y) < DRINK.ear); if (o) this.moment(v, o, 'tap'); // çeşme başı
   },
   /** Yükünü bıraktığı yerde su varsa ayaküstü içer; bunun için ayrıca yürümez. */
   sipBy(v, depot) {

@@ -4,11 +4,12 @@ import { ZONE } from './sim/citydata.js';
 import { BUILDINGS } from './sim/data.js';
 import { ETHOS, ETHOS_AXES } from './sim/ethos.js';
 import { CRESTS, TOURNEYS } from './sim/heritage.js';
+import { bondsUi } from './bonds_ui.js';
 import { CHARTERS } from './sim/constitution.js';
 
 const STATE = { ask: 'Sana soruyor', wait: 'Malzeme bekliyor', build: 'Yapılıyor', test: 'Deneniyor', good: 'İşe yaradı', bad: 'Tutmadı', undone: 'Geri alındı' };
 const STEPS = ['Dert', 'Oylama', 'Yapım', 'Deneme', 'Sonuç'], AT = { ask: 1, wait: 2, build: 2, test: 3, good: 4, bad: 4, undone: 4 };
-const PAGES = { now: 'Süren işler', woes: 'Dertler', past: 'Sonuçlar', folk: 'Söz sahipleri', talk: 'Konuşulanlar', ethos: 'Ocak Tüzüğü' };
+const PAGES = { now: 'Süren işler', woes: 'Dertler', past: 'Sonuçlar', folk: 'Söz sahipleri', bonds: 'Bağlar', talk: 'Konuşulanlar', ethos: 'Ocak Tüzüğü' };
 const CURE_AS = { barrelF: 'barrel', bucket: 'barrel' }, pct = (n) => `%${Math.round(Math.abs(n) * 100)}`, low = (t) => t.toLocaleLowerCase('tr'), cap = (t) => t[0].toLocaleUpperCase('tr') + t.slice(1);
 export function circleUi(c) {
   const { el, symbol } = c, W = c.world, who = (id, n) => (W().person(id) ? c.nameLink(id, n) : el('span', '', n)); let page = 'now', picked = null;
@@ -60,6 +61,7 @@ export function circleUi(c) {
   const trendOf = (k) => { const t = W().circle.trend ?? []; if (t.length < 2) return ''; const a = t.at(-2).w[k] ?? 0, b = t.at(-1).w[k] ?? 0; return b > a * 1.12 + 0.05 ? 'artıyor' : b < a * 0.88 - 0.05 ? 'azalıyor' : 'aynı'; };
 
   const VIEW = {
+    bonds: bondsUi({ el, world: W, who, redraw: () => c.redraw() }),
     now(root) {
       const w = W(), q = w.circle, list = live(), modes = el('div', 'steps'), top = el('section', 'cmode'); MIND_MODES.forEach((m, i) => { const b = button(m.name, q.mode === i ? 'on' : '', () => { w.setMode(i); c.sound('click'); c.redraw(); }); b.setAttribute('aria-pressed', q.mode === i); modes.append(b); });
       modes.append(button('Dokunulmaz yer çiz', '', () => c.paint(ZONE.keep), 'Boyadığın yere köylüler kendi başlarına bir şey kurmaz.')); top.append(modes, el('p', 'dim', MIND_MODES[q.mode].text)); root.append(top);

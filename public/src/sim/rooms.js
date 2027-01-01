@@ -5,7 +5,7 @@ import { rectDist } from './path.js';
 
 export const VISIT = { most: 3, stay: 24, look: 2, near: 22, joy: 3 };
 /** Gezilecek yerler ve orada ne yaptığı. */
-export const VISITS = { bath: 'Yıkanıyor', market: 'Tezgâhlara bakıyor', theatre: 'Provayı izliyor', cinema: 'Film izliyor', library: 'Kitap karıştırıyor', shrine: 'Dua ediyor', smithy: 'Ustayı izliyor', bakery: 'Taze ekmek bekliyor', weaver: 'Dokumaya bakıyor' };
+export const VISITS = { bath: 'Yıkanıyor', market: 'Tezgâhlara bakıyor', theatre: 'Provayı izliyor', cinema: 'Film izliyor', library: 'Kitap karıştırıyor', shrine: 'Dua ediyor', smithy: 'Ustayı izliyor', bakery: 'Taze ekmek bekliyor', weaver: 'Dokumaya bakıyor', infirmary: 'Hasta dostunun başında' };
 export const FURN = {
   table: { name: 'Uzun sofra', kind: 'home', cost: { wood: 18 }, desc: 'Ev halkı birlikte yer: her sabah birbirlerine biraz daha ısınırlar, küslükler erir.' },
   rug: { name: 'Yün kilim', kind: 'home', cost: { wool: 6 }, desc: 'Yorgun yatan dinlenmiş kalkar, ev halkının gönlü hoş olur.' },
@@ -30,8 +30,8 @@ export const Rooms = {
 
   /** Boşta kalan köylü yakındaki bir kapıdan içeri girer. */
   visitFor(v) {
-    if (this.phase !== 'day' || v.guard || v.carry || v.sick || this.isChild(v) || (v.visited ?? -99) > this.now - 6) return null; let best = null, far = VISIT.near;
-    for (const b of this.buildings) if (b.built && !b.off && VISITS[b.type] && b.up === undefined && !(b.fire > 0)) { const d = rectDist(Math.floor(v.x), Math.floor(v.y), b); if (d < far && this.villagers.filter((o) => o.visit?.id === b.id).length < VISIT.most && this.canReach(v, b)) { far = d; best = b; } }
+    if (this.phase !== 'day' || v.guard || v.carry || v.sick || this.isChild(v) || (v.visited ?? -99) > this.now - 6) return null; let best = null, far = VISIT.near; const ill = this.palInBed(v), bed = ill && this.byId.get(ill.inside); if (bed && rectDist(Math.floor(v.x), Math.floor(v.y), bed) < VISIT.near && this.canReach(v, bed)) return { id: bed.id, t: VISIT.stay };
+    for (const b of this.buildings) if (b.built && !b.off && VISITS[b.type] && b.type !== 'infirmary' && b.up === undefined && !(b.fire > 0)) { const d = rectDist(Math.floor(v.x), Math.floor(v.y), b); if (d < far && this.villagers.filter((o) => o.visit?.id === b.id).length < VISIT.most && this.canReach(v, b)) { far = d; best = b; } }
     return best && { id: best.id, t: VISIT.stay };
   },
   /** Gezmeye giden köylünün bir adımı. Bitirdiyse false döner ve iş arar. */
@@ -44,7 +44,7 @@ export const Rooms = {
     const q = v.visit; q.t -= dt; q.look -= dt; let out = !day || this.phase !== 'day' || q.t <= 0 || v.guard || v.rest;
     if (!out && q.look <= 0) { q.look = VISIT.look; if (!(v.scare > this.now)) { this.pickJob(v); out = !!v.job; } }
     if (!out) return true; const b = this.byId.get(v.inside), m = this.mindOf(v); if (q.t <= 0) { m.joy = clamp(m.joy + VISIT.joy, 0, 100); if (m.now.idle) m.now.idle.n = Math.max(0, m.now.idle.n - 3); }
-    v.visit = null; v.visited = this.now; v.inside = 0; if (b) this.moveOut(v, b); return true;
+    if (q.t <= 0) this.visitDone(v, b); v.visit = null; v.visited = this.now; v.inside = 0; if (b) this.moveOut(v, b); return true;
   },
 
   furnPace(b) { return !b?.furn ? 1 : b.furn === 'bench' ? 1.08 : b.furn === 'lamps' && this.phase !== 'day' ? 1.25 : 1; },

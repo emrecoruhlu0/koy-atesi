@@ -178,7 +178,7 @@ export const Council = {
   /** Bitti mi? Bitince hüküm günü beklenir. */
   workCheck(w) {
     if (w.state !== 'build') return; if (w.rig ? w.laid.length < w.tiles.length : w.ids.some((id) => { const b = this.byId.get(id); return b && !b.built; })) return; if (!w.rig && !w.mine && w.ids.length && !w.ids.some((id) => this.byId.get(id))) { w.state = 'bad'; w.note = 'yıkıldı'; return; }
-    w.state = 'test'; w.done = this.day; if (TREAD.has(w.cure)) { const st = (this.circle.steps ??= {}); for (const i of workTiles(w)) st[i] = 0; } const crew = (w.crew ?? []).map((id) => this.person(id)).filter(Boolean), d = CURES[w.cure]; for (const v of crew) { delete v.mind.crew; v.mind.know[d.fam] = Math.max(v.mind.know[d.fam] ?? 0, d.step); v.mind.joy = Math.min(100, v.mind.joy + 5); for (const o of crew) this.lean(v, o, 8); } // birlikte çalışan dost olur
+    w.state = 'test'; w.done = this.day; if (TREAD.has(w.cure)) { const st = (this.circle.steps ??= {}); for (const i of workTiles(w)) st[i] = 0; } const crew = (w.crew ?? []).map((id) => this.person(id)).filter(Boolean), d = CURES[w.cure]; for (let i = 1; i < crew.length && i < 5; i++) this.moment(crew[0], crew[i], 'works'); for (const v of crew) { delete v.mind.crew; v.mind.know[d.fam] = Math.max(v.mind.know[d.fam] ?? 0, d.step); v.mind.joy = Math.min(100, v.mind.joy + 5); for (const o of crew) this.lean(v, o, 8); } // birlikte çalışan dost olur
     const by = this.person(w.by); if (by) this.emit({ type: 'idea', x: by.x, y: by.y });
   },
   /** Dert şimdi ne durumda? was: işten önceki, now: bugünkü ağırlık; cut: azalma payı (eksi ise arttı). Yol işlerinde günde kaç kez basıldığı sayılır. */

@@ -56,12 +56,12 @@ export const Minds = {
     for (let tries = 0; tries < 6; tries++) {
       const a = out[Math.floor(this.crand() * out.length)], b = out.find((o) => o !== a && Math.hypot(o.x - a.x, o.y - a.y) < MIND.ear); if (!b) continue;
       const ma = this.mindOf(a), mb = this.mindOf(b), cross = this.trustOf(a, b) < MIND.cross, bench = this.nearRig(a, RIG.bench), same = a.trait === b.trait || ma.love === mb.love, odd = CLASH.some(([p, q]) => (this.acts(a, p) && this.acts(b, q)) || (this.acts(a, q) && this.acts(b, p))) && a.mate !== b.id; let line;
-      if (!cross && odd && !bench && this.crand() < 0.4) { this.lean(a, b, -11); this.lean(b, a, -8); line = VOICE.spat[Math.floor(this.crand() * VOICE.spat.length)]; if (this.trustOf(a, b) < MIND.cross) this.remember(a, `${b.name} ile küstü`); }
+      if (!cross && odd && !bench && this.crand() < 0.4) { this.moment(a, b, 'spat'); line = VOICE.spat[Math.floor(this.crand() * VOICE.spat.length)]; if (this.trustOf(a, b) < MIND.cross) this.remember(a, `${b.name} ile küstü`); }
       else if (cross && this.crand() > (bench ? 0.7 : 0.35)) { this.lean(a, b, -1); line = VOICE.cross[this.day % 2]; }
       else {
         const n = (bench ? 5 : 2) + (same ? 1 : 0) + (cross ? 6 : 0); this.lean(a, b, n); this.lean(b, a, n); ma.met = mb.met = this.day;
         for (const [p, q] of [[a, b], [b, a]]) for (const fam in p.mind.know) if ((q.mind.know[fam] ?? 0) < p.mind.know[fam] && this.crand() < 0.3) { q.mind.know[fam] = p.mind.know[fam]; line = VOICE.learn[Math.floor(this.crand() * VOICE.learn.length)]; }
-        const w = this.woeOf(a); if (w && !line) { (mb.heard ??= {})[w.k] = a.id; line = WOES[w.k].tell[(a.id + this.day) % WOES[w.k].tell.length]; } line ??= VOICE.chat[Math.floor(this.crand() * VOICE.chat.length)]; this.shareViews(a, b); line = this.allyWord(a) ?? line;
+        const w = this.woeOf(a); if (w && !line) { (mb.heard ??= {})[w.k] = a.id; line = WOES[w.k].tell[(a.id + this.day) % WOES[w.k].tell.length]; } line ??= VOICE.chat[Math.floor(this.crand() * VOICE.chat.length)]; this.shareViews(a, b); line = this.allyWord(a) ?? this.gossip(a, b) ?? line;
       }
       a.words = { t: line, until: this.now + 3 }; return this.emit({ type: 'chat', x: a.x, y: a.y });
     }
@@ -106,9 +106,9 @@ export const Minds = {
       const m = this.mindOf(v);
       if (v.tired && this.custom('rest')) { v.tired = false; v.wait = Math.max(v.wait ?? 0, 25); } if (v.hungry) this.suffer(v, 'hunger', 4); if (v.tired && !this.custom('rest')) this.suffer(v, 'tired', 3); if (v.sick && !this.bedFor(v) && !this.byId.get(v.inside)?.type?.startsWith('infirm')) this.suffer(v, 'sick', 4); if (v.home === this.center?.id && this.day > 4 && !v.guard) this.suffer(v, 'roof', 1.5);
       if (!v.mate && m.met !== this.day - 1 && !this.isElder(v)) this.suffer(v, 'alone', 1.5); if (this.age > 0 && !this.has('smithy') && ['wood', 'stone', 'build', 'food'].includes(v.last)) this.suffer(v, 'blunt', 1);
-      const heavy = Math.min(9, keys(m.now).reduce((s, k) => s + Math.min(3, m.now[k].n / WOES[k].need * 4), 0)), good = (v.last === m.love ? 4 : 0) + (this.pals(v).pal ? 2 : 0) + (v.mate ? 1 : 0) + (m.pride ? 6 : 0);
+      const heavy = Math.min(9, keys(m.now).reduce((s, k) => s + Math.min(3, m.now[k].n / WOES[k].need * 4), 0)), good = (v.last === m.love ? 4 : 0) + (this.pals(v).pal ? 2 : 0) + (this.ringOf(v) ? 1 : 0) + (v.mate ? 1 : 0) + (m.pride ? 6 : 0);
       m.joy = clamp(m.joy + (58 - m.joy) * 0.15 + good - heavy, 0, 100); delete m.pride; m.heard = {};
-      for (const id in m.trust) { if (!this.person(+id)) delete m.trust[id]; else m.trust[id] *= 0.97; }
+      for (const id in m.trust) { if (!this.person(+id)) delete m.trust[id]; else m.trust[id] *= m.past?.[id] && m.trust[id] > 0 ? 0.985 : 0.97; }
       // Haftalarca mutsuz olan başka bir işte şansını dener.
       if (m.joy < 30 && this.day - (m.turned ?? v.born) > 6) { const best = this.bestSkill(v)?.kind, to = KINDS.includes(best) && best !== m.love ? best : KINDS[Math.floor(this.crand() * KINDS.length)]; if (to !== m.love) { m.love = to; m.turned = this.day; this.remember(v, `Gönlü artık ${LOVE[to]} olmakta`); } }
     }
@@ -124,10 +124,10 @@ export const Minds = {
 
   /** Kişi kartı satırları. */
   mindLines(v) {
-    const m = v.mind, out = []; if (!m || this.isChild(v)) return out; const w = this.woeOf(v), p = this.pals(v), job = m.crew && this.circle.works.find((q) => q.id === m.crew), post = keys(this.circle.posts).filter((k) => this.circle.posts[k] === v.id);
+    const m = v.mind, out = []; if (!m || this.isChild(v)) return out; const w = this.woeOf(v), job = m.crew && this.circle.works.find((q) => q.id === m.crew), post = keys(this.circle.posts).filter((k) => this.circle.posts[k] === v.id);
     if (this.circle.speaker === v.id) out.push('Köyün sözcüsü: meclisi o açar.'); if (post.length) out.push(`${post.map((k) => POSTS[k]).join(', ')}.`);
     out.push(`Gönlü ${LOVE[m.love]} olmakta. ${m.joy >= 75 ? 'Çok mutlu' : m.joy >= 50 ? 'Hâlinden memnun' : m.joy >= 30 ? 'Biraz sıkkın' : 'Mutsuz'}.`);
     if (w) out.push(`Derdi: ${WOES[w.k].short}.`); if (job) out.push(`Aklında: ${job.name}. ${job.by === v.id ? 'Kendi fikri' : 'İmeceye katıldı'}.`);
-    const t = m.tried.at(-1); if (t) out.push(`Denedi: ${t.name}, ${t.ok ? 'işe yaradı' : 'olmadı'}.`); if (p.pal) out.push(`Dostu: ${p.pal.name}.`); if (p.foe) out.push(`Küs: ${p.foe.name}.`); out.push(...this.viewLines(v)); if (v.away && v.sail) out.unshift('Açık denizde seferde.'); else if (v.away && v.envoy) out.unshift(v.joint ? 'Komşu yurtta ortak işte çalışıyor.' : 'Komşu yurtta elçi.'); return out;
+    const t = m.tried.at(-1); if (t) out.push(`Denedi: ${t.name}, ${t.ok ? 'işe yaradı' : 'olmadı'}.`); out.push(...this.viewLines(v)); if (v.away && v.sail) out.unshift('Açık denizde seferde.'); else if (v.away && v.envoy) out.unshift(v.joint ? 'Komşu yurtta ortak işte çalışıyor.' : 'Komşu yurtta elçi.'); return out;
   },
 };

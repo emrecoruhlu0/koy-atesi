@@ -564,7 +564,7 @@ export const ROUTE = { post: 1.15, from: 128, local: 26, lone: 0.5, hold: 300, r
 // speed: kare/sn (araba yolda iki kat hızlıdır), rail: kare başına ray maliyeti, power: istediği enerji, coal: bir kömürle gittiği saniye, night: gece çalışır
 // Su ihtiyacı: last: kanmış köylü kaç saniyede susar, want: bu payın altında su arar, pass/by: yük bıraktığı yerin by kare yakınında su varsa ayaküstü içer, far: suya en çok yürüyeceği yol, flask: ocakta mataradaki pay,
 // weak: susuzun iş hızı, lively: kanmışın iş hızı, jug/head: küpün boyu, low: küp bu payın altına inince doldurulur, load: bir gidişte gelen içim, per: bir birim çeşme suyu kaç içim
-export const DRINK = { last: 330, want: 0.3, pass: 0.7, by: 3, far: 34, retry: 25, time: 1.4, fresh: 0.75, lively: 1.03, weak: 0.88, flask: 0.05, toil: 1.25, hot: 1.3, cool: 0.8, drought: 1.3, jug: 12, head: 0.6, low: 0.5, load: 10, fill: 2.5, per: 8, from: 5, woe: 1.5, many: 0.25, mood: 2, ear: 4, warm: 1 };
+export const DRINK = { last: 330, want: 0.3, pass: 0.7, by: 3, far: 34, retry: 25, time: 1.4, fresh: 0.75, lively: 1.03, weak: 0.88, flask: 0.05, toil: 1.25, hot: 1.3, cool: 0.8, drought: 1.3, jug: 12, head: 0.6, low: 0.5, load: 10, fill: 2.5, per: 8, from: 5, woe: 1.5, many: 0.25, mood: 2, ear: 4 };
 // Dışarı giden yük: gain: hat kaç kare kazandırıyorsa kullanılır, grab: köy durağına bu kadar yakın depodan araç kendi yükler, least: bundan az mal için sefere çıkılmaz
 export const FREIGHT = { gain: 18, grab: 8, least: 6 };
 export const VEHICLES = {
