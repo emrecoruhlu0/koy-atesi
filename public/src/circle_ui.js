@@ -1,7 +1,7 @@
 // Meclis ekranı: köyün dertleri, her derdin çaresi hangi adımda, kimin söz sahibi olduğu, töreler ve konuşulanlar. Beş sayfaya bölünür.
 import { MIND, MIND_MODES, WOES, CURES, CUSTOMS, POSTS } from './sim/minddata.js';
 import { ZONE } from './sim/citydata.js';
-import { BUILDINGS } from './sim/data.js';
+import { BUILDINGS, COMMUNE } from './sim/data.js';
 import { ETHOS, ETHOS_AXES } from './sim/ethos.js';
 import { CRESTS, TOURNEYS } from './sim/heritage.js';
 import { bondsUi } from './bonds_ui.js';
@@ -9,7 +9,7 @@ import { CHARTERS } from './sim/constitution.js';
 
 const STATE = { ask: 'Sana soruyor', wait: 'Malzeme bekliyor', build: 'Yapılıyor', test: 'Deneniyor', good: 'İşe yaradı', bad: 'Tutmadı', undone: 'Geri alındı' };
 const STEPS = ['Dert', 'Oylama', 'Yapım', 'Deneme', 'Sonuç'], AT = { ask: 1, wait: 2, build: 2, test: 3, good: 4, bad: 4, undone: 4 };
-const PAGES = { now: 'Süren işler', woes: 'Dertler', past: 'Sonuçlar', folk: 'Söz sahipleri', bonds: 'Bağlar', talk: 'Konuşulanlar', ethos: 'Ocak Tüzüğü' };
+const PAGES = { now: 'Süren işler', woes: 'Dertler', past: 'Sonuçlar', folk: 'Söz sahipleri', day: 'Gün düzeni', bonds: 'Bağlar', talk: 'Konuşulanlar', ethos: 'Ocak Tüzüğü' };
 const CURE_AS = { barrelF: 'barrel', bucket: 'barrel' }, pct = (n) => `%${Math.round(Math.abs(n) * 100)}`, low = (t) => t.toLocaleLowerCase('tr'), cap = (t) => t[0].toLocaleUpperCase('tr') + t.slice(1);
 export function circleUi(c) {
   const { el, symbol } = c, W = c.world, who = (id, n) => (W().person(id) ? c.nameLink(id, n) : el('span', '', n)); let page = 'now', picked = null;
@@ -60,7 +60,20 @@ export function circleUi(c) {
   const spark = (k) => { const t = W().circle.trend ?? [], n = t.map((q) => (k === 'joy' ? q.joy / 100 : q.w[k] ?? 0)), top = Math.max(0.01, ...n), s = el('span', 'spark'); n.forEach((v, i) => { const b = el('i'); b.style.height = `${Math.max(4, (v / top) * 100)}%`; b.title = `${t[i].day}. gün`; s.append(b); }); return s; };
   const trendOf = (k) => { const t = W().circle.trend ?? []; if (t.length < 2) return ''; const a = t.at(-2).w[k] ?? 0, b = t.at(-1).w[k] ?? 0; return b > a * 1.12 + 0.05 ? 'artıyor' : b < a * 0.88 - 0.05 ? 'azalıyor' : 'aynı'; };
 
+  const DUTY = { water: ['Saka', 'Su küpünü doldurur.'], cook: ['Aşçı', `Akşamüstü ortak aşı pişirir, sofra %${Math.round((1 - COMMUNE.pot) * 100)} az tüketir.`], care: ['Çocuk bakıcısı', 'Öğlen çocuklara bakar, işinden bir şeyler öğretir.'] };
+  const PARTS = { joy: 'Gönüller', pals: 'Dostluklar', rings: 'Dost halkaları', goals: 'Tutan hedefler', feuds: 'Küslükler' };
   const VIEW = {
+    day(root) {
+      const w = W(), q = w.commune, p = q.plan, cols = el('div', 'woecols'), left = el('div'), right = el('div'), goal = el('div', `cwork wide ${p?.done ? 'good' : 'build'}`); root.append(cols); cols.append(left, right); left.append(el('h2', '', 'Günün ortak hedefi'));
+      if (!p) left.append(el('p', 'dim', `Köyde ${COMMUNE.from} yetişkin olunca her sabah ortak bir hedef seçerler.`));
+      else {
+        const g = COMMUNE.goals[p.k], h = el('p', 'whead'), by = w.person(p.by); h.append(symbol(g.icon), el('b', '', cap(g.name)), el('span', `tag ${p.done ? 'good' : 'build'}`, p.done ? 'Tutturuldu' : 'Sürüyor')); goal.append(h, c.bar(Math.min(1, p.got / p.need)), el('p', '', p.k === 'build' ? `${Math.floor(p.got)}/${p.need} yapı bitti.` : `${Math.floor(p.got)}/${p.need} toplandı.`), el('p', 'dim', `Bu işte çalışan %${Math.round((COMMUNE.pace - 1) * 100)} hızlı. Tutarsa herkesin gönlü hoş olur.${q.streak ? ` ${q.streak} gündür tutturuyorlar.` : ''}`)); if (by) { const s = el('p', 'dim'); s.append('Hedefi koyan: ', who(by.id, by.name)); goal.append(s); }
+        const f = el('div', 'foot'); for (const k in COMMUNE.goals) { const b = button(cap(COMMUNE.goals[k].name), p.k === k ? 'on' : '', () => { const r = w.setPlan(k); r.ok ? c.sound('click') : c.no(r.reason); done(); }, 'Sabah saatlerinde hedefi sen değiştirebilirsin'); b.disabled = p.done || w.phase !== 'day' || w.clock > COMMUNE.late; f.append(b); } goal.append(f); left.append(goal);
+      }
+      left.append(el('h2', '', 'Bugünkü nöbet')); const ul = el('ul', 'posts'); for (const k in DUTY) { const v = w.person(q.rota[k]); if (!v) continue; const li = el('li'); li.append(el('span', 'dim', `${DUTY[k][0]} `), who(v.id, v.name), el('small', 'dim', ` ${DUTY[k][1]}`)); ul.append(li); } left.append(ul.children.length ? ul : el('p', 'dim', 'Nöbet sırası henüz kurulmadı.'), el('p', 'dim', 'Nöbet her sabah döner, en az tutan seçilir.'));
+      right.append(el('h2', '', 'Köyün birliği'), el('p', 'lead', `${w.unityWord()}, ${q.unity}/100.`), c.bar(q.unity / 100)); const list = el('ul', 'posts'); for (const k in PARTS) { const n = q.parts[k] ?? 0; if (!n && k === 'feuds') continue; const li = el('li'); li.append(el('span', 'dim', `${PARTS[k]} `), el('b', n < 0 ? 'why' : 'good', n > 0 ? `+${n}` : String(n))); list.append(li); } if (Object.keys(q.parts).length) right.append(list); right.append(el('p', 'dim', `Birlik 50'yi geçtikçe herkes hızlanır, en çok %${Math.round(COMMUNE.unity * 100)}. ${COMMUNE.proud} ve üstünde her sabah moral artar.`));
+      const m = q.moved, a = m && w.person(m.a), b = m && w.person(m.b); if (a) { const s = el('p'); s.append(who(a.id, a.name), b ? ' ve ' : '', ...(b ? [who(b.id, b.name)] : []), b ? ` ${m.day}. günün sabahı evlerini değişti.` : ` ${m.day}. günün sabahı işine yakın eve taşındı.`); right.append(el('h2', '', 'Ev değişimi'), s, el('p', 'dim', `Her gün ${m.gain} kare daha az yürünüyor.`)); }
+    },
     bonds: bondsUi({ el, world: W, who, redraw: () => c.redraw() }),
     now(root) {
       const w = W(), q = w.circle, list = live(), modes = el('div', 'steps'), top = el('section', 'cmode'); MIND_MODES.forEach((m, i) => { const b = button(m.name, q.mode === i ? 'on' : '', () => { w.setMode(i); c.sound('click'); c.redraw(); }); b.setAttribute('aria-pressed', q.mode === i); modes.append(b); });

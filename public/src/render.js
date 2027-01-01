@@ -889,7 +889,7 @@ export class Renderer {
     if (b.type === 'center') this.flame(X + 24, Y + 28, 9 + b.lv, time);
     if (b.type === 'well' && !this.calm) { g.fillStyle = '#e6fbff'; const t = (time * 2 + b.id) % 1; g.fillRect(X + 7, Y + H - 19 + t * 7, 2, 2); g.fillRect(X + 3 + t * 8, Y + H - 12, 2, 1); }
     if (b.type === 'pen') this.herd(b, time);
-    if (b.shelf && this.world.isStore(b)) this.storeYard(b, time); if (b.type === 'center') this.jug(b, time);
+    if (b.shelf && this.world.isStore(b)) this.storeYard(b, time); if (b.type === 'center') { this.jug(b, time); this.pot(b, time); }
     if (b.type === 'light' && b.dim) { g.fillStyle = '#2b2622c0'; g.fillRect(X + 5, Y + H - s.height + 3, 6, 8); }
     if (b.type === 'light' && !b.dim && (b.waxed ?? 0) > this.world.now && this.world.res.mana < 0.5) { g.fillStyle = '#ffb845'; g.fillRect(X + 6, Y + H - s.height + 5, 4, 5); g.fillStyle = '#fff3b0'; g.fillRect(X + 7, Y + H - s.height + 4, 2, 3); }
     if (b.up !== undefined) { // iskele
@@ -933,6 +933,12 @@ export class Renderer {
     if (b.hp < b.maxHp * 0.98) this.bar(X + (b.w * T) / 2, Y - 3, Math.max(12, b.w * T - 6), b.hp / b.maxHp);
   }
   /** Deponun önü: dağınıkken saçılmış çuvallar, ayrılmışken renkli levha, varsa fare ve kedi. */
+  /** Ortak kazan: aşçı başındayken ve akşam sofrasına dek tüter. */
+  pot(b, time) {
+    const w = this.world, on = w.villagers.some((v) => v.working && v.job?.act === 'cook'), full = w.commune.cooked === w.day && w.phase !== 'night'; if (!on && !full) return; const g = this.g, X = b.x * T + 2, Y = (b.y + b.h) * T + 4, box = (c, x, y, a, h) => { g.fillStyle = c; g.fillRect(X + x, Y + y, a, h); }, t = this.calm ? 0 : time;
+    box('#0003', -1, 0, 16, 2); box('#5b3b24', 0, -16, 1, 16); box('#5b3b24', 13, -16, 1, 16); box('#5b3b24', 0, -16, 14, 1); box('#2a2624', 6, -15, 1, 5); box('#1c130d', 1, -11, 12, 9); box('#4a4540', 2, -10, 10, 7); box('#6a6560', 3, -10, 2, 6); box('#c98a45', 3, -11, 8, 2); box('#f0c98a', 4 + (Math.floor(t * 3) % 5), -11, 2, 1); if (on) { box('#e2571f', 3 + (Math.floor(t * 8) % 2), -3, 3, 3); box('#ffd76a', 7 - (Math.floor(t * 8) % 2), -3, 3, 3); box('#8f6236', 5 + Math.round(Math.sin(t * 4) * 3), -19, 1, 9); }
+    for (let i = 0; i < 3; i++) { const k = (t * 0.45 + i / 3) % 1; g.globalAlpha = 0.45 * (1 - k); box('#f2ece0', 5 + Math.sin(k * 6 + i) * 3, -13 - k * 16, 3, 3); } g.globalAlpha = 1;
+  }
   /** Ateşin başındaki su küpü: içindeki su kadar dolu görünür, boşsa ağzı karadır. */
   jug(b, time) {
     const g = this.g, w = this.world, X = (b.x + b.w) * T - 13, Y = (b.y + b.h) * T + 3, k = Math.min(1, w.jug / w.jugCap), box = (c, x, y, a, h) => { g.fillStyle = c; g.fillRect(X + x, Y + y, a, h); };

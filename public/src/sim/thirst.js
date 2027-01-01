@@ -21,6 +21,7 @@ export const Thirst = {
 
   // ---------- susamak ----------
   thirstTick() {
+    const c = this.center; if (c && this.jug < this.jugCap) { const q = this.taps.find((b) => rectDist(b.x, b.y, c) <= 2); if (q) { this.drawFrom(q); this.jug = Math.min(this.jugCap, this.jug + 1); } } // çeşme ateşin dibindeyse küp boş kalmaz
     const hot = this.season.id === 'summer' ? DRINK.hot : this.season.id === 'winter' ? DRINK.cool : 1, dry = this.happening('drought') ? DRINK.drought : 1;
     for (const v of this.villagers) {
       if (!this.drinks(v)) { if (v.water !== undefined) { delete v.water; v.sip = null; } continue; }
@@ -58,7 +59,7 @@ export const Thirst = {
 
   // ---------- küp ve saka ----------
   jugJob(v, ok) {
-    const c = this.center; if (!c || this.phase !== 'day' || this.adults.length < DRINK.from || this.jug > this.jugCap * DRINK.low || !ok('jug') || this.villagers.some((o) => o.job?.act === 'jug')) return null;
+    const c = this.center; if (!c || this.phase !== 'day' || this.adults.length < DRINK.from || this.jug > this.jugCap * DRINK.low || !ok('jug') || !this.jugTurn(v) || this.villagers.some((o) => o !== v && o.job?.act === 'jug')) return null;
     const from = this.waterNear(c); if (!from || !this.canReach(v, from) || rectDist(from.x, from.y, c) <= 2) return null; return { kind: 'food', id: c.id, act: 'jug', from: { x: from.x, y: from.y, w: 1, h: 1, id: from.id ?? 0 } };
   },
   jugWork(v, j, dt) {

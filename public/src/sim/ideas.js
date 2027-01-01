@@ -28,6 +28,7 @@ export const Ideas = {
   },
   /** Köylülerin yaptığı işler birikir, yeterince yapılınca ilgili buluşun fikri doğar. */
   deed(key, n, v) {
+    this.tallyDeed(key, n);
     const d = this.tech.deeds, was = d[key] ?? 0;
     d[key] = was + n;
     for (const id in DEEDS) { const [k, need, why] = DEEDS[id]; if (k === key && was < need && d[key] >= need && !this.knows(id) && !this.knows(TECHS[id].rival)) this.inspire(id, IDEA.deed, v ?? this.adults[0], why); }
