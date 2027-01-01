@@ -7,7 +7,7 @@ import { FOREST, STONE } from './data.js';
 /** Arayüzün dünyayı değiştirdiği yöntemler. */
 export const COMMANDS = new Set(`addLine adoptCharter advance aimCut answerAsk askInventor assign assignHorses bankSeed blastMine brewPotion brewTonic buildGalleon buildMega buildRam butcher buyCraft buyRumor buyStud
 callAlliedCrusade callFavor callNomadCaravan cancelResearch carryOn cast chooseBoon chooseEvent chooseLegacy cleanseDread clearFavor clearPlans clearSnow coatMoat commissionMasterwork compileScroll convert counterLordIntel craftLens cureProvisions
-dealWith declareMobilization defyLord demolish deployMantlet detonateCounterSap digArtifact diveReef doDeepTrade doDivine doMagic drillGuards drinkPotion dropCustom dropLine dropOrder emergencyCharcoal endTreaty enterShow explore
+dealWith declareMobilization defyLord delveAct delveExit delveLead delveStep demolish deployMantlet detonateCounterSap digArtifact diveReef doDeepTrade doDivine doMagic drillGuards drinkPotion dropCustom dropLine dropOrder emergencyCharcoal endTreaty enterShow explore
 fit fitGalleryTrap fitGate fitHydroTurbine fitLens forgePlateArmor freeHorse fulfil fund fundInvention furnish giveHorse hastenPlan hire holdFeast holdGrandTournament holdLivestockExpo holdMemorial holdPrayer holdSeasonFest hostBorderFair hostCongress hostGala
 igniteMoat investCaravan invite inviteNomadMaster invokeWonder ironTrack irrigateValley launchBarge launchCounterSap launchFlare launchProbe launchVoyage layTrack liftTrack linkMines
 makeCalm makePact makePeace markWild matchmake merge moveBeast musterGuards nightAmbush openDeepGate orderTool overclockDevice paintZone picksToSpear place placeOn plan planRuined queueTech raidCitadel raidCyst raidWarcamp raiseMany ramStrike recallParty

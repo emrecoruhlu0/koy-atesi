@@ -56,6 +56,10 @@ Dayanırsan birkaç çadır, zamanla fabrikaları ve parkları olan bir şehre d
 
 ![Uzak diyarların haritası](docs/gorsel/uzak-diyarlar.png)
 
+**Yerlerin içine de girilir.** Heyet bir harabeye ya da mağaraya varınca meşaleyi sen tutarsın: sandık ara, tuzaktan kaç, gölgeleri yak, ışık bitmeden çık. İstersen işi heyete bırak.
+
+![Meşale ışığında gezilen bir harabe](docs/gorsel/yer-gezisi.png)
+
 ## 🚀 Büyük Genişlemeler (`main` Dalında Birleştirildi!)
 
 İki yapay zekâ asistanının **sıfır çakışma** sözleşmesiyle ([İş bölümü #1](https://github.com/emrecoruhlu0/koy-atesi/issues/1)) geliştirdiği tüm tamamlanmış özellikler artık doğrudan **`main`** dalında ve canlı oyunda bir arada çalışıyor (**560/560 otomatik test**):

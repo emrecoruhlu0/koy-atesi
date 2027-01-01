@@ -38,3 +38,16 @@ export const ROAD = {
   song: { ok: { t: 'Kamp ateşinde {v} bir türkü tutturdu, hepsi katıldı.', bond: 1 } },
   cairn: { need: 'stone', ok: { t: '{v} yol kenarına taşlardan işaret dikti, arkadan gelen yolunu şaşırmayacak.', mark: 1 }, bad: { t: 'Taş yığını bir fırtınada dağıldı, emek boşa gitti.' } },
 };
+
+/** Gezilebilen yerler. light: meşalenin adımı, sight: gördüğü uzaklık, hear: gölgenin uyandığı uzaklık, wait: oyuncuyu bekleme, idle: oyuncu susunca yönetimin geri geçmesi (saniye), auto: heyetin başındaki kişi saniyede kaç adım atar. bite, trap: can payı, flee: bu cana inen olursa kaçarlar. acts: hareketin meşale bedeli. */
+export const DELVE = { w: 29, h: 17, light: 80, sight: 4, hear: 5, wait: 25, idle: 150, auto: 3, bite: 0.14, trap: 0.17, flee: 0.3, acts: { torch: 10, rest: 14, search: 5 } };
+/** ring: zorluk, dark: fazladan gölge, chest: sandıktan çıkabilecekler, prize: en dipteki. floor, wall, glow: çizim renkleri. */
+export const SITES = {
+  hamlet: { ring: 1, enter: 'Evlerin altında birbirine bağlı bodrumlar var.', found: 'En dipteki kilerde biri saklanıyordu. Elini tutup gün ışığına çıkardılar.', chest: [['cloth', 3], ['gold', 9], ['plank', 8]], prize: { gold: 12, cloth: 3 }, floor: '#6d5a48', wall: '#3c2f29', glow: '#ffbe6a' },
+  ruins: { ring: 2, enter: 'Kırık bir kapı, aşağı inen basamaklar.', found: 'Taş bir odanın ortasında, tozun altında bir yadigâr duruyordu.', chest: [['gold', 12], ['iron', 6], ['block', 8]], prize: { gold: 18, block: 8 }, floor: '#7d7564', wall: '#454038', glow: '#ffd08a' },
+  oldmine: { ring: 2, enter: 'Kararmış direkler, derine giden paslı raylar.', found: 'Madencilerin sakladığı damar: kimsenin dokunmadığı cevher ve mücevher.', chest: [['coal', 10], ['iron', 7], ['ore', 12]], prize: { iron: 10, gem: 2 }, floor: '#5f5347', wall: '#2f2823', glow: '#ffb35c' },
+  cave: { ring: 3, enter: 'Girişte ılık bir esinti, içeride hafif bir ışıltı.', found: 'En dipte dağ kadar eski kristaller kendi kendine ışıyordu.', chest: [['gem', 1], ['mana', 12], ['herb', 6]], prize: { gem: 4, mana: 20 }, floor: '#57506a', wall: '#2b2638', glow: '#c9b8ff' },
+  shrine: { ring: 3, enter: 'Sütunların altında, yerin içine inen dar bir merdiven.', found: 'Duvarları baştan başa yazılı bir oda. Kadim bir bilgiyi yanlarına aldılar.', chest: [['mana', 12], ['gold', 14], ['block', 9]], prize: { mana: 24 }, floor: '#8a8272', wall: '#4a4540', glow: '#bfe6ff' },
+  tower: { ring: 3, dark: 1, enter: 'Kapı aralık. İçeride basamaklar yukarı değil, aşağı iniyor.', found: 'Köyü gözleyen kara camı parçaladılar. Karanlık biraz geri çekildi.', chest: [['iron', 8], ['gold', 16], ['mana', 10]], prize: { iron: 12, gold: 20 }, floor: '#4d4658', wall: '#221d2b', glow: '#ff9a7a' },
+  bones: { ring: 3, enter: 'Kaburgaların arasından toprağın altına bir yarık açılıyor.', found: 'Dev kafatasının içinde birinin yıllar önce bıraktığı bir sunak.', chest: [['block', 9], ['coal', 12], ['gem', 1]], prize: { gem: 3, block: 12 }, floor: '#77694f', wall: '#3b3226', glow: '#ffe0a0' },
+};

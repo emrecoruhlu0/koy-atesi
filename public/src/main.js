@@ -58,6 +58,7 @@ import { INVENT2 } from './sim/invent2.js';
 import { WONDER_MIRACLES } from './sim/wonder2.js';
 import { HUSBANDRY } from './sim/husbandry.js';
 import { realmUi } from './realm_ui.js';
+import { delveUi } from './delve_ui.js';
 import { WINTERPREP } from './sim/winterprep.js';
 import { CONGRESS } from './sim/congress.js';
 import { WARTIME } from './sim/wartime.js';
@@ -949,6 +950,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM' && !e.repeat) return toggleMute();
   if (e.code === 'PageDown' || e.code === 'PageUp') { if (pages.flip(e.code === 'PageDown' ? 1 : -1)) e.preventDefault(); return; }
   const esc = e.code === 'Escape' || (e.code === 'Backspace' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)); // tam ekranda Esc'i tarayıcı kapan yerlerde Geri tuşu aynı işi görür
+  if (delve.on) { delve.keys(e); return; }
   if (mineView.on && (esc || e.code === 'KeyU')) return mineView.close();
   if ((room.on || inner.on) && esc) return (room.on ? room : inner).close();
   if (inner.on || room.on || mineView.on) return;
@@ -1099,9 +1101,11 @@ function lineBox(b) {
 }
 function enterRoom(b) { setTool(null); view.follow = null; (b.type === 'tavern' ? room : hasFloor(b.type) ? mineView : inner).open(b); if (!speed) setSpeed(1); }
 const city = cityUi({ el, symbol, resName, openWorth: { on: false }, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), goal: (g) => goalGo(g), look: (x, y) => { closeTechs(); setTool(null); look(x, y); view.spot = { x, y, r: 3, title: 'Burası', till: performance.now() + 9000 }; refresh(); }, nameLink: (id, n) => nameLink(id, n), show: (b) => { closeTechs(); setTool(null); view.selected = { building: b }; look(b.x + b.w / 2, b.y + b.h / 2); refresh(); }, showLayer: (id) => { closeTechs(); setLayer(id); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone${i}`, zone: i }); } });
-const saga = sagaUi({ el, symbol, icon, resName, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), refresh: () => refresh(), redraw: () => drawTechs(), look: (x, y, title = 'Burası') => { look(x, y); view.spot = { x, y, r: 1.8, title, till: performance.now() + 9000 }; }, sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, build: (key) => { closeTechs(); setTool({ kind: 'build', id: 'device' }); chooseDevice(key); } });
+const saga = sagaUi({ enter: () => enterSite(), el, symbol, icon, resName, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), refresh: () => refresh(), redraw: () => drawTechs(), look: (x, y, title = 'Burası') => { look(x, y); view.spot = { x, y, r: 1.8, title, till: performance.now() + 9000 }; }, sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, build: (key) => { closeTechs(); setTool({ kind: 'build', id: 'device' }); chooseDevice(key); } });
 const circle = circleUi({ el, symbol, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, nameLink: (id, n) => nameLink(id, n), show: (s) => showSpot(s), turn: () => pages.reset('techCard'), pick: (id) => { if (!$('techs').hidden) closeTechs(); jumpBar(id); takeCard(cardOf.get(id)); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone-${i}`, zone: i }); } });
-const realm = realmUi({ el, symbol, resName, world: () => world, refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, nameLink: (id, n) => nameLink(id, n) });
+const delve = delveUi({ el, symbol, resName, calm: () => looks.calm, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, linked: (o) => { const d = el('span'); let at = 0; for (const [i, len, id] of o.who ?? []) { const n = o.text.slice(i, i + len); d.append(o.text.slice(at, i), el('b', '', n)); at = i + len; } d.append(o.text.slice(at)); return [d]; }, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { delve.close(); go(e); }; return q; } });
+const enterSite = () => { if (!$('techs').hidden) closeTechs(); setTool(null); delve.open(); };
+const realm = realmUi({ el, enter: enterSite, symbol, resName, world: () => world, refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, nameLink: (id, n) => nameLink(id, n) });
 const SCREENS = { circle: ['Meclis', () => circle.box()], realm: ['Uzak diyarlar', () => realm.box()], ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox],
   ledger: ['Gidişat', () => ledgerBox(world, { el, symbol, icon, go: goalGo, save, message, show: showSpot })], builds: ['Binalar', buildsBox] };
 const idleLore = () => world.has('library') && !world.tech.active && Object.keys(TECHS).some((id) => world.canResearch(id).ok);
@@ -2749,7 +2753,7 @@ function frame(now) {
     r.clamp();
     if (net.guest) { if (net.live) { tick(dt); if (!playing && !world.over) { playing = true; $('overlay').hidden = true; } } } else if (playing && speed) tick(dt * speed);
     netUi.frame(dt);
-    r.frame(speed || !playing ? dt : 0, now / 1000, view); if (room.on) room.frame(speed ? dt : 0); if (inner.on) inner.frame(speed ? dt : 0); if (mineView.on) mineView.frame(speed ? dt : 0);
+    r.frame(speed || !playing ? dt : 0, now / 1000, view); if (room.on) room.frame(speed ? dt : 0); if (inner.on) inner.frame(speed ? dt : 0); if (mineView.on) mineView.frame(speed ? dt : 0); if (delve.on) delve.frame(speed ? dt : 0, dt);
     if ((uiT += dt) > 0.15) { if (playing && !world.over && $('overlay').hidden && view.tool?.kind !== 'blueprint') guide.update(uiT); uiT = 0; refresh(); }
     if (playing && trials.done(world)) trials.end(world);
     else if (playing && world.over) gameOver();
@@ -2771,7 +2775,7 @@ const trials = trialsUi({
     view.hover = { x, y }; view.spot = { x, y, r: 1.6, title, till: performance.now() + 9000 };
   },
   stop() {
-    playing = false; setSpeed(0); guide.stop(); room.close(); inner.close(); mineView.close();
+    playing = false; setSpeed(0); guide.stop(); room.close(); inner.close(); mineView.close(); delve.close();
     $('techs').hidden = $('larder').hidden = true;
   },
 });
@@ -2779,7 +2783,7 @@ const trials = trialsUi({
 /** Aynı köyün yeni kopyası: kamera ve seçim yerinde kalır. */
 function swap(w) {
   const cam = w.seed === world.seed && w.size === world.size && { ...r.cam }, s = view.selected, b = s?.building && w.byId.get(s.building.id), u = s?.unit && w.person(s.unit.id);
-  room.close(); inner.close(); mineView.close(); view.follow = null; if (view.tool?.b) setTool(null); if (view.tool?.kind === 'blueprint') setTool(null);
+  room.close(); inner.close(); mineView.close(); delve.close(); view.follow = null; if (view.tool?.b) setTool(null); if (view.tool?.kind === 'blueprint') setTool(null);
   world = w; w.focus(); w.fx.length = 0; w.log.length = 0; r.reset(w); if (cam) Object.assign(r.cam, cam); else seenDay = w.day; view.selected = b ? { building: b } : u ? { unit: u } : null; acc = 0; buildJobs(); refresh();
 }
 const net = new Net({

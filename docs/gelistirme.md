@@ -120,11 +120,20 @@ Eski "sınır ötesi keşif" (üç düğme, sabit ganimet) kalktı, yerine bu ge
 - **Harita:** `freshRealm(tohum)` köyün çevresine üç halkada 17 yer ve en uca İlk Ateş'i koyar (`SPOTS`, `realmdata.js`). Her yer 0 bilinmiyor, 1 söylenti, 2 görüldü durumundadır; bir yer görülünce komşularının söylentisi duyulur.
 - **Heyet (`realm.party`):** 2-5 kişi haritada yürüyüp kenardan çıkar (`trekWalk`), sonra `realmTick` ile saniyede bir ilerler. Yoldaki köylünün `v.trek` ve `v.away` alanları doludur, köy sofrasından yemez. Yükleri ve erzakları sınırlıdır. Erzak biterse ya da biri ağır yaralanırsa kendileri döner, yolda kimse ölmez.
 - **Yol olayları (`ROAD`):** Sonucu heyettekilerin mesleği belirler. Birlikte yürümek dostluk kurar (`road`), kaybolanı bulmak daha çok (`found`). Gölge baskınında biri kaybolabilir; aranmazsa üç gün sonra kendisi döner.
-- **Kararlar (`onTrek`):** Issız köy, pazar, mağara ve kara kule oyuncuya sorar. Yanıt gelmezse heyetin başındaki huyuna göre seçer.
+- **Kararlar (`onTrek`):** Issız köy ve pazar gibi yerler oyuncuya sorar. Yanıt gelmezse heyetin başındaki huyuna göre seçer.
 - **Konak:** 30 odun ve 15 taş, en çok dört. Yolu kısaltır, her sabah mal yollar, ateşi sönebilir.
 - **İlk Ateş:** Üç harita parçası yerini gösterir, bulununca herkes %4 hızlı çalışır (`realmFx`).
 - **Köyün kararı (`realmIdea`):** Ambar doluysa, büyük gece değilse ve en az 10 yetişkin varsa köy heyeti kendisi yollar. Kaybolan varsa önce onu arar.
 - **Denge (aynı bot, tohum 13-48, 14 gün):** Öncesi 34/36 zafer, ortalama 10,53. gün. Sonrası 34/36 ve 10,46. gün, yenilgi yok. Botla altı oyunda köy kendi başına 2-4 gezi yapıp 3-6 yer gördü.
+
+### Gezilebilen yerler (`sim/delve.js`, `delve_ui.js`)
+
+- **Ne:** Issız köy, harabe, eski maden, mağara, tapınak, kule ve dev kemiklerinde heyet içeri girer. Plan tohumdan çıkar (`makeSite`), hâli `spots[i].site` içinde durur. Yarım kalan yer bırakıldığı gibi bekler, asıl ödül alınınca yer biter (`q.cleared`).
+- **Sıra:** Heyet bir adım atar, gölgeler bir adım gelir. Meşale adım sayar: savurmak, aramak ve mola vermek ondan yer. Meşale sönerse yeni gölgeler çıkar. Birinin canı `DELVE.flee` altına inerse heyet kaçar, bulduğunun yarısı kalır. İçeride kimse ölmez.
+- **Yönetim:** Girişte oyuncuya sorulur. `DELVE.wait` saniye yanıt gelmezse heyetin başındaki kişi kendisi gezer (`delveMind`). Yönetimi alan oyuncu `DELVE.idle` saniye susarsa yönetim heyete geçer.
+- **Birlikte oynama:** `delveStep`, `delveAct`, `delveLead`, `delveExit` komuttur. `delvePath` yalnız okur.
+- **Ölçüm:** Kendi başına gezen heyet her türde 40 denemenin 11-18'ini bitirdi, kaçan olmadı. Çıkışta en yaralı kişinin canı türe göre ortalama 0,70-0,86 (ölçüm `flee` 0,3 ile). Oyuncunun yönetmesi bu yüzden işe yarar.
+- **Denge (aynı bot, tohum 13-48, 14 gün):** Öncesi 34/36 zafer, ortalama 10,46. gün. Sonrası 32/36 ve 10,54. gün, yenilgi yok. 14 günde bitmeyen oyun 2'den 4'e çıktı; fark bu örneklemde rastlantıdan ayırt edilemiyor, sonraki ölçümde bak.
 
 ## Birlikte oynama (31 Aralık 2026)
 

@@ -107,16 +107,16 @@ export const Realms = {
   realmTick(dt = 1) {
     const r = this.realm, p = r.party; this.realmIdea(); if (!p) return; const crew = this.crewOf(p); p.ids = crew.map((v) => v.id); if (!crew.length) { r.party = null; return; }
     p.food = Math.max(0, p.food - (crew.length * REALM.food * dt) / DAY); if (!p.food) for (const v of crew) v.hp = Math.max(6, v.hp - this.maxHp(v) * 0.002 * dt);
-    if (p.phase !== 'back' && p.phase !== 'out' && (!p.food || crew.some((v) => v.hp < this.maxHp(v) * REALM.weak))) { this.realmNote(p.food ? 'Yaralıları daha fazla yormamak için geri dönmeye karar verdiler.' : 'Erzak bitti, geri dönüyorlar.', p.at); return this.turnHome(); }
-    p.t += p.phase === 'go' || p.phase === 'back' ? dt * this.tripPace(crew.length) * (this.phase === 'night' ? REALM.night : 1) : dt;
+    if (p.phase !== 'back' && p.phase !== 'out' && (!p.food || !p.delve && crew.some((v) => v.hp < this.maxHp(v) * REALM.weak))) { this.realmNote(p.food ? 'Yaralıları daha fazla yormamak için geri dönmeye karar verdiler.' : 'Erzak bitti, geri dönüyorlar.', p.at); return this.turnHome(); }
+    if (p.delve) return this.delveTick(dt); p.t += p.phase === 'go' || p.phase === 'back' ? dt * this.tripPace(crew.length) * (this.phase === 'night' ? REALM.night : 1) : dt;
     if (!p.met && (p.phase === 'go' || p.phase === 'back') && p.t > p.need / 2) { p.met = 1; if (this.realmRoll() < (p.phase === 'go' ? 0.75 : 0.35)) this.roadEvent(p, crew); } if (r.party !== p || p.t < p.need) return;
     if (p.phase === 'out') { if (crew.every((v) => v.trek?.gone)) this.nextLeg(p); return; } if (p.phase === 'work') return this.workedSpot(p, crew);
-    p.at = p.path.shift(); const q = r.spots[p.at]; if (p.phase === 'back') return p.path.length ? this.nextLeg(p, 'back') : this.partyHome(p, crew); this.meetLost(p, q, crew); if (p.path.length) return this.nextLeg(p); p.phase = 'work'; p.t = 0; p.need = REALM.work + (p.build && p.at === p.goal ? REALM.camp.time : 0); if (q.st < 2) this.firstSight(p, q, crew);
+    p.at = p.path.shift(); const q = r.spots[p.at]; if (p.phase === 'back') return p.path.length ? this.nextLeg(p, 'back') : this.partyHome(p, crew); this.meetLost(p, q, crew); if (p.path.length) return this.nextLeg(p); p.phase = 'work'; p.t = 0; p.need = REALM.work + (p.build && p.at === p.goal ? REALM.camp.time : 0); if (q.st < 2) this.firstSight(p, q, crew); this.enterSite(p, q, crew);
   },
   nextLeg(p, phase = 'go') { const s = this.realm.spots; p.phase = phase; p.t = 0; p.met = 0; p.need = this.legTime(s[p.at], s[p.path[0]]); },
   /** Yolun ortasındaysa önce vardığı son durağa göre döner. */
   turnHome() {
-    const p = this.realm.party; if (!p || p.phase === 'back') return; if (p.phase === 'out') { for (const v of this.crewOf(p)) this.trekBack(v); this.res.food = Math.min(Math.max(this.cap, this.res.food), this.res.food + Math.floor(p.food)); if (p.build) for (const [k, n] of Object.entries(REALM.camp.cost)) this.gain(k, n); this.realm.party = null; return; }
+    const p = this.realm.party; if (!p || p.phase === 'back') return; if (p.delve) this.leaveSite('call'); if (p.phase === 'out') { for (const v of this.crewOf(p)) this.trekBack(v); this.res.food = Math.min(Math.max(this.cap, this.res.food), this.res.food + Math.floor(p.food)); if (p.build) for (const [k, n] of Object.entries(REALM.camp.cost)) this.gain(k, n); this.realm.party = null; return; }
     const walked = p.phase === 'go' ? p.t : 0; p.path = p.at ? this.realmPath(p.at, 0) : [0]; if (!p.at) { p.phase = 'back'; p.met = 1; p.need = Math.max(1, walked); p.t = 0; return; } this.nextLeg(p, 'back'); p.need += walked;
   },
 
@@ -147,21 +147,18 @@ export const Realms = {
   /** Her yerin bir kez verdiği özel şey. */
   realmGift(p, q, crew) {
     const ask = (title, text, opts) => this.askPlayer({ kind: 'Trek', title, text, opts, data: { k: q.k, party: p.id, at: q.id } });
-    if (q.k === 'ruins') this.findArtifact(null); if (q.k === 'shrine' || (q.k === 'ruins' && this.realmRoll() < 0.4)) this.findLost(`Uzak diyarlarda, ${q.name} içinde`, ...this.placeOf()); if (q.k === 'pass') for (const id of q.to) for (const o of this.realm.spots[id].to) this.hearOf(o);
+    if (q.k === 'pass') for (const id of q.to) for (const o of this.realm.spots[id].to) this.hearOf(o);
     if (q.k === 'meadow') { const a = this.addWild('horse', null); if (a) { this.realmNote('Yılkıdan bir at peşlerine takılıp köyün yolunu tuttu.', q.id); } } if (q.k === 'peak') for (const v of crew) this.train(v, 'guard', 30); if (q.k === 'nest' || q.k === 'oasis') this.mood(4);
-    if (q.k === 'tower') { if (this.lord.plan && !this.lord.plan.known) { this.lord.plan.known = true; this.realmNote('Kulenin camından bakınca Efendi\'nin bu geceki planını gördüler.', q.id); } ask('Kara kulenin dibindesiniz', 'Kulenin gözü köyünüze dönük. Heyet onu kırabilir ama içeride gölgeler var.', [{ label: 'Gözü kırın', note: 'Mana ve demir getirir. Yaralanan olur, Efendi öfkelenir' }, { label: 'Sessizce uzaklaşın', note: 'Buldukları yeter' }]); }
     if (q.k === 'hamlet') ask(`${q.name} içinde sağ kalanlar var`, 'Bir aile bodrumda saklanmış. Köyünüze gelmek istiyorlar.', [{ label: 'Bizimle gelin', note: 'İki kişi köye katılır, erzak paylaşılır' }, { label: 'Yiyecek bırakıp ayrılın', note: 'Köyün iyiliği duyulur, moral artar' }]);
     if (q.k === 'market') ask('Kırk çadırın ortasında bir tüccar', 'Az bulunan mallarını gösteriyor: demir, kumaş ve bir kese mücevher.', [{ label: 'Takas yapın', cost: { gold: 20 }, note: '10 demir, 6 kumaş ve 2 mücevher' }, { label: 'Yalnız haber sorun', note: 'Uzak yerlerin söylentisini öğrenirler' }]);
-    if (q.k === 'cave') ask('Mağaranın dibinde bir ışık', 'Işık daha derinden geliyor. İnmek riskli, ama orada ne olduğunu kimse bilmiyor.', [{ label: 'Derine inin', note: 'Mücevher ve mana. Biri düşüp yaralanabilir' }, { label: 'Girişte kalın', note: 'Risk almazlar' }]); if (q.k === 'flame') this.foundFlame(q, crew);
+    if (q.k === 'flame') this.foundFlame(q, crew);
   },
   foundFlame(q, crew) { this.realm.flame = this.day; this.mood(20); for (const v of this.adults) this.mindOf(v).joy = clamp(this.mindOf(v).joy + 12, 0, 100); for (const v of crew) this.remember(v, 'İlk Ateş\'ten bir köz taşıdı'); this.chronicle(`${crew.map((v) => this.tag(v)).join(', ')} İlk Ateş'i buldu ve közünü köye taşıdı.`, 'event'); this.say('İlk Ateş bulundu! Köyün ateşi onun közüyle yeniden yandı: herkes artık %4 hızlı çalışır.', 'good', ...this.placeOf()); this.emit({ type: 'great' }); },
   /** Yol kararının yanıtı. Yanıt gelmezse heyetin başındaki kişi huyuna göre karar verir. */
   onTrek(d, i) {
-    const p = this.realm.party, q = this.realm.spots[d.at], here = p?.id === d.party, crew = here ? this.crewOf(p) : []; if (!crew.length) return; const lead = crew[0], pick = i >= 0 ? i : ['bold', 'heroic', 'generous'].includes(lead.trait) && d.k !== 'market' ? 0 : 1, one = () => crew[Math.floor(this.realmRoll() * crew.length)]; if (i < 0) this.realmNote(`Haber gelmeyince kararı ${this.tag(lead)} verdi.`, q.id);
+    const p = this.realm.party, q = this.realm.spots[d.at], here = p?.id === d.party, crew = here ? this.crewOf(p) : []; if (!crew.length) return; const lead = crew[0], pick = i >= 0 ? i : ['bold', 'heroic', 'generous'].includes(lead.trait) && d.k !== 'market' ? 0 : 1; if (i < 0) this.realmNote(`Haber gelmeyince kararı ${this.tag(lead)} verdi.`, q.id);
     if (d.k === 'hamlet') { if (pick === 0) { p.guests = 2; p.food = Math.max(0, p.food - 3); this.realmNote('Aile eşyasını toplayıp heyete katıldı.', q.id); } else { p.food *= 0.8; this.mood(4); this.swayKarma(5); this.realmNote('Aileye yiyecek bırakıp ayrıldılar.', q.id); } }
     if (d.k === 'market') { if (pick === 0) { this.packLoad(p, { iron: 10, cloth: 6, gem: 2 }); this.realmNote('Tüccarla anlaştılar, torbalar doldu.', q.id); } else { let n = 0; for (const o of this.realm.spots) if (o.id && o.st === 0 && n < 3 && this.hearOf(o.id)) n++; this.realmNote('Çay içip uzak yerlerin hikâyelerini dinlediler.', q.id); } }
-    if (d.k === 'tower') { if (pick === 0) { this.packLoad(p, { mana: 18, iron: 8 }); const v = one(); this.hurtOne(v, 0.3); this.lord.anger = Math.min(9, this.lord.anger + 1); for (const o of crew) this.train(o, 'guard', 20); this.realmNote(`Kulenin gözünü kırdılar. ${this.tag(v)} yaralandı, ama artık kimse köyü gözlemiyor.`, q.id); } else this.realmNote('Gölgeler fark etmeden uzaklaştılar.', q.id); }
-    if (d.k === 'cave') { if (pick === 0) { this.packLoad(p, { gem: 3, mana: 14 }); if (this.realmRoll() < 0.45) { const v = one(); this.hurtOne(v, 0.3); this.realmNote(`En dipte ışıyan taşları buldular. ${this.tag(v)} çıkarken düşüp yaralandı.`, q.id); } else this.realmNote('En dipte ışıyan taşları buldular ve sağ salim çıktılar.', q.id); } else this.realmNote('Mağaranın ağzından ileri gitmediler.', q.id); }
   },
   /** İş bitti: yük alınır, konak kurulur; heyet devam mı eder, döner mi, kendisi karar verir. */
   workedSpot(p, crew) {
