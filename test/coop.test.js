@@ -64,7 +64,7 @@ test('nesneler yoluyla bulunur; konukta sürüye bakmak rastgeleliği ilerletmez
 
 test('arayüzün çağırdığı, dünyayı değiştiriyor görünen her yöntem sınıflanmıştır', () => {
   for (const k of COMMANDS) assert.equal(typeof World.prototype[k], 'function', `${k} yok`);
-  const READS = new Set('aches tiesOf channelTiles delvePath dogGenes flockOf strainOf floorOf homeNeeds hopsOf kidOdds kinOf kinsOf layer lodesBy nextCut passSpots powerSum rankGoals socialMap squadSpots sourcesOf step treatiesOf treeOf villagePulse villagerEpitaph wardMood worthOf favorIn'.split(' '));
+  const READS = new Set('aches tiesOf channelTiles delvePath dogGenes flockOf strainOf floorOf homeNeeds hopsOf kidOdds kinOf kinsOf layer lodesBy nextCut passSpots powerSum rankGoals socialMap squadSpots sourcesOf step treatiesOf treeOf villagePulse villagerEpitaph wardMood worthOf favorIn sisterRoles'.split(' '));
   const dir = new URL('../public/src/', import.meta.url), odd = new Set(), direct = [];
   const writes = /\bthis\.(\w+\.)*\w+(\[[^\]]+\])? ?(=|\+=|-=|\+\+|--|\?\?=)(?!=)|\.(push|splice|unshift|pop|shift)\(|this\.(gain|say|emit|rand|grand|prand|mood|chronicle|dropJob|beginWork|slaughter)\(|delete |\b\w+\.\w+ (=|\+=|-=)(?!=)/;
   for (const f of readdirSync(dir).filter((f) => f.endsWith('.js') && !['net.js', 'crossroads.js', 'trials.js', 'trials_ui.js'].includes(f))) {

@@ -108,7 +108,7 @@ export const Minds = {
       if (!v.mate && m.met !== this.day - 1 && !this.isElder(v)) this.suffer(v, 'alone', 1.5); if (this.age > 0 && !this.has('smithy') && ['wood', 'stone', 'build', 'food'].includes(v.last)) this.suffer(v, 'blunt', 1);
       const heavy = Math.min(9, keys(m.now).reduce((s, k) => s + Math.min(3, m.now[k].n / WOES[k].need * 4), 0)), good = (v.last === m.love ? 4 : 0) + (this.pals(v).pal ? 2 : 0) + (this.ringOf(v) ? 1 : 0) + (v.mate ? 1 : 0) + (m.pride ? 6 : 0);
       m.joy = clamp(m.joy + (58 - m.joy) * 0.15 + good - heavy, 0, 100); delete m.pride; m.heard = {};
-      for (const id in m.trust) { if (!this.person(+id)) delete m.trust[id]; else m.trust[id] *= m.past?.[id] && m.trust[id] > 0 ? 0.985 : 0.97; }
+      for (const id in m.trust) { if (!this.person(+id)) { if (!this.farPerson(+id)) delete m.trust[id]; } else m.trust[id] *= m.past?.[id] && m.trust[id] > 0 ? 0.985 : 0.97; }
       // Haftalarca mutsuz olan başka bir işte şansını dener.
       if (m.joy < 30 && this.day - (m.turned ?? v.born) > 6) { const best = this.bestSkill(v)?.kind, to = KINDS.includes(best) && best !== m.love ? best : KINDS[Math.floor(this.crand() * KINDS.length)]; if (to !== m.love) { m.love = to; m.turned = this.day; this.remember(v, `Gönlü artık ${LOVE[to]} olmakta`); } }
     }

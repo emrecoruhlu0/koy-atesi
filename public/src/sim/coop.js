@@ -5,7 +5,7 @@ import { preview, stamp } from './blueprints.js';
 import { FOREST, STONE } from './data.js';
 
 /** Arayüzün dünyayı değiştirdiği yöntemler. */
-export const COMMANDS = new Set(`addLine adoptCharter advance aimCut answerAsk askInventor assign assignHorses bankSeed blastMine brewPotion brewTonic buildGalleon buildMega buildRam butcher buyCraft buyRumor buyStud
+export const COMMANDS = new Set(`askSister callFolk sendAid sendFolk setPact setSisterAim addLine adoptCharter advance aimCut answerAsk askInventor assign assignHorses bankSeed blastMine brewPotion brewTonic buildGalleon buildMega buildRam butcher buyCraft buyRumor buyStud
 callAlliedCrusade callFavor callNomadCaravan cancelResearch carryOn cast chooseBoon chooseEvent chooseLegacy cleanseDread clearFavor clearPlans clearSnow coatMoat commissionMasterwork compileScroll convert counterLordIntel craftLens cureProvisions
 dealWith declareMobilization defyLord delveAct delveExit delveLead delveStep demolish deployMantlet detonateCounterSap digArtifact diveReef doDeepTrade doDivine doMagic drillGuards drinkPotion dropCustom dropLine dropOrder emergencyCharcoal endTreaty enterShow explore
 fit fitGalleryTrap fitGate fitHydroTurbine fitLens forgePlateArmor freeHorse fulfil fund fundInvention furnish giveHorse hastenPlan hire holdFeast holdGrandTournament holdLivestockExpo holdMemorial holdPrayer holdSeasonFest hostBorderFair hostCongress hostGala

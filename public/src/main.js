@@ -440,8 +440,9 @@ function openFolk() {
 }
 /** Kişi adı: tıklanınca kamera yaşayana, ölmüşse mezarına gider. */
 function nameLink(id, name) {
-  const t = world.tree[id], live = world.person(id);
+  const t = world.tree[id], live = world.person(id), far = !live && world.farPerson(id);
   if (!t && !live) return document.createTextNode(name);
+  if (far) { const b = el('button', 'name', name); b.title = 'Kardeş yurtta ya da yolda'; b.onclick = (e) => { e.stopPropagation(); const r0 = world.errands.find((q) => q.who.includes(far)), p = (r0 && world.errandPoint(r0)) ?? world.oldHomes.find((q) => q.folk.includes(far)); if (p) look(p.x, p.y); }; return b; }
   const b = el('button', `name${live ? '' : ' gone'}`, name);
   b.title = live ? 'Yanına git' : 'Mezarına git';
   b.onclick = (e) => { e.stopPropagation(); visit(id); };
@@ -873,6 +874,7 @@ function select() {
   const kin = !unit && near(world.kinfolk.filter((p) => !p.hide)), camp = !unit && !kin && world.camps.find((q) => Math.hypot(q.x + 0.5 - h.x, q.y - h.y) < TRIBE.room + 0.8);
   if (kin || (camp && !world.buildingAt(tx, ty))) { view.selected = kin ? { kin } : { camp }; return info(); }
   const odd = !unit && !world.buildingAt(tx, ty) && oddAt(h); if (odd) { view.selected = odd; return info(); }
+  const yurt = !unit && !world.buildingAt(tx, ty) && world.oldHomes.find((q) => Math.hypot(q.x + 0.5 - h.x, q.y + 0.5 - h.y) < 2.5 || q.b.some((b) => tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h)); if (yurt && playing) { view.selected = null; info(); moving.pick(yurt.id); return openTechs('move'); }
   const dog = !unit && near(world.dogs), animal = !unit && !dog && near(world.wild.filter((a) => !a.dead));
   if (dog || animal) { view.selected = dog ? { dog } : { animal }; return info(); }
   const ride = !unit && world.lines.find((l) => { const c = world.carAt(l); return Math.hypot(c.x - h.x, c.y - 0.3 - h.y) < 1; }), building = !unit && ((ride && world.endOf(ride.a)) || world.buildingAt(Math.floor(h.x), Math.floor(h.y)));

@@ -537,3 +537,4 @@ ol.ages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns
 .mapcard.loading canvas { background: repeating-linear-gradient(135deg, #2b241d 0 8px, #352c22 8px 16px); animation: mappulse 1.2s ease-in-out infinite alternate; }
 @keyframes mappulse { from { opacity: .55; } to { opacity: .9; } }
 @media (prefers-reduced-motion: reduce) { .mapcard.loading canvas { animation: none; } }
+.stick { position: sticky; top: 62px; align-self: start; } .folkpick { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; } .folkpick button { padding: 3px 8px; font-size: calc(12.5px * var(--fs)); } .aims.two { grid-template-columns: repeat(2, 1fr); } .bondbar { height: 7px; background: #0006; border-radius: 4px; overflow: hidden; margin: 4px 0 8px; } .bondbar i { display: block; height: 100%; background: #ff9a4c; }

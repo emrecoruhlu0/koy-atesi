@@ -144,9 +144,22 @@ Kullanıcı "yeni yerler" derken ayrı pencereyi değil, oyunun kendi haritasın
 - **Yurtlar (`sim/migrate.js`):** `findYurts` her toprakta bir iki düz yer bulur. Gözcü (`seekYurt`) gidip gelince bilinir. Köy de dört günde bir kendisi gözcü yollar.
 - **Göç (`moveTo`):** Ateş hemen yeni yurda geçer, herkes `w.move.path` boyunca yürür, sökülen yapılar `w.move.b` içinde gelir. Gece `campNight`. Yol kalıntıların ve çekirdeklerin uzağından geçer. Göç sürerken köylü, köpek ve at kendi kararını vermez.
 - **Varış (`moveIn`):** Yapılar `spotFor` ile kurulur. İki gece saldırı olmaz (`hidden`), sonra en yakın beş çekirdek saldırır (`warCores`); uzaklık arttıkça yürüyüş hızlanır (`marchFx`).
-- **Eski yurt (`oldHomes`):** Yapıları, malı ve kalan halkı saklar. Kalan varsa her sabah mal yollar, yoksa yapılar yıpranır. Dönünce yerinde bulunur.
+- **Eski yurt (`oldHomes`):** Yapıları, malı ve kalan halkı saklar. Halkı varsa kardeş yurttur (aşağıda), yoksa yapılar yıpranır. Dönünce yerinde bulunur.
 - **Köyün sözü (`moveIdea`):** Karanlık yaklaşırsa, çok can giderse ya da ağaç biterse göçü konuşur. Kararı oyuncu verir, yanıtsız kalırsa köy yerinde kalır.
 - **Ölçüm:** 64 karelik haritada bot oyunları göçten öncekiyle birebir aynı. 1024 haritada 15 göçün hepsi vardı, yolda ölen yok; yakın yurt yaklaşık 70 saniye sürüyor. Yeni yurtların uzun oyundaki dengesi ölçülmedi.
+
+### Kardeş yurt (1 Ocak 2027)
+
+Herkes göçmek zorunda değil. Kalanlar ya da yeni yurda yollanan grup kendi köyünü yaşatır (`sim/sister.js`).
+
+- **Kim kalır, kim gider:** `moveTo(id, [kimlik])` seçilenleri bırakır, `sendFolk(id, [kimlik])` köyü oynatmadan grup yollar. `kinGroup` eşi ve çocukları ayırmaz. İki yanda da en az sayı aranır (`stayIssue`, `canSendFolk`).
+- **Günlük yaşam:** Kardeş yurdun halkı `villagers` içinde değildir, her sabah bir kez hesaplanır (`sisterDawn`): iş bölümü, yemek, evlilik, doğum, yapı, gece saldırısı. Haritadaki dolaşmaları yalnız çizimdir (`yurtLife`).
+- **Yoldakiler (`errands`):** Haber, yardım, gönüllü, misafir ve taşınanlar `q.way` boyunca yürür, gece konaklar. Haber ancak haberci varınca duyulur; iki yanda Gözcü Kulesi varsa dumanla anında gider. Taşıyıcı (`crew`) kendi listesinde kalır, yürüyenler (`who`) iki listeden de çıkar. Herkesi saymak için `villagers` ile `farFolk` toplanır.
+- **Dayanışma:** `pact` paylaşma düzenidir. Köy açsa bağı iyi olan yurt düzene bakmadan yiyecek yollar. Büyük gecede gönüllü gelir ve köy ateşinin bekçisi olur. Gönül bağı (`bond`) yardımla artar, ret ve sessizlikle düşer.
+- **Kimse ekran dışında ölmez:** Üst üste üç gece yenilen, dört gün aç kalan ya da karanlık basan yurt boşalır, halkı köye yürür (`abandon`).
+- **Son sığınak:** Köy ateşi sönerse ya da köyde kimse kalmazsa oyun bitmez, ateş kardeş yurda geçer (`callRefuge`, `fleeTo`). Kardeş yurt yoksa eskisi gibi biter.
+- **Ölçüm:** Dört kişiyle kurulan 12 yurt, 45 gün, yalnız sabah hesabıyla. Yardımsız kalanların hepsi 17-45. günlerde köye sığındı. Yardım istekleri karşılananların 11'i ayakta kaldı, 50. günde 12-16 kişiydi.
+- **Kayıt sınaması:** `unreachable` listesi kısa ömürlüdür ve kayda yazılmaz. Kayıttan önceki ve sonraki oyunu karşılaştıran test önce onu temizlemeli.
 
 ## Birlikte oynama (31 Aralık 2026)
 

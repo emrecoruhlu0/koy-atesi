@@ -40,6 +40,7 @@ Dayanırsan birkaç çadır, zamanla fabrikaları ve parkları olan bir şehre d
 | 🚋 **Ulaşım** | At arabası, buharlı katar, tramvay, kamyon ve metro |
 | 🤝 **Komşular** | Kendi yurdu olan altı halk: ticaret, ittifak, küslük ve akınlar |
 | 🐂 **Göç ve topraklar** | Büyük haritada altı ayrı toprak var: karlı yayla, bozkır, ulu orman, sazlık, kızıl toprak, bal vadisi. Evleri arabalara yükleyip köyünü oraya taşı, istersen sonra eski yurduna dön |
+| 🔥 **Kardeş yurt** | Göçte kimin kalacağını sen seçersin. Kalanlar kendi köyünü yaşatır, aranızda haberciler, yardım kervanları ve misafirler gidip gelir |
 | 🧭 **Uzak diyarlar** | Köylüler haritanın dışına yürür: kayıp köyler, mağaralar, kara kuleler. Yolda dost olur, kaybolur, bulunur, konak kurar ve İlk Ateş'in izini sürerler |
 | 🗺️ **Her oyunda yeni harita** | Vadi, Kıyı, Adalar, Dağlık, Kızıl Kanyon ve Mercan Atolü. 192×192'den 1024×1024'e altı boyut, dört zorluk, dört mevsim |
 
