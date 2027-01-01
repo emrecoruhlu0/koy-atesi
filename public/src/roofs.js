@@ -28,6 +28,13 @@ export const opens = (b) => { const R = b.built && b.up === undefined && b.w * b
 const place = (b, x, y) => [Math.round(3 + (x / 300) * (b.w * T - 8)), Math.round(WALL + 3 + clampY((y - 74) / 92) * (b.h * T - 6))], clampY = (k) => Math.max(0, Math.min(1, k));
 /** i. kişinin duracağı yer, haritadaki noktasıyla. */
 export function seat(b, i) { const R = roomOf(b.type), q = R.work[i % R.work.length], [x, y] = place(b, q[0], q[1]); return [b.x * T + Math.min(b.w * T - 6, x + ((i / R.work.length) | 0) * 5), b.y * T - WALL + y + 3]; }
+/** Odada gezinme: birkaç saniyede bir başka yere yürür, arada durur. */
+export function pace(b, v, i, time) {
+  const n = roomOf(b.type).work.length, t = time / 7 + (b.id * 0.37) % 1, k = Math.floor(t), f = Math.max(0, Math.min(1, (t - k - i * 0.05) * 4)), [ax, ay] = seat(b, (i + k) % Math.max(n, i + 1)), [bx, by] = seat(b, (i + k + 1) % Math.max(n, i + 1)), walk = f < 1 && (ax !== bx || ay !== by);
+  return { x: ax + (bx - ax) * f, y: ay + (by - ay) * f, walk, face: walk ? (bx < ax ? -1 : 1) : v.id % 2 ? 1 : -1 };
+}
+/** Duvar dibindeki ocakların yeri: ateşi üstlerinde oynar. */
+export const ovens = (b) => roomOf(b.type).put.filter(([k]) => k === 'oven').map(([, x]) => [Math.max(2, Math.min(b.w * T - 13, place(b, x, 74)[0])), WALL + 2]);
 export const bedSeat = (b, i) => { const [x, y] = bedAt(b, i); return [b.x * T + x + 5, b.y * T - WALL + y]; };
 const bedAt = (b, i) => { const per = Math.max(1, Math.floor((b.h * T - 2) / 10)), col = (i / per) | 0, W = b.w * T; return [col % 2 ? W - 11 - ((col / 2) | 0) * 10 : 2 + ((col / 2) | 0) * 10, WALL + 10 + (i % per) * 10]; };
 

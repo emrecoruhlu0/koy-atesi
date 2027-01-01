@@ -1058,7 +1058,7 @@ let resume = 0, screenTab = 'ages';
 const techs = techUi({ el, symbol, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), nameLink: (...a) => nameLink(...a), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), goTo: (id) => goTo(id) });
 const room = roomUi({ el, symbol, world: () => world, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { room.close(); go(e); }; return q; }, sound: (n) => sound.play(n), onClose: () => canvas.focus?.() });
 const mineView = mineUi({ el, world: () => world, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { mineView.close(); go(e); }; return q; }, sound: (n) => sound.play(n), low: (k) => lowName(k), icon: (k) => symbol(k), message: (...a) => message(...a), onClose: () => canvas.focus?.() });
-const inner = insideUi({ el, world: () => world, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { inner.close(); go(e); }; return q; }, sound: (n) => sound.play(n), low: (k) => lowName(k), doing: (v) => (v.job ? doingOf(v.job) : 'Çalışıyor'), titleOf: (b) => saga.nameOf(b) ?? BUILDINGS[b.type].name + LEVELS.names[b.lv], onClose: () => canvas.focus?.() });
+const inner = insideUi({ el, calm: () => looks.calm, world: () => world, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { inner.close(); go(e); }; return q; }, sound: (n) => sound.play(n), low: (k) => lowName(k), doing: (v) => (v.job ? doingOf(v.job) : 'Çalışıyor'), titleOf: (b) => saga.nameOf(b) ?? BUILDINGS[b.type].name + LEVELS.names[b.lv], onClose: () => canvas.focus?.() });
 const canEnter = (b) => b.type === 'tavern' || hasInside(b.type);
 /** Seçili türün haritadaki sıradaki binasına gider. */
 let nextAt = 0;
@@ -2811,4 +2811,4 @@ addEventListener('hashchange', () => { if (!playing) trials.shared(location.hash
 requestAnimationFrame(loop);
 window.koy = { get world() { return world; }, get net() { return net; }, view, renderer: r, start, World, refresh, sound, Sound, guide }; // hata ayıklama
 // Geliştirirken konsoldan bakmak için: adresin sonuna #dev ekle
-if (location.hash === '#dev') globalThis.koy = { r, view, get world() { return world; }, open: (w) => { testing = true; start(w); }, World, refresh, setSpeed, look };
+if (location.hash === '#dev') globalThis.koy = { r, view, get world() { return world; }, open: (w) => { testing = true; start(w); }, World, refresh, setSpeed, look, inner };

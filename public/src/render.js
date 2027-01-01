@@ -9,13 +9,13 @@ import { VEIN_TINT } from './art_mine.js';
 import { drawSite, scaffold } from './site.js';
 import { costOf } from './sim/build.js';
 import { openGL, touch } from './gl.js';
-import { villagerSprite, childSprite, beastSprite, lookOf } from './people.js';
+import { CLOTH, villagerSprite, childSprite, beastSprite, lookOf } from './people.js';
 import { marked, markSize } from './art_marks.js';
 import { RUNES } from './sim/runes.js';
 import { MUTATIONS } from './sim/adapt.js';
 import { tub } from './mine_ui.js';
 import { YARD, yardOf } from './yards.js';
-import { opens, seat, bedSeat, roomArt, stockOf } from './roofs.js';
+import { opens, seat, pace, ovens, bedSeat, roomArt, stockOf } from './roofs.js';
 import { Gait, workPose, fallAt, furrowAt, FALL } from './motion.js';
 
 // Mevsime göre çayır tonları (koyudan açığa), otlar, çiçekler ve orman altı
@@ -926,10 +926,12 @@ export class Renderer {
     g.drawImage(roomArt(b, beds, night, stockOf(w, b)), X, Y); let bed = 0, sit = 0; const list = [];
     for (const v of folk.slice(0, b.w * 4)) {
       const lies = v.inside === b.id && !v.visit && beds && (w.phase === 'night' || v.rest || b.type === 'infirmary') && bed < beds;
-      if (lies) { const [x, y] = bedSeat(b, bed++), s = this.person(v, 0); g.drawImage(s, 0, 0, s.width, Math.min(10, s.height), x - s.width / 2, y - 9, s.width, Math.min(10, s.height)); if (!this.calm) { const k = (time * 0.4 + v.id * 0.3) % 1; g.globalAlpha = 1 - k; g.fillStyle = '#ffffff'; g.fillRect(x + 4 + k * 3, y - 12 - k * 6, 1.5, 1.5); g.globalAlpha = 1; } continue; }
-      const [x, y] = seat(b, sit++), s = w.isChild(v) ? childSprite(lookOf(v), 0) : this.person(v, v.working && !this.calm ? (Math.floor(time * 3 + v.id) % 2 ? 'a' : 'b') : 0); list.push([y, s, x, v.id % 2 ? 1 : -1]);
+      if (lies) { const c = CLOTH[bed % CLOTH.length], [x, y] = bedSeat(b, bed++), kid = w.isChild(v), s = kid ? childSprite(lookOf(v), 0) : villagerSprite(lookOf(v), { old: w.isElder(v) }), up = !this.calm && Math.sin(time * 1.5 + v.id) > 0 ? 1 : 0; if (kid) g.drawImage(s, 0, 0, 13, 9, x - 7, y - 11, 13, 9); else g.drawImage(s, 4, 1, 14, 10, x - 7, y - 12, 14, 10); g.fillStyle = c[2]; g.fillRect(x - 5, y - 4 - up, 10, 5 + up); g.fillStyle = c[0]; g.fillRect(x - 4, y - 4 - up, 8, 4 + up); g.fillStyle = c[1]; g.fillRect(x - 4, y - 4 - up, 8, 1); if (!this.calm) { const k = (time * 0.4 + v.id * 0.3) % 1; g.globalAlpha = 1 - k; g.fillStyle = '#ffffff'; g.fillRect(x + 4 + k * 3, y - 12 - k * 6, 1.5, 1.5); g.globalAlpha = 1; } continue; }
+      const { x, y, face, walk } = this.calm ? { x: seat(b, sit)[0], y: seat(b, sit)[1], face: v.id % 2 ? 1 : -1 } : pace(b, v, sit, time), step = walk ? Math.floor(time * 8 + v.id) % 4 : 0, s = w.isChild(v) ? childSprite(lookOf(v), step) : this.person(v, walk ? step : v.working && !this.calm ? (Math.floor(time * 3 + v.id) % 2 ? 'a' : 'b') : 0); sit++; list.push([y, s, x, face, v]);
     }
     for (const [y, s, x, f] of list.sort((m, n) => m[0] - n[0])) { g.fillStyle = '#0004'; g.fillRect(x - 5, y - 1, 10, 2); this.flip(s, x, y, f); }
+    if (!this.calm && list.length > 1) { const k = Math.floor(time / 2.5 + b.id), [y, s, x, , v] = list[k % list.length]; if (!v.working && (time / 2.5 + b.id) % 1 < 0.7) { const X = Math.round(x) + 3, Y = Math.round(y - s.height) - 5; g.fillStyle = '#1c130d'; g.fillRect(X - 1, Y - 1, 9, 6); g.fillStyle = '#fbf3e0'; g.fillRect(X, Y, 7, 4); g.fillStyle = '#5b4a3a'; for (let i = 0; i <= Math.floor(time * 3) % 3; i++) g.fillRect(X + 1 + i * 2, Y + 2, 1, 1); } } // laflayanın balonu
+    if (folk.length && !this.calm) for (const [x, y] of ovens(b)) { const k = Math.floor(time * 9 + x); g.fillStyle = '#ffb035'; g.fillRect(X + x + 4 + (k % 2), Y + y - 5 - (k % 3 ? 0 : 1), 2, 3); g.fillStyle = '#ffe08a'; g.fillRect(X + x + 5, Y + y - 3, 1, 2); for (let i = 0; i < 2; i++) { const q = (time * 0.5 + i / 2) % 1; g.globalAlpha = 0.4 * (1 - q); g.fillStyle = '#e8ecec'; g.fillRect(X + x + 5 + Math.sin(q * 6 + i) * 2, Y + y - 11 - q * 9, 2, 2); } g.globalAlpha = 1; }
     if (b.hp < b.maxHp * 0.98) this.bar(X + (b.w * T) / 2, Y - 3, Math.max(12, b.w * T - 6), b.hp / b.maxHp);
   }
   /** Deponun önü: dağınıkken saçılmış çuvallar, ayrılmışken renkli levha, varsa fare ve kedi. */

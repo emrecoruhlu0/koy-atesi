@@ -1,11 +1,14 @@
 // Binaların içi: eşyalar binanın türüne göre dizilir, içeride gerçekten yaşayan ve çalışanlar görünür. Pencere açıkken oyun sürer.
 // Köy Odası'nın kendi ekranı room.js içindedir.
-import { BUILDINGS, CRAFT, SOURCE, MACHINE, LEVELS } from './sim/data.js';
+import { BUILDINGS, CRAFT, SOURCE, MACHINE, LEVELS, TIME } from './sim/data.js';
 import { parts, tint } from './art.js';
 import { FURN, VISITS } from './sim/rooms.js';
-import { villagerSprite, childSprite, beastSprite, lookOf } from './people.js';
+import { beastSprite, lookOf } from './people.js';
+import { ROOM, makeScene } from './scene.js';
+import { outside, sunbeam, hearth, kettle, darken, mice } from './ambient.js';
+import { symbol } from './sprites.js';
 
-const W = 300, H = 170, FLOOR = 74, DOOR = { x: 278, y: 96 }, { rnd, stones, planks, barrel, crate, sack } = parts;
+const { W, H, FLOOR } = ROOM, { rnd, stones, planks, barrel, crate, sack } = parts;
 const SKY = { day: ['#8fc4dc', '#cfe6ea'], dusk: ['#a85a4a', '#e8a860'], night: ['#141c38', '#26345c'] }, WOOD = '#8a5f3a', IRON = '#4a4540', STEEL = '#9da2aa', GOLD = '#e2c05a', COLORS = ['#a8503a', '#3f6d86', '#7a8a3c', '#b0823a', '#79507f', '#4d7a63'];
 
 // ---------- eşyalar ---------- (x, y) sol alt köşe
@@ -119,24 +122,29 @@ Object.assign(ROOMS, {
   cleaner: shop([['barrels', 24, 100, 6], ['crates', 222, 100, 5], ['rack', 120, 74], ['bench', 110, 150, 70]]),
   hotel: { put: [['counter', 116, 96, 70], ['shelf', 124, 74, 54, 22, 'book'], ['rug', 105, 122, 90, '#8a3f4a'], ['table', 118, 158, 56]], beds: 8, live: { glow: [[150, 22, 8, '#ffe9a3']] }, work: [[150, 92]] },
   airport: { skin: 'stone', put: [['map', 116, 18], ['counter', 60, 98, 70], ['counter', 170, 98, 60], ['bench', 40, 134, 70], ['bench', 130, 134, 70], ['bench', 130, 162, 70], ['crates', 230, 150, 4]], live: { glow: [[150, 16, 8, '#e8f6ff']] }, work: [[90, 94], [200, 94]] },
-  apartment: { put: [['oven', 126, 74], ['shelf', 60, 74, 50, 50, 'jar'], ['table', 118, 150, 56], ['desk', 190, 84]], beds: 8, live: { fire: [[151, 72, 6]] }, home: true, work: [[104, 146], [186, 146], [146, 134]] },
+  apartment: { put: [['oven', 126, 74], ['shelf', 60, 74, 50, 50, 'jar'], ['table', 118, 150, 56], ['desk', 194, 130]], beds: 8, live: { fire: [[151, 72, 6]] }, home: true, work: [[104, 146], [186, 146], [146, 134]] },
   precinct: { skin: 'stone', put: [['rack', 30, 74], ['desk', 134, 112], ['shield', 120, 60], ['shield', 170, 60], ['bench', 200, 150, 60]], live: { fire: [[104, 74, 3]] }, work: [[150, 108], [220, 146]] },
   newsroom: shop([['sawbench', 100, 116], ['shelf', 24, 74, 56, 52, 'book'], ['desk', 214, 110], ['crates', 30, 154, 4]], { gear: [[130, 60, 12, 2, IRON], [154, 60, 12, -2, IRON]] }),
   coldstore: { stock: true, skin: 'stone', put: [['tank', 240, 80, '#4a93ad'], ['ladder', 14, 76]], live: { glow: [[150, 30, 10, '#bfe8ff']] }, work: [[150, 150]] },
   cinema: { put: [['hang', 20, 8, 260, '#7a3f58'], ['board', 114, 60], ['bench', 40, 126, 80], ['bench', 180, 126, 80], ['bench', 40, 156, 80], ['bench', 180, 156, 80]], live: { glow: [[148, 40, 18, '#e8f0ff']] }, work: [[70, 122], [220, 122], [80, 152], [210, 152]] },
   radio: machine([['desk', 120, 112], ['shelf', 30, 74, 50, 50, 'tool'], ['tank', 220, 80, '#5a6a78']], { glow: [[150, 44, 9, '#ff9a8a'], [60, 34, 4, '#7fe0d6']] }),
-  skyscraper: { put: [['shelf', 40, 74, 60, 56, 'book'], ['map', 124, 18], ['desk', 200, 84], ['rug', 105, 112, 90, '#4b4590'], ['table', 118, 150, 56]], beds: 8, live: { glow: [[150, 20, 8, '#ffe9a3']] }, home: true, work: [[104, 146], [186, 146], [216, 104]] },
+  skyscraper: { put: [['shelf', 40, 74, 60, 56, 'book'], ['map', 124, 18], ['desk', 194, 130], ['rug', 105, 112, 90, '#4b4590'], ['table', 118, 150, 56]], beds: 8, live: { glow: [[150, 20, 8, '#ffe9a3']] }, home: true, work: [[104, 146], [186, 146], [216, 104]] },
   sunlamp: machine([['tank', 30, 80, '#b8863f'], ['tank', 226, 80, '#b8863f']], { glow: [[150, 50, 26, '#ffd76a'], [150, 50, 13, '#ffffff']] }),
 });
 for (const k of ['howitzer', 'archer', 'ballista', 'catapult', 'cannon', 'frost', 'spark', 'lookout', 'light']) ROOMS[k] = { ...tower, live: k === 'light' ? { glow: [[150, 34, 16, '#ffe9a3']] } : k === 'spark' ? { glow: [[150, 34, 9, '#a9d8ff']] } : k === 'frost' ? { glow: [[150, 34, 9, '#d8f4ff']] } : {} };
 /** İçine girilebilen tür mü? Köy Odası ayrı ekranda açılır. */
 export const hasInside = (type) => !!ROOMS[type];
+/** İçine girilebilen bütün türler. */
+export const ROOM_TYPES = Object.keys(ROOMS);
 /** Çatısız görünüşün okuduğu oda tarifi. */
 export const roomOf = (type) => ROOMS[type];
 
 /** Konan eşya, aynı yerdeki küçük eşyanın yerini alır. */
 const COVER = { table: (k) => k === 'table' || k === 'bench', bench: (k, a) => k === 'table' && a[1] > 100 && a[1] < 140, books: (k, a) => k === 'barrels' && a[0] > 200, stove: (k, a) => ['barrels', 'desk'].includes(k) && a[0] > 180, corner: (k, a) => ['crates', 'barrels', 'sacks'].includes(k) && a[0] > 190 && a[1] > 110 };
 const BEDS = [[8, 100], [246, 112], [8, 126], [246, 138], [8, 152], [246, 164], [58, 100], [196, 100]];
+const putOf = (R, furn) => (furn && furn !== 'rug' ? R.put.filter(([k, ...a]) => !COVER[furn]?.(k, a)) : R.put);
+/** Odanın oyuncuları: duran eşyaya ve yatağa göre kurulur. */
+export const sceneOf = (type, { furn = null, beds = 0, seed = 1, cat = false } = {}) => makeScene({ type, R: { ...ROOMS[type], put: putOf(ROOMS[type], furn) }, furn, beds: BEDS.slice(0, beds).map((q, i) => [...q, COLORS[i % 6]]), seed, cat });
 /** Odanın değişmeyen kısmı bir kez çizilir. */
 function backdrop(type, lv, phase, winter, stock, beds, furn) {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const R = ROOMS[type], skin = R.skin ?? 'wood', g = c.getContext('2d'), p = (k, x, y, w = 1, h = 1) => { g.fillStyle = k; g.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -152,20 +160,22 @@ function backdrop(type, lv, phase, winter, stock, beds, furn) {
   else for (let y = FLOOR; y < H; y += 8) { const k = (y - FLOOR) / 8; p(k % 2 ? '#8a623d' : '#926a43', 0, y, W, 8); p('#6d4b2e', 0, y + 7, W, 1); for (let x = (k * 37) % 60; x < W; x += 60) p('#6d4b2e', x, y, 1, 7); }
   p('#4b2f1c', 260, 24, 34, FLOOR - 22); planks(p, 263, 27, 28, FLOOR - 26, '#8a4f2c'); p(GOLD, 267, 52, 2, 3); // kapı
   if (!['cave', 'glass'].includes(skin) && !R.put.some((q) => q[1] < 20 && q[0] === 'shelf')) { const x = 3; p('#4b2f1c', x - 2, 17, 24, 26); p(SKY[phase][0], x, 19, 20, 14); p(SKY[phase][1], x, 33, 20, 8); if (winter) p('#eef4f6', x, 38, 20, 3); p('#6d4b2e', x + 9, 19, 2, 22); p('#6d4b2e', x, 29, 20, 2); }
-  if (furn === 'rug') F.furn(p, furn); R.put.forEach(([k, ...a]) => { if (!(furn && furn !== 'rug' && COVER[furn]?.(k, a))) F[k](p, ...a); }); if (furn && furn !== 'rug') F.furn(p, furn); for (let i = 0; i < beds; i++) F.bed(p, ...BEDS[i], COLORS[i % 6]);
+  if (furn === 'rug') F.furn(p, furn); putOf(R, furn).forEach(([k, ...a]) => F[k](p, ...a)); if (furn && furn !== 'rug') F.furn(p, furn); for (let i = 0; i < beds; i++) F.bed(p, ...BEDS[i], COLORS[i % 6]);
   stock.forEach((q, i) => { const x = R.stock === 'hold' ? 212 + (i % 2) * 40 : 40 + (i % 5) * 44, y = R.stock === 'hold' ? 122 + (i >> 1) * 30 : 100 + ((i / 5) | 0) * 34; ({ wood: F.logs, stone: F.blocks, block: F.blocks, plank: F.logs, clay: F.blocks, mana: F.barrels, milk: F.barrels, honey: F.barrels, ore: F.ore, coal: F.ore, iron: F.ore, gem: F.ore }[q.k] ?? F.sacks)(p, x, y, Math.max(1, Math.round(q.share * 5)), 1); });
   if (lv > 1) { parts.pennant(p, 90, 10, '#b8322a'); parts.pennant(p, 246, 10, '#3f6d86'); } if (lv > 2) p(GOLD, 0, 8, W, 1);
   return c;
 }
 
 /** world(): açık oyun, low(k): malın küçük harfli adı, doing(v): köylünün ne yaptığı. */
-export function insideUi({ el, nameLink, world, sound, low, doing, titleOf, onClose }) {
-  let b = null, root, g, cv, side, t = 0, back = null, backKey = '', stamp = '', spots = new Map(), spin = 0;
+export function insideUi({ el, nameLink, world, sound, low, doing, titleOf, calm = () => false, onClose }) {
+  let b = null, root, g, cv, side, t = 0, back = null, backKey = '', stamp = '', spin = 0, scene = null, sceneKey = '', shop = new Map();
   const cut = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
-  /** İçeride kimler var: { v, how } — bed: yatakta, work: iş başında, sit: bekliyor. */
+  /** Gece eve girince hemen yatılmaz: biraz oturulur, çocuklar önce yatar. */
+  const upLate = (w, v) => !v.sick && !v.rest && w.clock - TIME.day - TIME.dusk < (w.isChild(v) ? 3 : 7 + (v.id * 7) % 13);
+  /** İçeride kimler var: { v, how } — bed: yatakta, work: iş başında, sit: oturuyor, learn: derste, nurse: hasta ziyaretinde. */
   function people() {
     const w = world(), out = new Map(), add = (v, how) => { if (v && !out.has(v.id)) out.set(v.id, { v, how }); };
-    for (const v of w.villagers) if (v.inside === b.id && !v.ride && !v.tun && !v.away) add(v, BUILDINGS[b.type].housing && w.phase === 'night' || b.type === 'infirmary' || (b.type === 'barracks' && v.rest) ? 'bed' : 'sit');
+    for (const v of w.villagers) if (v.inside === b.id && !v.ride && !v.tun && !v.away) add(v, v.visit && b.type === 'infirmary' ? 'nurse' : BUILDINGS[b.type].housing && w.phase === 'night' && !upLate(w, v) || b.type === 'infirmary' || (b.type === 'barracks' && v.rest) ? 'bed' : 'sit');
     for (const v of w.villagers) if (v.job?.id === b.id && v.working) add(v, 'work');
     if (b.type === 'school' && w.phase === 'day') for (const v of w.villagers.filter((q) => w.isChild(q)).slice(0, w.perk(b, 'desks'))) add(v, 'learn');
     return [...out.values()];
@@ -187,10 +197,10 @@ export function insideUi({ el, nameLink, world, sound, low, doing, titleOf, onCl
     head.append(el('h1', '', name), el('p', 'dim')); if (kin.length > 1) for (const [s, n] of [['‹ Önceki', -1], ['Sonraki ›', 1]]) { const q = el('button', '', s); q.onclick = () => open(kin[(kin.indexOf(b) + n + kin.length) % kin.length]); head.append(q); }
     head.append(x); stage.append(cv); body.append(stage, side); card.append(head, body); root.append(card); document.body.append(root); x.focus({ preventScroll: true });
   }
-  function open(o) { if (b) root.remove(); b = o; spots = new Map(); stamp = backKey = ''; build(); frame(0, true); sound('click'); }
+  function open(o) { if (b) root.remove(); b = o; stamp = backKey = sceneKey = ''; scene = null; shop.clear(); build(); frame(0, true); sound('click'); }
   function close() { if (!b) return; root.remove(); b = null; onClose(); }
   function drawSide(who) {
-    const lines = facts(who), words = who.map(({ v, how }) => [v.id, how === 'bed' ? (b.type === 'infirmary' ? 'Tedavi görüyor' : 'Uyuyor') : how === 'learn' ? 'Derste' : how === 'sit' ? (v.board ? 'Araç bekliyor' : v.visit ? VISITS[b.type] ?? 'Geziyor' : 'Dinleniyor') : doing(v)]), key = JSON.stringify([lines, words, b.furn, furnReady()]); if (key === stamp) return; stamp = key;
+    const lines = facts(who), words = who.map(({ v, how }) => [v.id, how === 'bed' ? (b.type === 'infirmary' ? 'Tedavi görüyor' : 'Uyuyor') : how === 'learn' ? 'Derste' : how === 'sit' || how === 'nurse' ? (v.board ? 'Araç bekliyor' : v.visit ? VISITS[b.type] ?? 'Geziyor' : BUILDINGS[b.type].housing && world().phase === 'night' ? 'Yatmaya hazırlanıyor' : 'Dinleniyor') : doing(v)]), key = JSON.stringify([lines, words, b.furn, furnReady()]); if (key === stamp) return; stamp = key;
     root.querySelector('header p').textContent = who.length ? `İçeride ${who.length} kişi var` : 'Şu an içeride kimse yok';
     const list = el('ul', 'talk'); who.forEach(({ v }, i) => { const li = el('li'); li.append(nameLink(v.id, world().fullName(v)), el('span', 'dim', words[i][1])); list.append(li); });
     if (!who.length) list.append(el('li', 'dim', ROOMS[b.type].auto ? 'Bu yapı kendi kendine çalışır.' : BUILDINGS[b.type].housing ? 'Ev halkı dışarıda. Akşam dönerler.' : 'Çalışan gelince burada görünür.'));
@@ -208,24 +218,27 @@ export function insideUi({ el, nameLink, world, sound, low, doing, titleOf, onCl
     const R = ROOMS[b.type], who = people(), on = running(who.length), night = w.phase === 'night', winter = w.season.id === 'winter'; drawSide(who);
     const from = R.stock === 'hold' ? [...Object.entries(b.hold ?? {}), ...Object.entries(b.shelf ?? {})].map(([k, n]) => ({ k, share: n / 60 })) : R.stock ? Object.entries(w.res).filter(([k]) => k !== 'gold').map(([k, n]) => ({ k, share: n / w.cap })) : [], stock = from.filter((q) => q.share > 0.01).sort((m, n) => n.share - m.share).slice(0, R.stock === 'hold' ? 4 : 10).map((q) => ({ k: q.k, share: Math.min(1, Math.ceil(q.share * 5) / 5) }));
     const beds = R.beds ? Math.min(R.beds, Math.max(2, b.type === 'infirmary' ? w.perk(b, 'beds') : b.type === 'barracks' ? w.perk(b, 'guards') : w.residents(b).length)) : 0, key = JSON.stringify([b.id, b.lv, w.phase, winter, stock, beds, b.furn]); if (key !== backKey) { back = backdrop(b.type, b.lv, w.phase, winter, stock, beds, b.furn); backKey = key; }
-    g.drawImage(back, 0, 0); const px = (c, x, y, a, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), a, h); };
+    const quiet = calm(), cat = !!b.cat || !!(R.home && b.id % 2 === 0), sky = { phase: w.phase, winter, sky: w.sky }; if (quiet) { t = 1; dt = 0; }
+    const sk = `${b.id}|${beds}|${b.furn}|${cat}`; if (sk !== sceneKey) { scene = sceneOf(b.type, { furn: b.furn, beds, seed: b.id, cat }); sceneKey = sk; first = true; }
+    const kind = (q) => (q > 0 ? 'good' : q < 0 ? 'bad' : ''), now = who.length, tie = (v, o) => { const k = w.tieOf(v, o); return kind(['cold', 'feud'].includes(k) ? -1 : v.mate === o.id || (k && k !== 'known') ? 1 : 0); };
+    scene.sync(who.map(({ v, how }) => ({ id: v.id, how, kid: w.isChild(v), elder: w.isElder(v), sick: !!v.sick, look: lookOf(v), trade: how === 'work' ? w.tradeLook(v) : null, merry: (v.mind?.joy ?? 50) > 60, ties: now < 2 ? {} : Object.fromEntries(who.filter((o) => o.v !== v).map((o) => [o.v.id, tie(v, o.v)])) })), first || quiet); scene.step(dt); made(w);
+    g.drawImage(back, 0, 0); outside(g, R, t, sky); const px = (c, x, y, a, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), a, h); };
     if (on) spin += dt * (MACHINE[b.type] ? 0.3 + (b.pw ?? 0) : 1);
     for (const [x, y, r, s, c] of R.live.gear ?? []) { const a = spin * s; g.fillStyle = tint(c, -0.35); for (let i = 0; i < 8; i++) { const q = a + i * 0.785; g.fillRect(Math.round(x + Math.cos(q) * r) - 2, Math.round(y + Math.sin(q) * r) - 2, 4, 4); } g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = tint(c, -0.35); for (let i = 0; i < 4; i++) { const q = a + i * 1.571; g.fillRect(Math.round(x + Math.cos(q) * r * 0.55) - 2, Math.round(y + Math.sin(q) * r * 0.55) - 2, 4, 4); } g.fillStyle = '#2a1c13'; g.beginPath(); g.arc(x, y, Math.max(2, r * 0.2), 0, 7); g.fill(); }
-    if (on) for (const [x, y, s] of R.live.fire ?? []) for (let i = 0; i < 5; i++) { const h = s + Math.sin(t * 7 + i * 2.1 + x) * s * 0.35, X = x - s + i * s * 0.45; px(i % 2 ? '#e2571f' : '#ffb035', X, y - h, Math.max(1, s * 0.4), h); px('#ffe08a', X + 1, y - h / 2, 1, h / 2); }
+    if (on) for (const q of R.live.fire ?? []) hearth(g, t, q, scene); if (on && R.home && R.live.fire) kettle(g, t, R.live.fire[0][0], R.live.fire[0][1] - 4, scene);
     if (on) for (const [x, y, r, c] of R.live.glow ?? []) { const k = 0.5 + 0.5 * Math.sin(t * 2 + x); g.globalAlpha = 0.18 + 0.12 * k; g.fillStyle = c; g.beginPath(); g.arc(x, y, r * 1.8, 0, 7); g.fill(); g.globalAlpha = 0.9; g.beginPath(); g.arc(x, y + Math.sin(t * 1.4 + x) * 1.5, r, 0, 7); g.fill(); g.globalAlpha = 1; px('#ffffff', x - r * 0.4, y - r * 0.5, Math.max(1, r * 0.3), Math.max(1, r * 0.3)); }
     if (on) for (const [x, y] of R.live.steam ?? []) for (let i = 0; i < 4; i++) { const k = (t * 0.4 + i / 4) % 1; g.globalAlpha = 0.4 * (1 - k); g.fillStyle = '#e8ecec'; g.beginPath(); g.arc(x + Math.sin(k * 6 + i) * 5, y - k * 26, 3 + k * 6, 0, 7); g.fill(); g.globalAlpha = 1; }
-    const list = []; let bed = 0; const taken = new Set([...spots.values()].map((q) => q.i)), ids = new Set(who.map((q) => q.v.id)); for (const id of spots.keys()) if (!ids.has(id)) spots.delete(id);
+    if (b.rats) mice(g, t, b.rats); const list = scene.layers(g, back);
     if (R.horses) w.horsesOf(b).filter((h) => h.in).forEach((h, i) => { const s = beastSprite(`horse${h.coat}e`, 0), x = 52 + (i % 3) * 76, y = 102 + ((i / 3) | 0) * 40; list.push([y, () => { px('#0004', x - 13, y - 1, 28, 3); g.drawImage(s, x - s.width / 2, y - s.height + (Math.sin(t * 1.3 + h.id) > 0.9 ? 1 : 0)); }]); });
-    for (const { v, how } of who) {
-      const kid = w.isChild(v), look = lookOf(v);
-      if (how === 'bed' && bed < beds) { const [x, y] = BEDS[bed++], s = kid ? childSprite(look, 0) : villagerSprite(look, { old: w.isElder(v) }); list.push([y, () => { g.drawImage(s, 4, 1, 14, 10, x + 3, y - 17, 14, 10); const k = (t * 0.5 + v.id * 0.3) % 1; g.globalAlpha = 1 - k; px('#ffffff', x + 14 + k * 4, y - 22 - k * 8, 4, 1); px('#ffffff', x + 15 + k * 4, y - 21 - k * 8, 2, 1); px('#ffffff', x + 14 + k * 4, y - 20 - k * 8, 4, 1); g.globalAlpha = 1; }]); continue; }
-      let q = spots.get(v.id); if (!q) { let i = 0; while (taken.has(i)) i++; taken.add(i); const [x, y] = R.work[i % R.work.length], o = (i / R.work.length) | 0; q = { i, tx: x + o * 11, ty: Math.min(H - 3, y + o * 4), x: first ? x + o * 11 : DOOR.x, y: first ? Math.min(H - 3, y + o * 4) : DOOR.y }; spots.set(v.id, q); }
-      const dx = q.tx - q.x, dy = q.ty - q.y, d = Math.hypot(dx, dy), walk = d > 1, step = 60 * dt; if (d <= step) { q.x = q.tx; q.y = q.ty; } else if (walk) { q.x += (dx / d) * step; q.y += (dy / d) * step; }
-      const busy = how === 'work' && !walk, pose = walk ? Math.floor(t * 9 + v.id) % 4 : busy ? (Math.floor(t * 3 + v.id) % 2 ? 'a' : 'b') : 0, s = kid ? childSprite(look, walk ? pose : 0) : villagerSprite(look, { pose, trade: how === 'work' ? w.tradeLook(v) : null, old: w.isElder(v) }), face = walk ? (dx < 0 ? -1 : 1) : q.x < 150 ? 1 : -1;
-      list.push([q.y, () => { g.fillStyle = '#0004'; g.beginPath(); g.ellipse(q.x, q.y, 8, 2.5, 0, 0, 7); g.fill(); g.save(); g.translate(Math.round(q.x), Math.round(q.y)); g.scale(face, 1); g.drawImage(s, -s.width / 2, -s.height); g.restore(); }]);
-    }
-    list.sort((m, n) => m[0] - n[0]).forEach(([, f]) => f());
-    if (night || R.skin === 'cave') { g.globalCompositeOperation = 'multiply'; const q = g.createRadialGradient(150, 74, 12, 150, 84, on || who.length ? 180 : 130); q.addColorStop(0, '#fff2d8'); q.addColorStop(0.55, '#c8a08a'); q.addColorStop(1, '#5a4a66'); g.fillStyle = q; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+    list.sort((m, n) => m[0] - n[0]).forEach(([, f]) => f()); sunbeam(g, R, t, sky); scene.particles(g);
+    if (night || R.skin === 'cave') { const fires = on ? [...(R.live.fire ?? []).map(([x, y, s]) => [x, y - 4, 46 + s * 11]), ...(R.live.glow ?? []).map(([x, y, r]) => [x, y, 50 + r * 5])] : []; darken(g, t, [...fires, ...(b.furn === 'lamps' ? [[96, 30, 90], [150, 30, 90], [204, 30, 90]] : []), [150, 92, who.length ? 150 : 90]], R.skin === 'cave' && !night ? '#6a5c58' : '#4c4666'); }
   }
+  /** Zanaatçı işini bitirdiği an yaptığı mal tezgâhtan havalanır. */
+  function made(w) {
+    const c = CRAFT[b.type] && w.shopRecipe(b); if (!c) return; const seen = new Set();
+    for (const v of w.villagers) if (v.job?.id === b.id && v.job.kind === 'craft' && !v.job.piece) { const q = shop.get(v.id); if (q && q.job !== v.job && q.t > c.time * 0.8) pop(v.id, c.make[0]); shop.set(v.id, { job: v.job, t: v.job.t ?? 0 }); seen.add(v.id); }
+    for (const [id, q] of shop) if (!seen.has(id)) { if (q.t > c.time * 0.8) pop(id, c.make[0]); shop.delete(id); }
+  }
+  function pop(id, k) { const a = scene.actors.get(id); let img; try { img = symbol(k); } catch { img = symbol('goods'); } scene.S.pop(a?.x ?? 150, (a?.y ?? 120) - 20, img); }
   return { open, close, frame, get on() { return !!b; } };
 }

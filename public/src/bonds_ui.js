@@ -8,7 +8,7 @@ function layout(map) {
   const p = new Map(map.folk.map((v, i) => { const a = i * 2.399963, r = 30 + 12 * Math.sqrt(i) * 2.2; return [v.id, { x: W / 2 + Math.cos(a) * r, y: H / 2 + Math.sin(a) * r * 0.62 }]; })), all = [...p.values()], k = Math.sqrt((W * H) / Math.max(4, all.length)) * 0.62;
   for (let t = 0; t < 140; t++) {
     const heat = 9 * (1 - t / 140) + 0.4; for (const q of all) q.fx = q.fy = 0;
-    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j]; let dx = a.x - b.x, dy = (a.y - b.y) * 1.3; const d = Math.max(2, Math.hypot(dx, dy)), f = (k * k) / d / d; dx *= f; dy *= f; a.fx += dx; a.fy += dy; b.fx -= dx; b.fy -= dy; }
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j]; let dx = a.x - b.x, dy = (a.y - b.y) * 1.3; const d = Math.max(2, Math.hypot(dx, dy)), f = d > k * 1.9 ? 0 : (k * k) / d / d; dx *= f; dy *= f; a.fx += dx; a.fy += dy; b.fx -= dx; b.fy -= dy; }
     for (const e of map.ties) if (e.n > 0) { const a = p.get(e.a), b = p.get(e.b); if (!a || !b) continue; const dx = a.x - b.x, dy = a.y - b.y, f = (Math.hypot(dx, dy) / k) * (0.25 + e.n / 130); a.fx -= dx * f; a.fy -= dy * f; b.fx += dx * f; b.fy += dy * f; }
     for (const q of all) { q.fx += (W / 2 - q.x) * 0.06; q.fy += (H / 2 - q.y) * 0.1; const d = Math.max(1, Math.hypot(q.fx, q.fy)); q.x = Math.max(24, Math.min(W - 24, q.x + (q.fx / d) * Math.min(d, heat))); q.y = Math.max(28, Math.min(H - 26, q.y + (q.fy / d) * Math.min(d, heat))); }
   }
