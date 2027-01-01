@@ -21,7 +21,7 @@ export const Wildlife = {
   /** Köyden yürünebilen, karanlıktan ve yuvalardan uzak bir çayır; yoksa null. */
   wildSpot(near = null) {
     for (let k = 0; k < 90; k++) {
-      const a = this.nrand() * Math.PI * 2, d = near ? this.nrand() * 3 : WILDLIFE.from + this.nrand() * (WILDLIFE.to + (N - 64) / 6 - WILDLIFE.from), c = near ?? { x: N / 2, y: N / 2 };
+      const a = this.nrand() * Math.PI * 2, d = near ? this.nrand() * 3 : WILDLIFE.from + this.nrand() * (WILDLIFE.to + (N - 64) / 6 - WILDLIFE.from), c = near ?? { x: this.hx, y: this.hy };
       const x = Math.floor(c.x + Math.cos(a) * d), y = Math.floor(c.y + Math.sin(a) * d);
       if (this.wildCanStand(x, y) && !this.corrupt[at(x, y)] && this.terrain[at(x, y)] === GRASS && this.canReach({ x: x + 0.5, y: y + 0.5 }, this.center)
         && !this.cores.some((q) => q.hp > 0 && Math.hypot(q.x - x, q.y - y) < 9) && !this.ruins.some((q) => Math.hypot(q.x + 1 - x, q.y + 1 - y) < 7)) return { x: x + 0.5, y: y + 0.5 };
@@ -216,7 +216,7 @@ export const Wildlife = {
       const v = this.isBreed(o, 'hound') ? this.villagers.find((u) => u.job?.act === 'hunt') : this.isBreed(o, 'spitz') ? this.villagers.find((u) => this.isChild(u) && !u.inside) : null;
       if (v) return { x: v.x, y: v.y, near: 1 };
     }
-    return { x: N / 2, y: N / 2 };
+    return { x: this.hx, y: this.hy };
   },
   updateDog(o, dt) {
     const d = DOGS[o.breed], m = DOGS[o.mix], dps = Math.max(d.dps, m?.dps ?? 0) * this.lineOf(o) * this.dogFx(o, 'bite'), leash = Math.max(d.leash ?? 0, m?.leash ?? 0), post = this.dogPost(o), speed = d.speed * this.dogFx(o, 'pace') * (o.hungry ? 0.8 : 1);

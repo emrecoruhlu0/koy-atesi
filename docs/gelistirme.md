@@ -135,6 +135,19 @@ Eski "sınır ötesi keşif" (üç düğme, sabit ganimet) kalktı, yerine bu ge
 - **Ölçüm:** Kendi başına gezen heyet her türde 40 denemenin 11-18'ini bitirdi, kaçan olmadı. Çıkışta en yaralı kişinin canı türe göre ortalama 0,70-0,86 (ölçüm `flee` 0,3 ile). Oyuncunun yönetmesi bu yüzden işe yarar.
 - **Denge (aynı bot, tohum 13-48, 14 gün):** Öncesi 34/36 zafer, ortalama 10,46. gün. Sonrası 32/36 ve 10,54. gün, yenilgi yok. 14 günde bitmeyen oyun 2'den 4'e çıktı; fark bu örneklemde rastlantıdan ayırt edilemiyor, sonraki ölçümde bak.
 
+## Topraklar ve göç (1 Ocak 2027)
+
+Kullanıcı "yeni yerler" derken ayrı pencereyi değil, oyunun kendi haritasını kastetti. Yeni keşif fikrini önce haritada dene.
+
+- **Topraklar (`sim/lands.js`):** 192 ve üstü haritada çekirdek halkasının dışı altı toprağa bölünür. `w.lands` yalnız tohumdan çıkar, kayda yazılmaz. Kuzey hep Ak Yayla, güney hep Altın Bozkır. `LANDS` satırı araziyi (`gen`), işi (`work`), saldırıyı (`foe`), yakacağı (`heat`), morali ve çizimi (`look`) taşır. Köyün ovası etkisizdir.
+- **Köyün yeri:** `w.hx, w.hy`. Oyun sırasında köyün ortası gereken kodda `N / 2` yazma; `N / 2` yalnız harita üretiminde kalır.
+- **Yurtlar (`sim/migrate.js`):** `findYurts` her toprakta bir iki düz yer bulur. Gözcü (`seekYurt`) gidip gelince bilinir. Köy de dört günde bir kendisi gözcü yollar.
+- **Göç (`moveTo`):** Ateş hemen yeni yurda geçer, herkes `w.move.path` boyunca yürür, sökülen yapılar `w.move.b` içinde gelir. Gece `campNight`. Yol kalıntıların ve çekirdeklerin uzağından geçer. Göç sürerken köylü, köpek ve at kendi kararını vermez.
+- **Varış (`moveIn`):** Yapılar `spotFor` ile kurulur. İki gece saldırı olmaz (`hidden`), sonra en yakın beş çekirdek saldırır (`warCores`); uzaklık arttıkça yürüyüş hızlanır (`marchFx`).
+- **Eski yurt (`oldHomes`):** Yapıları, malı ve kalan halkı saklar. Kalan varsa her sabah mal yollar, yoksa yapılar yıpranır. Dönünce yerinde bulunur.
+- **Köyün sözü (`moveIdea`):** Karanlık yaklaşırsa, çok can giderse ya da ağaç biterse göçü konuşur. Kararı oyuncu verir, yanıtsız kalırsa köy yerinde kalır.
+- **Ölçüm:** 64 karelik haritada bot oyunları göçten öncekiyle birebir aynı. 1024 haritada 15 göçün hepsi vardı, yolda ölen yok; yakın yurt yaklaşık 70 saniye sürüyor. Yeni yurtların uzun oyundaki dengesi ölçülmedi.
+
 ## Birlikte oynama (31 Aralık 2026)
 
 - **Yöntem:** Her bilgisayar aynı köyü kendisi hesaplar. Ev sahibi adım sayısını ve komutları sırasıyla yollar, konuk aynı sırayla tekrar eder. Konuğun komutu önce ev sahibine gider. Trafik saniyede yaklaşık 0,2 KB; katılırken bir kez kayıt gönderilir (en büyük haritada 550 KB).

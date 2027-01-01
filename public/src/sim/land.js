@@ -151,7 +151,7 @@ export const Land = {
     if (eggs) this.gain('food', eggs); if (straw) this.gain('wood', straw);
   },
   /** Yakında yaşlı ağaç varsa düğün onun altında olur. */
-  weddingTree() { return this.sightsOf('elder').find((s) => Math.hypot(s.x - N / 2, s.y - N / 2) < 24); },
+  weddingTree() { return this.sightsOf('elder').find((s) => Math.hypot(s.x - this.hx, s.y - this.hy) < 24); },
 
   // ---------- yer adları ----------
   /** Çekirdekten köye gelirken geçilen son geçit; yoksa null. */

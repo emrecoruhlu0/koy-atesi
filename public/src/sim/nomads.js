@@ -8,7 +8,7 @@ export const Nomads = {
   nomadDusk() {
     if (this.day < NOMAD.from || this.isGreat() || this.day - this.lastNomad < NOMAD.gap || this.lrand() > NOMAD.chance || !this.villagers.length) return;
     let r = this.lrand(), kind = 'story'; for (const k of keys(NOMADS)) { r -= NOMADS[k].share; if (r <= 0) { kind = k; break; } }
-    const a = this.lrand() * Math.PI * 2, i = this.nearestOpen(Math.round(N / 2 + Math.cos(a) * NOMAD.far), Math.round(N / 2 + Math.sin(a) * NOMAD.far)); if (i < 0) return;
+    const a = this.lrand() * Math.PI * 2, i = this.nearestOpen(Math.round(this.hx + Math.cos(a) * NOMAD.far), Math.round(this.hy + Math.sin(a) * NOMAD.far)); if (i < 0) return;
     const signs = this.lrand() < NOMAD.honest ? NOMADS[kind].signs : NOMAD.vague, n = 3 + Math.floor(this.lrand() * 3), x = i % N, y = (i / N) | 0; this.lastNomad = this.day;
     this.nomads = { kind, n, x, y, state: 'wait', look: Math.floor(this.lrand() * 1000) }; this.reveal(x, y, 3);
     this.askPlayer({ kind: 'Nomads', title: 'Karanlıktan bir göçebe kervanı geldi', text: `${n} kişi ışığınızı görüp gelmiş, bir gece için yer istiyorlar. ${signs[Math.floor(this.lrand() * signs.length)]}`, x, y, till: TIME.day + TIME.dusk + 12,
@@ -17,7 +17,7 @@ export const Nomads = {
   onNomads(d, i) {
     const q = this.nomads; if (!q) return;
     q.state = i === 0 ? 'in' : i === 1 ? 'watched' : 'out';
-    if (q.state !== 'out') { q.x = N / 2 + 2.5; q.y = N / 2 + 3; this.swayKarma?.(2); this.shiftNomadTrust?.(i === 0 ? 15 : 8); }
+    if (q.state !== 'out') { q.x = this.hx + 2.5; q.y = this.hy + 3; this.swayKarma?.(2); this.shiftNomadTrust?.(i === 0 ? 15 : 8); }
     if (i === 1) { const v = this.villagers.find((o) => o.guard && !o.away && !o.rest); if (v) { this.dropJob(v); q.watch = v.id; } }
     this.say(q.state === 'out' ? 'Kervan karanlığa doğru çekildi, uzakta küçük bir ateş yaktı.' : 'Göçebeler köy ateşinin çevresine yerleşti.', 'info', q.x, q.y);
   },

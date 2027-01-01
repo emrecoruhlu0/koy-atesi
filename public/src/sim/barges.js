@@ -34,8 +34,8 @@ export const Barges = {
   /** Köy Ateşine en yakın nehir sırası (tek iskele varsa hedef burası olur). */
   centerRiverRow() {
     if (!this.river?.path?.length) return -1;
-    const cx = this.center ? this.center.x + 1.5 : N / 2;
-    const cy = this.center ? this.center.y + 1.5 : N / 2;
+    const cx = this.center ? this.center.x + 1.5 : this.hx;
+    const cy = this.center ? this.center.y + 1.5 : this.hy;
     let best = 0, bd = Infinity;
     this.river.path.forEach((i, k) => {
       const d = Math.hypot((i % N) + 1 - cx, ((i / N) | 0) + 1 - cy);

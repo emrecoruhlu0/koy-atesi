@@ -93,8 +93,8 @@ export const Outposts = {
       if (this.res.gold >= OUTPOST.escortGold) this.res.gold -= OUTPOST.escortGold;
       escorted = true;
     }
-    const cx = this.center ? this.center.x + 1.5 : N / 2;
-    const cy = this.center ? this.center.y + 1.5 : N / 2;
+    const cx = this.center ? this.center.x + 1.5 : this.hx;
+    const cy = this.center ? this.center.y + 1.5 : this.hy;
     const convoy = {
       id: this.nextId++,
       from: b.id,

@@ -22,7 +22,7 @@ export const Grove = {
   plotFree(i, gap = 2) {
     const x = i % N, y = (i / N) | 0;
     if (this.terrain[i] !== GRASS || this.hill[i] === 2 || this.reed[i] || this.fog[i] || this.bmap[i] || this.road[i] || this.bloom[i] || this.corrupt[i] || this.rails?.[i] || this.planTiles.has(i) || this.lair?.[i]) return false;
-    if (Math.hypot(x - N / 2, y - N / 2) < 7 || this.saplings.some((s) => s.i === i) || this.lodes.some((q) => (q.tiles ? q.tiles.includes(i) : q.x === x && q.y === y)) || this.cores.some((c) => c.x === x && c.y === y)) return false;
+    if (Math.hypot(x - this.hx, y - this.hy) < 7 || this.saplings.some((s) => s.i === i) || this.lodes.some((q) => (q.tiles ? q.tiles.includes(i) : q.x === x && q.y === y)) || this.cores.some((c) => c.x === x && c.y === y)) return false;
     return !this.buildings.some((b) => rectDist(x, y, b) < gap) && !this.ruins.some((r) => rectDist(x, y, r) < 2);
   },
   /** Fidanlığın dikeceği kare; yoksa -1. Meyve ağaçları aralıklı, orman iki sıra bir yol dikilir: köylü hep geçebilir. */
@@ -56,7 +56,7 @@ export const Grove = {
 
   // ---------- köyün kendi ormanı ----------
   /** Köyün çevresindeki kesilebilir ağaç kareleri. */
-  woodsLeft() { const R = isWide() ? GROVE.wide : GROVE.near, c = N / 2, lo = Math.max(0, c - R), hi = Math.min(N - 1, c + R); let n = 0; for (let y = lo; y <= hi; y++) for (let x = lo; x <= hi; x++) { const i = y * N + x; if (this.terrain[i] === FOREST && !this.fruit[i] && !this.corrupt[i] && Math.hypot(x - c, y - c) <= R) n++; } return n; },
+  woodsLeft() { const R = isWide() ? GROVE.wide : GROVE.near, x0 = Math.max(0, this.hx - R), x1 = Math.min(N - 1, this.hx + R), y0 = Math.max(0, this.hy - R), y1 = Math.min(N - 1, this.hy + R); let n = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * N + x; if (this.terrain[i] === FOREST && !this.fruit[i] && !this.corrupt[i] && Math.hypot(x - this.hx, y - this.hy) <= R) n++; } return n; },
   /** Oduncu bir kareyi bitirdi: orman azaldıysa yerine fidan diker. */
   replant(i, v) {
     const n = this.woodsLeft(); if (n <= GROVE.last && !(this.groveTold & 2)) { this.groveTold |= 2; this.say(`Köyün çevresinde ${n ? `yalnız ${n} ağaçlık kare` : 'kesilecek ağaç'} kal${n ? '' : 'ma'}dı. Fidanlık kurarsan orman geri gelir.`, 'warning', i % N, (i / N) | 0); }

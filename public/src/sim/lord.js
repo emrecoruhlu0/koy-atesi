@@ -55,7 +55,7 @@ export const Lords = {
   /** Köyün dışında, saldırının geleceği yanda bir iz kalır. */
   leaveTrace() {
     const c = this.cores.find((q) => q.id === this.forecast.from[0]); if (!c) return;
-    const a = Math.atan2(c.y - N / 2, c.x - N / 2) + (this.lrand() - 0.5) * 1.1, d = Math.min(LORD.near + this.lrand() * 6, Math.hypot(c.x - N / 2, c.y - N / 2) - 7), i = this.nearestOpen(Math.round(N / 2 + Math.cos(a) * d), Math.round(N / 2 + Math.sin(a) * d));
+    const a = Math.atan2(c.y - this.hy, c.x - this.hx) + (this.lrand() - 0.5) * 1.1, d = Math.min(LORD.near + this.lrand() * 6, Math.hypot(c.x - this.hx, c.y - this.hy) - 7), i = this.nearestOpen(Math.round(this.hx + Math.cos(a) * d), Math.round(this.hy + Math.sin(a) * d));
     if (i < 0) return; const x = i % N, y = (i / N) | 0; this.lord.trace = { x, y }; this.reveal(x, y, 3);
     this.say(`Köyün ${this.direction({ x, y })} yanında taze izler var. Üstüne tıklayıp bir gözcü yollarsan ${this.lord.name} ne kuruyor öğrenirsin.`, 'warning', x, y);
   },
@@ -99,7 +99,7 @@ export const Lords = {
     this.askPlayer({ kind: 'Pact', title: `${L.name} seninle konuşmak istiyor`, text: `"${LORD.nights} gece kapına gelmem. Karşılığında ${price} ver. Büyük gece benimdir, onu bu söze katma."`, x: this.center.x, y: this.center.y, data: { want, id: best?.id },
       opts: [{ label: 'Anlaş', note: `${LORD.nights} gece saldırı yok`, ...(want === 'mana' ? { cost: { mana: 35 } } : {}) }, { label: 'Pazarlık et', note: 'Bir gece fazla isteyebilirsin ya da onu kızdırırsın' }, { label: 'Reddet', note: 'Köy bunu gururla anlatır' }] });
   },
-  pactWoods() { for (let r = 9; r < 20; r++) for (let k = 0; k < 24; k++) { const a = k * 0.2618, x = Math.round(N / 2 + Math.cos(a) * r), y = Math.round(N / 2 + Math.sin(a) * r); if (x > 3 && y > 3 && x < N - 3 && y < N - 3 && this.terrain[at(x, y)] === FOREST && !this.lit[at(x, y)] && !this.corrupt[at(x, y)] && !this.buildings.some((b) => Math.hypot(b.x - x, b.y - y) < 5)) return { x, y }; } return null; },
+  pactWoods() { for (let r = 9; r < 20; r++) for (let k = 0; k < 24; k++) { const a = k * 0.2618, x = Math.round(this.hx + Math.cos(a) * r), y = Math.round(this.hy + Math.sin(a) * r); if (x > 3 && y > 3 && x < N - 3 && y < N - 3 && this.terrain[at(x, y)] === FOREST && !this.lit[at(x, y)] && !this.corrupt[at(x, y)] && !this.buildings.some((b) => Math.hypot(b.x - x, b.y - y) < 5)) return { x, y }; } return null; },
   onPact(d, i) {
     const L = this.lord; let nights = LORD.nights;
     if (i < 0) return; if (i === 2) { this.mood(3); L.anger = Math.min(LORD.angry, L.anger + 1); return this.say(`${L.name} geri çevrildi. Köylüler sizinle gurur duyuyor.`, 'good', ...this.placeOf()); }
@@ -131,7 +131,7 @@ export const Lords = {
   giveRelic(why) {
     const open = keys(RELICS).filter((k) => !this.relics.includes(k)); if (!open.length) { this.res.gold += 25; return null; }
     const k = open[Math.floor(this.lrand() * open.length)]; this.relics.push(k);
-    if (k === 'map') { const r = this.ruins.filter((q) => this.fog[at(q.x, q.y)]).slice(0, 3); for (const q of r) this.reveal(q.x, q.y, 5); this.reveal(N / 2, N / 2, 24); }
-    this.chronicle(`${RELICS[k].name} köyün oldu.`, 'event'); this.say(`${why} ${RELICS[k].name}: ${RELICS[k].text}`, 'good', ...this.placeOf()); this.emit({ type: 'treasure', x: N / 2, y: N / 2 }); return k;
+    if (k === 'map') { const r = this.ruins.filter((q) => this.fog[at(q.x, q.y)]).slice(0, 3); for (const q of r) this.reveal(q.x, q.y, 5); this.reveal(this.hx, this.hy, 24); }
+    this.chronicle(`${RELICS[k].name} köyün oldu.`, 'event'); this.say(`${why} ${RELICS[k].name}: ${RELICS[k].text}`, 'good', ...this.placeOf()); this.emit({ type: 'treasure', x: this.hx, y: this.hy }); return k;
   },
 };

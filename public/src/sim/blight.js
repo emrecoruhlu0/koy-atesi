@@ -85,7 +85,7 @@ export const Blights = {
     for (let i = 0; i < N * N; i++) {
       if (!this.corrupt[i] || this.taint[i] < 2 || this.lit[i] || this.terrain[i] >= STONE || this.bmap[i] || this.hill[i] >= 2) continue;
       const x = i % N, y = (i / N) | 0;
-      if (Math.hypot(x - N / 2, y - N / 2) < TAINT.minCenter) continue;
+      if (Math.hypot(x - this.hx, y - this.hy) < TAINT.minCenter) continue;
       if (this.cores.some((c) => Math.hypot(c.x - x, c.y - y) < 6)) continue;
       if (this.cysts.some((c) => Math.hypot(c.x - x, c.y - y) < TAINT.cystGap)) continue;
       spots.push(i);

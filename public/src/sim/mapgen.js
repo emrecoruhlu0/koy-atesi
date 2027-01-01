@@ -1,3 +1,4 @@
+import { LANDS, LAND_IDS } from './lands.js';
 import { OPEN, N, GRASS, FOREST, STONE, WATER, CORE, MAPS, WIDE, isWide, sizeOf } from './data.js';
 
 export function makeNoise(rand, cell) {
@@ -12,8 +13,9 @@ export function makeNoise(rand, cell) {
   };
 }
 
+const NONE = {};
 /** Arazi ve çekirdek yerleri. Ulaşılabilirlik kontrolünü çağıran yapar. */
-export function generate(rand, map = 'valley') {
+export function generate(rand, map = 'valley', lands = null) {
   const terrain = new Uint8Array(N * N), amount = new Uint8Array(N * N);
   const wide = isWide(), L = wide ? WIDE.scale(N) : 1, F = wide ? 0.14 : 0;
   const wood = makeNoise(rand, 7 * L), rock = makeNoise(rand, 6 * L), wet = makeNoise(rand, 11 * L), fine = makeNoise(rand, 3);
@@ -48,13 +50,13 @@ export function generate(rand, map = 'valley') {
   };
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const d = Math.hypot(x - c, y - c);
-    let t = GRASS; const e = ease(d);
+    let t = GRASS; const e = ease(d), G = lands?.[y * N + x] ? LANDS[LAND_IDS[lands[y * N + x]]].gen ?? NONE : NONE; // toprağın arazisi
     if (M.sea && isSea(x, y)) t = WATER;
     else if (map === 'canyon' && !wide && d > core + 4 && d < ring - 2 && Math.abs(Math.abs(x - c) - Math.abs(y - c)) < 2.2 && Math.abs(x - c) > 6 && Math.abs(y - c) > 6) t = STONE;
     else if (map === 'islands' && d > 13 * big && bridge(x, y) < 1.6) t = GRASS; // geçit açık kalsın
-    else if (wet(x, y) > M.water + e * WIDE.ease.water) t = WATER;
-    else if (rock(x, y) * (0.8 + F) + fine(x, y) * (0.2 - F) > M.rock + e * WIDE.ease.rock) t = STONE;
-    else if (wood(x, y) * (0.75 + F) + fine(x, y) * (0.25 - F) > M.wood + e * WIDE.ease.wood) t = FOREST;
+    else if (wet(x, y) > M.water + e * WIDE.ease.water + (G.water ?? 0)) t = WATER;
+    else if (rock(x, y) * (0.8 + F) + fine(x, y) * (0.2 - F) > M.rock + e * WIDE.ease.rock + (G.rock ?? 0)) t = STONE;
+    else if (wood(x, y) * (0.75 + F) + fine(x, y) * (0.25 - F) > M.wood + e * WIDE.ease.wood + (G.wood ?? 0)) t = FOREST;
     set(x, y, d < core ? GRASS : t);
   }
   // Köyün yakınında her zaman bir orman ve bir taş yatağı olsun.

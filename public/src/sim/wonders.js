@@ -66,7 +66,7 @@ export const Wonders = {
   wonderDawn() {
     const joy = this.wonderFx('forum'), heal = this.wonderFx('lifetree'), n = Math.round(this.wonderFx('sunspire')); if (joy) this.mood(joy);
     if (heal) for (const v of this.villagers) v.hp = Math.min(this.maxHp(v), v.hp + this.maxHp(v) * heal);
-    if (n) { const list = []; for (let i = 0; i < N * N; i++) if (this.corrupt[i]) list.push([Math.hypot(i % N - N / 2, ((i / N) | 0) - N / 2), i]); list.sort((a, b) => a[0] - b[0] || a[1] - b[1]); for (const [, i] of list.slice(0, n)) this.corrupt[i] = 0; if (list.length) this.emit({ type: 'cleanse', x: N / 2, y: N / 2 }); }
+    if (n) { const list = []; for (let i = 0; i < N * N; i++) if (this.corrupt[i]) list.push([Math.hypot(i % N - this.hx, ((i / N) | 0) - this.hy), i]); list.sort((a, b) => a[0] - b[0] || a[1] - b[1]); for (const [, i] of list.slice(0, n)) this.corrupt[i] = 0; if (list.length) this.emit({ type: 'cleanse', x: this.hx, y: this.hy }); }
   },
   /** Sabah bakımı: deponun yarısından fazlası yükselmiş binalara harcanır, karşılığında onarılırlar. */
   upkeep() {

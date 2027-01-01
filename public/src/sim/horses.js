@@ -80,7 +80,7 @@ export const Horses = {
   freeHorse(h, by) {
     this.unassign(h);
     this.horses = this.horses.filter((q) => q !== h);
-    const s = this.wildSpot() ?? { x: N / 2, y: N / 2 + 3 };
+    const s = this.wildSpot() ?? { x: this.hx, y: this.hy + 3 };
     this.wild.push({ id: h.id, type: 'horse', x: s.x, y: s.y, home: { x: s.x, y: s.y }, wait: 0, face: 1, coat: h.coat, g: this.horseGenes(h), m: this.marksOf(h, 'horse'), br: h.br, fed: true });
     this.say(by ? `${h.name} kırlara salındı.` : `Ahırsız kalan ${h.name} kırlara döndü.`, 'warning', h.x, h.y);
   },

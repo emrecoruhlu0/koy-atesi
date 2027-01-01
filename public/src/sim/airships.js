@@ -98,7 +98,7 @@ export const Airships = {
       }
       // Barışta köy çevresinde devriye çemberi
       s.angle = ((s.angle ?? 0) + 1.1) % (Math.PI * 2);
-      const cx = this.center ? this.center.x + 1.5 : N / 2, cy = this.center ? this.center.y + 1.5 : N / 2;
+      const cx = this.center ? this.center.x + 1.5 : this.hx, cy = this.center ? this.center.y + 1.5 : this.hy;
       const r = 11;
       return { x: Math.max(3, Math.min(N - 3, cx + Math.cos(s.angle) * r)), y: Math.max(3, Math.min(N - 3, cy + Math.sin(s.angle) * r)), kind: 'orbit' };
     }

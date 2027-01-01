@@ -39,6 +39,7 @@ Dayanırsan birkaç çadır, zamanla fabrikaları ve parkları olan bir şehre d
 | ⛏️ **Zengin ekonomi** | Tarım, hayvancılık, katmanlı madenler, petrol, çelik, enerji hatları ve makineler. İnşaat malzemesi sırtta taşınır; ambarcılar depoları düzenler, sayar ve fareleri kovalar |
 | 🚋 **Ulaşım** | At arabası, buharlı katar, tramvay, kamyon ve metro |
 | 🤝 **Komşular** | Kendi yurdu olan altı halk: ticaret, ittifak, küslük ve akınlar |
+| 🐂 **Göç ve topraklar** | Büyük haritada altı ayrı toprak var: karlı yayla, bozkır, ulu orman, sazlık, kızıl toprak, bal vadisi. Evleri arabalara yükleyip köyünü oraya taşı, istersen sonra eski yurduna dön |
 | 🧭 **Uzak diyarlar** | Köylüler haritanın dışına yürür: kayıp köyler, mağaralar, kara kuleler. Yolda dost olur, kaybolur, bulunur, konak kurar ve İlk Ateş'in izini sürerler |
 | 🗺️ **Her oyunda yeni harita** | Vadi, Kıyı, Adalar, Dağlık, Kızıl Kanyon ve Mercan Atolü. 192×192'den 1024×1024'e altı boyut, dört zorluk, dört mevsim |
 
@@ -53,6 +54,10 @@ Dayanırsan birkaç çadır, zamanla fabrikaları ve parkları olan bir şehre d
 | ![Buluş ağacı](docs/gorsel/buluslar.png) | ![Şehir ekranı](docs/gorsel/sehir.png) |
 | **Bir köylünün hayatı** | **Evin içi** |
 | ![Köylü paneli](docs/gorsel/koylu.png) | ![Evin içi](docs/gorsel/ev-ici.png) |
+
+**Köyünü alıp göçebilirsin.** Kervan haritada yürür, gece ateş yakıp konaklar, sabah yeni yurduna varır.
+
+![Altı topraktan görüntüler, göç kervanının gece konağı ve yeni yurt](docs/gorsel/goc.png)
 
 ![Uzak diyarların haritası](docs/gorsel/uzak-diyarlar.png)
 

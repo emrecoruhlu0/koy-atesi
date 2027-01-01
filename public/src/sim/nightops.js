@@ -100,7 +100,7 @@ export const NightOps = {
         x = f.x; y = f.y;
       } else {
         const core = this.cores.find((k) => k.hp > 0);
-        const cx = this.center ? this.center.x + 1.5 : N / 2, cy = this.center ? this.center.y + 1.5 : N / 2;
+        const cx = this.center ? this.center.x + 1.5 : this.hx, cy = this.center ? this.center.y + 1.5 : this.hy;
         x = core ? (cx + core.x) / 2 : cx;
         y = core ? (cy + core.y) / 2 : cy;
       }

@@ -118,7 +118,7 @@ export const Naval = {
       const x = i % N, y = (i / N) | 0;
       const shoreNear = this.buildings.some((b) => b.built && !this.isSoft(b.type) && rectDist(x, y, b) <= 10) ||
         DIRS.some(([dx, dy]) => inside(x + dx * 4, y + dy * 4) && this.terrain[at(x + dx * 4, y + dy * 4)] < WATER);
-      if (shoreNear && Math.hypot(x - N / 2, y - N / 2) >= 8) spots.push([x, y]);
+      if (shoreNear && Math.hypot(x - this.hx, y - this.hy) >= 8) spots.push([x, y]);
     }
     if (!spots.length) {
       for (let i = 0; i < N * N; i++) if (this.open[i] && !this.bmap[i]) { spots.push([i % N, (i / N) | 0]); if (spots.length >= 20) break; }

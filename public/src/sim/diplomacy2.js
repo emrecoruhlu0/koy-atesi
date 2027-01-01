@@ -52,10 +52,10 @@ export const Diplomacy2 = {
     this.res.food -= DIPLO2.crusadeFood;
     this.res.gold -= DIPLO2.crusadeGold;
     a.crusadeDay = this.day;
-    const h = this.roadHome(a.id), ang = Math.atan2(h.y - N / 2, h.x - N / 2);
+    const h = this.roadHome(a.id), ang = Math.atan2(h.y - this.hy, h.x - this.hx);
     let spawned = 0;
     for (let k = 0; k < DIPLO2.crusadeCount; k++) {
-      const i = this.nearestOpen(Math.round(N / 2 + Math.cos(ang + (k - 1) * 0.35) * 6), Math.round(N / 2 + Math.sin(ang + (k - 1) * 0.35) * 6));
+      const i = this.nearestOpen(Math.round(this.hx + Math.cos(ang + (k - 1) * 0.35) * 6), Math.round(this.hy + Math.sin(ang + (k - 1) * 0.35) * 6));
       if (i >= 0) {
         this.golems.push({ id: this.nextId++, ally: a.id, x: (i % N) + 0.5, y: ((i / N) | 0) + 0.5, hx: i % N, hy: (i / N) | 0, hp: DIPLO2.crusadeHp, maxHp: DIPLO2.crusadeHp, until: this.day + 2, face: 1 });
         spawned++;

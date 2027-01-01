@@ -99,7 +99,7 @@ export const WeatherOps = {
       if (this.tech?.active) this.tech.progress = (this.tech.progress ?? 0) + WEATHER_OPS.eclipseProgress;
       else this.gain('mana', WEATHER_OPS.eclipseIdleMana);
       this.gain('gold', WEATHER_OPS.eclipseGold);
-      const farCore = [...(this.cores ?? [])].filter((c) => c.hp > 0).sort((a, b) => Math.hypot(b.x - N / 2, b.y - N / 2) - Math.hypot(a.x - N / 2, a.y - N / 2))[0];
+      const farCore = [...(this.cores ?? [])].filter((c) => c.hp > 0).sort((a, b) => Math.hypot(b.x - this.hx, b.y - this.hy) - Math.hypot(a.x - this.hx, a.y - this.hy))[0];
       if (farCore && this.reveal) this.reveal(farCore.x, farCore.y, 3);
       this.chronicle('Tutulma Rasadı tamamlandı: gök haritası genişledi.', 'lore');
       this.say(`Tutulma Rasadı tamamlandı! Araştırma hızlandı ve +${WEATHER_OPS.eclipseGold} altın bilim ödeneği geldi.`, 'good', ...this.placeOf('institute', 'observatory'));

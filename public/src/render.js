@@ -1,4 +1,5 @@
 import { VEHICLES, TUNNEL, WONDERS, TRIBES, WILD, DOGS, N, GRASS, FOREST, STONE, WATER, BLOCK, BUILDINGS, TIME, GUARD, SCOUT, TRAP, LAYERS, SEASONS, SIGHTS } from './sim/data.js';
+import { LANDS, LAND_IDS } from './sim/lands.js';
 import { shows } from './sim/genes.js';
 import { makeNoise } from './sim/mapgen.js';
 import { drawBlueprint } from './blueprint_art.js';
@@ -25,6 +26,14 @@ const LOOK = {
   autumn: { grass: ['#75744c', '#7c7b50', '#848255', '#8c895b', '#949061'], blade: ['#a5a06e', '#696843'], flowers: ['#c65a2a', '#e0a03a', '#a8412a', '#8a5a2a'], bloom: 0.5, floor: '#8a4a2055' },
   winter: { grass: ['#b6c4cb', '#bdcad0', '#c4d0d6', '#cbd6db', '#d2dce0'], blade: ['#dfe7ea', '#a5b5bd'], flowers: ['#b8442f'], bloom: 0.93, floor: '#9fb4c033' },
 };
+// Toprakların çayırı ve ağaçlarının mevsimi; kışın kızıl toprak dışında her yer karlıdır (lands.js).
+Object.assign(LOOK, {
+  steppe: { grass: ['#a08a48', '#a9934e', '#b29c55', '#bba55d', '#c4ae66'], blade: ['#d8c27c', '#8d7638'], flowers: ['#f4e2a0', '#d97b3a', '#fff3c9'], bloom: 0.78, floor: '#7a602855', trees: 'autumn' },
+  forest: { grass: ['#3f5f41', '#446645', '#4a6d49', '#50744e', '#567b53'], blade: ['#6f9461', '#365238'], flowers: ['#d8e6c8', '#b9a0ea', '#c65a4a'], bloom: 0.8, floor: '#16301f66', kind: 'pine' },
+  marsh: { grass: ['#55683f', '#5b6f45', '#62774b', '#697f51', '#718757'], blade: ['#a3a862', '#46572f'], flowers: ['#e9e4b0', '#cfa6d8', '#f4f4ea'], bloom: 0.66, floor: '#2b402b55', kind: 'birch' },
+  red: { grass: ['#9a5d3e', '#a36443', '#ac6c49', '#b57450', '#be7d57'], blade: ['#c9a06a', '#7f4a30'], flowers: ['#f2c46a', '#e8e0c8'], bloom: 0.9, floor: '#5e301e55', trees: 'autumn' },
+  honey: { grass: ['#6f9a4c', '#77a352', '#7fab58', '#88b360', '#91bb69'], blade: ['#b2d47e', '#5f8a42'], flowers: ['#fff3c9', '#f2a0bf', '#f7d95c', '#b9a0ea', '#ff9a6a'], bloom: 0.18, floor: '#2f5a2c55', trees: 'spring', kind: 'bloom' },
+});
 // Bacası tüten binalar: çatıdaki yeri ve dumanın koyuluğu
 const SMOKE = { boiler: [26, 0, 0.6], engine: [25, 0, 0.6], powerplant: [10, 0, 1], factory: [40, 0, 0.7], house: [25, 1, 0.24], tavern: [6, 0, 0.3], kitchen: [26, 0, 0.3], bakery: [26, 0, 0.34], smokehouse: [16, 0, 0.5] };
 // Gece ışığı: renk, yarıçap (kare), yükseklik (piksel)
@@ -52,12 +61,12 @@ export class Renderer {
   }
   reset(world) {
     this.world = world; this.gait = new Gait(); this.struck = new Map(); this.stumps = []; this.falls = []; this.rows = new Map();
-    this.parts.clear(); if (this.keys?.length !== N * N) this.field = this.fieldId = this.layerCanvas = this.mimg = undefined;
+    this.parts.clear(); if (this.keys?.length !== N * N) this.fields = this.fieldWorld = this.layerCanvas = this.mimg = undefined;
     this.mtmp = this.fogImg = undefined;
     this.keys = new Int32Array(N * N).fill(-1); this.bk = new Int32Array(N * N);
     let r = 7; const n = makeNoise(() => (r = (r * 16807) % 2147483647) / 2147483647, 5);
     this.shade = n;
-    this.cam.x = this.cam.y = N / 2;
+    this.cam.x = this.world?.hx ?? N / 2; this.cam.y = this.world?.hy ?? N / 2;
     this.fx = []; this.night = 0; this.shipIn = 0; this.scan = 0;
   }
   resize() {
@@ -133,16 +142,20 @@ export class Renderer {
     }
     this.warm.pop()?.();
   }
+  /** Karenin görünüşü: LOOK adı. Toprak sınırları kare kare karışır. */
+  lookAt(x, y) {
+    const w = this.world, id = w.season.id, l = w.lands; if (!l) return id; const a = Math.max(0, Math.min(N - 1, x + Math.round((hash(x, y, 91) - 0.5) * 5))), b = Math.max(0, Math.min(N - 1, y + Math.round((hash(x, y, 92) - 0.5) * 5))), k = l[b * N + a], look = k ? LANDS[LAND_IDS[k]].look : null;
+    return !look || (id === 'winter' && look !== 'red') ? id : look;
+  }
   /** Çayır dokusu: geniş, yumuşak renk geçişleri. Mevsim başına bir kez hazırlanır, 128 karede bir ek yeri olmadan yinelenir. */
-  meadow() {
-    const id = this.world.season.id, S = 1024, G = 26, cell = S / G, soft = (t) => t * t * (3 - 2 * t), knot = Float32Array.from({ length: G * G }, (_, i) => hash(i % G, (i / G) | 0, 77));
+  meadow(id = this.world.season.id) {
+    const S = 1024, G = 26, cell = S / G, soft = (t) => t * t * (3 - 2 * t), knot = Float32Array.from({ length: G * G }, (_, i) => hash(i % G, (i / G) | 0, 77));
     const tone = (x, y) => {
       const u = x / cell, v = y / cell, a = u | 0, b = v | 0, s = soft(u - a), t = soft(v - b), A = (a + 1) % G, B = ((b + 1) % G) * G, C = b * G;
       return (knot[C + a] * (1 - s) + knot[C + A] * s) * (1 - t) + (knot[B + a] * (1 - s) + knot[B + A] * s) * t;
     };
-    if (this.fieldId === id && this.fieldWorld === this.world) return this.field;
-    this.fieldId = id; this.fieldWorld = this.world;
-    const c = (this.field ??= Object.assign(document.createElement('canvas'), { width: S, height: S })), img = new ImageData(S, S), D = new Uint32Array(img.data.buffer);
+    if (this.fieldWorld !== this.world || this.fieldSeason !== this.world.season.id) { this.fieldWorld = this.world; this.fieldSeason = this.world.season.id; this.fields = {}; } if (this.fields[id]) return this.fields[id];
+    const c = (this.fields[id] = Object.assign(document.createElement('canvas'), { width: S, height: S })), img = new ImageData(S, S), D = new Uint32Array(img.data.buffer);
     const tones = LOOK[id].grass.map((h) => { const n = parseInt(h.slice(1), 16); return (255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16); });
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const v = tone(x, y), r = hash(x >> 1, y, 9) * 0.6 + hash(x, y >> 1, 10) * 0.4;
@@ -154,13 +167,13 @@ export class Renderer {
   /** Bu orman karesindeki ağaçlar: konum, tür, boy. Hem gölge hem çizim aynı listeyi kullanır. */
   /** Karedeki ağaçlar. Yeri ve türü yalnız karanlık, odun miktarı ya da mevsim değişince yeniden hesaplanır; resmi de saklanır. */
   treesAt(x, y, i) {
-    const w = this.world, key = `${w.corrupt[i]}${w.amount[i] > 12}${w.season.id}${w.fruit[i]}`; if (this.woodsOf !== w) { this.woodsOf = w; this.woods = []; }
+    const w = this.world, mood = LOOK[this.lookAt(x, y)] === LOOK.winter ? 'winter' : LOOK[this.lookAt(x, y)].trees ?? w.season.id, key = `${w.corrupt[i]}${w.amount[i] > 12}${mood}${w.fruit[i]}`; if (this.woodsOf !== w) { this.woodsOf = w; this.woods = []; }
     const old = this.woods[i]; if (old?.key === key) return old;
     if (old?.big && !w.corrupt[i] && w.amount[i] > 0 && old.rot === w.corrupt[i]) { // kesilen büyük ağaç küçülmez: önce yanındaki küçüğü devrilir, kendisi sona kalır
-      if (old.season !== w.season.id) for (const q of old) q.s = treeSprite(q.kind, w.season.id, q.big, q.seed); if (old.length > 1 && w.amount[i] <= 12) { this.topple(old.pop(), i, this.struck.get(i)?.by ?? x, this.clock); }
-      old.key = key; old.season = w.season.id; return old;
+      if (old.season !== mood) for (const q of old) q.s = treeSprite(q.kind, mood, q.big, q.seed); if (old.length > 1 && w.amount[i] <= 12) { this.topple(old.pop(), i, this.struck.get(i)?.by ?? x, this.clock); }
+      old.key = key; old.season = mood; return old;
     }
-    const out = this.growTrees(x, y, i); out.big = w.amount[i] > 12; out.rot = w.corrupt[i]; out.season = w.season.id; for (const q of out) q.s = treeSprite(q.kind, w.season.id, q.big, q.seed); out.key = key; return (this.woods[i] = out);
+    const out = this.growTrees(x, y, i); out.big = w.amount[i] > 12; out.rot = w.corrupt[i]; out.season = mood; for (const q of out) q.s = treeSprite(q.kind, mood, q.big, q.seed); out.key = key; return (this.woods[i] = out);
   }
   /** Köylünün ekrandaki yeri. Ağaç ya da kayada çalışan, aleti değecek kadar sokulur. */
   stand(v) {
@@ -186,20 +199,20 @@ export class Renderer {
   }
   growTrees(x, y, i) {
     const w = this.world, h = (n) => hash(x, y, n), rot = w.corrupt[i], big = w.amount[i] > 12, wood = this.shade(Math.min(N - 1, (x * 1.7) % (N - 1)), Math.min(N - 1, (y * 1.7) % (N - 1)));
-    const kind = (r) => (rot ? 'rot' : wood > 0.56 ? (r < 0.75 ? 'pine' : 'birch') : r < 0.58 ? 'oak' : r < 0.78 ? 'birch' : r < 0.88 ? 'bloom' : 'pine');
+    const own = LOOK[this.lookAt(x, y)].kind, kind = (r) => (rot ? 'rot' : own && r < 0.8 ? own : wood > 0.56 ? (r < 0.75 ? 'pine' : 'birch') : r < 0.58 ? 'oak' : r < 0.78 ? 'birch' : r < 0.88 ? 'bloom' : 'pine');
     if (w.fruit[i] && !rot) return [{ x: x * T + 8, y: y * T + 14, kind: ['bloom', 'oak', 'birch'][w.fruit[i] - 1], big: true, seed: 1, fruit: w.fruit[i] }];
     const left = h(64) > 0.5, out = [{ x: x * T + (big ? 7 : 4) + h(61) * (big ? 3 : 8), y: y * T + 12 + h(62) * 4, kind: kind(h(60)), big: big && h(66) > 0.25, seed: (h(67) * 4) | 0 }];
     if (big && h(65) > 0.45) out.push({ x: x * T + (left ? 14 : 2), y: y * T + 5 + h(63) * 4, kind: kind(h(68)), big: false, seed: (h(69) * 4) | 0 });
     return out;
   }
   tile(x, y, i, t) {
-    const g = this.lg, w = this.world, X = x * T, Y = y * T, k = this.keys[i], rot = w.corrupt[i], L = this.look, winter = L === LOOK.winter;
+    const g = this.lg, w = this.world, X = x * T, Y = y * T, k = this.keys[i], rot = w.corrupt[i], ground = this.lookAt(x, y), L = LOOK[ground], winter = L === LOOK.winter;
     const p = (c, a, b, ww = 1, hh = 1) => { g.fillStyle = c; g.fillRect(X + a, Y + b, ww, hh); };
     const h = (n) => hash(x, y, n);
     if (t === WATER) { this.water(x, y, p, h, winter); if (w.ice?.[i]) this.iced(p, h); if (w.ford[i]) this.shallow(p, h, winter); return; }
     const hill = w.hill[i], vein = t === BLOCK && !hill && w.sightAt(x, y)?.type === 'iron';
     g.imageSmoothingEnabled = false;
-    g.drawImage(this.meadow(), (x & 127) * 8, (y & 127) * 8, 8, 8, X, Y, 16, 16);
+    g.drawImage(this.meadow(ground), (x & 127) * 8, (y & 127) * 8, 8, 8, X, Y, 16, 16);
     if (!rot && t !== STONE && t !== BLOCK) {
       for (let n = 0; n < 2; n++) if (h(n) > 0.68) { // ot kümeleri
         const a = 1 + ((h(n + 10) * 12) | 0), b = 2 + ((h(n + 20) * 11) | 0);
@@ -840,6 +853,7 @@ export class Renderer {
   saga(list, time) {
     const g = this.g, w = this.world, [x0, x1, y0, y1] = this.seen(5), seen = (o) => o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1, cold = w.season.id === 'winter', shade = (x, y, r) => { g.fillStyle = '#0004'; g.beginPath(); g.ellipse(x, y, r, r / 3, 0, 0, 7); g.fill(); };
     for (const c of w.pol?.caravans ?? []) if (seen(c)) list.push([c.y * T, () => { const s = sprite('cart', { step: c.path?.length ? Math.floor(time * 6 + c.id) % 2 : 0 }), X = c.x * T, Y = c.y * T + 6; shade(X, Y, 15); this.flip(s, X, Y, c.face); g.fillStyle = TRIBES[c.ally]?.color ?? '#e2c05a'; g.fillRect(X - 3, Y - s.height - 4, 6, 4); }]);
+    this.trek(list, time, seen, shade);
     for (const o of w.golems ?? []) if (seen(o)) list.push([o.y * T, () => {
       const X = o.x * T, Y = o.y * T + 6, step = o.path?.length ? Math.floor(time * 6 + o.id) % 2 : 0; shade(X, Y, o.ally ? 5 : 9); const s = o.ally ? villagerSprite(lookOf({ ...o, folk: o.ally, genes: o.genes }), { trade: 'guard', pose: step, cold }) : sprite('golem', { step }); this.flip(s, X, Y, o.face); if (o.hp < o.maxHp) this.bar(X, Y - s.height - 4, 14, o.hp / o.maxHp); }]);
     const q = w.nomads; if (q && seen(q)) { list.push([q.y * T, () => { const s = sprite('wagon'), X = q.x * T + 14, Y = q.y * T + 8; shade(X, Y, 17); g.drawImage(s, X - s.width / 2, Y - s.height); if (this.night > 0.12) this.flame(q.x * T - 6, Y + 2, 5, time); }]); for (let i = 0; i < q.n; i++) list.push([q.y * T + 9 + (i % 2) * 4, () => this.flip(villagerSprite(lookOf({ id: q.look + i * 37, name: 'g' + i, born: 0 }), { trade: null, pose: 0, cold }), q.x * T - 18 + i * 8, q.y * T + 14 + (i % 2) * 4, i % 2 ? 1 : -1)]); }
@@ -870,8 +884,18 @@ export class Renderer {
       if (p.way) { g.fillStyle = TRIBES[p.camp].color; g.fillRect(p.x * T - 2, p.y * T - 24, 4, 4); g.fillStyle = '#fff'; g.fillRect(p.x * T - 1, p.y * T - 23, 1, 1); }
     }]);
   }
+  /** Göç kervanı, gece konağı ve bırakılan yurtlar. */
+  trek(list, time, seen, shade) {
+    const g = this.g, w = this.world, m = w.move;
+    for (const q of w.oldHomes ?? []) for (const b of q.b) if (b.built && seen(b)) list.push([(b.y + b.h) * T, () => { const lit = q.folk.length && !q.dark && this.night > 0.12, s = sprite(b.type, { mat: b.mat, snow: this.lookAt(b.x, b.y) === 'winter', season: w.season.id, lit, tone: b.id % 4, age: w.age }); g.globalAlpha = q.folk.length && !q.dark ? 1 : 0.55 + 0.35 * (b.hp / b.maxHp); g.drawImage(s, b.x * T, (b.y + b.h) * T - s.height); g.globalAlpha = 1; }]);
+    for (const q of w.oldHomes ?? []) if (seen(q)) list.push([q.y * T + 8, () => { const X = q.x * T + 8, Y = q.y * T + 8; shade(X, Y, 11); for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#8d8779' : '#a39d8e'; g.fillRect(X + Math.cos(i * 0.7) * 10 - 2, Y + Math.sin(i * 0.7) * 5 - 2, 4, 3); } g.fillStyle = '#2b2622'; g.fillRect(X - 5, Y - 1, 10, 3); if (q.folk.length && !q.dark) this.flame(X, Y, 7, time); }]);
+    if (!m) return; const carts = Math.max(1, m.b.length), rows = w.villagers.length;
+    for (let k = 0; k < carts; k++) { const p = m.camp ? { ...w.movePoint(m.d), face: k % 2 ? 1 : -1 } : w.movePoint(m.d - rows * 0.75 - 1.5 - k * 2.3); if (m.camp) { const a = (k / carts) * 6.283 + 0.4, r = 4.6 + carts * 0.12; p.x += Math.cos(a) * r; p.y += Math.sin(a) * r * 0.72; } if (!seen(p)) continue;
+      list.push([p.y * T, () => { const s = sprite(p.steep ? 'cartV' : 'cart', { step: m.camp || this.calm ? 0 : Math.floor(time * 6 + k) % 2 }), X = p.x * T, Y = p.y * T + 6, b = m.b[k]; shade(X, Y, 15); this.flip(s, X, Y, p.face); if (!b) return; const q = sprite(b.type, { mat: b.mat, season: 'summer', tone: b.id % 4, age: w.age }), f = Math.min(15 / q.width, 15 / q.height); g.drawImage(q, X - (p.steep ? 0 : p.face * 6) - (q.width * f) / 2, Y - (p.steep ? 6 : 11) - q.height * f, q.width * f, q.height * f); }]); }
+    if (m.camp) { const p = w.movePoint(m.d); if (seen(p)) list.push([p.y * T, () => { shade(p.x * T, p.y * T + 4, 9); g.fillStyle = '#5b4028'; g.fillRect(p.x * T - 6, p.y * T + 1, 12, 3); this.flame(p.x * T, p.y * T + 2, 9, time); }]); }
+  }
   building(b, time) {
-    const g = this.g, X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T, season = this.world.season.id, s = sprite(b.type === 'passage' ? (this.world.passRuns(b.x, b.y) ? 'passage' : 'passageV') : this.world.isSpan(b.type) ? this.spanArt(b.type, b.x, b.y) : b.type === 'trap' && b.built && b.hp < b.maxHp * TRAP.wear * 0.99 ? 'sprung' : b.type, { mat: b.mat, snow: season === 'winter', lit: this.night > 0.12, season, tone: b.id % 4, age: this.world.age, lv: b.lv, cls: b.cls, crop: b.grain, rust: b.blight > this.world.day, rich: b.strain ? Math.max(0, Math.min(2, (b.strain.g.crop[0] + b.strain.g.crop[1]) >> 1)) : 0, mask: b.type === 'deck' ? this.world.deckMask(b.x, b.y) : undefined });
+    const g = this.g, X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T, season = this.world.lands && this.lookAt(b.x, b.y) === 'winter' ? 'winter' : this.world.season.id, s = sprite(b.type === 'passage' ? (this.world.passRuns(b.x, b.y) ? 'passage' : 'passageV') : this.world.isSpan(b.type) ? this.spanArt(b.type, b.x, b.y) : b.type === 'trap' && b.built && b.hp < b.maxHp * TRAP.wear * 0.99 ? 'sprung' : b.type, { mat: b.mat, snow: season === 'winter', lit: this.night > 0.12, season, tone: b.id % 4, age: this.world.age, lv: b.lv, cls: b.cls, crop: b.grain, rust: b.blight > this.world.day, rich: b.strain ? Math.max(0, Math.min(2, (b.strain.g.crop[0] + b.strain.g.crop[1]) >> 1)) : 0, mask: b.type === 'deck' ? this.world.deckMask(b.x, b.y) : undefined });
     if (!b.built) {
       const st = this.world.stageOf(b), mask = b.type === 'deck' && this.world.deckMask(b.x, b.y), along = mask ? (mask & 5) && !(mask & 10) : b.type === 'dock' ? false : this.world.isSpan(b.type) && !this.world.runsDown(b.x, b.y);
       drawSite(g, b, st, s, costOf(b.type, b.mat), along, this.world.supplied(b));
@@ -1262,6 +1286,7 @@ export class Renderer {
       d.fillStyle = gr; d.fillRect(X - R, Y - R, 2 * R, 2 * R);
     };
     const flick = this.calm ? 0 : Math.sin(time * 7) * 0.12;
+    if (w.move?.camp) { const p = w.movePoint(w.move.d); glow(p.x, p.y, 7.5 + flick, 1); } for (const q of w.oldHomes ?? []) if (q.folk.length && !q.dark) glow(q.x + 0.5, q.y + 0.5, 6 + flick, 0.9);
     for (const b of w.buildings) if (b.built) {
       const x = b.x + b.w / 2, y = b.y + b.h / 2;
       if (b.type === 'center') glow(x, y, 8 + flick, 1);
@@ -1584,9 +1609,9 @@ export class Renderer {
   miniView() {
     if (N <= 384) return { x: 0, y: 0, n: N }; const w = this.world;
     if (this.mvOf !== w || (this.mvKey !== w.fogLeft && !(performance.now() - this.mvT < 3000))) {
-      this.mvOf = w; this.mvKey = w.fogLeft; this.mvT = performance.now(); let far = 80; const c = N / 2;
-      for (let y = 0; y < N; y += 6) for (let x = 0; x < N; x += 6) if (!w.fog[y * N + x]) { const d = Math.max(Math.abs(x - c), Math.abs(y - c)); if (d > far && !w.cores.some((q) => Math.abs(q.x - x) < 6 && Math.abs(q.y - y) < 6)) far = d; }
-      const half = Math.min(c, Math.ceil((far + 12) / 32) * 32); this.mv = { x: c - half, y: c - half, n: half * 2 };
+      this.mvOf = w; this.mvKey = w.fogLeft; this.mvT = performance.now(); let far = 80; const cx = w.hx, cy = w.hy;
+      for (let y = 0; y < N; y += 6) for (let x = 0; x < N; x += 6) if (!w.fog[y * N + x]) { const d = Math.max(Math.abs(x - cx), Math.abs(y - cy)); if (d > far && !w.cores.some((q) => Math.abs(q.x - x) < 6 && Math.abs(q.y - y) < 6)) far = d; }
+      const half = Math.min(N / 2, Math.ceil((far + 12) / 32) * 32), put = (c) => Math.max(0, Math.min(N - half * 2, c - half)); this.mv = { x: put(cx), y: put(cy), n: half * 2 };
     } return this.mv;
   }
   minimap() {
@@ -1596,7 +1621,7 @@ export class Renderer {
     const stamp = performance.now(), fresh = this.mtmp && stamp - this.mlast < (N > 128 ? 900 : 300) && this.mfor === v.n; // zemin seyrek, işaretler her seferinde
     if (!fresh) for (let p = 0; p < n * n; p++) {
       const i = (v.y + Math.floor(((p / n) | 0) * stride)) * N + v.x + Math.floor((p % n) * stride);
-      let c = C[w.terrain[i]] ?? (w.hill[i] ? [126, 110, 82] : [236, 214, 140]);
+      let c = C[w.terrain[i]] ?? (w.hill[i] ? [126, 110, 82] : [236, 214, 140]); const land = w.lands?.[i]; if (land && w.terrain[i] === GRASS && !(cold && LAND_IDS[land] !== 'red')) c = LANDS[LAND_IDS[land]].color;
       if (w.hill[i] === 1) c = c.map((v) => Math.min(255, v + 18)); else if (w.hill[i] === 2) c = [176, 156, 110];
       if (w.ford[i]) c = [190, 200, 160];
       if (w.corrupt[i]) c = [74, 30, 70];
@@ -1621,6 +1646,8 @@ export class Renderer {
     for (const q of w.lodes) if (q.tiles && q.left > 0 && w.seesLode(q)) { m.fillStyle = '#17130f'; m.fillRect(q.x * k - 3, q.y * k - 3, 7, 7); m.fillStyle = VEIN_TINT[w.knowsLode(q) ? q.type : 'unknown'][1]; m.fillRect(q.x * k - 2, q.y * k - 2, 5, 5); }
     for (const q of w.ruins) if (!w.fog[q.y * N + q.x]) { m.fillStyle = '#17130f'; m.fillRect(q.x * k - 1, q.y * k - 1, 7, 7); m.fillStyle = '#ffd96b'; m.fillRect(q.x * k, q.y * k, 5, 5); }
     for (const q of w.camps ?? []) if (!w.fog[q.y * N + q.x]) { m.fillStyle = '#17130f'; m.fillRect(q.x * k - 5, q.y * k - 5, 10, 10); m.fillStyle = q.lost ? '#6a5a70' : TRIBES[q.id].color; m.fillRect(q.x * k - 4, q.y * k - 4, 8, 8); }
+    for (const q of [...(w.freeYurts ?? []).filter((o) => o.known), ...(w.oldHomes ?? [])]) { const X = q.x * k, Y = q.y * k; m.fillStyle = '#17130f'; m.fillRect(X - 1, Y - 8, 2, 9); m.fillRect(X, Y - 9, 8, 6); m.fillStyle = q.b ? '#ffb45a' : '#8fe08a'; m.fillRect(X + 1, Y - 8, 6, 4); }
+    if (w.move) { m.strokeStyle = '#ffe34d'; m.lineWidth = 1.5; m.beginPath(); w.move.path.forEach((i, j) => { if (j % 4 === 0) m[j ? 'lineTo' : 'moveTo']((i % N) * k, ((i / N) | 0) * k); }); m.stroke(); const p = w.movePoint(w.move.d); m.fillStyle = '#fff'; m.fillRect(p.x * k - 3, p.y * k - 3, 6, 6); }
     m.fillStyle = '#fff'; for (const p of w.kinfolk ?? []) if (p.way) m.fillRect(p.x * k - 1, p.y * k - 1, 3, 3);
     m.fillStyle = '#ff5a48'; for (const e of w.enemies) if (!e.home) { const q = e.type === 'warden' ? 7 : 3; m.fillRect(e.x * k - q / 2, e.y * k - q / 2, q, q); }
     m.strokeStyle = '#fff'; m.lineWidth = 1;

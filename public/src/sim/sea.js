@@ -164,7 +164,7 @@ export const Seas = {
       const x = i % N, y = (i / N) | 0;
       const shoreNear = this.buildings.some((b) => b.built && !this.isSoft(b.type) && rectDist(x, y, b) <= 9) ||
         DIRS.some(([dx, dy]) => inside(x + dx * 4, y + dy * 4) && this.terrain[at(x + dx * 4, y + dy * 4)] < WATER);
-      if (shoreNear && Math.hypot(x - N / 2, y - N / 2) >= 10) spots.push([x, y]);
+      if (shoreNear && Math.hypot(x - this.hx, y - this.hy) >= 10) spots.push([x, y]);
     }
     if (!spots.length) return;
     const [x, y] = spots[Math.floor(dice(this.seed, this.day * 79, 934) * spots.length)];

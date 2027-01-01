@@ -58,6 +58,7 @@ import { INVENT2 } from './sim/invent2.js';
 import { WONDER_MIRACLES } from './sim/wonder2.js';
 import { HUSBANDRY } from './sim/husbandry.js';
 import { realmUi } from './realm_ui.js';
+import { moveUi } from './move_ui.js';
 import { delveUi } from './delve_ui.js';
 import { WINTERPREP } from './sim/winterprep.js';
 import { CONGRESS } from './sim/congress.js';
@@ -1106,7 +1107,13 @@ const circle = circleUi({ el, symbol, world: () => world, bar: (n) => bar(n), re
 const delve = delveUi({ el, symbol, resName, calm: () => looks.calm, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, linked: (o) => { const d = el('span'); let at = 0; for (const [i, len, id] of o.who ?? []) { const n = o.text.slice(i, i + len); d.append(o.text.slice(at, i), el('b', '', n)); at = i + len; } d.append(o.text.slice(at)); return [d]; }, nameLink: (id, n) => { const q = nameLink(id, n), go = q.onclick; if (go) q.onclick = (e) => { delve.close(); go(e); }; return q; } });
 const enterSite = () => { if (!$('techs').hidden) closeTechs(); setTool(null); delve.open(); };
 const realm = realmUi({ el, enter: enterSite, symbol, resName, world: () => world, refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, nameLink: (id, n) => nameLink(id, n) });
-const SCREENS = { circle: ['Meclis', () => circle.box()], realm: ['Uzak diyarlar', () => realm.box()], ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox],
+const moving = moveUi({ el, symbol, resName, world: () => world, close: () => { if (!$('techs').hidden) closeTechs(); }, look: (x, y) => { if (!$('techs').hidden) closeTechs(); setTool(null); look(x, y); view.trek = world.move ? { x: r.cam.x, y: r.cam.y } : null; refresh(); }, refresh: () => refresh(), redraw: () => { if (!$('techs').hidden) drawTechs(); }, sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); } });
+/** Kamera göç kervanını izler; oyuncu haritayı oynatınca bırakır. */
+function followTrek() {
+  const q = view.trek; if (!q) return; if (!world.move || Math.hypot(r.cam.x - q.x, r.cam.y - q.y) > 0.01) { if (!world.move && Math.hypot(r.cam.x - q.x, r.cam.y - q.y) <= 0.01) look(world.hx, world.hy); view.trek = null; return; }
+  const p = world.movePoint(world.move.d); look(p.x, p.y); q.x = r.cam.x; q.y = r.cam.y;
+}
+const SCREENS = { circle: ['Meclis', () => circle.box()], move: ['Göç', () => moving.box()], realm: ['Uzak diyarlar', () => realm.box()], ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox],
   ledger: ['Gidişat', () => ledgerBox(world, { el, symbol, icon, go: goalGo, save, message, show: showSpot })], builds: ['Binalar', buildsBox] };
 const idleLore = () => world.has('library') && !world.tech.active && Object.keys(TECHS).some((id) => world.canResearch(id).ok);
 function openTechs(tab) {
@@ -2266,6 +2273,7 @@ function info() {
       box.append(db, ' ');
     }
     if (cur.building && o.built && (o.type === 'museum' || o.type === 'library' || o.type === 'outpost')) { const b = el('button', '', 'Uzak diyarlar haritası'); b.onclick = () => openTechs('realm'); box.append(b); }
+    if (cur.building && o.built && o.type === 'center' && world.lands) { const b = el('button', '', world.move ? 'Kervan nerede?' : 'Başka yurda göç'); b.onclick = () => openTechs('move'); box.append(b); }
     if (cur.building && o.built && (o.type === 'balloon' || o.type === 'airport')) {
       const mode = world.airModeOf(o), row = el('div', 'aims');
       row.append(el('span', 'dim', 'Uçuş görevi:'));
@@ -2753,7 +2761,7 @@ function frame(now) {
     r.clamp();
     if (net.guest) { if (net.live) { tick(dt); if (!playing && !world.over) { playing = true; $('overlay').hidden = true; } } } else if (playing && speed) tick(dt * speed);
     netUi.frame(dt);
-    r.frame(speed || !playing ? dt : 0, now / 1000, view); if (room.on) room.frame(speed ? dt : 0); if (inner.on) inner.frame(speed ? dt : 0); if (mineView.on) mineView.frame(speed ? dt : 0); if (delve.on) delve.frame(speed ? dt : 0, dt);
+    followTrek(); r.frame(speed || !playing ? dt : 0, now / 1000, view); if (room.on) room.frame(speed ? dt : 0); if (inner.on) inner.frame(speed ? dt : 0); if (mineView.on) mineView.frame(speed ? dt : 0); if (delve.on) delve.frame(speed ? dt : 0, dt);
     if ((uiT += dt) > 0.15) { if (playing && !world.over && $('overlay').hidden && view.tool?.kind !== 'blueprint') guide.update(uiT); uiT = 0; refresh(); }
     if (playing && trials.done(world)) trials.end(world);
     else if (playing && world.over) gameOver();

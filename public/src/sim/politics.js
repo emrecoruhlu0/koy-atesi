@@ -49,7 +49,7 @@ export const Politics = {
     if (!d.hungry) for (const v of this.spareGuards().slice(0, 2)) { this.dropJob(v); v.away = this.day + 1; v.inside = this.center.id; v.path = null; }
     this.shiftBond(a, POLITICS.helped); this.owe(a); this.folkFeel(a.id, 5, 'zor günlerinde yanlarındaydık'); this.jealous(a, 4); this.swayKarma(4); this.say(`${name} bu iyiliği unutmayacak.`, 'good', ...this.placeOf());
   },
-  comeBack(v) { if (v.trek) return this.trekBack(v); if (v.sail) return this.sailorBack(v); if (v.spy) return this.spyBack(v); const sent = !!v.envoy; v.away = 0; v.inside = 0; if (!sent) v.hp = Math.max(8, v.hp * 0.7); const c = this.center, i = this.nearestOpen(c.x, c.y + 3); if (i >= 0) { v.x = (i % N) + 0.5; v.y = ((i / N) | 0) + 0.5; } if (sent) return this.envoyBack(v); this.train(v, 'guard', 25); this.remember(v, 'Komşu köyü savunmaya gitti'); this.say(`${this.tag(v)} komşu köyden döndü.`, 'good', v.x, v.y); },
+  comeBack(v) { if (v.trek) return this.trekBack(v); if (v.seek) return this.seekBack(v); if (v.sail) return this.sailorBack(v); if (v.spy) return this.spyBack(v); const sent = !!v.envoy; v.away = 0; v.inside = 0; if (!sent) v.hp = Math.max(8, v.hp * 0.7); const c = this.center, i = this.nearestOpen(c.x, c.y + 3); if (i >= 0) { v.x = (i % N) + 0.5; v.y = ((i / N) | 0) + 0.5; } if (sent) return this.envoyBack(v); this.train(v, 'guard', 25); this.remember(v, 'Komşu köyü savunmaya gitti'); this.say(`${this.tag(v)} komşu köyden döndü.`, 'good', v.x, v.y); },
   canPact(a) { return this.over ? no('Oyun bitti') : a.pact ? no('Zaten müttefiksiniz') : a.bond < POLITICS.pact ? no(`Dostluk ${POLITICS.pact} olunca`) : this.allies.some((o) => o.pact && this.rivalOf(o.id) === a.id) ? no('Rakibiyle müttefiksin') : { ok: true }; },
   makePact(a) { const c = this.canPact(a); if (!c.ok) return c; a.pact = true; const r = this.rivalOf(a.id); if (r) this.shiftBond(this.allyOf(r), -20); this.chronicle(`${ALLIES[a.id].name} ile ittifak kurduk.`, 'pop'); this.say(`${ALLIES[a.id].name} artık müttefikiniz. Büyük gecelerde savaşçı yollayacaklar.`, 'good', ...this.placeOf()); this.emit({ type: 'deal' }); return c; },
   canPeace(a) { return this.over ? no('Oyun bitti') : a.bond > POLITICS.sour ? no('Aranız zaten iyi') : this.res.gold < POLITICS.peace ? no('Altın yetmiyor') : { ok: true }; },
@@ -58,14 +58,14 @@ export const Politics = {
   alliesArrive() {
     for (const a of this.allies) {
       const n = this.troopOf(a); if (!n) continue;
-      const h = this.roadHome(a.id), g = Math.atan2(h.y - N / 2, h.x - N / 2); for (let k = 0; k < n; k++) { const i = this.nearestOpen(Math.round(N / 2 + Math.cos(g + (k - 1) * 0.4) * 7), Math.round(N / 2 + Math.sin(g + (k - 1) * 0.4) * 7)); if (i >= 0) this.golems.push({ id: this.nextId++, ally: a.id, x: (i % N) + 0.5, y: ((i / N) | 0) + 0.5, hx: i % N, hy: (i / N) | 0, hp: 130, maxHp: 130, until: this.day + 1, face: 1 }); }
+      const h = this.roadHome(a.id), g = Math.atan2(h.y - this.hy, h.x - this.hx); for (let k = 0; k < n; k++) { const i = this.nearestOpen(Math.round(this.hx + Math.cos(g + (k - 1) * 0.4) * 7), Math.round(this.hy + Math.sin(g + (k - 1) * 0.4) * 7)); if (i >= 0) this.golems.push({ id: this.nextId++, ally: a.id, x: (i % N) + 0.5, y: ((i / N) | 0) + 0.5, hx: i % N, hy: (i / N) | 0, hp: 130, maxHp: 130, until: this.day + 1, face: 1 }); }
       if (n > 1) { this.folkFeel(a.id, 9, 'gece yanımızda dövüştüler'); this.say(`${ALLIES[a.id].name} savaşçıları geldi, bu gece yanınızdalar.`, 'good', ...this.placeOf()); }
     }
   },
 
   // ---------- akın ----------
   raidNight() {
-    const a = this.pol.raid && this.allyOf(this.pol.raid); if (!a) return; const h = this.roadHome(a.id), g = Math.atan2(h.y - N / 2, h.x - N / 2), i = this.nearestOpen(Math.round(N / 2 + Math.cos(g) * 20), Math.round(N / 2 + Math.sin(g) * 20)); if (i < 0) return;
+    const a = this.pol.raid && this.allyOf(this.pol.raid); if (!a) return; const h = this.roadHome(a.id), g = Math.atan2(h.y - this.hy, h.x - this.hx), i = this.nearestOpen(Math.round(this.hx + Math.cos(g) * 20), Math.round(this.hy + Math.sin(g) * 20)); if (i < 0) return;
     const n = Math.min(7, 2 + Math.floor(this.day / 5)); for (let k = 0; k < n; k++) this.spawnQueue.push({ at: TIME.day + TIME.dusk + 5 + k, type: 'raider', spot: { x: i % N, y: (i / N) | 0 } }); this.spawnQueue.sort((p, q) => p.at - q.at); this.folkFeel(a.id, -26, 'köyümüze akın ettiler');
     this.say(`${ALLIES[a.id].name} akıncıları köye yürüyor!`, 'critical', i % N, (i / N) | 0);
   },

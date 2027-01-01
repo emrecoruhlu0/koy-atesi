@@ -18,7 +18,7 @@ export const After = {
   riftSpot() {
     const f = this.getField(), R = Math.min(N / 2 - 5, AFTER.far); let best = null, bs = -Infinity;
     for (let k = 0; k < 400; k++) {
-      const a = dice(this.seed, this.day * 7 + k, 501) * Math.PI * 2, r = R * (0.75 + 0.35 * dice(this.seed, this.day * 7 + k, 502)), x = Math.round(N / 2 + Math.cos(a) * r), y = Math.round(N / 2 + Math.sin(a) * r), i = y * N + x;
+      const a = dice(this.seed, this.day * 7 + k, 501) * Math.PI * 2, r = R * (0.75 + 0.35 * dice(this.seed, this.day * 7 + k, 502)), x = Math.round(this.hx + Math.cos(a) * r), y = Math.round(this.hy + Math.sin(a) * r), i = y * N + x;
       if (x < 5 || y < 5 || x > N - 6 || y > N - 6 || this.terrain[i] !== GRASS || this.bmap[i] || !(f[i] < Infinity)) continue;
       const near = this.buildings.reduce((m, b) => Math.min(m, Math.hypot(b.x + b.w / 2 - x, b.y + b.h / 2 - y)), 99); if (near < AFTER.gap) continue;
       const s = Math.min(near, 20) - (this.lit[i] ? 30 : 0); if (s > bs) { bs = s; best = { x, y }; }

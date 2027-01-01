@@ -203,9 +203,9 @@ export const Frontier = {
     if (!this.warcamp && this.day >= FRONTIER.campFrom && this.lord?.plan && !this.lord.plan.off && this.forecast?.from?.length) {
       const core = this.cores.find((q) => q.id === this.forecast.from[0] && q.hp > 0);
       if (core) {
-        const ang = Math.atan2(core.y - N / 2, core.x - N / 2) + (dice(this.seed, this.day * 13, 961) - 0.5) * 0.7;
-        const dist = Math.min(18, Math.max(11, Math.hypot(core.x - N / 2, core.y - N / 2) * 0.62));
-        const spot = this.nearestOpen(Math.round(N / 2 + Math.cos(ang) * dist), Math.round(N / 2 + Math.sin(ang) * dist));
+        const ang = Math.atan2(core.y - this.hy, core.x - this.hx) + (dice(this.seed, this.day * 13, 961) - 0.5) * 0.7;
+        const dist = Math.min(18, Math.max(11, Math.hypot(core.x - this.hx, core.y - this.hy) * 0.62));
+        const spot = this.nearestOpen(Math.round(this.hx + Math.cos(ang) * dist), Math.round(this.hy + Math.sin(ang) * dist));
         if (spot >= 0) {
           const x = spot % N, y = (spot / N) | 0;
           this.warcamp = { id: this.nextId++, x, y, hp: FRONTIER.campHp, maxHp: FRONTIER.campHp, plan: this.lord.plan.kind, day: this.day };
