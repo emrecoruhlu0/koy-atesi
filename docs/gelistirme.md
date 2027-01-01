@@ -113,6 +113,19 @@ Kaynak Türkçedir, İngilizce kopya ondan üretilir ve `/en/` altında açılı
 - **Denge (aynı bot, tohum 13–48, 14 gün):** Eski kural 35/36 zafer, ortalama 10,0. gün. Raflar var, ambarcı kapalı: 36/36, 10,1. Ambarcı açık (seçilen): 35/36, 10,1; kalan oyunlar 14 günde bitmedi, yenilgi yok.
 - **Denenip bırakılan:** Düzenli deponun şantiye yükünü büyütmesi (tek kişi çok yeri üstleniyor, ötekiler bekliyor), rafı sundurma ve iskeleye de vermek (inşaatçı orman kenarına yürüyor), 8 yetişkinde ambarcı. Üçü de zaferi yaklaşık yarım gün geciktirdi.
 
+## Uzak diyarlar (1 Ocak 2027)
+
+Eski "sınır ötesi keşif" (üç düğme, sabit ganimet) kalktı, yerine bu geldi. Eski kayıtta yoldaki seferin erzağı geri verilir.
+
+- **Harita:** `freshRealm(tohum)` köyün çevresine üç halkada 17 yer ve en uca İlk Ateş'i koyar (`SPOTS`, `realmdata.js`). Her yer 0 bilinmiyor, 1 söylenti, 2 görüldü durumundadır; bir yer görülünce komşularının söylentisi duyulur.
+- **Heyet (`realm.party`):** 2-5 kişi haritada yürüyüp kenardan çıkar (`trekWalk`), sonra `realmTick` ile saniyede bir ilerler. Yoldaki köylünün `v.trek` ve `v.away` alanları doludur, köy sofrasından yemez. Yükleri ve erzakları sınırlıdır. Erzak biterse ya da biri ağır yaralanırsa kendileri döner, yolda kimse ölmez.
+- **Yol olayları (`ROAD`):** Sonucu heyettekilerin mesleği belirler. Birlikte yürümek dostluk kurar (`road`), kaybolanı bulmak daha çok (`found`). Gölge baskınında biri kaybolabilir; aranmazsa üç gün sonra kendisi döner.
+- **Kararlar (`onTrek`):** Issız köy, pazar, mağara ve kara kule oyuncuya sorar. Yanıt gelmezse heyetin başındaki huyuna göre seçer.
+- **Konak:** 30 odun ve 15 taş, en çok dört. Yolu kısaltır, her sabah mal yollar, ateşi sönebilir.
+- **İlk Ateş:** Üç harita parçası yerini gösterir, bulununca herkes %4 hızlı çalışır (`realmFx`).
+- **Köyün kararı (`realmIdea`):** Ambar doluysa, büyük gece değilse ve en az 10 yetişkin varsa köy heyeti kendisi yollar. Kaybolan varsa önce onu arar.
+- **Denge (aynı bot, tohum 13-48, 14 gün):** Öncesi 34/36 zafer, ortalama 10,53. gün. Sonrası 34/36 ve 10,46. gün, yenilgi yok. Botla altı oyunda köy kendi başına 2-4 gezi yapıp 3-6 yer gördü.
+
 ## Birlikte oynama (31 Aralık 2026)
 
 - **Yöntem:** Her bilgisayar aynı köyü kendisi hesaplar. Ev sahibi adım sayısını ve komutları sırasıyla yollar, konuk aynı sırayla tekrar eder. Konuğun komutu önce ev sahibine gider. Trafik saniyede yaklaşık 0,2 KB; katılırken bir kez kayıt gönderilir (en büyük haritada 550 KB).

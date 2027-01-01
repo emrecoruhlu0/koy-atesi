@@ -10,7 +10,7 @@ const PHASE_KEYS = [
   'clockwork', 'archive', 'autohub', 'honors', 'endgame',
   'naval', 'undertrade', 'constitution', 'weatherOps', 'starport', 'drills', 'guildhall',
   'legacy', 'memorial', 'ecology', 'lordOps', 'nomadCamp', 'heatmap', 'forgecraft', 'culture',
-  'devotion', 'invent2', 'wonder2', 'husbandry', 'hydro', 'expedition', 'winterPrep', 'congress', 'wartime',
+  'devotion', 'invent2', 'wonder2', 'husbandry', 'hydro', 'realm', 'winterPrep', 'congress', 'wartime',
 ];
 
 function assertFiniteResources(w, label) {
@@ -33,7 +33,7 @@ test('Geriye dönük kayıt uyumluluğu: Faz I-III alanları silinmiş eski v1 k
   assert.ok(loaded.botany && loaded.siegecraft && loaded.mega && loaded.potions && loaded.worldEv);
   assert.ok(loaded.naval && loaded.undertrade && loaded.constitution && loaded.weatherOps && loaded.starport && loaded.drills && loaded.guildhall);
   assert.ok(loaded.legacy && loaded.memorial && loaded.ecology && loaded.lordOps && loaded.nomadCamp && loaded.heatmap && loaded.forgecraft && loaded.culture);
-  assert.ok(loaded.devotion && loaded.invent2 && loaded.wonder2 && loaded.husbandry && loaded.hydro && loaded.expedition && loaded.winterPrep && loaded.congress && loaded.wartime);
+  assert.ok(loaded.devotion && loaded.invent2 && loaded.wonder2 && loaded.husbandry && loaded.hydro && loaded.realm && loaded.winterPrep && loaded.congress && loaded.wartime);
   assert.ok(Array.isArray(loaded.convoys) && Array.isArray(loaded.barges) && Array.isArray(loaded.airships));
 
   // Gündüz -> akşam -> gece -> şafak tam döngü

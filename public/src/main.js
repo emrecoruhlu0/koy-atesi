@@ -57,7 +57,7 @@ import { DEVOTION } from './sim/devotion.js';
 import { INVENT2 } from './sim/invent2.js';
 import { WONDER_MIRACLES } from './sim/wonder2.js';
 import { HUSBANDRY } from './sim/husbandry.js';
-import { EXPEDITIONS, EXPEDITION_CFG } from './sim/expedition.js';
+import { realmUi } from './realm_ui.js';
 import { WINTERPREP } from './sim/winterprep.js';
 import { CONGRESS } from './sim/congress.js';
 import { WARTIME } from './sim/wartime.js';
@@ -1101,7 +1101,8 @@ function enterRoom(b) { setTool(null); view.follow = null; (b.type === 'tavern' 
 const city = cityUi({ el, symbol, resName, openWorth: { on: false }, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), goal: (g) => goalGo(g), look: (x, y) => { closeTechs(); setTool(null); look(x, y); view.spot = { x, y, r: 3, title: 'Burası', till: performance.now() + 9000 }; refresh(); }, nameLink: (id, n) => nameLink(id, n), show: (b) => { closeTechs(); setTool(null); view.selected = { building: b }; look(b.x + b.w / 2, b.y + b.h / 2); refresh(); }, showLayer: (id) => { closeTechs(); setLayer(id); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone${i}`, zone: i }); } });
 const saga = sagaUi({ el, symbol, icon, resName, world: () => world, bar: (n) => bar(n), costRow: (...a) => costRow(...a), refresh: () => refresh(), redraw: () => drawTechs(), look: (x, y, title = 'Burası') => { look(x, y); view.spot = { x, y, r: 1.8, title, till: performance.now() + 9000 }; }, sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, build: (key) => { closeTechs(); setTool({ kind: 'build', id: 'device' }); chooseDevice(key); } });
 const circle = circleUi({ el, symbol, world: () => world, bar: (n) => bar(n), refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, nameLink: (id, n) => nameLink(id, n), show: (s) => showSpot(s), turn: () => pages.reset('techCard'), pick: (id) => { if (!$('techs').hidden) closeTechs(); jumpBar(id); takeCard(cardOf.get(id)); }, paint: (i) => { closeTechs(); setTool({ kind: 'zone', id: `zone-${i}`, zone: i }); } });
-const SCREENS = { circle: ['Meclis', () => circle.box()], ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox],
+const realm = realmUi({ el, symbol, resName, world: () => world, refresh: () => refresh(), redraw: () => drawTechs(), sound: (n) => sound.play(n), no: (t) => { message(`${t}.`, 'warning'); sound.play('no'); }, nameLink: (id, n) => nameLink(id, n) });
+const SCREENS = { circle: ['Meclis', () => circle.box()], realm: ['Uzak diyarlar', () => realm.box()], ages: ['Çağlar', ageBox], tech: ['Buluşlar', () => techs.box()], invent: ['İcatlar', () => saga.inventBox()], allies: ['Komşular', allyBox], boons: ['Nimetler', boonBox], lord: ['Karanlık', () => saga.lordBox()], city: ['Şehir', () => city.box()], chron: ['Köyün tarihi', chronBox],
   ledger: ['Gidişat', () => ledgerBox(world, { el, symbol, icon, go: goalGo, save, message, show: showSpot })], builds: ['Binalar', buildsBox] };
 const idleLore = () => world.has('library') && !world.tech.active && Object.keys(TECHS).some((id) => world.canResearch(id).ok);
 function openTechs(tab) {
@@ -1481,7 +1482,7 @@ function refresh() {
   for (const v of world.villagers) { const k = v.job?.kind ?? v.carry?.res; if (k) count[k] = (count[k] ?? 0) + 1; }
   for (const k of JOB_KINDS) put($('n_' + k), String(count[k] ?? 0));
   const guards = world.villagers.filter((v) => v.guard && !v.rest).length;
-  const idle = world.phase === 'day' ? world.adults.filter((v) => !v.job && !v.carry && !v.inside && !(v.scare > world.now)).length : 0;
+  const idle = world.phase === 'day' ? world.adults.filter((v) => !v.job && !v.carry && !v.inside && !v.away && !(v.scare > world.now)).length : 0;
   put($('idle'), world.phase === 'night' && world.awake ? `${world.awake} köylü gece vardiyasında` : world.phase !== 'day' ? (guards ? `${guards} bekçi nöbette` : world.phase === 'dusk' ? 'Akşam mesaisi' : 'Köylüler sığınakta') : idle ? `${idle} köylü boşta` : 'Herkes çalışıyor');
   for (const b of $('vigil').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.i) === world.vigil);
   bars(); lateTabs(); techButton(); goalPanel(); eventPanel(); saga.askPanel($('asks')); planPanel(); favPanel(); if (view.tool) hint();
@@ -1707,7 +1708,7 @@ function info() {
     if ((o.type === 'observatory' || o.type === 'library') && o.built) lines.push(...world.skyLines());
     if (o.type === 'monument' && o.built) lines.push(...world.monumentLines());
     if ((o.type === 'center' || o.type === 'townhall') && o.built) lines.push(world.pulseSummaryLine());
-    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.cultureLines(o), ...world.devotionLines(o), ...world.invent2Lines(o), ...world.wonder2Lines(o), ...world.husbandryLines(o), ...world.expeditionLines(o), ...world.winterPrepLines(o), ...world.congressLines(o), ...world.wartimeLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
+    if (o.built) lines.push(...world.guildLines(o), ...world.hearthcraftLines(o), ...world.fortifyLines(o), ...world.financeLines(o), ...world.plagueLines(o), ...world.archLines(o), ...world.airshipLines(o), ...world.terraceLines(o), ...world.nightOpsLines(o), ...world.biomeLines(o), ...world.artisanLines(o), ...world.bellLines(o), ...world.grid2Lines(o), ...world.botanyLines(o), ...world.siegecraftLines(o), ...world.megaLines(o), ...world.potionLines(o), ...world.mortarLines(o), ...world.clockLines(o), ...world.archiveLines(o), ...world.saltworksLines(o), ...world.autohubLines(o), ...world.starportLines(o), ...world.weatherOpsLines(o), ...world.drillLines(o), ...world.legacyLines(o), ...world.memorialLines(o), ...world.ecologyLines(o), ...world.nomadCampLines(o), ...world.forgecraftLines(o), ...world.cultureLines(o), ...world.devotionLines(o), ...world.invent2Lines(o), ...world.wonder2Lines(o), ...world.husbandryLines(o), ...world.winterPrepLines(o), ...world.congressLines(o), ...world.wartimeLines(o), ...world.parliamentLines(o), ...world.runeLines(o), ...world.wilds2Lines(o), ...world.folkloreLines(o), ...world.siegeLines(o));
     if (d.housing) lines.push(`Yaşayan: ${world.residents(o).length}/${world.perk(o, 'housing')} kişi`);
     if (world.perk(o, 'cap')) lines.push(`Depo sınırı: +${world.perk(o, 'cap') + world.storeCap(o)}`);
     if (o.built && d.depot) { const l = world.shelfOf(o); lines.push(l.length ? `İçinde: ${l.slice(0, 6).map(([k, n]) => `${n} ${lowName(k)}`).join(', ')}${l.length > 6 ? ` ve ${l.length - 6} çeşit mal daha` : ''}.` : 'İçi boş.', ...world.storeLines(o)); if (world.isStore(o)) for (const [k, n, left] of world.trendOf()) lines.push(`Sayım: ${lowName(k)} günde ${n > 0 ? '+' : '−'}${Math.abs(n)}${left < 9 ? `, ${Math.max(1, Math.round(left))} güne biter` : ''}.`); }
@@ -2260,19 +2261,7 @@ function info() {
       db.onclick = () => { const r = world.digArtifact(); if (r.ok) sound.play('treasure'); else message(r.reason, 'warning'); refresh(); };
       box.append(db, ' ');
     }
-    if (cur.building && o.built && (o.type === 'museum' || o.type === 'library' || o.type === 'outpost')) {
-      const erow = el('div', 'aims');
-      erow.append(el('span', 'dim', `Sınır ötesi keşif (${EXPEDITION_CFG.cost.food} tahıl, ${EXPEDITION_CFG.cost.gold} altın):`));
-      for (const [ek, ed] of Object.entries(EXPEDITIONS)) {
-        const ec = world.canLaunchExpedition(ek);
-        const eb = el('button', world.expedition?.active?.region === ek ? 'on' : '', ed.name);
-        eb.disabled = !ec.ok;
-        eb.title = ec.ok ? ed.text : `${ed.text} (${ec.reason})`;
-        eb.onclick = () => { const r = world.launchExpedition(ek); if (r.ok) sound.play('place'); else message(r.reason, 'warning'); refresh(); };
-        erow.append(eb);
-      }
-      box.append(erow);
-    }
+    if (cur.building && o.built && (o.type === 'museum' || o.type === 'library' || o.type === 'outpost')) { const b = el('button', '', 'Uzak diyarlar haritası'); b.onclick = () => openTechs('realm'); box.append(b); }
     if (cur.building && o.built && (o.type === 'balloon' || o.type === 'airport')) {
       const mode = world.airModeOf(o), row = el('div', 'aims');
       row.append(el('span', 'dim', 'Uçuş görevi:'));

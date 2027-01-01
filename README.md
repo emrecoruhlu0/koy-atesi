@@ -39,6 +39,7 @@ Dayanırsan birkaç çadır, zamanla fabrikaları ve parkları olan bir şehre d
 | ⛏️ **Zengin ekonomi** | Tarım, hayvancılık, katmanlı madenler, petrol, çelik, enerji hatları ve makineler. İnşaat malzemesi sırtta taşınır; ambarcılar depoları düzenler, sayar ve fareleri kovalar |
 | 🚋 **Ulaşım** | At arabası, buharlı katar, tramvay, kamyon ve metro |
 | 🤝 **Komşular** | Kendi yurdu olan altı halk: ticaret, ittifak, küslük ve akınlar |
+| 🧭 **Uzak diyarlar** | Köylüler haritanın dışına yürür: kayıp köyler, mağaralar, kara kuleler. Yolda dost olur, kaybolur, bulunur, konak kurar ve İlk Ateş'in izini sürerler |
 | 🗺️ **Her oyunda yeni harita** | Vadi, Kıyı, Adalar, Dağlık, Kızıl Kanyon ve Mercan Atolü. 192×192'den 1024×1024'e altı boyut, dört zorluk, dört mevsim |
 
 ## Ekran görüntüleri
@@ -52,6 +53,8 @@ Dayanırsan birkaç çadır, zamanla fabrikaları ve parkları olan bir şehre d
 | ![Buluş ağacı](docs/gorsel/buluslar.png) | ![Şehir ekranı](docs/gorsel/sehir.png) |
 | **Bir köylünün hayatı** | **Evin içi** |
 | ![Köylü paneli](docs/gorsel/koylu.png) | ![Evin içi](docs/gorsel/ev-ici.png) |
+
+![Uzak diyarların haritası](docs/gorsel/uzak-diyarlar.png)
 
 ## 🚀 Büyük Genişlemeler (`main` Dalında Birleştirildi!)
 

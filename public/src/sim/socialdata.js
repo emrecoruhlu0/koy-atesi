@@ -19,6 +19,8 @@ export const MOMENTS = {
   mourn: { n: 11, text: 'Aynı kaybın ardından ağladılar.' },
   tap: { n: 2, text: 'Su başında laflarlar.' },
   lesson: { n: 9, text: 'Zanaatı birlikte ilerlettiler.' },
+  road: { n: 6, text: 'Uzak yollarda birlikte yürüdüler.' },
+  found: { n: 30, text: 'Kaybolduğunda izini sürüp buldu.' },
   spat: { n: -10, text: 'Ağız dalaşına girdiler.' },
 };
 /** Dost halkaları: birbirine güvenen üç ve daha çok kişi. kind: ortak iş ya da huy. */
