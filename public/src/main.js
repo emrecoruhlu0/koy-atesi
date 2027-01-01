@@ -82,7 +82,7 @@ const RES = { wood: ['Odun'], stone: ['Taş'], clay: ['Kil'], food: ['Tahıl'], 
 const JOB_NAMES = { build: 'İnşaat', food: 'Yemek', wood: 'Odun', stone: 'Taş', mana: 'Mana', lore: 'Araştırma', craft: 'Zanaat', heal: 'Şifa', herd: 'Hayvan', store: 'Depo' };
 const JOB_DOING = { build: 'İnşa ediyor', food: 'Yemek topluyor', wood: 'Ağaç kesiyor', stone: 'Taş kırıyor', mana: 'Dua ediyor', lore: 'Araştırıyor', craft: 'Atölyede çalışıyor', heal: 'Hastalara bakıyor', invent: 'İcat üstünde çalışıyor', scout: 'Keşifte', barter: 'Alışverişte' };
 const TRADE_DOING = { fisher: 'Balık tutuyor', gardener: 'Bahçeyle uğraşıyor', food: 'Tarlada çalışıyor', herder: 'Hayvanlara bakıyor', hunter: 'Avlanıyor' };
-const doingOf = (j) => (j.cyst ? 'Karanlık çıbanı temizliyor' : j.act === 'water' ? (j.full ? 'Tarlaya su taşıyor' : 'Kovayla suya gidiyor') : j.kind === 'store' ? { move: 'Depolar arasında mal taşıyor', tidy: 'Depoyu düzenliyor', count: 'Malları sayıyor', rats: 'Fare kovalıyor' }[j.act] : j.haul ? 'Esere malzeme taşıyor' : j.drop ? 'Şantiyeye malzeme taşıyor' : j.kind === 'invent' ? JOB_DOING.invent : j.kind === 'lore' && !world.tech.active ? 'Fikir arıyor' : j.act === 'tame' ? 'Evcilleştiriyor' : PIT.types.includes(world.byId.get(j.id)?.type) ? 'Madende kazıyor' : world.byId.get(j.id)?.type === 'herbalist' ? 'Ot topluyor' : j.act === 'plant' ? 'Fidan dikiyor' : j.act === 'pick' ? 'Meyve topluyor' : j.kind === 'stone' && j.id ? 'Kil çıkarıyor' : j.kind === 'build' && world.byId.get(j.id)?.fire > 0 ? 'Yangın söndürüyor' : TRADE_DOING[world.tradeOf(j)] ?? JOB_DOING[j.kind]);
+const doingOf = (j) => (j.cyst ? 'Karanlık çıbanı temizliyor' : j.act === 'jug' ? (j.full ? 'Su küpüne su getiriyor' : 'Kovalarla suya gidiyor') : j.act === 'water' ? (j.full ? 'Tarlaya su taşıyor' : 'Kovayla suya gidiyor') : j.kind === 'store' ? { move: 'Depolar arasında mal taşıyor', tidy: 'Depoyu düzenliyor', count: 'Malları sayıyor', rats: 'Fare kovalıyor' }[j.act] : j.haul ? 'Esere malzeme taşıyor' : j.drop ? 'Şantiyeye malzeme taşıyor' : j.kind === 'invent' ? JOB_DOING.invent : j.kind === 'lore' && !world.tech.active ? 'Fikir arıyor' : j.act === 'tame' ? 'Evcilleştiriyor' : PIT.types.includes(world.byId.get(j.id)?.type) ? 'Madende kazıyor' : world.byId.get(j.id)?.type === 'herbalist' ? 'Ot topluyor' : j.act === 'plant' ? 'Fidan dikiyor' : j.act === 'pick' ? 'Meyve topluyor' : j.kind === 'stone' && j.id ? 'Kil çıkarıyor' : j.kind === 'build' && world.byId.get(j.id)?.fire > 0 ? 'Yangın söndürüyor' : TRADE_DOING[world.tradeOf(j)] ?? JOB_DOING[j.kind]);
 
 const canvas = $('game'), view = { tool: null, hover: null, selected: null, layer: null, planning: false, roofs: false };
 const r = new Renderer(canvas, $('minimap'), !/[?&]cizim=2d/.test(location.search)), sound = new Sound();
@@ -1640,7 +1640,7 @@ function info() {
     lines.push(...world.gridLines(o), ...world.cityLines(o), ...world.modernLines(o), ...world.tourLines(o), ...world.scholarLines(o));
     if (o.built && d.depot && o.type !== 'center' && world.isFar(o)) { const joined = o.type === 'stop' && world.hopsOf(o) < Infinity; lines.push(joined ? 'Buraya bırakılan malı araç köye taşır.' : `Köye uzak: bırakılan malın yarısı ulaşır.${o.type === 'stop' ? ' Köy durağına bağla.' : ''}`); }
     if (o.type === 'stop' && o.built && world.held(o) >= 1) lines.push(`Araç bekleyen mal: ${Object.entries(o.hold).filter(([, n]) => n >= 1).map(([k, n]) => `${Math.floor(n)} ${lowName(k)}`).join(', ')}.`);
-    lines.push(...world.freightLines(o, lowName));
+    lines.push(...world.freightLines(o, lowName), ...world.jugLines(o));
     if (o.type === 'observatory' && o.built) lines.push(world.lord?.plan?.known ? 'Karanlığın Efendisi\'nin planı görüldü.' : 'Gökyüzünü izliyor.');
     if (d.damage && o.kills === undefined && o.type === 'balloon') lines.push('Gölgeleri de görür.');
     if (o.type === 'school' && o.built) lines.push(`${world.perk(o, 'desks')} sıra, ${world.villagers.filter((v) => world.isChild(v)).length} çocuk.`);
@@ -1791,6 +1791,7 @@ function info() {
     const horse = world.horseOf(o); if (horse) lines.push(o.mount ? `${horse.name} adlı atının üstünde.` : `Atı: ${horse.name}`);
     if (o.sick) lines.push(`Hasta: ${o.sick} gün. Yavaş çalışır, bulaştırabilir.`);
     if (o.hungry) lines.push('Aç: yavaş çalışıyor.');
+    { const t = world.thirstLine(o); if (t) lines.push(t); }
     if (world.mourns(o)) lines.push('Yasta: yavaş çalışır, bekçiyse daha sert vurur.');
     if (o.taught) lines.push('Yanındaki yaşlıdan iki kat hızlı öğreniyor.');
   }

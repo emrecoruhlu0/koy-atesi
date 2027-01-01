@@ -1,4 +1,13 @@
 {
+  "Susuz kaldı: yavaş çalışıyor. Yakınında su yok.": "Parched: working slowly. No water nearby.",
+  "Susadı, elindekini bırakınca su içecek.": "Thirsty, will drink after putting down the load.",
+  "Su içmeye gidiyor.": "Going for a drink.",
+  "Dün {0} köylü çalışırken susuz kaldı. İş yerlerinin yakınına Çeşme ya da Yağmur Fıçısı kur.": "Yesterday {0} villagers ran out of water while working. Build a Fountain or a Rain Barrel near the workplaces.",
+  "Su küpü: {0}/{1} içim.{2}": "Water jar: {0}/{1} drinks.{2}",
+  " Boş, biri dolduracak.": " Empty, someone will fill it.",
+  "İçinde {0} içim su var.": "Holds {0} drinks of water.",
+  "Su küpüne su getiriyor": "Bringing water to the jar",
+  "Kovalarla suya gidiyor": "Going for water with buckets",
   " Dışarı götürdüğü: {0} mal.": " Carried out: {0} goods.",
   "Şantiyeler için indirilen mal: {0}.": "Goods unloaded for building sites: {0}.",
   "Uzak şantiyelere gidecek mal: {0}.": "Goods leaving for far building sites: {0}.",
